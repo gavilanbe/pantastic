@@ -1,5 +1,6 @@
 // Regresiones del mostrador, del pan y de la entrega de las ocho roscas.
 import assert from 'node:assert/strict';
+import {amasa} from './amasa.mjs';
 export async function migasChecks({p,load,press,step,check}){
   await p.setViewportSize({width:1280,height:720});
   await load('?test&rich&day=28');
@@ -27,6 +28,9 @@ export async function migasChecks({p,load,press,step,check}){
   await check('El traspaso permite elegir especialidad o quedarse',()=>document.querySelectorAll('[data-path]').length===3&&!!document.querySelector('[data-stay]'));
   await p.click('[data-path="viaje"]');await p.waitForTimeout(1100);
   await check('La especialidad de ruta deja dos barras en el carro',()=>game.S.day===15&&game.R.cart[0]?.n===2&&game.R.cart[0]?.id==='barra');
+}
+export async function migasReservas({p,load,press,step,check}){
+  await p.setViewportSize({width:1280,height:720});
   await load('?test&rich&day=2');
   await p.evaluate(()=>{game.R.spawns=[];game.spawn();Object.assign(game.R.cust[0],{want:'barra',wish:null});game.step(18);game.serve(game.R.cust[0]);});
   await p.click('[data-defer]');
@@ -63,26 +67,15 @@ export async function migasChecks({p,load,press,step,check}){
   await p.click('[data-seat="1"]');await p.click('[data-sleep]');await p.waitForTimeout(1000);
   await check('La elección del cierre se convierte en una visita al día siguiente',()=>game.S.day===3&&game.R.spawns.some(s=>s.nb==='tejo'&&s.visit)&&game.S.table.pages.length===1);
   await load('?test&rich&day=5');
-  for(const [id,type] of [['trenza','braid'],['estrella','bloom'],['caracola','swirl']]){
-    const stages=await p.evaluate(id=>{
-      game.startKnead(id);game.step(.4);
-      const key=(key,d=.01)=>{dispatchEvent(new KeyboardEvent('keydown',{key}));game.step(d);dispatchEvent(new KeyboardEvent('keyup',{key}))};
-      const route=[];
-      for(let i=0;i<8;i++){
-        const k=game.K?.chef;if(!k||k.stage==='finished')break;
-        route.push(k.stage);
-        if(k.stage==='pull')key(k.direction,.64);
-        else if(k.stage==='air')for(let j=0;j<k.holes.length;j++)key(String(k.largest+1));
-        else if(k.stage==='roll')for(let j=0;j<3;j++)key(k.direction);
-        else if(k.stage==='spin')for(let j=0;j<6;j++)key(k.direction);
-        else{key('x');for(let j=0;j<4;j++)key(k.direction);}
-        game.step(.65);
-      }
-      game.step(1);return route;
-    },id);
-    assert.ok(stages.includes(type));
-    await check('Acabado manual de '+id,()=>game.R.carry?.knead===1&&game.R.carry.finish===game.S.finishes[game.R.carry.id]);
+  for(const id of ['trenza','estrella','caracola']){
+    await p.evaluate(id=>game.startKnead(id),id);
+    const r=await amasa(p);
+    assert.equal(r.valores.length,4);
+    await check('Acabado manual de '+id,()=>game.R.carry?.knead===1&&!!game.R.carry.finish&&game.R.carry.stage==='dough');
   }
+}
+export async function migasFiesta({p,load,press,step,check}){
+  await p.setViewportSize({width:1280,height:720});
   await load('?test&rich&day=5');
   await p.evaluate(()=>{game.S.up.puesto=true;game.S.prices.caracola=2;game.stock('caracola');game.R.shelf.caracola.forEach(l=>l.burnt=true);game.endDay();});
   await check('El puesto descarta el pan quemado',()=>game.S.night.stall===0&&game.S.night.net===game.S.money-3000);

@@ -34,7 +34,7 @@ export function montarRincon() {
     const k = gu ? gu.label : ''; if (k !== gK) { if (guia) { guia.muere = .001; salen.push(guia); guia = null; } gK = k; if (k) { const p = parrafo(k, 190, 16.5, { p: 800 }), W = p.w + 28, H = p.h + 15; guia = globo(W, H, { cola: [0, -H / 2 - 19], anchoCola: 11, tueste: .10, grosor: 11, dibuja: (x) => p.pinta(x, 14, 7.5) }); escena.add(guia.g); } }
     if (guia && gu) { guia.paso(dt, t); guia.en(gu.x, gu.y - (guia.h / 2 + 14 + abs(sin(t * 3.4)) * 7) * K, 20); }
     const v = !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.kneading'); if (guia) guia.g.visible = v; if (voz) voz.e.g.visible = !document.body.matches('.in-talk,.at-work');
-    tacto('#btn-madre', b.x, b.y + 22 * K, 118 * K * (movil ? .72 : 1), 150 * K * (movil ? .72 : 1));
+    if (g.visible) tacto('#btn-madre', b.x, b.y + 22 * K, 118 * K * (movil ? .72 : 1), 150 * K * (movil ? .72 : 1));
   } });
   return RIN;
 }

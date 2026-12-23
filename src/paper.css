@@ -521,7 +521,7 @@ body.gentle #hud .sky-wings{animation:none}
 }
 
 /* Al salir del obrador la escena es el centro de atención. */
-#hud.away :is(#chalks,#rep,#next-stop,#shelf,#call-line,#keys){display:none!important}
+#hud.away :is(#next-stop,#shelf,#call-line,#keys){display:none!important}
 
 /* Paseos por Migas */
 #hud #trail{display:none;pointer-events:auto;font:800 16px/1.12 var(--font);cursor:pointer}

@@ -29,15 +29,15 @@ export async function performanceChecks({load,check}){
     displayDetail(baskets,1,80);
     return smaller<full*.65&&items.children.every((o,i)=>o.geometry===far[i]);
   });
-  await check('Las bandejas liberan el pan al vaciarse sin agrupar las masas que deben crecer',()=>{
+  await check('Las bandejas liberan el pan al vaciarse y la masa cruda conserva su punto para levar',()=>{
     game.carry('margarita','baked');
     const anchor=game.pan.carryAnchor;
     const batch=anchor.children[0].children.filter(o=>o.isInstancedMesh);
     let freed=0;
     for(const o of batch)o.addEventListener('dispose',()=>freed++);
     game.carry('barra','dough');
-    const pieces=anchor.children[0].userData.items;
-    const ok=batch.length>0&&freed===batch.length&&pieces.length===game.R.carry.n;
+    const cruda=anchor.children[0],piezas=cruda.children.concat(...cruda.children.map(c=>c.children)).filter(o=>o.isInstancedMesh);
+    const ok=batch.length>0&&freed===batch.length&&piezas.length>0&&piezas.every(o=>o.count%game.R.carry.n===0)&&typeof cruda.userData.punto.leva==='number';
     game.vida.next();game.R.spawns=[];
     return ok;
   });
@@ -66,7 +66,7 @@ export async function performanceChecks({load,check}){
     let freed=0;
     const watch=ch=>{
       ch.faceMat.addEventListener('dispose',()=>freed++);
-      ch.torso.material.addEventListener('dispose',()=>freed++);
+      const huesos=ch.F.sk,suelta=huesos.dispose.bind(huesos);huesos.dispose=()=>{freed++;suelta();};
     };
     watch(neighbor.ch);
     for(let i=0;i<8;i++){

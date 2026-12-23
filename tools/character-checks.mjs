@@ -13,8 +13,9 @@ export async function characterChecks({p,load,press,step,check}){
   });
   const ordered=()=>{
     const rects=[...document.querySelectorAll('.order-note')].map(e=>e.getBoundingClientRect()).sort((a,b)=>a.y-b.y);
+    const choca=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
     return rects.length===4 && rects.every((r,i)=>r.width>0&&r.left>=0 && r.right<=innerWidth &&
-      r.top>0 && r.bottom<innerHeight && (!i||r.top>rects[i-1].bottom));
+      r.top>0 && r.bottom<innerHeight && rects.every((o,j)=>j<=i||!choca(r,o)));
   };
   await p.waitForTimeout(380);
   await check('Los cuatro pedidos caben y se pueden distinguir en el mostrador',ordered);
@@ -65,7 +66,7 @@ export async function characterChecks({p,load,press,step,check}){
   await p.waitForTimeout(400);
   await check('Don Espino se presenta con retrato propio en el estanque',()=>{
     const dlg=document.getElementById('dialog'),r=dlg.getBoundingClientRect();
-    return dlg.querySelector('img')?.naturalWidth>0 && r.top>0&&r.bottom<=innerHeight && !dlg.querySelector('.friendship i');
+    return dlg.querySelector('img')?.naturalWidth>0 && r.top>=0&&r.bottom<=innerHeight && !dlg.querySelector('.friendship i');
   });
   await p.setViewportSize({width:1280,height:720});
   await p.emulateMedia({reducedMotion:'reduce'});

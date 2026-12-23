@@ -11,7 +11,7 @@ export async function trailsChecks({p,load,press,step,check}){
     for(let i=0;i<20 && await p.evaluate(()=>game.ui.dialogOpen);i++)await press('e');
   };
   const walk=async id=>{
-    await p.click('#trail');
+    await step(2.6);await p.click('#trail');
     await p.click('[data-stroll="'+id+'"]');
     await p.waitForTimeout(280);await step(3.2);
   };

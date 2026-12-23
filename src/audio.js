@@ -90,7 +90,7 @@ const FX = {
 const ALT = { step_wood: 'step', step_stone: 'step', step_grass: 'step', sweep: 'whoosh', cut: 'squish', knock: 'tick', splash: 'pop' };
 let surface = 'wood'; export function setSurface(s) { surface = s; }
 export function sfx(name, o = {}) {
-  if (!ac || muted) return; if (name === 'step') name = 'step_' + surface;
+  if (!ac || muted) return; if (name === 'step') name = 'step_' + surface; if (o.pitch) o.rate = o.pitch; if (o.v != null) o.g = o.v;
   try {
     const L = real && SFX_LIST[name]; let b = null;
     if (L) { const v = L[2] ? 'abc'[Math.floor(Math.random() * L[1])] : picks[name] || PICK[name] || 'a'; b = bufs[name + '_' + v]; }

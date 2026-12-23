@@ -3,6 +3,7 @@ import { montar, mover as moverCapa, pintar as pintarCapa, K as HK } from './col
 import { montarEnseres, EN } from './enseres.js';
 import { montarBocadillos, sube, sello, migas, IND } from './bocadillos.js';
 import { montarRincon, RIN, MADRE } from './rincon.js';
+import { montarLetrero, LET } from './letrero.js';
 import { montarCharla } from './charla.js';
 import {spotlight} from './spotlight.js';
 import {clothBooth} from './country.js';
@@ -2675,9 +2676,9 @@ function startPick(i,onDone,onBack){
 const veces = matchMedia('(pointer:coarse)');
 function montarCapa() {
   montar({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hora: () => R ? R.time / 60 : 9.5, tactil: () => veces.matches,
-    sitio: (o) => toScreen(o.x, 1.1, o.z), pedido: orderState,
-    visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !$('#hud').classList.contains('away') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !studio && !fittingRoom && !toma.a });
-  montarEnseres(); montarBocadillos(); montarRincon(); montarTelon(); porEncima(pintarCapa);
+    sitio: (o) => toScreen(o.x, 1.1, o.z), pedido: orderState, joy: () => joy, teclas: keys,
+    visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !studio && !fittingRoom && !toma.a });
+  montarEnseres(); montarBocadillos(); montarRincon(); montarLetrero(); montarTelon(); porEncima(pintarCapa);
   Object.assign(capa, { sube, sello, migas, monedas: (n, de) => EN.hucha.lluvia(n, de), dice: RIN.dice, madre: MADRE, charla: montarCharla() });
   $('#btn-madre').onclick = () => { const p = canNavigate() && guidance(S, R); if (p) { nav.walk(p); MADRE.act('si'); } else { MADRE.act('no'); RIN.dice(pick(['Nada urgente. Sal a que te dé el aire.', 'Yo estoy bien aquí. ¿Y tú?', 'Huele a que falta pan.'])); } };
 }
@@ -3239,7 +3240,7 @@ function connectGame(){
   window.game = { scene, amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
     ready: true, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
-    tp(x, z, yaw) { pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
+    tp(x, z, yaw) { nav.cancel(); pan.goto = null; pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
     key(k) { if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return ui.onKey?.(k); if (k === 'e') pressE = true; else if (k === 'l') openBook(); },
     stock(id, n = 4, q = 3) { (R.shelf[id] ||= []).push(...Array.from({ length: n }, () => ({ q }))); refreshBaskets(); },
     time(h) { R.time = h * 60; }, carry(id, stage = 'baked', q = 3) { setCarry({ id, n: batchN(), stage, q, knead: 1 }); },

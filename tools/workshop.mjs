@@ -1,6 +1,7 @@
 // Recorridos reproducibles en perfiles de Chromium desechables. Cada uno es
 // independiente: corren varios a la vez y al final se cuentan todos los fallos.
-//   node tools/workshop.mjs [nombre…] [--par=5]
+//   node tools/workshop.mjs [nombre…] [--par=5] [--semilla=7] [--foto]
+// El azar va sembrado para que un fallo se pueda repetir; cambia la semilla para buscar otros.
 import {villageChecks} from './village-checks.mjs';
 import {performanceChecks} from './performance-checks.mjs';
 import {spotlightChecks,trayChecks,hearthChecks} from './spotlight-checks.mjs';
@@ -8,13 +9,14 @@ import {openingChecks} from './opening-checks.mjs';
 import {agendaChecks} from './agenda-checks.mjs';
 import {trailsChecks} from './trails-checks.mjs';
 import {paperChecks} from './paper-checks.mjs';
-import {migasChecks} from './migas-checks.mjs';
+import {migasChecks,migasReservas,migasFiesta} from './migas-checks.mjs';
 import {bakerChecks} from './baker-checks.mjs';
 import {interfaceChecks} from './interface-checks.mjs';
 import {neighborChecks} from './neighbor-checks.mjs';
 import {characterChecks} from './character-checks.mjs';
 import {craftChecks} from './craft-checks.mjs';
 import {postChecks} from './post-checks.mjs';
+import {amasa,aMaquina} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -31,16 +33,10 @@ const pruebas={
   await check('La guía lleva a la mesa',()=>game.ui.modalOpen && document.querySelectorAll('.rcard').length===2);
   await press('e');
   await step(.5);
-  const a=await p.locator('.grab').boundingBox(),b=await p.locator('.dough-target').boundingBox();
-  await p.mouse.move(a.x+a.width/2,a.y+a.height/2);
-  await p.mouse.down();
-  await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10});
-  await step(.16);await p.mouse.up();await step(.78);
-  for(let i=0;i<3;i++){await p.click('.juicy');await step(.1);}
-  await step(.65);
-  for(let i=0;i<3;i++)await press(await p.evaluate(()=>game.K.chef.direction));
-  await step(1.55);
-  await check('Estirar, desgasificar y alisar la barra',()=>game.R.carry?.knead===1&&game.S.ing.harina===6&&game.S.fairground.stars===1);
+  const primera=await amasa(p);
+  assert.equal(primera.valores.length,4);
+  assert.ok(primera.valores.every(v=>v===1),'Soltar a tiempo es un tirón perfecto: '+primera.vistos);
+  await check('Cuatro tirones a tiempo dan masa de seda y gastan los ingredientes',()=>game.R.carry?.knead===1&&game.S.ing.harina===6&&game.S.fairground.stars===1);
   await p.click('#next-stop',{timeout:2500}); await step(2);
   await check('Fermentadora',()=>game.R.ferm[0] && !game.R.carry);
   await step(25); await press('e'); await step(.8);
@@ -71,6 +67,7 @@ const pruebas={
   });
   for (const name of locations) {
     const result=await p.evaluate(name=>{
+      for(let i=0;i<30&&(game.ui.modalOpen||game.ui.dialogOpen||game.toma.a);i++){if(game.ui.modalOpen)game.ui.closeModal();game.toma.a?.salta();if(game.ui.dialogOpen)game.key('e');game.step(.1);}
       game.tp(1.6,-2.6); game.step(.05);
       document.querySelector('#btn-map').click();
       const pin=[...document.querySelectorAll('.pin')].find(b=>b.textContent===name);
@@ -257,31 +254,19 @@ const pruebas={
   await load('?test=1&rich&day=2');
   await p.evaluate(()=>{game.tp(-.4,-4.5);game.step(.05);});
   await press('e');await press('1');await p.click('.rcard[data-id=barra]');
-  await press('Escape');await step(1);
+  await aMaquina(p);
   await check('Exprés asistida a máquina',()=>game.R.carry.fast&&game.R.carry.n===3);
   await p.evaluate(()=>{game.tp(2.5,-4.2);game.step(.1);game.key('e');game.step(.7);});
   await check('Fermentación exprés',()=>game.R.ferm[0].need<5);
   await p.evaluate(()=>{game.tp(-.4,-4.5);game.step(.05);});
   await press('e');await press('3');await p.click('.rcard[data-id=hogaza]');
-  const stages=await p.evaluate(()=>{
-    const stages=[];
-    const key=(key,d=.01)=>{
-      dispatchEvent(new KeyboardEvent('keydown',{key}));game.step(d);dispatchEvent(new KeyboardEvent('keyup',{key}));
-    };
-    for(let i=0;i<6&&game.K?.chef.stage!=='finished';i++){
-      const k=game.K.chef;
-      stages.push(k.stage);
-      if(k.stage==='pull')key(k.direction,.64);
-      if(k.stage==='air')for(let j=0;j<k.holes.length;j++)key(String(k.largest+1));
-      if(k.stage==='spin')for(let j=0;j<6;j++)key(k.direction);
-      if(k.stage==='roll')for(let j=0;j<3;j++)key(k.direction);
-      game.step(.6);
-    }
-    game.step(1);
-    return stages;
-  });
-  assert.equal(stages.length,5);assert.ok(stages.includes('spin'));
-  await check('Hogaza de autor a mano y boleado',()=>game.R.carry?.signature&&game.R.carry.n===4);
+  const autor=await amasa(p,{acabado:'tender'});
+  assert.equal(autor.valores.length,5,'La hornada de autor lleva cinco tirones');
+  await check('Hogaza de autor a mano y con su acabado',()=>game.R.carry?.signature&&game.R.carry.n===4&&game.R.carry.finish==='tender'&&game.S.finishes.hogaza==='tender');
+  await p.evaluate(()=>{game.tp(-.4,-4.5);game.R.carry=null;game.pan.carry=null;game.step(.05);game.amasa('centeno');});
+  const rota=await amasa(p,{punto:2,parar:true});
+  assert.deepEqual(rota.valores,[.2,.2,.2,.2],'Pasarse rompe la masa');
+  await check('Romperla no bloquea: se puede dar forma igual',()=>game.K.chef.fase==='moldea'&&Math.abs(game.K.chef.quality-.2)<1e-6);
  },
  async calidad({p,load,press,step,check}){
   await load();
@@ -302,16 +287,18 @@ const pruebas={
   });
   await check('La Verbena deja el pueblo en reposo y el probador mantiene la cámara activa',async()=>{
     const {renderer:r}=await import('./src/gfx.js');
+    const tri=()=>{r.info.reset();game.step(.05);return r.info.render.triangles;};
+    game.step(.1);const calle=Math.max(tri(),tri());
     document.querySelector('#btn-fair').click();
-    game.step(.1);
-    const held=r.info.render.frame;
-    game.step(.1);
-    if(!game.ui.modalOpen||r.info.render.frame!==held)return false;
+    // Quedan una foto del pueblo y la capa de delante, sin una sola sombra ni pasada más.
+    game.step(.1);game.step(.1);r.info.reset();game.step(.05);
+    if(!game.ui.modalOpen||r.info.render.calls>6||calle<40000)return false;
     game.ui.closeModal();game.openWardrobe(false,true);
-    const zoom=game.cam.zoom;
+    const zoom=game.cam.zoom,antes=r.info.render.frame;
     game.step(.6);
+    const vivo=r.info.render.frame>antes;
     game.ui.closeModal();
-    return game.cam.zoom<zoom && r.info.render.frame>held;
+    return game.cam.zoom<zoom && vivo;
   });
   await check('Las cestas agrupan los panes y liberan las instancias al vaciarlas',()=>{
     game.stock('margarita',6);
@@ -332,6 +319,8 @@ const pruebas={
  obrador:bakerChecks,
  interfaz:interfaceChecks,
  migas:migasChecks,
+ reservas:migasReservas,
+ fiesta:migasFiesta,
  papel:paperChecks,
  hilos:trailsChecks,
  agenda:agendaChecks,
@@ -343,6 +332,7 @@ const pruebas={
 };
 
 const args=process.argv.slice(2),par=Number(args.find(a=>a.startsWith('--par='))?.slice(6)||5);
+const semilla=Number(args.find(a=>a.startsWith('--semilla='))?.slice(10)||7);
 const nombres=args.filter(a=>!a.startsWith('--')),cola=(nombres.length?nombres:Object.keys(pruebas)).map(n=>{assert.ok(pruebas[n],'No existe el recorrido '+n);return n;});
 const port=6001+Math.floor(Math.random()*500),t0=Date.now(),fallos=[];
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve.mjs',import.meta.url)),String(port)]);
@@ -357,13 +347,15 @@ try {
   async function recorrido(nombre){
     const ctx=await browser.newContext({viewport:{width:1280,height:720}}),p=await ctx.newPage(),errors=[],hechos=[],t=Date.now();
     p.setDefaultTimeout(5500);
+    await ctx.addInitScript(n=>{let s=n>>>0;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};},semilla);
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',e=>{ if(e.type()==='error')errors.push(e.text()); });
     const load=async(q='?test=1')=>{await p.goto(url+q);await p.waitForFunction(()=>window.game?.ready,null,{timeout:30000});};
     const step=t=>p.evaluate(t=>game.step(t),t);
     const position=()=>p.evaluate(()=>[game.pan.x,game.pan.z]);
     const press=async k=>{await p.keyboard.press(k);await step(.05);};
-    const check=async(what,fn)=>{assert.ok(await p.evaluate(fn),what+' · '+(await position()).join(','));hechos.push(what);};
+    // Una comprobación puede devolver un texto: es el motivo del fallo.
+    const check=async(what,fn)=>{const r=await p.evaluate(`(async()=>{const r=await (${fn})();return typeof r==='string'?{motivo:r}:!!r;})()`);assert.ok(r===true,what+' · '+(r?.motivo||(await position()).join(',')));hechos.push(what);};
     try{
       await pruebas[nombre]({p,load,press,step,check,browser,url});
       assert.deepEqual(errors,[]);

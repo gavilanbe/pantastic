@@ -27,31 +27,33 @@ export async function bakerChecks({p,load,press,step,check}){
     }
     return true;
   });
-  await check('Pan e Isart comparten las mallas y conservan sus propias expresiones',async()=>{
+  await check('Quienes amasan comparten geometría entre copias y conservan sus propias expresiones',async()=>{
     const {makeChar,PAN_LOOK,ISART_LOOK,updateChar}=await import('./src/chars.js');
     const pan=makeChar(PAN_LOOK),other=makeChar(PAN_LOOK),isart=makeChar(ISART_LOOK);
-    if(pan.torso.geometry!==isart.torso.geometry||pan.faceMat===other.faceMat||
-       pan.faceMat.map!==other.faceMat.map||pan.faceMat.map===isart.faceMat.map)return false;
+    const geos=ch=>[...ch.F.mallas.values()].map(m=>m.userData.g);
+    if(geos(pan).some((g,i)=>g!==geos(other)[i])||pan.faceMat===other.faceMat||geos(pan)[0]===geos(isart)[0])return false;
     for(const ch of [pan,isart]){
-      const maps=new Set([ch.faceMat.map]);
-      ch.blinkT=8;
-      for(const ex of ['blink','happy','talk','sad','wow','wink']){
-        ch.say(ex);updateChar(ch,.02);maps.add(ch.faceMat.map);
+      const caras=new Set(),u=ch.u;
+      const lee=()=>[...u.uAb.value.toArray(),...u.uBoca.value.toArray(),...u.uCeja.value.toArray(),u.uExt.value.x].map(v=>v.toFixed(1)).join();
+      ch.blinkT=99;ch.sinManias=true;
+      for(const ex of ['idle','happy','sad','wow','wink','duda','enfado']){
+        ch.blinkT=99;ch.say(ex,9);for(let i=0;i<40;i++)updateChar(ch,.02);if(ch._ex!==ex)return false;caras.add(lee());
       }
-      ch.exprT=0;ch.act('knead');updateChar(ch,.02);maps.add(ch.faceMat.map);
-      if(maps.size!==8||ch._ex!=='focused')return false;
+      ch.exprT=0;ch.act('knead');updateChar(ch,.02);
+      if(caras.size!==7||ch._ex!=='focused')return false;
     }
-    return true;
+    return other._ex!=='enfado';
   });
   await check('La melena acompaña los giros sin saltar al pasar de π a −π',async()=>{
     const {makeChar,PAN_LOOK,updateChar}=await import('./src/chars.js');
-    const ch=makeChar(PAN_LOOK),r=ch.head.userData.fall.rotation;
-    ch.yaw=ch.yawTo=Math.PI-.001;updateChar(ch,.03);
+    const ch=makeChar(PAN_LOOK),pelo=ch.muelles.filter(m=>/^pelo/.test(m.b.name));
+    ch.sinManias=true;ch.yaw=ch.yawTo=Math.PI-.001;for(let i=0;i<150;i++)updateChar(ch,.02);
+    const q0=pelo.map(m=>m.b.quaternion.clone()),giro=()=>Math.max(...pelo.map((m,i)=>m.b.quaternion.angleTo(q0[i])));
     ch.yaw=ch.yawTo=-Math.PI+.001;updateChar(ch,.03);
-    if(Math.abs(r.y)>.005)return false;
-    ch.yawTo=-1.85;ch.speed=2.6;
-    for(let i=0;i<10;i++)updateChar(ch,.02);
-    return Math.abs(r.y)>.01&&Math.abs(r.y)<.13&&Math.abs(r.z)<.2;
+    if(!pelo.length||giro()>.06)return false;
+    ch.yawTo=-1.4;ch.speed=2.6;let mas=0;
+    for(let i=0;i<14;i++){updateChar(ch,.02);mas=Math.max(mas,giro());}
+    return mas>.03&&mas<1.3;
   });
   await p.emulateMedia({reducedMotion:'reduce'});
   await check('Con movimiento reducido se omite el balanceo del pelo',async()=>{
@@ -59,7 +61,8 @@ export async function bakerChecks({p,load,press,step,check}){
     const ch=makeChar(PAN_LOOK);
     ch.speed=3;ch.yawTo=2;
     for(let i=0;i<10;i++)updateChar(ch,.02);
-    return ch.head.userData.fall.quaternion.w===1;
+    // Sin inercia: cada mechón está donde lo pone la pose.
+    return ch.muelles.length>0&&ch.muelles.every(m=>m.v.lengthSq()<.5);
   });
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.evaluate(()=>{game.tp(-1.71,9.52,.5);game.step(.04);game.key('e');game.step(1)});
@@ -80,7 +83,7 @@ export async function bakerChecks({p,load,press,step,check}){
   await p.click('#pose');await step(.2);
   await check('Pan guiña el ojo para la foto',()=>game.pan._ex==='wink');
   await p.click('#pose');await step(.2);
-  await check('La celebración levanta ambos brazos',()=>game.pan._ex==='happy'&&game.pan.arms.every(a=>Math.abs(a.rotation.z)>2));
+  await check('La celebración levanta ambos brazos',()=>game.pan._ex==='happy'&&(()=>{game.pan.root.updateMatrixWorld(true);const y=o=>o.matrixWorld.elements[13];return game.pan.palmas.every(a=>y(a)>y(game.pan.arms[0])+.12)})());
   await p.click('#pose');await step(.2);
   await check('La pose de sorpresa se mantiene hasta cerrar la cámara',()=>game.pan._ex==='wow');
   await press('Escape');await step(.15);

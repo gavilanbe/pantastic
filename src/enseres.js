@@ -73,6 +73,11 @@ function cuerda() {
   const sobre = new THREE.Group(); sobre.add(cosa('carta', 44, { p: [0, -27, 0] }), cosa('pinza', 24, { p: [2, 1, 6] })); const cSobre = cuelga(sobre, 500, 46);
   let aviso = null;
 
+  // «Vuelvo enseguida» y el farol de la fiesta: solo cuando tocan.
+  const BW = 150, BH = 40, brb = new THREE.Group(), tb = viva(tinta(BW, BH, (c, w, h) => { recorte(c, 2, 2, w - 4, h - 4, 7, 1.3, 6); c.fillStyle = '#fff3d8'; c.fill(); granos(c, w, h, .06); letra(c, 'Vuelvo enseguida', w / 2, h / 2 + 1, 18.5, { c: '#b8372c', mano: 1, p: 400 }); }));
+  brb.add(papel(BW, BH, tb, { comba: 4, y0: -BH / 2 - 3, s: 3 }), cosa('pinza', 19, { p: [-48, -1, 6] }), cosa('pinza', 19, { p: [48, -1, 6], r: [0, 0, -.1] })); const cBrb = cuelga(brb, 330, 50); let brbK = 0;
+  const farol = new THREE.Group(), fl = cosa('farol', 50, { propia: 1, p: [0, -34, 0] }); farol.add(fl); const cFarol = cuelga(farol, 420, 60); let farK = 0;
+
   // Comandas: cada encargo cuelga del anterior.
   const tira2 = new THREE.Group(); let comandas = []; hoja.add(tira2);
   const CW = 142, CH = 45;
@@ -110,7 +115,9 @@ function cuerda() {
     S.sag.step(dt); S.ov += (-S.onda * 190 - S.ov * 5) * dt; S.onda += S.ov * dt; g.position.set(0, 0, 0); soga.traza(en, K);
     const h = contexto().hora(), f = clamp((h - 7) / 12.5, 0, 1), x0 = 168 * K, x1 = (ancho < 700 ? S.B[0] + ancho / 2 - 34 * K : S.B[0] + ancho / 2 - 190 * K);
     cHoja.x = 66 * K; cReloj.x = lerp(cReloj.x, lerp(x0, x1, f), min(1, dt * 5) || 1); cSobre.x = ancho < 700 ? -999 : S.B[0] + ancho / 2 - 118 * K; sobre.visible = ancho >= 700 && !$('#air-day').classList.contains('hide');
+    { const m = ancho < 700, fin = S.B[0] + ancho / 2, b = R?.brb, f = !!$('#fiesta-ready'); if (b && brbK < .02) cBrb.p.toque(5); if (f && farK < .02) cFarol.p.toque(7); brbK = lerp(brbK, b ? 1 : 0, 1 - exp(-dt * 7)); farK = lerp(farK, f ? 1 : 0, 1 - exp(-dt * 7)); cBrb.x = m ? fin - 92 * K : min(fin - 250 * K, 330 * K + 60); cFarol.x = m ? fin - 24 * K : fin - 178 * K; brb.visible = brbK > .02; farol.visible = farK > .02; fl.userData.m.luz = .5 + .2 * sin(t * 6) * sin(t * 2.3); }
     for (const c of cosas) { const u = aU(px(c.x)), [x, y] = en(u); c.o.position.set(x, y, c === cReloj ? 8 : 0); c.p.step(dt, 0, viento * (c === cReloj ? .5 : 1)); c.o.scale.multiplyScalar(K); }
+    brb.scale.multiplyScalar(max(.01, brbK)); farol.scale.multiplyScalar(max(.01, farK) * 1.25); if (farol.visible) { const e = enPagina(farol, 0, -34); tacto('#fiesta-ready', e.x, e.y, 74 * K, 92 * K); }
     // Día y noche: media vuelta.
     cara = lerp(cara, h > 18.55 || h < 5.5 ? 1 : 0, 1 - exp(-dt * 4)); const ff = document.body.classList.contains('ff'); giro += ((ff ? 9 : 0) - giro) * min(1, dt * 6); astro.rotation.y = cara * PI; sol.visible = cara < .5; luna.visible = !sol.visible; sol.rotation.z += dt * (.10 + giro); luna.rotation.z = sin(t * .9) * .10; const s = 1 + sin(t * 1.7) * .012; sol.scale.setScalar(33 * s); sol.userData.m.luz = .34 + .08 * sin(t * 2);
     nubeK = lerp(nubeK, R?.weather === 'nubes' || R?.weather === 'lluvia' ? 1 : 0, 1 - exp(-dt * 3)); nube.visible = nubeK > .02; nube.scale.setScalar(30 * nubeK); nube.position.x = 20 + sin(t * .6) * 5; gotas.forEach((d, i) => { d.visible = R?.weather === 'lluvia' && nubeK > .5; const q = (t * 1.5 + i * .37) % 1; d.position.y = -48 - q * 22; d.scale.setScalar(12 * sin(PI * min(1, q * 1.15))); });
@@ -161,7 +168,7 @@ function hucha() {
       const lv = Number($('#rep-lv').textContent) || 1, fr = parseFloat($('#rep-bar').style.width) / 100 || 0; if (lv !== fama[0] || abs(fr - fama[1]) > .004) { if (lv !== fama[0]) { pg.toque(14); pg.v += 9; } else pg.s.kick(2.4); fama = [lv, fr]; tg.pinta(); }
       gBase.position.set(-66, -38, 14); gal.position.y = 0; pg.step(dt, 0, vi); pau.position.set(-122, 4, 0); pp.step(dt, 0, vi);
       const b = !$('#bell').classList.contains('hide'); camK = lerp(camK, b ? 1 : 0, 1 - exp(-dt * 6)); cam.visible = camK > .02; pc.step(dt, 0, vi); cam.position.set(-176, 6 + (1 - camK) * 90, 0); if (b && floor(t / 5) !== floor((t - dt) / 5)) pc.toque(8);
-      const a = enPagina(v, 0, H0 / 2), z = enPagina(gm), p = enPagina(pau, 0, -42); tacto('#money', a.x, a.y, 84 * K, 104 * K); tacto('#rep', z.x, z.y, 50 * K, 50 * K); tacto('#btn-pause', p.x, p.y, 48 * K, 56 * K); if (b) { const e = enPagina(cam, 0, -44); tacto('#bell', e.x, e.y, 54 * K, 62 * K); }
+      const a = enPagina(v, 0, H0 / 2), z = enPagina(gm), p = enPagina(pau, 0, -42); tacto('#money', a.x, a.y, 74 * K, 104 * K); tacto('#rep', z.x, z.y, 48 * K, 48 * K); tacto('#btn-pause', p.x, p.y, 48 * K, 56 * K); if (b) { const e = enPagina(cam, 0, -44); tacto('#bell', e.x, e.y, 54 * K, 62 * K); }
     } });
   $('#btn-pause').addEventListener('pointerenter', () => pp.toque(4)); $('#money').addEventListener('pointerenter', () => { pe.v += .5; sfx('tick'); }); $('#rep').addEventListener('pointerenter', () => pg.toque(4)); $('#bell').addEventListener('click', () => pc.toque(20));
   return yo;

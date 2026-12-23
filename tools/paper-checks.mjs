@@ -83,10 +83,14 @@ export async function paperChecks({p,load,step,press,check}){
   await step(9.4);await p.click('#batches [data-slot="1"]');await step(.8);
   await check('Sacar la segunda bandeja respeta la primera',()=>game.R.oven[0]?.id==='barra' && !game.R.oven[1] && game.R.carry.id==='hogaza');
   for(const [width,height] of [[390,844],[844,390],[1280,720]]){
-    await p.setViewportSize({width,height});await step(.4);
+    await p.setViewportSize({width,height});await step(.4);await step(.8);
     await check('Calendario y aviso separados a '+width,()=>{
       const box=s=>document.querySelector(s).getBoundingClientRect();
-      return box('#leaf').bottom<box('#air-day').top && box('#cal').right<box('#rep').left && box('#money').right<box('#btn-pause').left;
+      // Los objetos de la cuerda, la hucha y el bolsillo se tocan sin pisarse y sin salirse.
+      const z=[...document.querySelectorAll('#hud [data-tk]')].filter(e=>e.getClientRects().length&&!e.hidden&&e.id!=='next-stop').map(e=>({id:e.id||e.className,r:e.getBoundingClientRect()})).filter(e=>e.r.width>4&&e.r.right>2&&e.r.left<innerWidth-2);
+      const c=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>7&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>7;
+      for(const a of z)for(const b of z)if(a!==b&&c(a.r,b.r))return 'se pisan '+[a.id,b.id].join(' y ')+' '+JSON.stringify([a.r,b.r]);
+      return z.length>=8&&box('#goal').width>30&&box('#money').right<=innerWidth||'faltan zonas: '+z.map(e=>e.id);
     });
   }
 }

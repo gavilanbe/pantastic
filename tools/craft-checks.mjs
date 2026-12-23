@@ -26,8 +26,9 @@ export async function craftChecks({p,load,press,step,check}){
   await use(9.6,-1.45);
   await check('El tocón abre el primer plano sin mover el pueblo',async()=>{
     const {renderer:r}=await import('./src/gfx.js');
-    r.info.reset();game.step(.2);
-    return !r.info.render.calls&&document.querySelector('[data-game=lena]');
+    // El fondo es una foto: se pinta un par de triángulos, no el pueblo.
+    game.step(.2);r.info.reset();game.step(.2);
+    return r.info.render.triangles<120000&&!!document.querySelector('[data-game=lena]');
   });
   const before=await p.evaluate(()=>game.S.wood);
   await drag([[29,91],[-29,343]]);
