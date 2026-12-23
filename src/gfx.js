@@ -332,7 +332,7 @@ const GradeShader = {
 };
 
 export function initGfx(canvas) {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
@@ -434,13 +434,32 @@ function shadows(dt,active){
     c.right=span;c.left=-span;c.top=span-1;c.bottom=-c.top;c.updateProjectionMatrix();
   }
 }
-let held=false;
-export function present(dt,hold=false,active=false){
-  if(held&&hold&&!pendingResize)return;
-  held=hold;
-  render(dt,active);
+let held=false,encima=null,foto=null,fotoVista=null;
+/** Lo que se pinta por delante del mundo, ya revelado. */
+export function porEncima(fn){encima=fn;}
+// Con un cuaderno abierto el pueblo se queda quieto: se guarda su último
+// fotograma y solo se mueve lo que hay delante.
+function guardaFoto(){
+  const s=renderer.getDrawingBufferSize(new THREE.Vector2());
+  if(!foto||foto.image.width!==s.x||foto.image.height!==s.y){foto?.dispose();foto=new THREE.FramebufferTexture(s.x,s.y);}
+  renderer.setRenderTarget(null);renderer.copyFramebufferToTexture(foto);
 }
-export function render(dt=1,active=true) {
+function pintaFoto(){
+  if(!fotoVista){
+    const m=new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}',depthTest:false,depthWrite:false});
+    fotoVista={e:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),m};const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;fotoVista.e.add(q);
+  }
+  fotoVista.m.uniforms.t.value=foto;renderer.setRenderTarget(null);renderer.render(fotoVista.e,fotoVista.c);
+}
+export function present(dt,hold=false,active=false){
+  if(held&&hold&&!pendingResize&&foto){
+    if(encima?.quieta?.())return;
+    pintaFoto();encima?.(diorama.lite);return;
+  }
+  render(dt,active,hold);
+  held=hold;
+}
+export function render(dt=1,active=true,guarda=false) {
   if(insert){
     if(insert.quad&&!diorama.lite&&diorama.target.samples){
       renderer.setRenderTarget(diorama.target);
@@ -448,16 +467,19 @@ export function render(dt=1,active=true) {
       insert.copy.map=diorama.target.texture;
       renderer.setRenderTarget(null);
       insert.quad.render(renderer);
+      if(guarda)guardaFoto();encima?.(diorama.lite,true);
       return;
     }
     renderer.setRenderTarget(null);
-    renderer.render(insert.scene,insert.camera);return;
+    renderer.render(insert.scene,insert.camera);if(guarda)guardaFoto();encima?.(diorama.lite,true);return;
   }
   frameScenery(camera,bend.z.value,bend.k.value);
   shadows(dt,active);pendingResize=false;
   grade.uniforms.fade.value = fx.fade;
   tiltH.uniforms.amount.value = grade.uniforms.amount.value = tiltH.enabled?fx.blur:0;
   composer.render();
+  if(guarda)guardaFoto();
+  encima?.(diorama.lite);
 }
 
 // ---------- luz por hora ----------

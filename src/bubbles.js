@@ -18,6 +18,7 @@ export function requestBubble(ui,c,icons,chat,go){
       ${chat?'':'<span class="wait"><i></i></span>'}
     </button>`,c.bpos);
   el.meter=el.querySelector('.wait i');
+  el.pide={pan:c.reserved||c.wish||c.want,reserva:!!c.reserved,nombre:chat?name:c.wish?name:BREADS[c.reserved||c.want].n};
   if(c.reserved&&!chat)el.classList.add('kept');
   el.customer=!chat;
   tint(el,c.nb);

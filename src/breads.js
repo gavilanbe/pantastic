@@ -268,6 +268,30 @@ export function makeBread(id, tone = 0) {
   return b;
 }
 
+/**
+ * Un pan (o una bandeja entera) con su punto de horno a la vista: 0 es masa,
+ * 1 dorado y 2 pasado. Copia los materiales, así cada pieza va a su ritmo.
+ */
+export function conPunto(g, v = 0) {
+  const u = { value: v }, vistos = new Map();
+  g.traverse(o => {
+    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.madera) return; let c = vistos.get(o.material);
+    if (!c) {
+      const src = o.material; c = src.clone(); c.onBeforeCompile = function (sh, r) {
+        src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u;
+        sh.fragmentShader = 'uniform float uPunto;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
+          float lq=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 cr=mix(vec3(.78,.59,.40),vec3(1.,.885,.69),smoothstep(-.02,.40,lq));
+          float dq=smoothstep(.12,.98,uPunto);diffuseColor.rgb=mix(cr,diffuseColor.rgb,dq);roughnessFactor=mix(.95,roughnessFactor,dq);
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.30,.19,.15),smoothstep(1.05,2.,uPunto));}
+          #include <lights_physical_fragment>`);
+      };
+      const k = src.customProgramCacheKey?.() ?? ''; c.customProgramCacheKey = () => 'pt' + k; c.userData.noPack = true; vistos.set(o.material, c);
+    }
+    o.material = c;
+  });
+  return { get v() { return u.value; }, set v(x) { u.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
+}
+
 // Las semillas tienen matrices de instancia propias. Las cortezas, los
 // materiales y las texturas siguen perteneciendo a los moldes compartidos.
 export function releaseSprinkles(root){

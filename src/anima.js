@@ -51,7 +51,7 @@ const GESTO = {
   sopla: { ab: 0, ar: -.3, ba: .06, bw: .34, br: 1, bs: 0 }, canta: { ab: 0, ar: .7, ce: .09, ba: .24, bw: .78, br: .6, bs: .5 },
   susto: { ab: 1.25, ce: .13, cg: .2, bs: -.5, ba: .16, bw: .8 }, lagrima: { ab: .88, pa: .2, inc: -.35, ce: .05, cg: .36, bs: .6, bw: .95, ru: .4, la: 1 },
 };
-const CARA0 = { ab: 1, ar: 0, pa: 0, inc: 0, ce: 0, cg: 0, ba: 0, bw: 1, bs: null, bk: 0, br: 0, ru: 0, la: 0 };
+export const CARA0 = { ab: 1, ar: 0, pa: 0, inc: 0, ce: 0, cg: 0, ba: 0, bw: 1, bs: null, bk: 0, br: 0, ru: 0, la: 0 };
 
 // ---------- pasos ----------
 // cadencia, bote, balanceo, giro, brazo, codo, inclinación, aplaste, abierto
@@ -400,7 +400,8 @@ export function anima(ch, dt, quieto) {
 const _eu = new THREE.Euler();
 
 const VOCAL = [[.05, .8, 0], [.17, 1, .1], [.10, 1.15, 0], [.13, .55, .9], [.07, .45, 1], [.02, .8, 0], [.20, .9, .3]];
-function gesto(ch, dt, ojoX, ojoY, V, q) {
+/** Lleva la cara de una figura hacia su expresión. */
+export function gesto(ch, dt, ojoX, ojoY, V, q) {
   const { car: c, u } = ch, C = ch.F.C;
   ch.blinkT -= dt; ch.exprT -= dt; let ex = ch.exprT > 0 ? ch.expr : ch.animo || 'idle';
   if (ch._cara) { ex = ch._cara; }

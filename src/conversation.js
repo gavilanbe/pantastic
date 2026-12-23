@@ -1,4 +1,5 @@
 import { clamp, toScreen } from './gfx.js';
+import { capa } from './capa.js';
 import { portrait, tint } from './portraits.js';
 import { BREADS, HEART_AT } from './data.js';
 
@@ -69,6 +70,8 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
   document.body.classList.add('in-talk');
   ui.dialogOpen=true;
   let i=0,n=0,glyphs,clock,blink,rest,done=false,ex;
+  // El dibujo lo pone la masa; aquí queda el texto para quien lo oye leer.
+  const masa=capa.charla;masa?.abre({nombre:name,id:speaker,ch:ui.hablante,carta:byPost||!ui.hablante,corazones:byPost?null:friendship,max:HEART_AT.length-1});
   const dots=get('.dots');
   dots.innerHTML=lines.length>1?'<i></i>'.repeat(lines.length):'';
   function pose(next){
@@ -87,7 +90,7 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
     if(done)return;
     clearTimeout(clock);
     while(n<glyphs.length)glyphs[n++]?.style.removeProperty('opacity');
-    done=true;onLine?.(-1,rest);
+    done=true;onLine?.(-1,rest);masa?.completa();
     box.classList.remove('speaking');pose(rest);breathe();
     action.textContent=i===lines.length-1?'Terminar':'Seguir';
   }
@@ -95,6 +98,7 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
     const glyph=glyphs[n++];
     glyph?.style.removeProperty('opacity');
     if(glyph)onChar?.(n);
+    masa?.letra(n);
     const ch=glyph?.textContent;
     const pause=ch&&/[.!?…]/.test(ch)?145:ch&&/[,;:]/.test(ch)?75:0;
     if(pause)pose(rest);
@@ -107,7 +111,7 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
   let mark;
   function reaction(type){
     mark?.remove();ui.reaction=null;
-    if(reduced||byPost||!doodles[type])return;
+    if(reduced||byPost||!doodles[type]||masa)return;
     mark=document.createElement('div');mark.className='reaction';
     mark.setAttribute('aria-hidden','true');
     mark.innerHTML=`<svg viewBox="0 0 80 80" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${doodles[type]}</svg>`;
@@ -123,6 +127,7 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
     n=0;done=false;rest=mood(lines[i]);
     reaction(lines[i].includes('¿')?'question':rest);
     glyphs=compose(tx,lines[i]);
+    masa?.linea({html:lines[i].split(/(\s+)/).map(w=>{const k=w.toLowerCase().replace(/[^\p{L}\d:]/gu,'');return k&&(keywords.has(k)||/^\d/.test(k))?'<b>'+w+'</b>':w;}).join(''),animo:lines[i].includes('¿')&&rest!=='sad'&&rest!=='wow'?'question':rest,i,n:lines.length,total:glyphs.length});
     tx.scrollTop=0;back.disabled=i===0;
     if(lines.length>1)[...dots.children].forEach((el,j)=>el.classList.toggle('current',j===i));
     if(review||reduced||!glyphs.length){reveal();return;}
@@ -135,6 +140,7 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
     clearTimeout(clock);clearTimeout(blink);
     box.classList.add('hide');document.body.classList.remove('in-talk');
     ui.dialogOpen=false;box.onclick=null;ui.dlgNext=ui.dlgBack=null;mark?.remove();ui.reaction=null;
+    masa?.fin();ui.hablante=null;
     box.replaceChildren();onDone?.();
   }
   ui.dlgBack=()=>{if(i>0){i--;line(true);}};

@@ -1,4 +1,5 @@
 import { signs } from './signs.js';
+import { capa } from './capa.js';
 import { showLayer, dismissLayer } from './interface.js';
 import { bindBubble, releaseBubble, projectAnchors } from './bubbles.js';
 import { conversation } from './conversation.js';
@@ -76,6 +77,7 @@ export const ui = {
       }else if(Math.abs(a.sx-s.x)<130 && a.sy-s.y>-14 && a.sy-s.y<46)s.y=a.sy-50;
     }
     if(innerWidth<=670)s.x=Math.max(innerWidth*.36,Math.min(innerWidth*.64,s.x));
+    s.y=Math.max((ui.timersEdge||0)+52,s.y);ui.pr={text,ok,hold,x:s.x,y:s.y};
     e.style.transform=`translate(${s.x}px, ${Math.max((ui.timersEdge||0)+52,s.y)}px)`;
   },
   // Solo un aviso a la vez. Las decisiones del horno tienen prioridad.
@@ -97,14 +99,16 @@ export const ui = {
     while(ui.pending.length&&now-ui.pending[0].at>6700)ui.pending.shift();
     if(!ui.pending.length)return;
     const {html,cls}=ui.pending.shift(),t=el('div','toast '+cls,html);
-    t.dataset.h=html;box.append(t);ui.toastTimer=setTimeout(ui.nextToast,2200);
+    t.dataset.h=html;box.append(t);
+    const dura=capa.dice?capa.dice(html,cls):0;ui.toastTimer=setTimeout(ui.nextToast,dura||2200);
   },
 
   // ---- anclados al mundo ----
   anchor(cls, html, pos) { const e = el('div', cls, `<div class="in">${html}</div>`); e.pos = pos; $('#world').append(e); anchors.add(e); bindBubble(e); return e; },
   unanchor(e) { if (!e) return; anchors.delete(e); releaseBubble(e); e.remove(); },
-  float(text, x, y, z, cls = '') { text = ui.t(text); const s = toScreen(x, y, z); const f = el('div', 'float ' + cls, text); f.style.left = s.x + 'px'; f.style.top = s.y + 'px'; $('#world').append(f); setTimeout(() => f.remove(), 1300); },
+  float(text, x, y, z, cls = '') { text = ui.t(text); const s = toScreen(x, y, z); if (capa.sube) return capa.sube(text, s.x, s.y, cls); const f = el('div', 'float ' + cls, text); f.style.left = s.x + 'px'; f.style.top = s.y + 'px'; $('#world').append(f); setTimeout(() => f.remove(), 1300); },
   update(inShop) { if(!ui.dialogOpen)projectAnchors(anchors,inShop); },
+  anclas() { return anchors; },
   clearWorld() { for (const e of anchors) ui.unanchor(e); },
 
   dialog(name,lines,options) { conversation(ui,name,lines,options); },

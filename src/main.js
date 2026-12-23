@@ -1,3 +1,9 @@
+import { capa } from './capa.js';
+import { montar, mover as moverCapa, pintar as pintarCapa, K as HK } from './colgadero.js';
+import { montarEnseres, EN } from './enseres.js';
+import { montarBocadillos, sube, sello, migas, IND } from './bocadillos.js';
+import { montarRincon, RIN, MADRE } from './rincon.js';
+import { montarCharla } from './charla.js';
 import {spotlight} from './spotlight.js';
 import {clothBooth} from './country.js';
 import {packProp} from './scenery.js';
@@ -52,7 +58,7 @@ import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './au
 import { studio } from './studio.js';
 import { chop,scoreLoaf } from './grain.js';
 import { DOUGH_TINT } from './breads.js';
-import { camera, toScreen, setQuality, setSee, see, canvasTex } from './gfx.js';
+import { camera, toScreen, setQuality, setSee, see, canvasTex, porEncima } from './gfx.js';
 import { setVolume, duck, ambient, audioScene, setStyle as setSound, setStation, setTune, setSurface } from './audio.js';
 import { openRadio, radioAt } from './radio.js';
 import { RADIO } from './data.js';
@@ -1254,19 +1260,35 @@ function talk(c, lines, done) {
       }
     }
     if(shop)ch.yawTo=two?.59:.32;
-    const zoom=(mobile?.19:.274)+(tall?.04:0);
+    const zoom=(mobile?.24:.29)+(tall?.045:0);speaking.zoom=zoom;
     Object.assign(cam,{zoomTo:zoom,yawTo:shop?(two?.045:0):0,pitchTo:shop?.97:.84});
-    Object.assign(speaking.focus,{x:ch.x+(pan.x-ch.x)*k,z:ch.z+(pan.z-ch.z)*k,y:tall?-.19:mobile?-.42:-.35});
+    Object.assign(speaking.focus,{x:ch.x+(pan.x-ch.x)*k,z:ch.z+(pan.z-ch.z)*k,y:(tall?.52:.40)+(mobile?.05:0)});
   }
   frameActor();
   addEventListener('resize',frameActor);
+  ui.hablante=ch;
+  // Cada frase tiene su plano y su gesto; Pan también escucha.
+  const GES={happy:['rie','nod','clap'],wow:['susto','joy'],sad:['sad','niega'],question:['doubt','senala','jarras'],idle:['nod',null,'jarras',null]};
+  const OYE={happy:['nod','happy'],wow:['susto','wow'],sad:['escucha','sad'],question:['doubt','duda'],idle:['nod','idle']};
+  let ahora='idle';
+  const plano=(i,m)=>{
+    const z=speaking.zoom,side=i%2?1:-1;
+    Object.assign(cam,{zoomTo:z*({wow:.86,sad:.90,question:.95,happy:.97}[m]||1)*(i&&i===lines.length-1?1.05:1),yawTo:(shop?.03:0)+side*.055,pitchTo:(shop?.97:.84)+(m==='sad'?.10:m==='wow'?.05:0)});
+    if(m==='wow'&&!reduced())cam.shake=Math.max(cam.shake,.22);
+  };
   ui.dialog(N.n,lines,{
     speaker:id,face:XI.face[id],friendship:NEIGH[id]?hearts(id):null,
     onChar:k=>{if(k%2)blip(N.pitch);},
     onLine:(i,emotion)=>{
       ch.talking=i>=0;
-      if(i>=0){sfx('pop');ch.say('idle',0);if(!reduced())ch.pop(1.05);}
-      else ch.say(emotion,emotion==='wow'?.85:1.55);
+      if(i>=0){
+        const m=lines[i]?.includes('¿')&&emotion!=='sad'&&emotion!=='wow'?'question':emotion;ahora=m;plano(i,m);
+        sfx('pop');ch.say(emotion==='sad'?'sad':'idle',emotion==='sad'?3:0);if(!reduced())ch.pop(1.05);
+        const g=GES[m][i%GES[m].length];if(g&&!ch.sit&&!ch.carry&&!reduced())ch.act(g);
+      }else{
+        ch.say(emotion,emotion==='wow'?.85:1.55);
+        if(together&&!pan.carry&&!reduced()){const [a,e]=OYE[ahora];pan.act(a);pan.say(e,1.5);}
+      }
     },
     onDone:()=>{
       removeEventListener('resize',frameActor);
@@ -2691,6 +2713,17 @@ function startPick(i,onDone,onBack){
   });
 }
 
+// ---------- lo que cuelga por delante ----------
+const veces = matchMedia('(pointer:coarse)');
+function montarCapa() {
+  montar({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hora: () => R ? R.time / 60 : 9.5, tactil: () => veces.matches,
+    sitio: (o) => toScreen(o.x, 1.1, o.z), pedido: orderState,
+    visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !$('#hud').classList.contains('away') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !studio && !fittingRoom });
+  montarEnseres(); montarBocadillos(); montarRincon(); porEncima(pintarCapa);
+  Object.assign(capa, { sube, sello, migas, monedas: (n, de) => EN.hucha.lluvia(n, de), dice: RIN.dice, madre: MADRE, charla: montarCharla() });
+  $('#btn-madre').onclick = () => { const p = canNavigate() && guidance(S, R); if (p) { nav.walk(p); MADRE.act('si'); } else { MADRE.act('no'); RIN.dice(pick(['Nada urgente. Sal a que te dé el aire.', 'Yo estoy bien aquí. ¿Y tú?', 'Huele a que falta pan.'])); } };
+}
+
 // ---------- bucle ----------
 const canNavigate = () => mode === 'play' && R && !ui.dialogOpen && !ui.modalOpen && !R.decor && !R.mix;
 function guideFrame() {
@@ -2702,7 +2735,8 @@ function guideFrame() {
     const x = clamp(p.x, 70, innerWidth-70), y = clamp(p.y-22, 100, innerHeight-124);
     if (guide.textContent !== gp.label) guide.textContent = gp.label;
     guide.style.left = x.toFixed(1)+'px'; guide.style.top = y.toFixed(1)+'px';
-  }
+    ui.guia={x,y,label:gp.label};
+  }else ui.guia=null;
   guide.classList.toggle('hide', !visible);
   if (mode === 'play') {
     timers(S,R,byOven(),CFG.relax||CFG.safeHeat||R.air.keep);
@@ -2862,7 +2896,7 @@ function updatePlay(dt) {
   }
   pan.lookAt = cur?.cust ? cur.cust.ch : (pan.x > -1.6 && pan.x < -0.3 ? (R.slots.find(c => c && c.st === 'wait')?.ch || null) : null);
   if (hearth || R.mix || tweens.some(w => w.dir < 0)) { pressE = false; eBuf = 0; cur = null; }
-  if (pressE) eBuf = 0.2; else eBuf -= dt;
+  if (pressE) { eBuf = 0.2; IND?.aprieta(); } else eBuf -= dt;
   if(cur?.cust!==lastCust){
     lastCust?.bub?.classList.remove('selected');
     if(cur?.cust){cur.cust.ch.pop(2);cur.cust.bub?.classList.add('selected');}
@@ -2917,6 +2951,7 @@ function stillMenu(){
   return (mode==='play'||mode==='summary') && ui.modalOpen && ui.holdWorld && !ui.dialogOpen && !counter && !photo && !R.decor;
 }
 function drawFrame(){
+  moverCapa(drawTime);
   const frozenView=stillMenu()||!!studio,active=!!hearth||!!photo||pan.speed>.1||mode==='pick';
   const lead=counter?.c.ch || speaking?.ch;
   if(!frozenView&&mode!=='knead'&&mode!=='pick'){
@@ -3090,6 +3125,7 @@ async function boot(art) {
   scene.add(pan.root, marker); nav = walker(pan, () => R, travel); initLife();
   await checkpoint('cast');
   connectGame();
+  montarCapa();
   // La postal protege el primer dibujo, que compila los sombreadores de la escena.
   frame(1/30);
   if(TEST)render();else drawFrame();
@@ -3235,9 +3271,9 @@ function connectGame(){
     else { const title = () => openTitle({ onPlay: (i, s) => { initAudio(); resumeAudio(); if (s) begin(i, s); else startPick(i, (hero) => begin(i, { ...fresh(), hero }), title); }, sfx, faces: { pan: XI.face.pan.happy, isart: XI.face.isart.happy } }); title(); }
   }
   // API de pruebas
-  window.game = { ponCalor, onda, calor, firmarTejado,
+  window.game = { habla: talk, ponCalor, onda, calor, firmarTejado,
     ready: true, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
-    step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) frame(h); drawFrame(); },
+    step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
     key(k) { if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return ui.onKey?.(k); if (k === 'e') pressE = true; else if (k === 'l') openBook(); },
     stock(id, n = 4, q = 3) { (R.shelf[id] ||= []).push(...Array.from({ length: n }, () => ({ q }))); refreshBaskets(); },

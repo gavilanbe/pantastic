@@ -27,12 +27,13 @@ async function worker() {
     const t0 = Date.now(), log = [];
     const ctx = await browser.newContext({ viewport: { width: Number(s.w || flags.w || 1280), height: Number(s.h || flags.h || 720) }, deviceScaleFactor: Number(s.dpr || flags.dpr || 1), hasTouch: !!s.touch, isMobile: !!s.touch });
     const page = await ctx.newPage();
-    page.on('console', m => { if (m.type() === 'error' || flags.log) log.push('[' + m.type() + '] ' + m.text()); });
     let cae; const roto = new Promise((_, no) => { cae = no; }); roto.catch(() => {});
+    // Si el arranque se rompe, se corta ahí: no hay nada que esperar.
+    page.on('console', m => { if (m.type() === 'error' || flags.log) log.push('[' + m.type() + '] ' + m.text()); if (m.type() === 'error' && m.text().startsWith('Pantastic!')) cae(new Error('no arranca')); });
     page.on('pageerror', e => { cae(e); bad++; log.push('[pageerror] ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' ')); });
     try {
       await page.goto(`http://127.0.0.1:${port}/${s.page || ''}?${s.notest ? '' : 'test=1&'}${s.q || ''}`);
-      await Promise.race([page.waitForFunction('window.game && window.game.ready', null, { timeout: 25000 }), roto]);
+      await Promise.race([page.waitForFunction('window.game && window.game.ready', null, { timeout: 15000 }), roto]);
       if (s.code) { const r = await page.evaluate(`(async()=>{ ${s.code} })()`); if (r !== undefined) log.push('→ ' + JSON.stringify(r)); }
       if (s.run) await s.run(page);
       await page.waitForTimeout(Number(s.wait ?? 200));

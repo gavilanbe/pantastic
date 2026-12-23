@@ -12,21 +12,23 @@ const CERO = { value: 0 }, SIN = { value: new THREE.Vector4() };
  * sus valores en `userData.m`: tueste (0 cruda, 1 dorada, 2 pasada), hincha (0 chafada, 1 en su punto),
  * dedo ([x,y,z,k] en el espacio de la pieza) y luz.
  */
-export function masa(plano = false) {
+export function masa(plano = false, tinta = null, esc = 0) {
   const m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 }), { rim: .2 }), antes = m.onBeforeCompile;
-  const u = m.userData.u = { uTueste: { value: 1 }, uHincha: { value: 1 }, uDedo: { value: new THREE.Vector4() }, uLuz: { value: 0 }, uVelo: { value: 1 } };
+  const u = m.userData.u = { uTueste: { value: 1 }, uHincha: { value: 1 }, uDedo: { value: new THREE.Vector4(0, 0, 0, 0) }, uLuz: { value: 0 }, uVelo: { value: 1 }, uEsc: { value: new THREE.Vector2(esc || 1, esc ? .7 : 0) } };
   m.userData.pieza = m.userData.noPack = true; m.userData.cocido = true;
   m.onBeforeCompile = function (sh) {
     antes.call(this, sh); Object.assign(sh.uniforms, u);
     if (plano) { sh.uniforms.uBendK = CERO; sh.uniforms.uSee = SIN; }
-    sh.vertexShader = 'attribute vec4 aCol; attribute vec4 aDat; varying vec4 vCol; varying vec4 vDat; varying vec3 vObj; varying float vHund; uniform float uHincha; uniform vec4 uDedo;\n' + sh.vertexShader
-      .replace('void main() {', 'void main() { vCol=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vDat=aDat; vObj=position;')
+    if (tinta) sh.uniforms.uTinta = { value: tinta };
+    sh.vertexShader = 'attribute vec4 aCol; attribute vec4 aDat; varying vec4 vCol; varying vec4 vDat; varying vec3 vObj; varying float vHund; uniform float uHincha; uniform vec4 uDedo; uniform vec2 uEsc;\n' + sh.vertexShader
+      .replace('void main() {', 'void main() { vCol=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vDat=aDat; vObj=position*uEsc.x+vec3(0.,uEsc.y,0.);')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         // Sin hinchar es una tira de masa pegada a la mesa.
-        transformed+=normal*(uHincha-1.)*.085*(1.+.5*sin(position.x*5.+position.y*4.));
+        vec3 pn=position*uEsc.x;
+        transformed+=(uEsc.y>0.?vec3(0.,0.,1.):normal)*(uHincha-1.)*.085*(1.+.5*sin(pn.x*5.+pn.y*4.))/uEsc.x;
         transformed.z*=mix(.42,1.,clamp(uHincha,0.,1.4));
-        vec3 dq=position-uDedo.xyz; float dk=exp(-dot(dq.xy,dq.xy)*7.)*uDedo.w; vHund=dk;
-        transformed.z-=dk*.30; transformed.xy+=normalize(dq.xy+1e-4)*exp(-dot(dq.xy,dq.xy)*2.4)*uDedo.w*.085;`);
+        vec3 dq=pn-uDedo.xyz; float dk=exp(-dot(dq.xy,dq.xy)*7.)*uDedo.w; vHund=dk;
+        transformed.z-=dk*.30/uEsc.x; transformed.xy+=normalize(dq.xy+1e-4)*exp(-dot(dq.xy,dq.xy)*2.4)*uDedo.w*.085/uEsc.x;`);
     sh.fragmentShader = 'varying vec4 vCol; varying vec4 vDat; varying vec3 vObj; varying float vHund; uniform float uTueste; uniform float uLuz;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `
         float mn=sin(vObj.x*5.1+vObj.y*3.3)*.5+sin(vObj.y*7.7-vObj.x*2.9)*.35+sin(vObj.x*13.+vObj.y*11.)*.18;
@@ -42,12 +44,21 @@ export function masa(plano = false) {
       .replace('#include <lights_physical_fragment>', `diffuseColor.rgb*=mix(vec3(.50,.34,.36),vec3(1.),pow(clamp(vCol.a,0.,1.),.82));
       #include <lights_physical_fragment>`);
   };
-  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'masa' + clave.call(this) + (plano ? 'p' : ''); };
+  // Lo escrito se imprime en la corteza: tiñe y hunde un poco el canto.
+  if (tinta) {
+    const an = m.onBeforeCompile; m.onBeforeCompile = function (sh) {
+      an.call(this, sh); sh.vertexShader = 'varying vec2 vTi;\n' + sh.vertexShader.replace('void main() {', 'void main() { vTi=uv;');
+      sh.fragmentShader = 'varying vec2 vTi; uniform sampler2D uTinta;\n' + sh.fragmentShader
+        .replace('float lm=dot', 'vec4 tk=texture2D(uTinta,vTi); float lm=dot').replace('diffuseColor.rgb*=k*(1.-.22*vHund);', 'k=k*(1.-tk.a)+tk.rgb; diffuseColor.rgb*=k*(1.-.22*vHund);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+vec3(dFdx(tk.a),dFdy(tk.a),0.)*.55);');
+    };
+  }
+  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'masa' + clave.call(this) + (plano ? 'p' : '') + (tinta ? 't' : ''); };
   return m;
 }
 /** Malla de masa con su propio punto de horno. */
-export function bollo(geo, plano = false) {
-  const mt = masa(plano), m = new THREE.Mesh(geo, mt), u = mt.userData.u;
+export function bollo(geo, plano = false, tinta = null) {
+  const mt = masa(plano, tinta, geo.userData.esc), m = new THREE.Mesh(geo, mt), u = mt.userData.u;
   m.userData.m = { get tueste() { return u.uTueste.value; }, set tueste(v) { u.uTueste.value = v; }, get hincha() { return u.uHincha.value; }, set hincha(v) { u.uHincha.value = v; }, get luz() { return u.uLuz.value; }, set luz(v) { u.uLuz.value = v; }, dedo: u.uDedo.value };
   m.castShadow = true; m.receiveShadow = !plano; return m;
 }
@@ -114,7 +125,7 @@ export function chapa(w, h, o = {}) {
     const t = 1 - j / M, e = 1 - Math.pow(1 - t, 1.0), f = [];
     for (let i = 0; i < N; i++) {
       const [bx, by] = B[i], ax = clamp(bx, -eje, eje), ay = by * .0, k = Math.pow(1 - j / M, .62), x = ax + (bx - ax) * k, y = ay + (by - ay) * k, z = gr * Math.pow(Math.max(0, 1 - Math.pow(k, 3.4)), .5), tu = Math.pow(k, 5.5);
-      f.push(pon(x, y, z, q(claro, canto, clamp(tu * (.72 + .28 * Math.sin(i * .7 + sem)), 0, 1)).map(v => v | 0), 255 - 40 * tu | 0));
+      f.push(pon(x, y, z, q(claro, canto, clamp(tu * (.70 + .30 * Math.sin(bx * .043 + by * .06 + sem)), 0, 1)).map(v => v | 0), 255 - 40 * tu | 0));
     }
     ids.push(f);
   }
@@ -122,6 +133,6 @@ export function chapa(w, h, o = {}) {
   // Canto de abajo: un anillo que se mete por detrás para que haya grueso.
   const f = B.map(([x, y]) => pon(x * .985, y * .97, -gr * .45, canto.map(v => v * .72 | 0), 190)); for (let i = 0; i < N; i++) { const a = ids[0][i], b = ids[0][(i + 1) % N], c = f[(i + 1) % N], d = f[i]; idx.push(a, b, d, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); g.setAttribute('aDat', new THREE.BufferAttribute(new Uint8Array(dat.map(v => v * 255)), 4, true)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); g.setAttribute('aDat', new THREE.BufferAttribute(new Uint8Array(dat.map(v => v * 255)), 4, true)); g.setIndex(idx); g.computeVertexNormals(); g.userData.esc = 1.6 / h; return g;
 }
 export { LETRAS };
