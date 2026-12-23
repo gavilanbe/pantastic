@@ -1,9 +1,10 @@
 // Iconos tridimensionales de mejoras y retratos e ilustraciones del colmado.
-import { provisions } from './provisions.js';
 import { THREE, mat, mesh, group, G, bend } from './gfx.js';
 import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK, HOGAZA_LOOK } from './chars.js';
 import { makeTray, makeBread } from './breads.js';
-import { NEIGH, PIPA_LOOK, STAFF, ESPINO, TRASTO_LOOK } from './data.js';
+import { COSAS } from './colgadero.js';
+import { masa } from './masa.js';
+import { ING, NEIGH, PIPA_LOOK, STAFF, ESPINO, TRASTO_LOOK } from './data.js';
 
 const UP_MODEL = {
   bandeja: () => makeTray('barra', 6, 'baked'),
@@ -99,7 +100,9 @@ export function renderExtras(size = 200, objs = {}, items = {}) {
     cam.position.set(c.x + m * (o.side ?? 0.5), c.y + m * (o.up ?? 1.15), c.z + m * 2.5); cam.lookAt(c.x, c.y, c.z);
     r.render(sc, cam); const url = r.domElement.toDataURL('image/webp',.96); sc.remove(obj); return url;
   };
-  const out = { ing: provisions, up: {}, face: {} };
+  const out = { ing: {}, up: {}, face: {}, cosa: {} }, m0 = masa(true);
+  for (const id in ING) out.ing[id] = shot(new THREE.Mesh(COSAS.geometria(id), m0), { fit: .98, up: .62, side: .30 });
+  for (const id of ['moneda', 'sol', 'luna', 'nube', 'gota', 'campana', 'corazon', 'nota', 'carta', 'libreta', 'medalla', 'farol', 'plano', 'rodillo', 'miga']) out.cosa[id] = shot(new THREE.Mesh(COSAS.geometria(id), m0), { fit: .94, up: .22, side: -.18 });
   for (const id in UP_MODEL) out.up[id] = shot(UP_MODEL[id](), { fit: 1.02, up: id === 'bandeja' ? 1.6 : 0.9 });
   // retratos: busto mirando un poco de lado
   const rim=new THREE.DirectionalLight(0xffdfab,1.55);

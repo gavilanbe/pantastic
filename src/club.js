@@ -63,7 +63,7 @@ export function openClub(S) {
   }).join('');
   const shelf=prizes.map(id=>{
     const b=BREADS[id], done=S.recipes.includes(id);
-    return `<div class="special ${done?'got':''}"><img src="${ICON[id]}" alt=""><b>${b.n}</b>
+    return `<div class="special ${done?'got':''}"><img data-pan="${id}" src="${ICON[id]}" alt=""><b>${b.n}</b>
       <small>${done?'✓ En tu libreta':b.stamps+' sellos'}</small></div>`;
   }).join('');
   const sh=ui.modal(`<button class="x" aria-label="Cerrar">✕</button>

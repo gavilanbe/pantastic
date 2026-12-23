@@ -46,6 +46,7 @@ import { THREE, groundAt, initGfx, scene, renderer, render, present, trackFrame,
 import { moverTejado, moverCalor, ponCalor, onda, calor, firmarTejado } from './pueblo.js';
 import { templa, calorDe } from './lumbre.js';
 import { montarTelon, telon } from './telon.js';
+import { montarVestidor, reposo } from './viste.js';
 import { toma, rueda, saltaToma } from './tomas.js';
 import { anochece, apunta } from './anochecer.js';
 import { prueba, sirve, dura, probado } from './bocado.js';
@@ -1099,7 +1100,7 @@ function openBasket(id,cust=null){
       hold?`<div class="batch-actions"><button class="btn sm main" data-hold="${i}">Reservar</button>
         <details><summary>Otros usos</summary>${reuse}</details></div>`:reuse;
     return `<article class="loaf-lot${fits(l)?' matches':''}">
-      <div class="lot-picture${l.burnt?' burned':l.old?' yesterday':''}"><img alt="" src="${ICON[id]}"><span>×${n}</span></div>
+      <div class="lot-picture${l.burnt?' burned':l.old?' yesterday':''}"><img alt="" data-pan="${id}" src="${ICON[id]}"><span>×${n}</span></div>
       <div class="lot-description">
         ${fits(l)?'<small>Su textura favorita</small>':''}
         <b>${traits.join(' · ')}</b>
@@ -2422,7 +2423,7 @@ function openLata() {
 function openVitrina() {
   sfx('page'); const tot = Object.values(S.baked).reduce((a, b) => a + b, 0);
   const sh = ui.modal(`<button class="x">✕</button><h2>Vitrina y diario</h2><div class="sub">Cada pan que dominas se queda en la vitrina. Maestría: 16, 48 y 120 horneados.</div>
-    <div class="troph">${BREAD_ORDER.map(id => { const k = S.recipes.includes(id), m = mastery(id); return `<div class="tr ${k ? '' : 'unk'}"><img src="${ICON[id]}" alt=""><div>${k ? BREADS[id].n : '???'}</div><div class="st">${'★'.repeat(m)}${'☆'.repeat(3 - m)}</div><div style="color:var(--soft)">${S.baked[id] || 0}</div></div>`; }).join('')}</div>
+    <div class="troph">${BREAD_ORDER.map(id => { const k = S.recipes.includes(id), m = mastery(id); return `<div class="tr ${k ? '' : 'unk'}"><img data-pan="${id}" src="${ICON[id]}" alt=""><div>${k ? BREADS[id].n : '???'}</div><div class="st">${'★'.repeat(m)}${'☆'.repeat(3 - m)}</div><div style="color:var(--soft)">${S.baked[id] || 0}</div></div>`; }).join('')}</div>
     <div class="lbl">Logros · ${LOGROS.filter(l => S.ach[l[0]]).length} de ${LOGROS.length}</div><div class="logs scroll">${LOGROS.map(([id, n, d, p]) => `<span class="lg ${S.ach[id] ? 'on' : ''}" title="${d}"><b>${S.ach[id] ? '★' : '☆'}</b>${n}<small>${S.ach[id] ? 'conseguido' : d} · ${p}</small></span>`).join('')}</div>
     <div class="lbl">Masa madre vieja${S.pm ? ` · ${S.pm} ${S.pm === 1 ? 'cucharada' : 'cucharadas'}: +${S.pm * 6} % al precio, +${S.pm * 4} % de velocidad` : ''}</div><div style="display:flex;gap:14px;align-items:center;font:700 16px var(--hand);color:var(--soft);line-height:1.25"><span style="flex:1">${(S.hornadas || 0) > (S.runHornadas || 0) ? `Traspasar el obrador y encender otro horno desde cero. Pierdes monedas, despensa, obras, taller, equipo y fama. Conservas recetas, maestría, amistades, casa, ropa y logros. Te llevarías <b>${pmGain()} ${pmGain() === 1 ? 'cucharada' : 'cucharadas'}</b> de masa madre (cuanto más hayas ganado en este obrador, más).` : 'Cuando celebres la Hornada en este obrador podrás traspasarlo y empezar otro con la masa madre de este: es lo que hace que cada obrador rinda más que el anterior.'}</span>${(S.hornadas || 0) > (S.runHornadas || 0) ? '<button class="btn" id="v-pm">Traspasar el obrador</button>' : ''}</div>
     ${scrapbook(S)}<div class="lbl">El diario</div><div class="statg" style="grid-template-columns:1fr auto 1fr auto"><span>Días en Migas</span><b>${S.day}</b><span>Panes horneados</span><b>${tot}</b><span>Panes vendidos</span><b>${S.total.sold}</b><span>Monedas ganadas</span><b>${S.total.earned}</b><span>Fichas de la abuela</span><b>${S.recipes.length} de ${BREAD_ORDER.length}</b><span>Obras hechas</span><b>${UPG_ORDER.filter(x => S.up[x]).length} de ${UPG_ORDER.length}</b><span>Renombre</span><b>${'★'.repeat(renown()) || '—'}</b><span>Comodidad de la casa</span><b>${comfort()} de ${MUE_ORDER.length}</b></div>`, 'paper diary');
@@ -2687,7 +2688,7 @@ function montarCapa() {
   montar({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hora: () => R ? R.time / 60 : 9.5, tactil: () => veces.matches,
     sitio: (o) => toScreen(o.x, 1.1, o.z), pedido: orderState, joy: () => joy, teclas: keys,
     visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !studio && !fittingRoom && !toma.a });
-  montarEnseres(); montarBocadillos(); montarRincon(); montarLetrero(); montarTelon(); porEncima(pintarCapa);
+  montarEnseres(); montarBocadillos(); montarRincon(); montarLetrero(); montarTelon(); montarVestidor(); pintarCapa.quieta=reposo; porEncima(pintarCapa);
   Object.assign(capa, { sube, sello, migas, monedas: (n, de) => EN.hucha.lluvia(n, de), dice: RIN.dice, madre: MADRE, charla: montarCharla() });
   $('#btn-madre').onclick = () => { const p = canNavigate() && guidance(S, R); if (p) { nav.walk(p); MADRE.act('si'); } else { MADRE.act('no'); RIN.dice(pick(['Nada urgente. Sal a que te dé el aire.', 'Yo estoy bien aquí. ¿Y tú?', 'Huele a que falta pan.'])); } };
 }
@@ -3004,7 +3005,7 @@ function frame(dt) {
     }
   }
   // Bajo techo: la corteza del obrador se levanta y la cámara mira desde arriba.
-  const bajo = tm ? tm.bajo : !R?.zone && (mode === 'knead' || mode === 'fiesta' ? mode === 'knead' : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
+  const bajo = cam.libre?.cerrado ? false : tm ? tm.bajo : !R?.zone && (mode === 'knead' || mode === 'fiesta' ? mode === 'knead' : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
   frame.bajo = bajo;
   cam.fueraTo = tm ? tm.fuera : R && !R.zone && !bajo && mode === 'play' && !speaking && !counter && !photo && !fittingRoom ? 1 : 0;
   if (cam.fueraTo && !tm) { focus.x = clamp(focus.x, -20.5, 20.5); focus.z = Math.min(focus.z, 9.4) - .9; }
@@ -3238,7 +3239,7 @@ function connectGame(){
     if (!S.intro) { S.intro = true; mode = 'letter'; R = null; music('title'); pan.x = 1.6; pan.z = -2.6; letter(CARTA, 'Una carta dentro del horno', () => { startDay(true); morningPost(S,R,'opening'); sfx('day'); }); }
     else { const previous=S.last; startDay(); if(!R.ended&&mode!=='fiesta')awayReport(previous); }
   };
-  if (TEST) { S = fresh(); vidaDefaults(S); S.intro = true; if (Q.has('rich')) { S.money = 3000; S.rep = 700; S.recipes = BREAD_ORDER.filter(x => x !== 'rosca'); NEIGH_ORDER.forEach(id => { S.met[id] = true; S.pts[id] = 20; S.gave[id] = true; }); S.tut = 7; S.roscaLetter = true; S.recipes.push('rosca'); for (const k in ING) S.ing[k] = 40; if (Q.has('up')) UPG_ORDER.forEach(id => S.up[id] = true); S.day = Number(Q.get('day') || 5); } applyUpgrades(); cam.zoom = cam.zoomTo = 0.72; startDay(true); frame.snap = true; }
+  if (TEST) { S = fresh(); vidaDefaults(S); S.intro = true; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; if (Q.has('rich')) { S.money = 3000; S.rep = 700; S.recipes = BREAD_ORDER.filter(x => x !== 'rosca'); NEIGH_ORDER.forEach(id => { S.met[id] = true; S.pts[id] = 20; S.gave[id] = true; }); S.tut = 7; S.roscaLetter = true; S.recipes.push('rosca'); for (const k in ING) S.ing[k] = 40; if (Q.has('up')) UPG_ORDER.forEach(id => S.up[id] = true); S.day = Number(Q.get('day') || 5); } applyUpgrades(); cam.zoom = cam.zoomTo = 0.72; startDay(true); frame.snap = true; }
   else {
     mode = 'title'; pan.x = 1.2; pan.z = 1.6; pan.act('wave'); cam.zoom = cam.zoomTo = 1.0; cam.pitchTo = 0.25; frame.snap = true; music('title');
     setInterval(() => { if (mode === 'title') pan.act('wave'); }, 4000);

@@ -121,7 +121,9 @@ export function mover(dt) {
   for (const s of [...seres]) { s.paso?.(dt, T); if (s.sale) { let q = r; if (s.fijo) { s.r ??= new Spring(r, 95, 15); s.r.t = s.fijo() ? 0 : recogido.t; s.r.step(dt); q = s.r.v; } s.g.visible = q < .985; s.g.position.x += s.sale[0] * q * K; s.g.position.y += s.sale[1] * q * K; } }
 }
 const _c = new THREE.Color();
-let sombraT = 1, sombraEn = -1;
+let sombraT = 1, sombraEn = -1, vent = null;
+/** Con una ventana abierta, quién coloca la luz antes de pintar. */
+export const conVentana = (f) => { vent = f; };
 /** Se llama desde el motor con el mundo ya en pantalla. */
 export function pintar(ligero) {
   if (!listo || !escena.visible) return;
@@ -136,7 +138,9 @@ export function pintar(ligero) {
       renderer.setClearColor(_c, ca);
     }
     if (!ligero || ligero === 'fijo') { pega.uniforms.t.value = RTa.texture; pega.uniforms.o.value.set(-7 * K / ancho, 11 * K / alto); pase(pega, null); }
+    // Las piezas de una ventana se dan sombra entre ellas.
+    if (vent) { renderer.shadowMap.needsUpdate = true; vent(); }
     renderer.setRenderTarget(null); renderer.clearDepth(); renderer.render(escena, lente);
   } finally { bend.k.value = kb; see.p.value.w = ks; renderer.autoClear = ac; renderer.shadowMap.needsUpdate = sm; }
 }
-export { Pendulo, COSAS, granos, px, py, F1, F2 };
+export { Pendulo, COSAS, granos, px, py, F1, F2, luzS };

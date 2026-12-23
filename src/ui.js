@@ -29,6 +29,7 @@ export const ui = {
   tx: null, t(s) { return ui.tx && typeof s === 'string' ? ui.tx(s) : s; },
   init(icons, extra) {
     ICON=icons;
+    for(const [k,v] of Object.entries(extra.cosa||{}))document.documentElement.style.setProperty('--i-'+k,`url(${v})`);
     XI={...extra,up:{...extra.up,horno2:signs.oven,t_lena:signs.logs}};
   },
   show(sel, on) { $(sel).classList.toggle('hide', !on); },
@@ -116,7 +117,7 @@ export const ui = {
   // ---- modal ----
   modal(html, cls = '') {
     // Solo se detiene el fondo en paneles que no muestran el personaje en vivo.
-    ui.holdWorld=/^(agenda|closing|air-panel|fair |board$|shop$|book$|paper market |paper (club|atlas|pause|trails|cottage|savings|diary|basket-view)$|lettersheet$)/.test(cls);
+    ui.holdWorld=/^(agenda|closing|air-panel|fair |board$|shop$|book$|paper market |paper (club|pause|trails|cottage|savings|diary|basket-view)$|lettersheet$)/.test(cls);
     html = ui.t(html); const m = $('#modal'); clearTimeout(ui.outT); m.classList.remove('out'); m.innerHTML = `<div class="sheet ${cls}">${html}</div>`; m.classList.remove('hide'); ui.modalOpen = true; m.scrollTop = 0;
     ui.onBack=null;
     showLayer(m.firstChild);

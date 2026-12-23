@@ -444,14 +444,25 @@ export function porEncima(fn){encima=fn;}
 function guardaFoto(){
   const s=renderer.getDrawingBufferSize(new THREE.Vector2());
   if(!foto||foto.image.width!==s.x||foto.image.height!==s.y){foto?.dispose();foto=new THREE.FramebufferTexture(s.x,s.y);}
-  renderer.setRenderTarget(null);renderer.copyFramebufferToTexture(foto);
+  renderer.setRenderTarget(null);renderer.copyFramebufferToTexture(foto);foto.userData.n=(foto.userData.n||0)+1;
 }
+/** Cuánto se aparta el pueblo cuando hay una ventana delante: 0 nítido, 1 borroso y en penumbra. */
+export const fondo={v:0};
 function pintaFoto(){
   if(!fotoVista){
-    const m=new THREE.ShaderMaterial({uniforms:{t:{value:null}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}',depthTest:false,depthWrite:false});
-    fotoVista={e:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),m};const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;fotoVista.e.add(q);
+    const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
+    const m=new THREE.ShaderMaterial({uniforms:{t:{value:null},b:{value:null},k:{value:0}},vertexShader:vs,fragmentShader:'varying vec2 u;uniform sampler2D t,b;uniform float k;void main(){vec3 c=mix(texture2D(t,u).rgb,texture2D(b,u).rgb,smoothstep(0.,.8,k));vec2 q=u-.5;float o=k*(.50+.55*dot(q,q)*1.8);c=mix(c,c*vec3(.52,.35,.31),o);gl_FragColor=vec4(c,1.);}',depthTest:false,depthWrite:false});
+    const d=new THREE.ShaderMaterial({uniforms:{t:{value:null},d:{value:new THREE.Vector2()}},vertexShader:vs,fragmentShader:'varying vec2 u;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,u).rgb*.196;c+=(texture2D(t,u+d*1.41).rgb+texture2D(t,u-d*1.41).rgb)*.297;c+=(texture2D(t,u+d*3.29).rgb+texture2D(t,u-d*3.29).rgb)*.094;c+=(texture2D(t,u+d*5.2).rgb+texture2D(t,u-d*5.2).rgb)*.0109;gl_FragColor=vec4(c,1.);}',depthTest:false,depthWrite:false});
+    const ra=new THREE.WebGLRenderTarget(4,4,{depthBuffer:false}),rb=new THREE.WebGLRenderTarget(4,4,{depthBuffer:false});
+    fotoVista={e:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),m,d,ra,rb,de:null};fotoVista.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);fotoVista.q.frustumCulled=false;fotoVista.e.add(fotoVista.q);
   }
-  fotoVista.m.uniforms.t.value=foto;renderer.setRenderTarget(null);renderer.render(fotoVista.e,fotoVista.c);
+  const v=fotoVista,pasa=(mat,rt)=>{v.q.material=mat;renderer.setRenderTarget(rt);renderer.render(v.e,v.c);};
+  if(fondo.v>0&&v.de!==foto.userData.n){
+    // El desenfoque se hace una vez, a un cuarto de tamaño, al abrir la ventana.
+    v.de=foto.userData.n;const w=Math.ceil(foto.image.width/4),h=Math.ceil(foto.image.height/4);v.ra.setSize(w,h);v.rb.setSize(w,h);v.d.uniforms.t.value=foto;
+    for(let i=0;i<3;i++){const r=1.1+i*1.3;v.d.uniforms.d.value.set(r/w,0);pasa(v.d,v.rb);v.d.uniforms.t.value=v.rb.texture;v.d.uniforms.d.value.set(0,r/h);pasa(v.d,v.ra);v.d.uniforms.t.value=v.ra.texture;}
+  }
+  v.m.uniforms.t.value=foto;v.m.uniforms.b.value=v.ra.texture;v.m.uniforms.k.value=fondo.v;pasa(v.m,null);
 }
 export function present(dt,hold=false,active=false){
   if(held&&hold&&!pendingResize&&foto){
@@ -545,20 +556,21 @@ export const cam = { dist: 1, height: 15.5, back: 17.5, look: 1.0, shake: 0, zoo
 /**
  * Cámara suelta para una toma: sitio, adónde mira y cuánto tiene que caber a esa
  * distancia (medio ancho y medio alto). La lente se abre sola en pantallas estrechas.
+ * Con `mezcla` (0..1) parte de la vista de juego y vuelve a ella sin saltos.
  */
 cam.libre = null;
 let lenteBase = 0;
 function lente(f) { if (Math.abs(camera.fov - f) < .01) return; camera.fov = f; camera.updateProjectionMatrix(); }
 export function updateCamera(dt, focus, snap = false) {
   const L = cam.libre;
-  if (L) {
+  if (L && L.mezcla == null) {
     cam.shake = Math.max(0, cam.shake - dt * 2.2);
     const t = performance.now(), sx = Math.sin(t * .071) * cam.shake * .035, sy = Math.cos(t * .093) * cam.shake * .035, d = Math.hypot(L.x - L.mx, L.y - L.my, L.z - L.mz);
     if (!lenteBase) lenteBase = camera.fov; camTarget.set(L.mx, 0, L.mz); bend.k.value = L.curva ?? .0092; bend.z.value = L.mz;
     camera.position.set(L.x + sx, L.y + sy, L.z); camera.lookAt(L.mx, L.my, L.mz);
     lente(THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(L.alto, L.ancho / camera.aspect) / d))); return;
   }
-  if (lenteBase) { lenteBase = 0; lente(camera.aspect < 1.2 ? 38 : 26); snap = true; }
+  if (lenteBase && !L) { lenteBase = 0; lente(camera.aspect < 1.2 ? 38 : 26); snap = true; }
   const k = snap ? 1 : 1 - Math.exp(-dt * 3.2);
   camTarget.x += (focus.x - camTarget.x) * k;
   camTarget.z += (focus.z - camTarget.z) * k;
@@ -576,7 +588,14 @@ export function updateCamera(dt, focus, snap = false) {
   camera.position.set(camTarget.x + Math.sin(cam.yaw) * b + sx, camTarget.y + h + sy, camTarget.z + Math.cos(cam.yaw) * b);
   camera.lookAt(camTarget.x, camTarget.y + cam.look, camTarget.z);
   bend.z.value = camTarget.z + 1.5;
+  if (L) {
+    const m = L.mezcla, p = camera.position, u = 1 - m, d = Math.hypot(L.x - L.mx, L.y - L.my, L.z - L.mz), f0 = camera.aspect < 1.2 ? 38 : 26;
+    p.set(p.x * u + L.x * m, p.y * u + L.y * m, p.z * u + L.z * m); camera.lookAt(camTarget.x * u + L.mx * m, (camTarget.y + cam.look) * u + L.my * m, camTarget.z * u + L.mz * m);
+    bend.k.value = bend.k.value * u + (L.curva ?? .0092) * m; bend.z.value = bend.z.value * u + L.mz * m;
+    lente(f0 * u + THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(L.alto, L.ancho / camera.aspect) / d)) * m); vistaMezcla = true;
+  } else if (vistaMezcla) { vistaMezcla = false; lente(camera.aspect < 1.2 ? 38 : 26); }
 }
+let vistaMezcla = false;
 const tv = new THREE.Vector3();
 /** Proyecta un punto del mundo (aplicando la curvatura) a píxeles CSS. */
 /** Punto del suelo (curvado) bajo un píxel de pantalla. */

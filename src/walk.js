@@ -141,7 +141,19 @@ export function walker(pan,getR,travel) {
     const intent=dest; cancel(); pan.vx=pan.vz=0;
     return intent;
   }
+  /** Enseña el camino hasta un sitio sin andarlo: así se ve en el mapa. */
+  let previo=null;
+  function muestra(point,desde=pan) {
+    previo=point?route(W,null,desde,point):null; if(previo?.length)previo.desde={x:desde.x,z:desde.z};else previo=null;
+  }
   function draw(t) {
+    if(previo&&!pan.moveTo){
+      // Reguero de harina: los puntos corren hacia el destino.
+      let largo=0,p=previo.desde;for(const q of previo){largo+=Math.hypot(q.x-p.x,q.z-p.z);p=q;}
+      const cada=Math.max(.62,largo/74);let n=0,step=(t*1.6)%cada;p=previo.desde;
+      for(const q of previo){const dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);while(step<len&&n<79){const s=.17+.03*Math.cos(t*7-n);dots.setMatrixAt(n++,matrix.makeScale(s,.05,s).setPosition(p.x+dx*step/len,.17,p.z+dz*step/len));step+=cada;}step-=len;p=q;}
+      dots.count=n;dots.instanceMatrix.needsUpdate=true;return;
+    }
     if(!pan.moveTo){dots.count=0;return;}
     let n=0, p=pan, step=.39;
     for(const q of [pan.moveTo,...path]) {
@@ -160,5 +172,5 @@ export function walker(pan,getR,travel) {
     const p=pickTarget(getR(),x,y)||groundAt(x,y);
     if(p) walk(p);
   }
-  return {cancel, walk, town, click, advance, draw, map:S=>openMap(S,getR(),pan,town)};
+  return {cancel, walk, town, click, advance, draw, map:S=>openMap(S,getR(),pan,town,muestra)};
 }
