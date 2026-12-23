@@ -1,0 +1,140 @@
+# Pantastic! — lo que tiene que ser
+
+> Un pueblo de masa cruda que se hornea con lo que amasas. Sigues un olor, haces
+> el pan de cada uno y ayudas a la abuela a acordarse.
+
+Este documento manda sobre el código: si algo del juego no encaja aquí, se cambia
+el juego o se cambia esto, pero no se dejan las dos cosas.
+
+## Las cuatro ideas
+
+1. **Todo es masa.** El mundo, las letras y los botones son materia de obrador:
+   se hunden, suben, se tuestan y crujen. No hay estrellitas ni confeti de premio.
+   Lo que celebra es la harina, el vapor, la miga, la corteza y la lumbre.
+2. **El olor manda.** Lo que sale por la chimenea recorre el pueblo y trae de la
+   nariz a quien le gusta. Hornear es elegir a quién llamas.
+3. **Las manos saben.** Se amasa una masa que se deforma de verdad, se le hace un
+   corte propio y se la oye cantar al salir del horno.
+4. **Un pan para alguien.** Cada bocado enciende un trozo de pueblo. No hay más
+   marcador que ese: mirar por la ventana y ver Migas más hecha que ayer.
+
+## Por qué está crudo el pueblo
+
+La última Hornada, la fiesta en la que se cuece el pan de todo el año, Hogaza se
+olvidó de encender el horno. Estaban todos en la plaza con la masa en las manos y
+nadie se atrevió a decirlo. Migas se quedó cruda: casas hundidas, árboles pálidos,
+harina por el suelo. Ella se marchó esa semana con su hermana y dejó una carta, la
+llave y un tarro.
+
+La abuela se está olvidando. No lo dice nadie de entrada. Dejó cada receta en las
+manos de un vecino («guárdamela tú, que a mí se me cae») y cada vecino vio una cosa
+rara y pensó que era suya. Quien juega lo va juntando.
+
+- **Los siete recuerdos.** Cuando un vecino come *su* pan con *su* olor, el vapor
+  levanta una escena en sombras: Hogaza con esa persona. Todas tienen gracia hasta
+  que se ven seguidas.
+- **La firma.** El primer día haces tu corte en la primera hogaza. Es tuyo y sale
+  en todos tus panes, en el papel de envolver y en el tejado del obrador. Cada
+  domingo le mandas un pan a Hogaza.
+- **El final.** En la Hornada vuelve Hogaza. No conoce a nadie. Huele, se sienta a
+  la mesa, coge la cuchilla y, sin decir nada, dibuja **tu corte**. Las manos saben.
+  Después el juego sigue, y los domingos ella está en la plaza. Unos días se acuerda
+  y otros no. El pan se lo come siempre.
+
+Tono: humor de vecindario, cosas concretas, ninguna frase de taza. La enfermedad no
+se nombra ni se usa para dar pena.
+
+## Madre
+
+La masa madre del obrador, ochenta años en un tarro. Glotona, dramática, protectora.
+Lo primero que dice al despertar es «¿Hogaza?». Va contigo a todas partes:
+
+- **Es el marcador**: su ánimo, su hambre y los olores que lleva dentro se ven en el
+  tarro, que está vivo en una esquina de la pantalla.
+- **Es la guía**: si no sabes qué toca, se lo preguntas a ella.
+- **Es la red de cazar olores**: ver abajo.
+
+## Los olores
+
+Ocho olores andan sueltos por el pueblo según el sitio, la hora y el tiempo. Se ven
+como hilos en el aire, cada uno con su color y su trazo.
+
+| Olor | Dónde | Cuándo | De quién |
+|---|---|---|---|
+| lavanda | casa de Lana, jardineras | mañana | Doña Lana |
+| lluvia | molino, trigal | lloviendo o recién llovido | Tejo |
+| monte | caminos, tocón | mediodía | Brinco |
+| guiso | la fonda | mediodía y noche | Charca |
+| canela | casa de Púa, puesto | tarde | Púa |
+| tinta | casa de Zarza, buzón | mañana | Zarza |
+| noche | estanque, telescopio | de noche | Don Ulular |
+| azahar | naranjos | todo el día | cualquiera; el olor de casa |
+
+**Cazar**: te acercas, mantienes la acción y Madre aspira. Cuanto más aguantas, más
+se concentra (una, dos, tres bocanadas). Si te pasas, estornuda y lo pierde todo.
+
+**Usar**: una bocanada por hornada. Al abrir el horno el olor sale por la chimenea,
+cruza el pueblo y trae flotando a quien lo adora.
+
+**Averiguar**: nadie te dice «mi olor es la lluvia». Tejo dice que el centeno de tu
+abuela sabía a tormenta. Pan de esa persona + su olor = su recuerdo.
+
+## El día
+
+1. Madre se despierta y come. En la cuerda cuelgan los antojos de hoy (tres como
+   mucho).
+2. Se elige pan y, si hay, olor. Se amasa entre seis y diez segundos, se forma y se
+   corta.
+3. Mientras la masa duerme, se sale: olores, huerta, río, recados, charla.
+4. Horno. El pan se hincha, se abre por tu corte y canta.
+5. El olor llama. Llega quien tiene que llegar. Bocado, reacción, calor.
+6. Al cerrar, recuento corto y el pueblo desde arriba.
+
+**Decisiones que importan**: qué pan, con qué olor, para quién; si aguantas una
+bocanada más; si sales ahora o esperas al horno.
+
+**Lo que se quita de en medio**: Verbena, Retos, Correo y Mapa dejan de ser botones
+fijos. Están en el mundo (puestos de la plaza, el globo en la ventana, el plano de
+la pared) y en el bolsillo del delantal.
+
+## El calor
+
+Cada zona del pueblo tiene un calor de 0 a 1. A 0 está cruda: pálida, hundida al
+sesenta por ciento, con harina encima, sin flores. A 1 está hecha: color, altura y
+**todo tostado por arriba**, como una corteza. Un bocado manda una onda que sale de
+los pies de quien come: brasa en el borde, casas que suben con rebote.
+
+Las partidas guardadas empiezan con el calor que les corresponde por sus vecinos.
+
+## Aspecto: mazapán
+
+Un escaparate de mazapán iluminado por la boca de un horno.
+
+- Formas blandas y macizas, un solo volumen por personaje, sin piezas que giren
+  sueltas. Ojos de sésamo: semillas oscuras, altas, con un punto de luz.
+- Arriba tostado, abajo tierno. Las sombras se van a malva, las luces a mantequilla.
+- La casa de cada vecino tiene la forma de su pan. Los árboles son magdalenas y
+  barras verdes. Las nubes son bollos. El sol es una hogaza que se dora a lo largo
+  del día y la luna, un cruasán.
+- Desde la plaza se ve el horizonte: el mundo rueda y las casas asoman.
+- El obrador es un pan: su tejado es la corteza, con tu corte, y se levanta como la
+  tapa de una panera cuando entras.
+
+## Interfaz
+
+Nada de tarjetas de móvil. Son objetos del obrador y se comportan como tales.
+
+- Una cuerda con pinzas: la hoja del día, el sol y los papeles de los antojos, que
+  se balancean.
+- El tarro de Madre. El tarro de las monedas, con las monedas dentro.
+- El bolsillo del delantal: de ahí salen la libreta, el plano y lo demás.
+- Hablar: un bocadillo de masa que sale de la boca, del tamaño de la frase.
+- Rótulos de sitio hechos con lo que hay en ese sitio, y cada uno se va a su manera.
+- Letras de masa: se inflan y se tuestan. También los ruidos (ÑAM, CRAC, FUUU).
+
+## Reglas de casa
+
+- Texto legible y con aire. Poco texto: no se explica lo que ya se ve.
+- Toda escena se puede saltar. Nada importante dura más de diez segundos seguidos.
+- `prefers-reduced-motion` y «modo tranquilo» quitan sacudidas, no información.
+- Las partidas publicadas se siguen abriendo.
