@@ -41,16 +41,20 @@ export async function neighborChecks({p,load,check}){
       for(let i=0;i<25;i++){updateChar(ch,.02);if(orejas.length)mas=Math.max(mas,giro());}
       phases.add(ch.phase.toFixed(2)+(ch.H.cola1?'c':'')+orejas.length);
       if(look.sp==='liebre'){
-        if(!orejas.length||mas<.05)return false;
-        // Parar y cruzar de π a −π no puede dar un latigazo.
-        ch.speed=0;ch.yaw=ch.yawTo=3.1414;for(let i=0;i<150;i++)updateChar(ch,.02);
-        const antes=orejas.map(m=>m.b.quaternion.clone());ch.yaw=3.1414;ch.yawTo=-3.1414;
-        for(let i=0;i<8;i++){updateChar(ch,.02);if(Math.max(...orejas.map((m,i)=>m.b.quaternion.angleTo(antes[i])))>.12)return false;}
-        if(ch.mv>.01)return false;
+        if(!orejas.length||mas<.05)return 'orejas quietas '+mas;
+        // Parar y cruzar de π a −π no puede dar un latigazo: se compara con una gemela que no cruza.
+        const par=[makeChar(look),makeChar(look)];
+        for(const c of par){c.semilla=1;c.phase=c.t=0;c.blinkT=9;c.maniaT=99;c.sinManias=true;c.yaw=c.yawTo=3.1414;for(let i=0;i<150;i++)updateChar(c,.02);}
+        par[1].yawTo=-3.1414;
+        const [ma,mb]=par.map(c=>c.muelles.filter(m=>m.oreja));
+        for(let i=0;i<12;i++){par.forEach(c=>updateChar(c,.02));if(Math.max(...ma.map((m,i)=>m.b.quaternion.angleTo(mb[i].b.quaternion)))>.04)return 'latigazo';}
+        par.forEach(releaseCharacter);
+        ch.speed=0;for(let i=0;i<60;i++)updateChar(ch,.02);
+        if(ch.mv>.01)return 'no para';
       }
       releaseCharacter(ch);
     }
-    return phases.size===7;
+    return phases.size===7||'pasos iguales: '+[...phases];
   });
   await check('El saludo de Pipa se activa una vez al acercarse y cede ante el trabajo',async()=>{
     const {makeChar,updateChar}=await import('./src/chars.js');

@@ -334,6 +334,8 @@ const GradeShader = {
 export function initGfx(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 
+  // Consultar los registros del compilador obliga a esperar por cada sombreador.
+  renderer.debug.checkShaderErrors = /[?&]test/.test(location.search);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -458,6 +460,16 @@ export function present(dt,hold=false,active=false){
   }
   render(dt,active,hold);
   held=hold;
+}
+/** Lanza todos los sombreadores a la vez, para que el controlador los compile en
+ *  paralelo, en vez de esperar a cada uno la primera vez que se dibuja. */
+export function precalienta(otras=[]){
+  renderer.shadowMap.needsUpdate=true;
+  renderer.setRenderTarget(diorama.lite?composer.renderTarget1:diorama.target);
+  renderer.compile(scene,camera);
+  renderer.setRenderTarget(null);
+  for(const [e,c] of otras)renderer.compile(e,c);
+  return renderer.info.programs.length;
 }
 export function render(dt=1,active=true,guarda=false) {
   if(insert){

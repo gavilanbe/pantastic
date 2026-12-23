@@ -290,7 +290,9 @@ export function prepara(ch) {
     const l = hijo ? max(.08, dir.length()) : .16; dir.normalize();
     // Lo que cuelga por delante o por detrás no puede meterse en el cuerpo.
     const tope = nm === 'delantal' ? 1 : nm === 'lazada' || nm === 'pelo1' || nm === 'pelo2' ? -1 : 0;
-    return { tope, b: x, dir, l, k: u.m[0], d: u.m[1], g: u.m[2], cola: /^cola/.test(nm) ? +nm[4] : 0, oreja: /^oreja/.test(nm) ? (+nm[5] ? 1 : -1) : 0, p: new THREE.Vector3(), v: new THREE.Vector3(), hay: false };
+    // Las puntas de una cadena larga amplifican lo que hace la base: más freno.
+    const punta = /^oreja\dc$/.test(nm) ? 2.4 : /^oreja\db$/.test(nm) ? 1.5 : 1;
+    return { tope, b: x, dir, l, k: u.m[0] * (punta > 2 ? 1.35 : 1), d: u.m[1] * punta, g: u.m[2], cola: /^cola/.test(nm) ? +nm[4] : 0, oreja: /^oreja/.test(nm) ? (+nm[5] ? 1 : -1) : 0, p: new THREE.Vector3(), v: new THREE.Vector3(), hay: false };
   });
   ch.car = { ...CARA0, bs: F.C.sonrisa ?? .55, ab2: 1, ar2: 0, ce2: 0, mx: 0, my: 0 };
 }

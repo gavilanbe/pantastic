@@ -1,5 +1,5 @@
 import { capa } from './capa.js';
-import { montar, mover as moverCapa, pintar as pintarCapa, K as HK } from './colgadero.js';
+import { montar, mover as moverCapa, pintar as pintarCapa, K as HK, escena as escenaCapa, lente as lenteCapa } from './colgadero.js';
 import { montarEnseres, EN } from './enseres.js';
 import { montarBocadillos, sube, sello, migas, IND } from './bocadillos.js';
 import { montarRincon, RIN, MADRE } from './rincon.js';
@@ -62,7 +62,7 @@ import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './au
 import { studio } from './studio.js';
 import { chop,scoreLoaf } from './grain.js';
 import { DOUGH_TINT } from './breads.js';
-import { camera, toScreen, setQuality, setSee, see, canvasTex, porEncima } from './gfx.js';
+import { precalienta, camera, toScreen, setQuality, setSee, see, canvasTex, porEncima } from './gfx.js';
 import { setVolume, duck, ambient, audioScene, setStyle as setSound, setStation, setTune, setSurface } from './audio.js';
 import { openRadio, radioAt } from './radio.js';
 import { RADIO } from './data.js';
@@ -3090,8 +3090,9 @@ async function boot(art) {
   await checkpoint('cast');
   connectGame();
   montarCapa();
-  // La postal protege el primer dibujo, que compila los sombreadores de la escena.
+  // La postal protege el primer dibujo, que espera a los sombreadores de la escena.
   frame(1/30);
+  if(!Q.has('sinprecalentar'))precalienta([[escenaCapa,lenteCapa]]);
   if(TEST)render();else drawFrame();
   checkpoint('ready');
   opening.dispatchEvent(new Event('opened'));
