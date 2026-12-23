@@ -7,7 +7,8 @@ import { telon, conTelon, tapado } from './telon.js';
 export const toma = { a: null };
 /**
  * Rueda un guion. `yield 0.4` espera segundos; `yield () => cierto` espera a que
- * pase algo; el guion recibe T con `plano`, `vivos` y `telon`.
+ * pase algo; el guion recibe T con `plano`, `vivos` y `telon`. Con `prisa`,
+ * saltarla no la corta: las esperas pasan volando y todo acaba en su sitio.
  */
 export function rueda(guion, o = {}) {
   if (toma.a) toma.a.salta();
@@ -24,11 +25,11 @@ export function rueda(guion, o = {}) {
     tick(dt) {
       if (fin) return; T.t += dt; t += dt; T.paso?.(dt);
       for (let i = 0; i < 40; i++) {
-        if (typeof w === 'function') { if (!w(dt)) return; } else { w -= dt; if (w > 1e-6) return; }
-        const r = it.next(); if (r.done) return cierra(); w = r.value ?? 0; dt = 0; if (typeof w === 'number' && w > 0) return;
+        if (typeof w === 'function') { if (!w(dt)) return; } else { w = T.prisa ? 0 : w - dt; if (w > 1e-6) return; }
+        const r = it.next(); if (r.done) return cierra(); w = r.value ?? 0; dt = 0; if (typeof w === 'number' && w > 0 && !T.prisa) return;
       }
     },
-    salta() { if (fin) return; try { it.return(); } finally { cierra(); } },
+    salta(ya) { if (fin) return; if (o.prisa && !ya) { T.prisa = true; return; } try { it.return(); } finally { cierra(); } },
   };
   const cierra = () => { if (fin) return; fin = true; Object.assign(cam, o.queda ? {} : antes); if (toma.a === T) toma.a = null; document.body.classList.remove('en-toma'); T.corte = true; o.fin?.(); };
   const it = guion(T); toma.a = T; document.body.classList.add('en-toma'); T.tick(0); return T;

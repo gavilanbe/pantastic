@@ -47,6 +47,7 @@ import { moverTejado, moverCalor, ponCalor, onda, calor, firmarTejado } from './
 import { templa, calorDe } from './lumbre.js';
 import { montarTelon, telon } from './telon.js';
 import { toma, rueda, saltaToma } from './tomas.js';
+import { anochece, apunta } from './anochecer.js';
 import { prueba, sirve, dura, probado } from './bocado.js';
 import { buildWorld, updateWorld, walkingHeight, W, setUpgrade, setWip, setSeason, setStyle, setDucklings, drawBoard, collide } from './world.js';
 import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK, randomLook } from './chars.js';
@@ -226,7 +227,7 @@ function startDay(first = false) {
     const day=R; setTimeout(()=>{if(R===day) day.letterReady=true;},3400);
   }
   if(resuming)loadMid();
-  if(S.night?.day===S.day){ R.ended=true;mode='summary';R.today=S.night.today;return presentClose(S.night); }
+  if(S.night?.day===S.day){ R.ended=true;mode='summary';R.today=S.night.today;return presentClose(S.night,true); }
   if(S.celebrating===S.day && resuming) return startFiesta(true);
   if(!first){
     morningPost(S,R,resuming?'resume':S.day===1?'opening':'post');
@@ -1015,7 +1016,7 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
   }
   if (loaf.tq) cnt('toque');
   const tip = serviceTip + (c.wait < 22 ? Math.round(price * 0.12) : 0) + (loaf.q === 3 ? Math.round(price * 0.12) : 0) + (S.up.jardin && Math.random() < 0.3 ? 1 : 0) + (Math.random() < comfort() * 0.12 ? 1 : 0) + (Math.random() < trk('mostrador') * 0.1 ? 1 : 0) + (S.luck?.day === S.day && Math.random() < 0.18 * S.luck.n ? 1 : 0) + (R.clean && Math.random() < 0.3 ? 1 : 0);
-  if (loaf.q === 3) cnt('star3'); S.money += price + tip; S.total.sold++; S.total.earned += price + tip; if(byMiga)crew('miga');R.today.sold++; R.today.income += price; R.today.tips += tip; R.today.by[id] = (R.today.by[id] || 0) + 1;
+  if (loaf.q === 3) cnt('star3'); S.money += price + tip; S.total.sold++; S.total.earned += price + tip; if(byMiga)crew('miga');R.today.sold++; R.today.income += price; R.today.tips += tip; apunta(R,id,c.nb);R.today.by[id] = (R.today.by[id] || 0) + 1;
   postSale(S,R,c,id,tip);
   earnStamp(S,R,'sale');
   if (N) earnStamp(S,R,'neighbor');
@@ -1746,9 +1747,13 @@ function endDay() {
 function crew(role,count=1){
   const tally=R.today.crew||={};tally[role]=(tally[role]||0)+count;
 }
-function presentClose(summary){
+// En las pruebas los cambios de sitio van en seco, salvo que se pidan las tomas.
+const TOMAS=!TEST||Q.has('tomas');
+function cambia(fn,o){ if(TOMAS)telon(fn,o);else setTimeout(fn,30); }
+let noche=null;
+function presentClose(summary,yaVisto=false){
   const {today:t,net,other,wg,inter,stall,top,left,kept,gift,lostDough,tom,orders}=summary;
-  ui.fade(0.5); music('eve');
+  music('eve');
   R.showSum = () => {
     if (ui.dialogOpen) return;
     const rows = [['Panes vendidos', t.sold], ['Ventas', '+' + t.income], ['Propinas', '+' + t.tips]]; if(t.post) rows.push(['Correo del cielo','+'+t.post]); if(t.club) rows.push(['Club de la Espiga','+'+t.club]); if (stall) rows.push(['Puesto de la plaza', '+' + stall]); rows.push(['Colmado, obras y casa', '−' + t.spent]); if (t.orders) rows.splice(3, 0, ['Encargos', '+' + t.orders]); if (t.reparto) rows.splice(3, 0, ['Reparto a la fonda', '+' + t.reparto]); if (t.zurron) rows.splice(3, 0, ['Zurrón y feria', '+' + t.zurron]); if (wg) rows.push(['Jornales del equipo', '−' + wg]); if (inter) rows.push(['La lata de la abuela', '+' + inter + ' dentro']);
@@ -1767,12 +1772,16 @@ function presentClose(summary){
     const receipt = `<img class="logo-s" src="${logoURL(true)}" alt=""><div class="rh">CIERRE DE CAJA · DÍA ${S.day}${top ? `<br>más vendido: ${BREADS[top[0]].n.toLowerCase()}` : ''}</div>
       ${rows.map(r => line(r[0], r[1])).join('')}${line('BALANCE', (net >= 0 ? '+' : '−') + Math.abs(net) + ' ' + coin, 'tot')}${line('En caja',S.money+' '+coin,'tot')}${line('Cariño del pueblo', '+' + (t.rep + gift) + ' ♥')}${starBook(S).earned||t.bestRun?line('Verbena · mejor racha ×'+(t.bestRun||0),'+'+starBook(S).earned+' ★'):''}
       <div class="rl note" style="animation-delay:${(d += .09).toFixed(2)}s">${note}</div>${tom.length ? `<div class="rl tom" style="animation-delay:${(d += .09).toFixed(2)}s"><b>MAÑANA</b>${tom.map(x => `<span>${x}</span>`).join('')}</div>` : ''}`;
-    let gone = false; const go = () => { if (gone) return; gone = true; R.showSum = null; delete S.night; ui.closeModal(); ui.fade(1); setTimeout(() => { S.day++; startDay(); ui.fade(0); }, 800); };
+    let gone = false; const go = () => { if (gone) return; gone = true; R.showSum = null; delete S.night; ui.closeModal(); sfx('whoosh',{g:.6}); cambia(() => { noche?.suelta(); noche=null; S.day++; startDay(); frame.snap=true; }, {dir:-1,vel:.8}); };
     const sh=preview(S,R,receipt,go,save); bindEvening(sh);
     for(let i=0;i<Math.min(6,rows.length);i++)setTimeout(()=>{
       if(sh.isConnected&&ui.modalOpen)sfx('tick');
     },130+i*76);
-  }; setTimeout(R.showSum, 700);
+  };
+  if(!TOMAS||yaVisto)return void setTimeout(R.showSum,TEST?60:500);
+  noche=anochece({S,R,al:()=>R.showSum?.(),
+    despeja(){for(const c of [...R.cust])removeCustomer(c);R.cust=[];for(const c of R.stroll||[])scene.remove(c.ch.root);R.stroll=[];setCarry(null);ui.clearWorld();RIN?.calla();},
+    vecino:id=>nbChar[id]||=makeChar(NEIGH[id].look)});
 }
 
 // ---------- la Hornada ----------
@@ -2160,8 +2169,8 @@ function openTrail(){
 }
 const zoneCh = {};
 function travel(to, after) {
-  if (mode !== 'play') return; nav.cancel(); pan.goto=null; pan.vx=pan.vz=0; mode = 'move'; ui.prompt(null); ui.fade(1); sfx('whoosh'); const from = R.zone;
-  setTimeout(() => {
+  if (mode !== 'play') return; nav.cancel(); pan.goto=null; pan.vx=pan.vz=0; mode = 'move'; ui.prompt(null); const from = R.zone;
+  cambia(() => {
     R.zone = to; R.inHome = !!to; $('#hud').classList.toggle('away',!!to);
     $('#goal').title=to?'Agenda de hoy':'Agenda de hoy (I)';
     if (to) {
@@ -2169,8 +2178,8 @@ function travel(to, after) {
       if (to === 'home') { applyHomePos(); for (const id of MUE_ORDER) W.home.fur[id].visible = !!S.home[id]; releaseSprinkles(W.home.trophies); W.home.trophies.clear(); const shown=S.recipes.filter(id => mastery(id) > 0).slice(0, 9); for(const [index,g] of Object.entries(W.home.fillers))g.visible=+index>=shown.length; shown.forEach((id, i) => { const b = makeBread(id); b.scale.setScalar(0.6); b.position.set(-0.75 + (i % 3) * 0.75, 0.44 + Math.floor(i / 3) * 0.72, 0.05); b.rotation.y = i; W.home.trophies.add(b); }); }
       else if (Z.npc && !zoneCh[to]) { const nb = to === 'fonda' ? 'charca' : 'tejo', ch = makeChar(NEIGH[nb].look); ch.root.position.y=to==='fonda'?.32:walkingHeight(Z.npc[0],Z.npc[1],to); ch.x = Z.npc[0]; ch.z = Z.npc[1]; ch.yaw = ch.yawTo = Z.npc[2]; scene.add(ch.root); zoneCh[to] = [ch]; if (to === 'fonda') [0, 3].forEach((si, k) => { const g = makeChar(randomLook(40 + k * 7)); const st = W.fondaSeats[si]; g.x = st[0]; g.z = st[1]; g.yaw = g.yawTo = st[2]; g.sit=true;g.seatHeight=.43;g.root.position.y=.1;scene.add(g.root);zoneCh[to].push(g); }); }
     } else { const Z = W.zones[from]; if (R.autoBrb && R.brb) toggleBrb(); R.autoBrb = false; pan.x = Z.back[0]; pan.z = Z.back[1]; pan.yaw = pan.yawTo = Z.back[2]; cam.zoomTo = cam.zoom = 0.72; }
-    frame.snap = true; mode = 'play'; ui.fade(0); if(to)welcomePatch(to); after?.();
-  }, 650);
+    frame.snap = true; mode = 'play'; if(to)welcomePatch(to); after?.();
+  }, {dir:(W.zones[to||from]?.back?.[0]??0)<0?-1:1,vel:1.25});
 }
 function openFonda() {
   const c = R.carry, tray = c && c.stage === 'baked' && !c.burnt && (c.id!=='rosca'||S.fiesta), mult = 0.9 * (bond('charca', 5) ? 1.2 : 1), pay = tray ? Math.round(priceAt(c.id,1) * c.n * mult * (c.id === R.fondaWant ? 1.5 : 1)) : 0; sfx('page');
@@ -2964,7 +2973,7 @@ function frame(dt) {
     if(!canNavigate()||R.ended)closeHearth();
     else hearth.tick(dt);
   }
-  if (mode === 'summary' && R?.ended && !ui.modalOpen && !ui.dialogOpen) { frame.sw = (frame.sw || 0) + dt; if (frame.sw > 2.2) { frame.sw = 0; R.showSum?.(); } } else frame.sw = 0;
+  if (mode === 'summary' && R?.ended && !toma.a && !ui.modalOpen && !ui.dialogOpen) { frame.sw = (frame.sw || 0) + dt; if (frame.sw > 2.2) { frame.sw = 0; R.showSum?.(); } } else frame.sw = 0;
   { const want = 9.5; frame.hr = frame.hr == null ? want : frame.hr + clamp(want - frame.hr, -dt * 9, dt * 9); }
   const hour = toma.a?.hora ?? photo?.hour ?? (R ? R.time / 60 : frame.hr), wd = R ? { lluvia: 0.85, nubes: 0.45 }[R.weather] || 0 : 0;
   if (R?.decor) { const dg = W.home.fur[R.decor.own[R.decor.i]]; frame.df = innerWidth/innerHeight>=1.32?{x:60,z:-2.76}:{ x: clamp(60 + dg.position.x, 58.6, 61.4), z: clamp(-3 + dg.position.z - 0.3, -4.2, -2.2) }; } else frame.df = null;
