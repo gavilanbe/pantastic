@@ -88,7 +88,7 @@ export function sube(html, x, y, cls = '') {
 }
 /** Sello grande: cada letra cae cruda, se tuesta y salta. */
 export function sello(texto, x, y, o = {}) {
-  const A = min((o.alto || 64) * K, ancho * .9 / max(3, texto.length) * 1.75), r = rotulo(texto, { alto: A, plano: 1 }), q = reduced(); if (r.userData.ancho > ancho * .92) r.scale.multiplyScalar(ancho * .92 / r.userData.ancho); r.arco(.045); const g = new THREE.Group(); g.add(r); let a = 0; const n = r.letras.length, dura = (o.dura || 1.25) + n * .03;
+  const A = min((o.alto || (texto.length > 9 ? 44 : 60)) * K, ancho * .9 / max(3, texto.length) * 1.75), r = rotulo(texto, { alto: A, plano: 1 }), q = reduced(); if (r.userData.ancho > ancho * .92) r.scale.multiplyScalar(ancho * .92 / r.userData.ancho); r.arco(.045); const g = new THREE.Group(); g.add(r); let a = 0; const n = r.letras.length, dura = (o.dura || 1.25) + n * .03;
   r.letras.forEach((l, i) => { l.s.v = q ? 1 : 0; l.v.tueste = .05; l.t0 = q ? 0 : i * .035; l.s.t = 0; });
   nace({ g, paso(dt, t) { a += dt; for (const l of r.letras) { if (a > l.t0 && !l.ya) { l.ya = 1; l.s.t = 1; l.s.kick(9); l.h.v = .2; l.h.kick(6); if (l.i % 2 === 0) sfx('squish', { v: .4, pitch: 1.2 + l.i * .05 }); } l.v.tueste = clamp((a - l.t0 - .12) * 2.3, .05, 1); if (a > dura) { l.vc = (l.vc || 2.2) - dt * 26; l.dy += 0; l.y += l.vc * dt * 2.2; l.dg += dt * (l.i % 2 ? 2 : -2); } } r.mueve(dt); g.position.set(px(clamp(x, r.userData.ancho / 2 + 8, ancho - r.userData.ancho / 2 - 8)), py(y), 120); g.rotation.z = -.035; if (a > dura + .55) { r.suelta(); muere(this); } } });
   return r;
@@ -104,7 +104,7 @@ export function montarBocadillos() {
   escena.add(migs, hars); IND = indicador();
   nace({ g: null, paso(dt, t) {
     const a = contexto().ui.anclas(); for (const el of a) { if (el.gemelo !== undefined) continue; if (!el.kind) { el.gemelo = null; continue; } const v = el.gemelo = el.kind === 'order' ? pedido(el) : voz(el); escena.add(v.e.g); vivos.set(el, v); }
-    const oc = document.body.matches('.panel-open,.in-talk,.at-work,.arranging') || document.body.querySelector(':scope .counter') != null;
+    const oc = document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.en-toma') || document.body.querySelector(':scope .counter') != null;
     for (const [el, v] of vivos) { if (!a.has(el) && !v.sale) { v.sale = 1; v.muere(); } const f = v.paso(dt, t); if (oc) v.e.g.visible = false; if (f && v.sale) { v.suelta(); vivos.delete(el); } }
   } });
 }

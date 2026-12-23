@@ -44,6 +44,10 @@ import { BAKE, bakeStep, timers, heatOf, speedOf, steamable, perfect, steamStart
 import { mat as gmat, mesh as gmesh, G as GG } from './gfx.js';
 import { THREE, groundAt, initGfx, scene, renderer, render, present, trackFrame, setTimeOfDay, updateCamera, initParticles, updateParticles, drizzle, windU, cam, camTarget, burst, fx, Spring, clamp, rnd, light } from './gfx.js';
 import { moverTejado, moverCalor, ponCalor, onda, calor, firmarTejado } from './pueblo.js';
+import { templa, calorDe } from './lumbre.js';
+import { montarTelon, telon } from './telon.js';
+import { toma, rueda, saltaToma } from './tomas.js';
+import { prueba, sirve, dura, probado } from './bocado.js';
 import { buildWorld, updateWorld, walkingHeight, W, setUpgrade, setWip, setSeason, setStyle, setDucklings, drawBoard, collide } from './world.js';
 import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK, randomLook } from './chars.js';
 import { sun, hemi, fill } from './gfx.js';
@@ -154,6 +158,7 @@ function startDay(first = false) {
   for (const s of W.cartSlots) s.holder.clear();
   R = { time: 7 * 60, shelf: {}, carry: null, ferm: [null, null, null], oven: [null, null], cart: [null, null, null], reveal: [], streak: 0, fire: 0.7, brb: false, stroll: [], chatted: {}, finds: [], mail: null, disc: 1, cust: [], spawns: [], slots: Array(4 + (trk('mostrador') >= 4 ? 1 : 0) + (trk('mostrador') >= 8 ? 1 : 0)).fill(null), zone: null, waits: [], weather: wk, antojo, market, wd, open: false, ended: false, today: { opening:S.money, sold: 0, income: 0, tips: 0, spent: 0, lost: 0, rep: 0, by: {} }, migaT: 0, leafT: 0, spare: 0, idleT: 0, dirt: [], clean: false, oferta: null, recado: null, lingered: {}, autoBrb: false };
   postStart(S,R); startClub(S); syncProjects(S); showStars(S);
+  templa(S,true); R.calor0=calorDe(S);
   W.slots = W.slotSets[R.slots.length].map(z => ({ x: -3.0, z }));
   for (const a of S.ayer || []) (R.shelf[a] ||= []).push({ q: 1, old: true }); if(!S.night) S.ayer = [];
   setCarry(null); refreshBaskets();
@@ -936,11 +941,12 @@ function updateCustomers(dt) {
       if (impatient > c.max * 0.66 && !c.sighed) { c.sighed = true;ch.act('doubt'); emote(c.pos, '…'); ch.say('sad', 1.5); }
       if (impatient > c.max && !ui.dialogOpen) { recordDemand(c,!R.shelf[c.want]?.length); say(c, 'Uy, se me hace tarde. ¡Vuelvo otro día!'); R.today.lost++; leave(c); ch.act('sad'); }
     } else if (c.st === 'served') {
-      if(c.recipe && c.t>.3 && canNavigate()){
+      if(c.mordisco)prueba(c,MESA);
+      if(c.recipe && probado(c) && canNavigate()){
         const N=c.recipe;c.recipe=null;
         talk(c,N.receta,()=>{S.gave[c.nb]=true;unlock(N.gives,N.n);save();});
       }
-      if (!c.recipe && c.t > 1.1 && !ui.dialogOpen) { if (c.linger && !(c.nb==='pua'&&R.today.shelter)&& R.slots.filter(x => !x).length >= 1 && !R.brb) { c.linger = false; c.st = 'linger'; c.t = 0; ch.lookAt = pan; ch.act('wave'); showWant(c,true); sfx('pop'); } else leave(c); } }
+      if (!c.recipe && c.t > dura(c) && !ui.dialogOpen) { if (c.linger && !(c.nb==='pua'&&R.today.shelter)&& R.slots.filter(x => !x).length >= 1 && !R.brb) { c.linger = false; c.st = 'linger'; c.t = 0; ch.lookAt = pan; ch.act('wave'); showWant(c,true); sfx('pop'); } else leave(c); } }
     else if (c.st === 'linger') { ch.speed = 0; if (c.t > 15 && !ui.dialogOpen) { ui.unanchor(c.bub); c.bub = null; say(c, 'Bueno, te dejo, que tienes lío. ¡Hasta luego!', 1700); leave(c); } }
     else if (c.st === 'sit') { if (Math.sin(c.t * 2) > 0.95 && Math.random() < 0.1) burst('crumb', ch.x, 1.0, ch.z, 2); if (c.t > (c.seat.warm?38:16)) { ch.sit = false; c.seat.used = null; c.st = 'leave'; c.path = c.seat.warm?[[2.8,-1.05],[-.18,.14],[-4.6,1.3],[c.side * -20, 4.4]]:[[ch.x, ch.z + 1.2], [c.side * -20, 4.4]]; } }
     ch.root.position.y=walkingHeight(ch.x,ch.z);
@@ -968,6 +974,8 @@ function updateCustomers(dt) {
     updateChar(miga, dt);
   }
 }
+// Lo que el bocado necesita saber de la partida.
+const MESA={get S(){return S;},get R(){return R;},hit,say,libre:()=>canNavigate()&&!R.zone&&!R.carry,nombre:id=>NEIGH[id].n};
 function recordDemand(c,missing){
   const t=R.today,id=c.want;
   if(!c.counted){const d=t.demand||={}; d[id]=(d[id]||0)+1;c.counted=true;}
@@ -1070,7 +1078,7 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
   burst('spark', W.register[0], W.register[1], c.ch.z, 8);
   if(!byMiga) {
     shower(price+tip,toScreen(-1.9,1.9,ch.z),$('#money'));
-    if(S.tut>=7 && service?.perfect && R.hotRun%3)stamp('¡Al gusto! +'+serviceTip,innerWidth*.5,innerHeight*.38);
+    if(S.tut>=7 && service?.perfect && R.hotRun%3)ui.float('¡Al gusto! <small>+'+serviceTip+'</small>',W.register[0]+.5,W.register[1]+.7,W.register[2],'star');
   } ui.setMoney(S.money, true);
   ui.float(`+${price}${tip ? ` <small>+${tip}</small>` : ''}${loaf.tq ? ` <small>${ITEMS[loaf.tq].toque.n}</small>` : ''}`, -1.9, 1.9, ch.z, ''); if (loaf.q === 3) burst('crumb', ch.x, 1.3, ch.z, 6);
   // el pan salta de la cesta a su bolsa de papel; las piezas largas asoman por arriba
@@ -1094,12 +1102,13 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
       ui.toast(face(c.nb,'happy')+' Tu libreta guarda la variante de '+N.n,'gold');
     }
     const reply=remember(S,R,c,id,loaf);
-    say(c, service?.pin?'¡Me la habías guardado! '+(reply||'Gracias.'):reply||N.gracias[Math.floor(Math.random()*N.gracias.length)],2400);
-    if(match||service?.pin){gainPts(c.nb,1);ch.act('joy');ch.say('happy',1.8);burst('heart',ch.x,1.9,ch.z,5);}
-    if (hearts(c.nb) >= 2 && !S.gave[c.nb]) {
-      // La entrega se sincroniza con la salida del cliente. No interrumpe otra venta ni una partida.
-      c.t=-1.2;c.recipe=N;
-    }
+    const frase=service?.pin?'¡Me la habías guardado! '+(reply||'Gracias.'):reply||N.gracias[Math.floor(Math.random()*N.gracias.length)];
+    if(match||service?.pin)gainPts(c.nb,1);
+    const malo=loaf.burnt||loaf.old||meh;
+    sirve(c,{f:malo?.35:fav?1:loaf.q===3||match?.8:.6,mal:malo,frase,primera:!(S.boca||={})[c.nb]&&!malo,solo:byMiga});
+    if(!malo)S.boca[c.nb]=(S.boca[c.nb]||0)+1;
+    // La ficha llega con la boca llena: después del bocado, sin cortar otra venta.
+    if (hearts(c.nb) >= 2 && !S.gave[c.nb]) c.recipe=N;
   } else if (Math.random() < 0.6) say(c, VISIT_LINES[Math.floor(Math.random() * VISIT_LINES.length)], 1600);
   if (S.tut === 5) {
     S.tut=6;
@@ -2718,14 +2727,14 @@ const veces = matchMedia('(pointer:coarse)');
 function montarCapa() {
   montar({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hora: () => R ? R.time / 60 : 9.5, tactil: () => veces.matches,
     sitio: (o) => toScreen(o.x, 1.1, o.z), pedido: orderState,
-    visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !$('#hud').classList.contains('away') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !studio && !fittingRoom });
-  montarEnseres(); montarBocadillos(); montarRincon(); porEncima(pintarCapa);
+    visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !$('#hud').classList.contains('away') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !studio && !fittingRoom && !toma.a });
+  montarEnseres(); montarBocadillos(); montarRincon(); montarTelon(); porEncima(pintarCapa);
   Object.assign(capa, { sube, sello, migas, monedas: (n, de) => EN.hucha.lluvia(n, de), dice: RIN.dice, madre: MADRE, charla: montarCharla() });
   $('#btn-madre').onclick = () => { const p = canNavigate() && guidance(S, R); if (p) { nav.walk(p); MADRE.act('si'); } else { MADRE.act('no'); RIN.dice(pick(['Nada urgente. Sal a que te dé el aire.', 'Yo estoy bien aquí. ¿Y tú?', 'Huele a que falta pan.'])); } };
 }
 
 // ---------- bucle ----------
-const canNavigate = () => mode === 'play' && R && !ui.dialogOpen && !ui.modalOpen && !R.decor && !R.mix;
+const canNavigate = () => mode === 'play' && R && !ui.dialogOpen && !ui.modalOpen && !R.decor && !R.mix && !toma.a;
 function guideFrame() {
   const guide = $('#next-stop'), can = canNavigate();
   const gp = can && !pan.moveTo && !pan.goto && !tweens.length ? guidance(S,R) : null;
@@ -2752,7 +2761,7 @@ function guideFrame() {
   nav.draw(tSec);
 }
 function updatePlay(dt) {
-  const busy = ui.modalOpen || ui.dialogOpen;
+  const busy = ui.modalOpen || ui.dialogOpen || !!toma.a;
   if (R.decor) { updateDecor(dt); updateChar(pan, dt); pressE = false; ui.prompt(null); return; }
   // movimiento
   let mx = 0, mz = 0, arrived;
@@ -2790,6 +2799,7 @@ function updatePlay(dt) {
   if (busy) {
     if(counter){counter.tick(dt);updateChar(counter.c.ch,dt);}
     if(speaking && speaking.ch!==espino)updateChar(speaking.ch,dt);
+    if(toma.a){for(const v of toma.a.vivos)if(v!==pan)updateChar(v,dt);if(!toma.a.quieto)for(const c of R.cust)if(!toma.a.vivos.has(c.ch))updateChar(c.ch,dt);}
     ui.prompt(null);pressE=false;return;
   }
   // amasado
@@ -2992,6 +3002,7 @@ function frame(dt) {
     updateKnead(dt);pressE=false;
     if(mode==='knead')return;
   }
+  toma.a?.tick(dt);
   tSec += dt; windU.value = tSec * (R?.weather === 'viento' ? 2.2 : 1);
   if (mode === 'play' || mode === 'knead') updatePlay(dt);
   else if (mode === 'reveal') { updateReveal(dt); updateChar(pan, dt); if (miga) updateChar(miga, dt); if (leva) updateChar(leva, dt); ui.prompt(null); }
@@ -3004,14 +3015,15 @@ function frame(dt) {
   }
   if (mode === 'summary' && R?.ended && !ui.modalOpen && !ui.dialogOpen) { frame.sw = (frame.sw || 0) + dt; if (frame.sw > 2.2) { frame.sw = 0; R.showSum?.(); } } else frame.sw = 0;
   { const want = 9.5; frame.hr = frame.hr == null ? want : frame.hr + clamp(want - frame.hr, -dt * 9, dt * 9); }
-  const hour = photo?.hour ?? (R ? R.time / 60 : frame.hr), wd = R ? { lluvia: 0.85, nubes: 0.45 }[R.weather] || 0 : 0;
+  const hour = toma.a?.hora ?? photo?.hour ?? (R ? R.time / 60 : frame.hr), wd = R ? { lluvia: 0.85, nubes: 0.45 }[R.weather] || 0 : 0;
   if (R?.decor) { const dg = W.home.fur[R.decor.own[R.decor.i]]; frame.df = innerWidth/innerHeight>=1.32?{x:60,z:-2.76}:{ x: clamp(60 + dg.position.x, 58.6, 61.4), z: clamp(-3 + dg.position.z - 0.3, -4.2, -2.2) }; } else frame.df = null;
   const inside = pan.z < 0.8 && Math.abs(pan.x) < 6.6, inHome = R?.inHome && mode !== 'reveal';
   pan.root.position.y=walkingHeight(pan.x,pan.z,R?.zone);
   const zc = inHome ? W.zones[R.zone].cam : null;
   // En La Percha dejamos libre el lado de la prenda. En vertical la hoja va debajo.
   const fittingPortrait=fittingRoom && innerWidth<=760 && innerHeight>=innerWidth;
-  const focus = fittingRoom ? (fittingPortrait
+  const tm=toma.a?.activa?toma.a:null;
+  const focus = tm ? { ...tm.foco } : fittingRoom ? (fittingPortrait
     ? {x:pan.x,z:pan.z+1.15,y:-.88}
     : {x:pan.x+Math.min(1.45,innerWidth/innerHeight*.84),z:pan.z,y:-.04})
     : speaking ? speaking.focus : counter ? counter.focus : photo ? { x:pan.x, z:pan.z, y:pan.root.position.y-.12 } : frame.df ? frame.df : inHome ? { x: clamp(pan.x, zc[0], zc[1]), z: clamp(pan.z - 0.5, zc[2], zc[3]) } : mode === 'reveal' && R.reveal[0] ? { x: clamp(UPG[R.reveal[0]].at[0], -11, 11), z: clamp(UPG[R.reveal[0]].at[2], -3.4, 8) } : mode === 'title' ? { x: 0, z: 0.5 } : mode === 'knead' ? { x: 0.0, z: -4.5 } : mode === 'fiesta' && fiesta ? { x: fiesta.cx, z: fiesta.cz + 0.3 } : ui.dialogOpen && cur?.cust ? { x: -2, z: cur.cust.ch.z + 0.3 } : { x: clamp(pan.x + (pan.vx || 0) * 0.32, -18.5, 18.5), z: clamp(pan.z + (pan.vz || 0) * 0.22 + (inside ? -0.6 : 0.2), -3.4, 10.5) };
@@ -3032,10 +3044,11 @@ function frame(dt) {
     }
   }
   // Bajo techo: la corteza del obrador se levanta y la cámara mira desde arriba.
-  const bajo = !R?.zone && (mode === 'knead' || mode === 'fiesta' ? mode === 'knead' : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
+  const bajo = tm ? tm.bajo : !R?.zone && (mode === 'knead' || mode === 'fiesta' ? mode === 'knead' : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
   frame.bajo = bajo;
-  cam.fueraTo = R && !R.zone && !bajo && mode === 'play' && !speaking && !counter && !photo && !fittingRoom ? 1 : 0;
-  if (cam.fueraTo) { focus.x = clamp(focus.x, -20.5, 20.5); focus.z = Math.min(focus.z, 9.4) - .9; }
+  cam.fueraTo = tm ? tm.fuera : R && !R.zone && !bajo && mode === 'play' && !speaking && !counter && !photo && !fittingRoom ? 1 : 0;
+  if (cam.fueraTo && !tm) { focus.x = clamp(focus.x, -20.5, 20.5); focus.z = Math.min(focus.z, 9.4) - .9; }
+  if(toma.a?.corte){frame.snap=true;toma.a.corte=false;}
   updateCamera(dt, focus, frame.snap); if (frame.snap) W.corteza.seco = true; frame.snap = false;
   moverTejado(W, dt, bajo, pan.x, pan.z); moverCalor(dt, reduced());
   clearPortrait();
@@ -3141,6 +3154,7 @@ async function boot(art) {
 function connectGame(){
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if(toma.a&&!ui.modalOpen&&!ui.dialogOpen){if(['e',' ','enter','escape'].includes(k)){e.preventDefault();if(!e.repeat)saltaToma();}return;}
     if(ui.modalOpen && panelInput(e,k))return;
     if (k === 'tab' || ((k === ' ' || k === 'enter') && mode !== 'title' && !e.target.matches?.('input,textarea'))) e.preventDefault(); if (e.repeat) return; initAudio(); resumeAudio();
     if(mode==='fiesta'&&['e','enter',' '].includes(k))return $('.fiesta-card button')?.click();
@@ -3227,6 +3241,7 @@ function connectGame(){
   $('#prompt').addEventListener('pointerdown', (e) => { e.stopPropagation(); pressE = true; joy.e = true; });
   cv.addEventListener('pointerdown', (e) => {
     if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return;
+    if(toma.a)return saltaToma();
     if (mode === 'knead') { if (K?.phase === 'hold') keys.add('e'); else kneadKey(e.clientX < innerWidth / 2 ? 'a' : 'd'); return; }
 
     if (mode === 'reveal') { pressE = true; return; }
@@ -3271,7 +3286,7 @@ function connectGame(){
     else { const title = () => openTitle({ onPlay: (i, s) => { initAudio(); resumeAudio(); if (s) begin(i, s); else startPick(i, (hero) => begin(i, { ...fresh(), hero }), title); }, sfx, faces: { pan: XI.face.pan.happy, isart: XI.face.isart.happy } }); title(); }
   }
   // API de pruebas
-  window.game = { habla: talk, ponCalor, onda, calor, firmarTejado,
+  window.game = { habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
     ready: true, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
