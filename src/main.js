@@ -37,6 +37,7 @@ import { lookInside } from './hearth.js';
 import { BAKE, bakeStep, timers, heatOf, speedOf, steamable, perfect, steamStart, nextTray, ovenIntent } from './batches.js';
 import { mat as gmat, mesh as gmesh, G as GG } from './gfx.js';
 import { THREE, groundAt, initGfx, scene, renderer, render, present, trackFrame, setTimeOfDay, updateCamera, initParticles, updateParticles, drizzle, windU, cam, camTarget, burst, fx, Spring, clamp, rnd, light } from './gfx.js';
+import { moverTejado, moverCalor, ponCalor, onda, calor, firmarTejado } from './pueblo.js';
 import { buildWorld, updateWorld, walkingHeight, W, setUpgrade, setWip, setSeason, setStyle, setDucklings, drawBoard, collide } from './world.js';
 import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK, randomLook } from './chars.js';
 import { sun, hemi, fill } from './gfx.js';
@@ -2356,7 +2357,7 @@ function dragLook(e){
   layer.addEventListener('lostpointercapture',end);
 }
 // El puesto: un perchero con toldo en el prado de la plaza, con espejo y lata para dejar las monedas.
-const PERCHA_AT = [-0.4, 8.9];
+const PERCHA_AT = [-0.5, 10.3];
 function buildPercha() {
   const g = new THREE.Group(), wood = gmat('#b9794a', { rough: 0.85 }), [x, z] = PERCHA_AT;
   for (const sx of [-1.15, 1.15]) for (const sz of [-0.55, 0.55]) gmesh(GG.cyl(0.055, 0.065, 2.3, 8), wood, { parent: g, p: [sx, 1.15, sz] });
@@ -2995,7 +2996,13 @@ function frame(dt) {
       focus.zoom=clamp(.69*innerHeight/innerWidth,.487,.819);
     }
   }
-  updateCamera(dt, focus, frame.snap); frame.snap = false;
+  // Bajo techo: la corteza del obrador se levanta y la cámara mira desde arriba.
+  const bajo = !R?.zone && (mode === 'knead' || mode === 'fiesta' ? mode === 'knead' : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
+  frame.bajo = bajo;
+  cam.fueraTo = R && !R.zone && !bajo && mode === 'play' && !speaking && !counter && !photo && !fittingRoom ? 1 : 0;
+  if (cam.fueraTo) { focus.x = clamp(focus.x, -20.5, 20.5); focus.z = Math.min(focus.z, 9.4) - .9; }
+  updateCamera(dt, focus, frame.snap); if (frame.snap) W.corteza.seco = true; frame.snap = false;
+  moverTejado(W, dt, bajo, pan.x, pan.z); moverCalor(dt, reduced());
   clearPortrait();
   {
     const on=R&&!inHome&&!inside&&mode==='play'?1:0;
@@ -3006,7 +3013,7 @@ function frame(dt) {
   }
   setTimeOfDay(hour, wd);
   if(fittingRoom){hemi.intensity+=.52;fill.intensity+=.65;}
-  updateWorld(dt, hour, { rain:R?.weather==='lluvia',gentle:reduced(),wind: R?.weather === 'viento', baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x) });
+  updateWorld(dt, hour, { rain:R?.weather==='lluvia',lluvia:R?.weather==='lluvia',gentle:reduced(),wind: R?.weather === 'viento', baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x) });
   // flecha del tutorial sobre el sitio al que toca ir, sonido ambiente y música más baja al hablar
   if(!frame.sub)guideFrame();
   if(photo || counter || ui.dialogOpen) marker.visible=false;
@@ -3228,7 +3235,7 @@ function connectGame(){
     else { const title = () => openTitle({ onPlay: (i, s) => { initAudio(); resumeAudio(); if (s) begin(i, s); else startPick(i, (hero) => begin(i, { ...fresh(), hero }), title); }, sfx, faces: { pan: XI.face.pan.happy, isart: XI.face.isart.happy } }); title(); }
   }
   // API de pruebas
-  window.game = {
+  window.game = { ponCalor, onda, calor, firmarTejado,
     ready: true, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) frame(h); drawFrame(); },
     tp(x, z, yaw) { pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },

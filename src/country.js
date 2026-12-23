@@ -187,12 +187,12 @@ export function waterPattern(g,col){
 }
 
 export function dressSquare(F,Ca){
-  for(let j=0;j<32;j++){
+  if(F)for(let j=0;j<32;j++){
     const t=j*PI/16;
     block(F,Math.sin(t)*1.547,.536,Math.cos(t)*1.547,.291,.097,.225,j%2?'#f6d8b2':'#528f91',.019,[0,t,0]);
     block(F,Math.sin(t)*1.634,.308,Math.cos(t)*1.634,.131,.131,.05,j%4?honey:sea,0,[0,t,.785]);
   }
-  rim(F,0,1.266,0,.601,.039,honey);
+  if(F)rim(F,0,1.266,0,.601,.039,honey);
   // Carro del colmado
   for(let i=0;i<6;i++)ball(Ca,-.85+i*.34,2.284,.691,.172,.158,.054,i%2?cream:'#41aa91');
   for(const dir of [-1,1]){

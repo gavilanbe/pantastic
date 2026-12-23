@@ -70,7 +70,7 @@ function sceneSvg(i,gold,aim=false){
 let balloon,panels,mail,flags,route=-1;
 const part=(parent,g,c,p,r)=>mesh(g,mat(c),{parent,p,r,cast:false});
 function build(){
-  balloon=group({parent:scene,p:[-8,2.1,7]});
+  balloon=group({parent:scene,p:[-13.2,5.6,-11.6],s:1.25});
   const globe=group({parent:balloon,p:[0,1.66,0]});
   panels=mat('#eb6553',{nocache:true});
   for(let n=0;n<10;n++){
@@ -118,7 +118,7 @@ export function floatSky(S,R,pan,t){
   const spot=locationFor(S,R);
   mail.visible=!!spot&&!R.zone;
   if(balloon.visible){
-    balloon.position.y=1.65+.14*Math.sin(t*1.72)+(S.post.won?.8:0);
+    balloon.position.y=5.5+.14*Math.sin(t*1.72)+(S.post.won?.8:0);
     balloon.rotation.z=.05*Math.sin(t*.9);
     balloon.rotation.y=.23*t;
   }

@@ -107,7 +107,7 @@ export function packProp(root,live=new Set()){
   root.updateWorldMatrix(true,true);
   const sets=new Map(),inverse=root.matrixWorld.clone().invert();
   root.traverse(o=>{
-    if(!o.isMesh||o.children.length||o.isInstancedMesh||!o.visible||live.has(o)||o.material.userData.sway)return;
+    if(!o.isMesh||o.children.length||o.isInstancedMesh||!o.visible||live.has(o)||o.material.userData.sway||o.material.userData.pieza)return;
     const m=o.material;
     if(!m.isMeshStandardMaterial||m.transparent||m.map||m.vertexColors||live.has(m)||m.emissive.getHex()!==0)return;
     for(let n=o.parent;n!==root;n=n.parent)if(live.has(n)||!n.visible)return;
@@ -224,11 +224,11 @@ export function packScenery(scene,world,roots){
     const tile=Math.floor((p[12]+2.25)/4.5)+'/'+Math.floor((p[14]+1)/4.5);
     // El viento solo deforma el pase de color. La sombra de las copas ya era fija.
     fixed.push(o);
-    if(m.userData.sway){caster(o,tile);return;}
+    if(m.userData.sway||m.userData.pieza){caster(o,tile);return;}
     if(m.vertexColors||live.has(m)||m.emissive.getHex()!==0||
        !g.attributes.normal||(m.map&&!g.attributes.uv))return;
     const painted=!!m.userData.finish&&!m.map&&!m.metalnessMap&&!m.roughnessMap;
-    const surface=painted?['finish',m.userData.finish.post,m.side,+m.flatShading].join('|')
+    const surface=painted?['finish',m.userData.finish.post,m.side,+m.flatShading,+!!m.userData.crudo].join('|')
       :[m.customProgramCacheKey(),m.map?.id,m.side,m.roughness,m.metalness,+m.flatShading].join('|');
     const key=[tile,surface,+o.castShadow,+o.receiveShadow].join('/');
     if(!cells.has(key))cells.set(key,{surface,tile,painted,list:[]});

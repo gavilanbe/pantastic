@@ -22,7 +22,64 @@ const FRAG_HEAD = 'uniform vec4 uSee; uniform vec2 uSeeA; uniform float uSeeM; v
     float sm = uSee.w * (1.0 - smoothstep(uSeeA.y * 0.5, uSeeA.y, length(sd))) * smoothstep(0.0, 0.7, uSee.z - vSee.z - mix(1.25, uSeeM, smoothstep(1.25, 1.9, vSee.w))) * smoothstep(0.75, 1.2, vSee.w);
     if (sm > 0.0) { float sn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (sm * 1.08 > sn + 0.08) discard; }
   }`;
-const VERT_PROJ = (sway) => `
+// ---------- crudo y hecho ----------
+// Un plano del pueblo con lo cocido que está cada sitio: 0 es masa, 1 es pan.
+// Lo leen todos los materiales marcados como `crudo`; el resto ni se entera.
+export const CAL = { x0: -32, z0: -28, w: 64, h: 48, nx: 128, nz: 96 };
+const calData = new Uint8Array(CAL.nx * CAL.nz).fill(255);
+export const calorTex = new THREE.DataTexture(calData, CAL.nx, CAL.nz, THREE.RedFormat, THREE.UnsignedByteType);
+calorTex.magFilter = calorTex.minFilter = THREE.LinearFilter; calorTex.needsUpdate = true;
+export const calorU = { tex: { value: calorTex }, fuera: { value: 1 }, onda: { value: new THREE.Vector4(0, 0, -9, 0) }, brasa: { value: 0 }, nieve: { value: 0 }, noche: { value: 0 } };
+export const calorDatos = calData;
+/** Lo cocido que está un punto del suelo, de 0 a 1. */
+export function calorEn(x, z) {
+  if (z > 30) return 1; const u = (x - CAL.x0) / CAL.w * CAL.nx - .5, v = (z - CAL.z0) / CAL.h * CAL.nz - .5;
+  if (u < 0 || v < 0 || u >= CAL.nx - 1 || v >= CAL.nz - 1) return calorU.fuera.value;
+  const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = i + j * CAL.nx;
+  return ((calData[k] * (1 - a) + calData[k + 1] * a) * (1 - b) + (calData[k + CAL.nx] * (1 - a) + calData[k + CAL.nx + 1] * a) * b) / 255;
+}
+const CRUDO_FN = `
+uniform sampler2D uCalor; uniform float uCalorF; uniform vec4 uOnda; varying vec3 vMundo;
+float calorEn(vec2 p){
+  if(p.y>30.)return 1.;
+  vec2 q=(p-vec2(${CAL.x0.toFixed(1)},${CAL.z0.toFixed(1)}))/vec2(${CAL.w.toFixed(1)},${CAL.h.toFixed(1)});
+  vec2 b=abs(q-.5);
+  return mix(texture2D(uCalor,clamp(q,.004,.996)).r,uCalorF,smoothstep(.45,.5,max(b.x,b.y)));
+}`;
+const CRUDO_VERT = `
+float caV = smoothstep(.22,.74,calorEn(bw.xz));
+float odV = distance(bw.xz,uOnda.xy)-uOnda.z;
+if(bw.y>0.) bw.y *= mix(.62,1.,caV)*(1.+.26*exp(-odV*odV*1.3)*uOnda.w);
+vMundo = bw.xyz;
+`;
+const CRUDO_FRAG_HEAD = `
+uniform float uBrasa; uniform float uNieve;
+float hc2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float rc2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hc2(i),hc2(i+vec2(1,0)),f.x),mix(hc2(i+vec2(0,1)),hc2(i+vec2(1,1)),f.x),f.y);}
+`;
+// La masa es pálida y mate; en la frontera se queda el filo tostado y, al avanzar, la brasa.
+const CRUDO_FRAG = (luz) => `{
+  float ca=calorEn(vMundo.xz);
+  float n1=rc2(vMundo.xz*.8+vMundo.y*.55),n2=rc2(vMundo.xz*3.3+vMundo.y*1.9);
+  float cx=smoothstep(.40,.56,ca+(n1-.5)*.26*(1.-ca*ca)+(n2-.5)*.10*(1.-ca*ca));
+  float lc=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+  vec3 masa=mix(vec3(.70,.50,.34),vec3(1.0,.875,.665),smoothstep(-.05,.40,lc));
+  masa=mix(masa,masa*(diffuseColor.rgb/max(lc,.03)),.13);
+  masa*=.93+.13*n2;
+  masa=mix(masa,vec3(1.,.965,.87),smoothstep(.62,.86,rc2(vMundo.xz*1.9+7.)*.6+rc2(vMundo.xz*9.)*.4)*.55);
+  float filo=smoothstep(.05,.5,cx)*(1.-smoothstep(.5,.98,cx));
+  diffuseColor.rgb=mix(masa,diffuseColor.rgb,cx);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.52,.30),filo*.55);
+  float od=distance(vMundo.xz,uOnda.xy)-uOnda.z;
+  float br=(filo*uBrasa*1.1+exp(-od*od*5.)*uOnda.w*.38);
+  ${luz ? `totalEmissiveRadiance=totalEmissiveRadiance*cx+vec3(1.,.36,.07)*br+masa*vec3(.075,.048,.02)*(1.-cx);roughnessFactor=mix(1.,roughnessFactor,cx);
+  float nv=uNieve*smoothstep(.30,.78,inverseTransformDirection(normal,viewMatrix).y+(n2-.5)*.5);
+  nv*=.80+.16*n2;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.72,.84)*(.9+.18*n1),nv);roughnessFactor=mix(roughnessFactor,.8,nv);` : 'diffuseColor.rgb+=vec3(1.,.36,.07)*br*.5;'}
+}`;
+/** Marca un material como cosa del pueblo: estará crudo donde aún no haya calor. */
+export function crudo(m) { if (m && !m.userData.crudo && !m.userData.cocido && m.userData.finish) { m.userData.crudo = true; m.needsUpdate = true; } return m; }
+const VERT_PROJ = (sway, cr) => `
 vec4 mvPosition = vec4( transformed, 1.0 );
 #ifdef USE_INSTANCING
   mvPosition = instanceMatrix * mvPosition;
@@ -31,6 +88,7 @@ vec4 bw = modelMatrix * mvPosition;
 ${sway ? `float sw = max(0.0, position.y) * ${sway.toFixed(3)};
 bw.x += sin(uWind * 1.7 + bw.x * 0.8 + bw.z * 0.6) * sw;
 bw.z += cos(uWind * 1.3 + bw.x * 0.5) * sw * 0.6;` : ''}
+${cr ? CRUDO_VERT : ''}
 float bd = bw.z - uBendZ;
 float seeY = bw.y;
 bw.y -= bd * bd * uBendK;
@@ -57,8 +115,14 @@ export function patch(m, o = {}) {
         .replace('#include <metalnessmap_fragment>','float metalnessFactor = vFinish.y;');
     }
     sh.uniforms.uBendK = bend.k; sh.uniforms.uBendZ = bend.z; sh.uniforms.uWind = windU; sh.uniforms.uSee = see.p; sh.uniforms.uSeeA = see.a; sh.uniforms.uSeeM = see.m;
+    const cr=!!this.userData.crudo,luz=this.isMeshStandardMaterial;
+    if(cr){
+      sh.uniforms.uCalor=calorU.tex;sh.uniforms.uCalorF=calorU.fuera;sh.uniforms.uOnda=calorU.onda;sh.uniforms.uBrasa=calorU.brasa;sh.uniforms.uNieve=calorU.nieve;
+      sh.fragmentShader=sh.fragmentShader.replace('void main() {',CRUDO_FN+CRUDO_FRAG_HEAD+'void main() {')
+        .replace(luz?'#include <lights_physical_fragment>':'#include <alphamap_fragment>',CRUDO_FRAG(luz)+'\n'+(luz?'#include <lights_physical_fragment>':'#include <alphamap_fragment>'));
+    }
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', fragment);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <project_vertex>', VERT_PROJ(sway));
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_HEAD+(cr?CRUDO_FN:'')).replace('#include <project_vertex>', VERT_PROJ(sway,cr));
     if (m.isMeshStandardMaterial && (painted||rim>0)) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
         float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);
@@ -67,7 +131,7 @@ export function patch(m, o = {}) {
     }
   };
   m.customProgramCacheKey=function(){
-    return (this.userData.paintBatch?'psBatch':'ps'+rim+'_'+sway)+(o.post?'p':'');
+    return (this.userData.paintBatch?'psBatch':'ps'+rim+'_'+sway)+(o.post?'p':'')+(this.userData.crudo?'c':'');
   };
   return m;
 }
@@ -434,14 +498,14 @@ export function setTimeOfDay(hour, weatherDim = 0) {
   if (key !== skyKey) {
     skyKey = key;
     const g = skyTex.userData.g, gr = g.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0, '#' + light.skyTop.getHexString()); gr.addColorStop(0.55, '#' + light.skyBot.getHexString()); gr.addColorStop(1, '#' + light.skyBot.getHexString());
+    gr.addColorStop(0, '#' + light.skyTop.getHexString()); gr.addColorStop(0.30, '#' + light.skyBot.getHexString()); gr.addColorStop(1, '#' + light.skyBot.getHexString());
     g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyTex.needsUpdate = true;
   }
 }
 
 // ---------- cámara ----------
 export const camTarget = new THREE.Vector3(0, 0, -1);
-export const cam = { dist: 1, height: 15.5, back: 17.5, look: 1.0, shake: 0, zoom: 1, zoomTo: 1, tx: 0, tz: 0, ty: 0, yaw: 0, yawTo: 0, pitchAdd: 0, pitchTo: 0 };
+export const cam = { dist: 1, height: 15.5, back: 17.5, look: 1.0, shake: 0, zoom: 1, zoomTo: 1, tx: 0, tz: 0, ty: 0, yaw: 0, yawTo: 0, pitchAdd: 0, pitchTo: 0, fuera: 0, fueraTo: 0 };
 export function updateCamera(dt, focus, snap = false) {
   const k = snap ? 1 : 1 - Math.exp(-dt * 3.2);
   camTarget.x += (focus.x - camTarget.x) * k;
@@ -450,8 +514,11 @@ export function updateCamera(dt, focus, snap = false) {
   cam.zoom += ((focus.zoom??cam.zoomTo) - cam.zoom) * (snap ? 1 : 1 - Math.exp(-dt * 2.6));
   cam.yaw += (cam.yawTo - cam.yaw) * (snap ? 1 : 1 - Math.exp(-dt * 2.2));
   cam.pitchAdd += (cam.pitchTo - cam.pitchAdd) * (snap ? 1 : 1 - Math.exp(-dt * 2.2));
-  const z = cam.zoom;
-  const h = (cam.height - cam.pitchAdd * 6) * z, b = (cam.back + cam.pitchAdd * 3) * z;
+  // En la calle la cámara baja y se aleja: se ve el horizonte y el pueblo asomando.
+  cam.fuera += (cam.fueraTo - cam.fuera) * (snap ? 1 : 1 - Math.exp(-dt * 2.6));
+  const z = cam.zoom * (1 + .40 * cam.fuera), pa = cam.pitchAdd + .66 * cam.fuera;
+  bend.k.value = .0092 + .0030 * cam.fuera;
+  const h = (cam.height - pa * 6) * z, b = (cam.back + pa * 3) * z;
   cam.shake = Math.max(0, cam.shake - dt * 2.2);
   const sx = Math.sin(performance.now() * 0.071) * cam.shake * 0.12, sy = Math.cos(performance.now() * 0.093) * cam.shake * 0.12;
   camera.position.set(camTarget.x + Math.sin(cam.yaw) * b + sx, camTarget.y + h + sy, camTarget.z + Math.cos(cam.yaw) * b);

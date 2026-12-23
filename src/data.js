@@ -122,7 +122,7 @@ export const UPG = {
   molino: { n: 'Arreglar el molino de Tejo', p: 380, cap: 1, lvl: 2, d: 'Aspas nuevas y muela afilada. Las tres harinas te salen un tercio más baratas.', at: [-9.8, 1.5, -3] },
   miga: { n: 'Miga, la aprendiz', p: 450, cap: 1, lvl: 2, d: 'La sobrina de Pipa. Una ratona muy seria que despacha en el mostrador mientras tú amasas.', at: [-1, 1, -3.85] },
   terraza: { n: 'Terraza en la plaza', p: 260, cap: 2, lvl: 2, d: 'Mesas y sombrillas. La gente se queda a merendar y vuelve.', at: [11, 1, 1] },
-  puesto: { n: 'Puesto en la plaza', p: 480, cap: 2, lvl: 3, d: 'Un tenderete con toldo. Paga al por mayor por el pan sano según su calidad, al margen de la pizarra.', at: [-4.2, 1, 7.4] },
+  puesto: { n: 'Puesto en la plaza', p: 480, cap: 2, lvl: 3, d: 'Un tenderete con toldo. Paga al por mayor por el pan sano según su calidad, al margen de la pizarra.', at: [-4.2, 1, 9.3] },
   farolillos: { n: 'Farolillos de verbena', p: 380, cap: 2, lvl: 3, d: 'Luces de lado a lado de la plaza. Las tardes se llenan.', at: [0, 3, 4.5] },
   fuente: { n: 'Arreglar la fuente', p: 520, cap: 2, lvl: 4, d: 'Vuelve a manar. Dicen que da suerte echarle una miga.', at: [-10.2, 1.4, 7] },
 };
