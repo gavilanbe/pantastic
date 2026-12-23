@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Mazapán</title>
+<style>html,body{margin:0;height:100%;background:#e9d9bd;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+import * as X from '../../src/gfx.js';
+import {figura,TEJIDO} from '../../src/figura.js';
+import {vestir} from '../../src/ropero.js';
+const {THREE}=X;
+X.initGfx(document.getElementById('c'));
+X.setTimeOfDay(11);X.fx.blur=0;
+const suelo=new THREE.Mesh(new THREE.PlaneGeometry(60,60,40,40).rotateX(-Math.PI/2),X.mat('#e6cfa4',{rim:0}));suelo.receiveShadow=true;X.scene.add(suelo);
+const fondo=new THREE.Mesh(new THREE.PlaneGeometry(80,30),new THREE.MeshBasicMaterial({color:'#efe0c2'}));fondo.position.set(0,6,-9);X.scene.add(fondo);
+X.bend.k.value=0;
+const lista=[];
+function limpia(){for(const f of lista)f.suelta();lista.length=0;}
+/** filas: [[look,yaw,x,z,pose]] */
+function pon(look,yaw=0,x=0,z=0,pose){const f=vestir(look);f.root.position.set(x,0,z);f.root.rotation.y=yaw;const s=look.scale||1;f.root.scale.setScalar(s);X.scene.add(f.root);const h=f.H;h.brazo0.rotation.z=-.46;h.brazo1.rotation.z=.46;h.mano0.rotation.set(-.25,0,.12);h.mano1.rotation.set(-.25,0,-.12);h.cabeza.rotation.x=-.05;pose?.(f);lista.push(f);return f;}
+function mira(p,t,fov=24){X.camera.fov=fov;X.camera.aspect=innerWidth/innerHeight;X.camera.updateProjectionMatrix();X.camera.position.set(...p);X.camera.lookAt(...t);X.camera.updateMatrixWorld();X.render(1,true);X.render(1,true);}
+window.game={ready:true,pon,limpia,mira,X,THREE,lista,TEJIDO};
+</script>
