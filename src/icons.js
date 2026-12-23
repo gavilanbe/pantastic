@@ -1,7 +1,7 @@
 // Iconos tridimensionales de mejoras y retratos e ilustraciones del colmado.
 import { provisions } from './provisions.js';
 import { THREE, mat, mesh, group, G, bend } from './gfx.js';
-import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK } from './chars.js';
+import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK, HOGAZA_LOOK } from './chars.js';
 import { makeTray, makeBread } from './breads.js';
 import { NEIGH, PIPA_LOOK, STAFF, ESPINO, TRASTO_LOOK } from './data.js';
 
@@ -107,12 +107,18 @@ export function renderExtras(size = 200, objs = {}, items = {}) {
   const bust = (look, ex) => {
     const ch = makeChar({ ...look, scale: 1 }); ch.blinkT = 9; if (ex !== 'idle') ch.say(ex, 9); ch.yaw = ch.yawTo = -.14; ch.semilla=3; ch.t=.2; ch.phase=0; ch.cerca=true; ch.sinManias=true; for(let i=0;i<24;i++)updateChar(ch,.03);
     sc.add(ch.root); ch.root.updateMatrixWorld(true);
-    const tall = look.sp === 'liebre' ? 0.49 : look.acc === 'gorro' ? 0.19 : 0.06;
-    cam.position.set(0.25, 1.5 + tall * 0.5, 3.1 + tall * 1.6); cam.lookAt(0, 1.055 + tall * 0.5, 0);
-    r.render(sc, cam); const url = r.domElement.toDataURL('image/webp',.96); releaseCharacter(ch); return url;
+    // La cara ocupa siempre lo mismo; orejas y gorros marcan hasta dónde sube el encuadre.
+    const cy = ch.F.f.cara.c[1], D0 = 3 / 2 / Math.tan(cam.fov * Math.PI / 360);
+    cam.position.set(0, 1.4, D0); cam.lookAt(0, 1.4, 0); r.render(sc, cam);
+    const gl = r.getContext(), px = new Uint8Array(size * size * 4); gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let fila = size - 1; while (fila > 0 && !px.subarray(fila * size * 4, (fila + 1) * size * 4).some((v, i) => i % 4 === 3 && v > 40)) fila--;
+    const alto = Math.max(cy + .4, 1.4 - 1.5 + 3 * (fila + 1) / size);
+    const top = alto + .04, bot = cy - .43, H = Math.max(1.02, top - bot), D = H / 2 / Math.tan(cam.fov * Math.PI / 360), my = (top + bot) / 2;
+    cam.position.set(D * .08, my + D * .11, D); cam.lookAt(0, my, 0);
+    r.render(sc, cam); const url = r.domElement.toDataURL('image/webp',.9); releaseCharacter(ch); return url;
   };
-  const looks = { pan: PAN_LOOK, isart: ISART_LOOK, miga: MIGA_LOOK, pipa: PIPA_LOOK, espino: ESPINO.look, trasto: TRASTO_LOOK }; for (const id in STAFF) if (STAFF[id].look) looks[id] = STAFF[id].look; for (const id in NEIGH) looks[id] = NEIGH[id].look;
-  for (const id in looks) out.face[id] = { idle: bust(looks[id], 'idle'), happy: bust(looks[id], 'happy'), talk: bust(looks[id], 'talk') };
+  const looks = { pan: PAN_LOOK, isart: ISART_LOOK, hogaza: HOGAZA_LOOK, miga: MIGA_LOOK, pipa: PIPA_LOOK, espino: ESPINO.look, trasto: TRASTO_LOOK }; for (const id in STAFF) if (STAFF[id].look) looks[id] = STAFF[id].look; for (const id in NEIGH) looks[id] = NEIGH[id].look;
+  for (const id in looks) out.face[id] = Object.fromEntries(['idle', 'happy', 'talk', 'sad', 'wow'].map(ex => [ex, bust(looks[id], ex)]));
   sc.remove(rim);
   out.up.miga = out.face.miga.happy;
   out.mue = {}; for (const id in objs) out.mue[id] = shot(objs[id], { fit: 1.05, up: id === 'alfombra' ? 2.2 : 0.8 });

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
-const port=6600+Math.floor(Math.random()*500);
+const port=7100+Math.floor(Math.random()*400);
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve.mjs',import.meta.url)),String(port)]);
 let browser;
 try{
