@@ -70,7 +70,7 @@ export async function migasReservas({p,load,press,step,check}){
   for(const id of ['trenza','estrella','caracola']){
     await p.evaluate(id=>game.startKnead(id),id);
     const r=await amasa(p);
-    assert.equal(r.valores.length,4);
+    assert.equal(r?.valores?.length,4,id+' '+JSON.stringify(r)+await p.evaluate(()=>game.mode+' '+game.ui.dialogOpen+' '+game.ui.modalOpen+' '+(document.querySelector('#modal .sheet')?.className||'')));
     await check('Acabado manual de '+id,()=>game.R.carry?.knead===1&&!!game.R.carry.finish&&game.R.carry.stage==='dough');
   }
 }

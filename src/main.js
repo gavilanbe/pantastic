@@ -48,6 +48,7 @@ import { templa, calorDe } from './lumbre.js';
 import { montarTelon, telon } from './telon.js';
 import { montarVestidor, reposo } from './viste.js';
 import { toma, rueda, saltaToma } from './tomas.js';
+import { tarda } from './ficha.js';
 import { anochece, apunta } from './anochecer.js';
 import { prueba, sirve, dura, probado } from './bocado.js';
 import { buildWorld, updateWorld, walkingHeight, W, setUpgrade, setWip, setSeason, setStyle, setDucklings, drawBoard, collide } from './world.js';
@@ -71,7 +72,7 @@ import { RADIO } from './data.js';
 import { itemModels, addToque, makeItem } from './items.js';
 import { saves } from './saves.js';
 import { openTitle } from './title.js';
-import { initVida, vidaDefaults, applyVida, vidaStartDay, vidaUpdate, vidaAction, vidaTomorrow, vidaAway, vidaLogros, vidaTab, VIDA_TABS, startFish, ofLvl, xp, openSell, openGift, canGift, tasteHTML, toqueK, toqueName, toqueFits, toqueList, useToque, almReady, give as giveItem, bagN, ii, fishK } from './vida.js';
+import { openSeeds, openTrasto, openFeria, initVida, vidaDefaults, applyVida, vidaStartDay, vidaUpdate, vidaAction, vidaTomorrow, vidaAway, vidaLogros, vidaTab, VIDA_TABS, startFish, ofLvl, xp, openSell, openGift, canGift, tasteHTML, toqueK, toqueName, toqueFits, toqueList, useToque, almReady, give as giveItem, bagN, ii, fishK } from './vida.js';
 
 const touchScreen = matchMedia('(pointer: coarse)').matches;
 const Q = new URLSearchParams(location.search), TEST = Q.has('test');
@@ -854,7 +855,7 @@ function updateCustomers(dt) {
   // rutinas: salen de casa por la mañana y vuelven al caer la tarde
   for (const rt of R.routine) if (rt.state === 'home' && R.time >= rt.out && R.time < 17.5 * 60 && R.stroll.length < 4 && !R.cust.some(c => c.nb === rt.nb) && !ui.dialogOpen) outStroll(rt);
   for (let si = R.stroll.length - 1; si >= 0; si--) { const st = R.stroll[si]; if (R.time > 18 * 60 && !st.home && !ui.dialogOpen) { st.home = true; standUp(st); const h = W.homes[st.nb]; st.to = [h.out[0], h.out[1]]; st.lost = -30; } if (st.home && !st.to) { scene.remove(st.ch.root); burst('dust', st.ch.x, 0.4, st.ch.z, 5); R.stroll.splice(si, 1); const rt = R.routine.find(x => x.nb === st.nb); if (rt) rt.state = 'back'; } }
-  for (const st of R.stroll) { st.t -= dt; if (st.seat && st.t < 0) standUp(st); st.pos[0] = st.ch.x; st.pos[1] = 2.1; st.pos[2] = st.ch.z; if (st.to) { const arrived = walk(st, st.to[0], st.to[1], dt, 1.3); const cp = collide(st.ch.x, st.ch.z, 0.35); st.ch.x = cp[0]; st.ch.z = cp[1]; st.lost = (st.lost || 0) + dt; if (arrived || st.lost > 9) { st.ch.speed=0; st.lost = 0; st.to = null; st.t = 7 + Math.random() * 9; st.ch.yawTo = Math.random() * 1.2 - 0.6; if (st.goSeat) { const b = st.goSeat; st.goSeat = null; st.seat = b; st.ch.x = b.x; st.ch.z = b.z; st.ch.yaw = st.ch.yawTo = b.yaw; st.ch.sit = true; st.ch.seatHeight=.49; st.ch.root.position.y=0; st.ch.speed = 0; st.t = 12 + Math.random() * 10; } } } else if (st.t < 0 && !ui.dialogOpen && !st.seat) { const free = W.benchSeats.filter(b => !b.used && Math.hypot(b.x + 13.9, b.z - 7) > 0.6); if (free.length && Math.random() < 0.4) { const b = pick(free); b.used = st; st.goSeat = b; st.to = [b.x, b.z + (b.yaw ? -0.5 : 0.5) * Math.cos(b.yaw)]; } else { const p = pick(st.hang); st.to = [p[0] + Math.random() - 0.5, p[1] + Math.random() - 0.5]; } } else if (Math.hypot(pan.x - st.ch.x, pan.z - st.ch.z) < 2.6) { st.ch.lookAt = pan; if (!st.hi && !st.ch.manner.crossing && !R.chatted[st.nb]) { st.hi = true; emote(st.pos, '♪'); st.ch.act('wave'); } } else st.ch.lookAt = null; if(!st.seat)st.ch.root.position.y=walkingHeight(st.ch.x,st.ch.z); updateChar(st.ch, dt); }
+  for (const st of R.stroll) { st.t -= dt; if (st.seat && st.t < 0) standUp(st); st.pos[0] = st.ch.x; st.pos[1] = 2.1; st.pos[2] = st.ch.z; if (st.to) { const arrived = walk(st, st.to[0], st.to[1], dt, 1.3); const cp = collide(st.ch.x, st.ch.z, 0.35); st.ch.x = cp[0]; st.ch.z = cp[1]; st.lost = (st.lost || 0) + dt; if (arrived || st.lost > 9) { st.ch.speed=0; st.lost = 0; st.to = null; st.t = 7 + Math.random() * 9; st.ch.yawTo = Math.random() * 1.2 - 0.6; if (st.goSeat) { const b = st.goSeat; st.goSeat = null; st.seat = b; st.ch.x = b.x; st.ch.z = b.z; st.ch.yaw = st.ch.yawTo = b.yaw; st.ch.sit = true; st.ch.seatHeight=.49; st.ch.root.position.y=0; st.ch.speed = 0; st.t = 12 + Math.random() * 10; } } } else if (st.t < 0 && !ui.dialogOpen && !st.seat) { const free = W.benchSeats.filter(b => !b.used && Math.hypot(b.x + 13.9, b.z - 7) > 0.6); if (free.length && Math.random() < 0.4) { const b = pick(free); b.used = st; st.goSeat = b; st.to = [b.x, b.z + (b.yaw ? -0.5 : 0.5) * Math.cos(b.yaw)]; } else { const p = pick(st.hang); st.to = [p[0] + Math.random() - 0.5, p[1] + Math.random() - 0.5]; } } else if (Math.hypot(pan.x - st.ch.x, pan.z - st.ch.z) < 2.6) { st.ch.lookAt = pan; if (!st.hi && !R.chatted[st.nb]) { st.hi = true; emote(st.pos, '♪'); st.ch.act('wave'); } } else st.ch.lookAt = null; if(!st.seat)st.ch.root.position.y=walkingHeight(st.ch.x,st.ch.z); updateChar(st.ch, dt); }
   gossip(dt);
   if (R.pipa) { if (R.time > 14 * 60 && !ui.modalOpen) { R.pipa = false; scene.remove(pipa.root); burst('dust', pipa.x, 0.5, pipa.z, 8); } else { pipa.lookAt = Math.hypot(pan.x - pipa.x, pan.z - pipa.z) < 4 ? pan : null; updateChar(pipa, dt); } }
   for (let i = R.cust.length - 1; i >= 0; i--) {
@@ -1261,10 +1262,18 @@ function talk(c, lines, done) {
   });
 }
 function unlock(id, from) {
-  if (S.recipes.includes(id)) return; if (mode !== 'play' || ui.modalOpen) { S.recipes.push(id); save(); ui.toast(`${img(id)}Ficha nueva en la libreta: ${BREADS[id].n}`, 'gold'); return; } S.recipes.push(id); sfx('fanfare'); pan.act('joy'); pan.say('wow', 2); burst('confetti', pan.x, 2, pan.z, 50); save();
-  const sh = ui.modal(`<div class="rays"></div><div class="card"><div class="who">${from ? 'Una ficha de la abuela, de parte de ' + from : 'La última ficha de la abuela Hogaza'}</div><h2>${BREADS[id].n}</h2><img class="b" src="${ICON[id]}" alt=""><p>${BREADS[id].d}</p><div class="ings">${Object.entries(BREADS[id].ing).map(([k, n]) => ingChip(k, n, 99)).join('')}</div><button class="btn main">¡A hornearlo!</button></div>`, 'unlock');
+  if (S.recipes.includes(id)) return; if (mode !== 'play' || ui.modalOpen) { S.recipes.push(id); save(); ui.toast(`${img(id)}Ficha nueva en la libreta: ${BREADS[id].n}`, 'gold'); return; } S.recipes.push(id); pan.act('look'); pan.say('wow', 3); save();
+  // De quién venía: cada cual guardó la suya a su manera.
+  const de = NEIGH_ORDER.find(k => NEIGH[k].gives === id) || (id === 'rosca' ? 'rosca' : 'feria');
+  const sh = ui.modal(`<div class="card" data-de="${de}" data-pan="${id}"><img class="b" src="${ICON[id]}" alt=""><h2>${BREADS[id].n}</h2><div class="letra"><div class="who">${from ? 'Una ficha de la abuela, de parte de ' + from : 'La última ficha de la abuela Hogaza'}</div><p>${BREADS[id].d}</p><div class="ings">${Object.entries(BREADS[id].ing).map(([k, n]) => ingChip(k, n, 99)).join('')}</div></div></div><button class="btn main">¡A hornearlo!</button>`, 'unlock');
   sh.querySelector('.btn').onclick = () => ui.closeModal(); ui.onKey = (k) => { if (k === 'e' || k === 'enter' || k === ' ') ui.closeModal(); };
+  // Quien juega se queda a un lado, mirando la ficha; el pan sale cuando el papel ya está quieto.
+  if (TOMAS) rueda(function* (T) {
+    const ap = innerWidth > innerHeight * 1.1, yaw = pan.yaw; pan.yawTo = ap ? .62 : .1; T.plano(ap ? { x: pan.x + 1.55, y: .42, z: pan.z + .1, zoom: .40, pitch: .30, yaw: 0, fuera: 0, bajo: pan.z < 1.3 && Math.abs(pan.x) < 6.9 } : { x: pan.x, y: -.95, z: pan.z + .4, zoom: .52, pitch: .20, yaw: 0, fuera: 0, bajo: pan.z < 1.3 && Math.abs(pan.x) < 6.9 });
+    const abierta = () => ui.modalOpen && sh.isConnected; let q = tarda(de); while (q > 0 && abierta()) { q -= .1; yield .1; } if (abierta()) { sfx('place', { g: .7 }); pan.pop(2.4); pan.act(GOZO_FICHA[de] || 'joy'); pan.say('happy', 3); } yield () => !abierta(); pan.yawTo = yaw;
+  }, { nombre: 'ficha', saltable: false });
 }
+const GOZO_FICHA = { lana: 'abraza', tejo: 'aroma', brinco: 'salta', charca: 'taste', pua: 'rie', zarza: 'gozo', ulular: 'reverencia', rosca: 'llora', feria: 'clap' };
 function roscaLetter() {
   if (S.roscaLetter || !canNavigate()) return;
   R.letterReady=false; sfx('page'); motif();
@@ -1754,7 +1763,7 @@ function cambia(fn,o){ if(TOMAS)telon(fn,o);else setTimeout(fn,30); }
 let noche=null;
 function presentClose(summary,yaVisto=false){
   const {today:t,net,other,wg,inter,stall,top,left,kept,gift,lostDough,tom,orders}=summary;
-  music('eve');
+  music('eve'); ui.clearToasts();
   R.showSum = () => {
     if (ui.dialogOpen) return;
     const rows = [['Panes vendidos', t.sold], ['Ventas', '+' + t.income], ['Propinas', '+' + t.tips]]; if(t.post) rows.push(['Correo del cielo','+'+t.post]); if(t.club) rows.push(['Club de la Espiga','+'+t.club]); if (stall) rows.push(['Puesto de la plaza', '+' + stall]); rows.push(['Colmado, obras y casa', '−' + t.spent]); if (t.orders) rows.splice(3, 0, ['Encargos', '+' + t.orders]); if (t.reparto) rows.splice(3, 0, ['Reparto a la fonda', '+' + t.reparto]); if (t.zurron) rows.splice(3, 0, ['Zurrón y feria', '+' + t.zurron]); if (wg) rows.push(['Jornales del equipo', '−' + wg]); if (inter) rows.push(['La lata de la abuela', '+' + inter + ' dentro']);
@@ -1769,12 +1778,16 @@ function presentClose(summary,yaVisto=false){
     const miss=Object.entries(t.miss||{}).sort((a,b)=>b[1]-a[1])[0];
     const short=miss?'Faltó '+BREADS[miss[0]].n.toLowerCase()+' en '+miss[1]+' pedidos. ':'';
     let d = .04; const line = (a, b, cls = '') => `<div class="rl ${cls}" style="animation-delay:${(d += .065).toFixed(2)}s"><span>${a}</span><span>${b}</span></div>`;
-    const note = (S.platter?'En el mantel · '+S.platter+'/8 roscas. ':'')+(work?work+'. ':'')+(t.fullCart?'Brasa tuvo que esperar a que vaciaras el carro. ':'')+short+(orders?`Encargos pendientes al cerrar · ${orders}. `:'')+`${t.lost ? `${t.lost} ${t.lost === 1 ? 'persona se fue' : 'personas se fueron'} sin pan. Mañana, más masa. ` : t.sold ? 'Nadie se fue con las manos vacías. ' : 'Hoy el mostrador ha estado tranquilo. '}${left ? (S.up.puesto ? `Puesto · ${left} sobrantes, ${stall} monedas según calidad.` : `Sobraron ${left}: ${kept ? `guardas ${kept} para venderlos mañana como pan de ayer, más baratos` : ''}${kept && left > kept ? ' y ' : ''}${left > kept ? `dejas ${left - kept} en el banco de la plaza${gift ? ` (+${gift} ♥)` : ''}` : ''}.`) : ''}${lostDough ? ' La masa sin terminar no se conserva.' : ''}`;
-    const receipt = `<img class="logo-s" src="${logoURL(true)}" alt=""><div class="rh">CIERRE DE CAJA · DÍA ${S.day}${top ? `<br>más vendido: ${BREADS[top[0]].n.toLowerCase()}` : ''}</div>
-      ${rows.map(r => line(r[0], r[1])).join('')}${line('BALANCE', (net >= 0 ? '+' : '−') + Math.abs(net) + ' ' + coin, 'tot')}${line('En caja',S.money+' '+coin,'tot')}${line('Cariño del pueblo', '+' + (t.rep + gift) + ' ♥')}${starBook(S).earned||t.bestRun?line('Verbena · mejor racha ×'+(t.bestRun||0),'+'+starBook(S).earned+' ★'):''}
-      <div class="rl note" style="animation-delay:${(d += .09).toFixed(2)}s">${note}</div>${tom.length ? `<div class="rl tom" style="animation-delay:${(d += .09).toFixed(2)}s"><b>MAÑANA</b>${tom.map(x => `<span>${x}</span>`).join('')}</div>` : ''}`;
+    // Lo que se dice al cerrar: como mucho dos frases, las que más importan.
+    const frases = [short.trim(), t.lost ? `${t.lost} ${t.lost === 1 ? 'persona se fue' : 'personas se fueron'} sin pan.` : '', orders ? `${orders === 1 ? 'Queda un encargo' : `Quedan ${orders} encargos`} sin entregar.` : '', lostDough ? 'La masa a medias no se conserva.' : '', left ? S.up.puesto ? `El puesto se queda ${left} por ${stall} monedas.` : `${kept ? `Guardas ${kept} para mañana.` : ''}${left > kept ? ` ${left - kept} en el banco de la plaza${gift ? `, +${gift} ♥` : ''}.` : ''}`.trim() : '', S.platter ? `En el mantel, ${S.platter} de 8 roscas.` : '', t.fullCart ? 'Brasa esperó a que vaciaras el carro.' : '', work ? work + '.' : ''].filter(Boolean);
+    const note = frases.slice(0, 2).join(' ') || (t.sold ? 'Nadie se fue con las manos vacías.' : 'Hoy el mostrador ha estado tranquilo.');
+    const entra = t.income + t.tips + (t.orders || 0) + (t.reparto || 0) + (t.zurron || 0) + (t.post || 0) + (t.club || 0) + stall, sale = t.spent + wg;
+    const receipt = `<small class="rh">Día ${S.day}${top ? ` · más vendido, ${BREADS[top[0]].n.toLowerCase()}` : ''}</small><h2 class="neto">${net >= 0 ? '+' : '-'}${Math.abs(net)}</h2>
+      ${line('Panes', t.sold)}${line('Entra', '+' + entra)}${line('Sale', '−' + sale)}${line('En la hucha', S.money + ' ' + coin, 'tot')}
+      <div class="rl note" style="animation-delay:${(d += .09).toFixed(2)}s">${note}</div>
+      <details class="cuenta"><summary>Toda la cuenta</summary>${rows.map(r => `<div class="rl"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<div class="rl"><span>Cariño del pueblo</span><span>+${t.rep + gift} ♥</span></div>${starBook(S).earned||t.bestRun?`<div class="rl"><span>Verbena</span><span>+${starBook(S).earned} ★</span></div>`:''}${frases.slice(2).map(f => `<div class="rl note">${f}</div>`).join('')}</details>`;
     let gone = false; const go = () => { if (gone) return; gone = true; R.showSum = null; delete S.night; ui.closeModal(); sfx('whoosh',{g:.6}); cambia(() => { noche?.suelta(); noche=null; S.day++; startDay(); frame.snap=true; }, {dir:-1,vel:.8}); };
-    const sh=preview(S,R,receipt,go,save); bindEvening(sh);
+    const sh=preview(S,R,receipt,go,save,tom); bindEvening(sh);
     for(let i=0;i<Math.min(6,rows.length);i++)setTimeout(()=>{
       if(sh.isConnected&&ui.modalOpen)sfx('tick');
     },130+i*76);
@@ -3265,7 +3278,7 @@ function connectGame(){
       fire() { R.fire = 1; }, info() { return { money: S.money, lvl: lvl(), day: S.day, time: R.time, n: batchN(), wages: wages(), rep: S.rep, recipes: S.recipes, shelf: Object.fromEntries(Object.entries(R.shelf).map(([k, a]) => [k, a.length])), ing: S.ing, today: R.today, tr: S.tr, up: Object.keys(S.up), staff: Object.keys(S.staff) }; },
       cost(kind, id) { return kind === 'track' ? (trk(id) >= TRACKS[id].max ? Infinity : trCost(id)) : kind === 'staff' ? (S.staff[id] || STAFF[id].lvl > lvl() ? Infinity : STAFF[id].p) : (S.up[id] || S.build.includes(id) || (UPG[id].lvl || 0) > lvl() ? Infinity : UPG[id].p); },
       price: (id) => priceOf(id), ingPrice: (id) => ingPrice(id), tracks: TRACK_ORDER, staffs: STAFF_ORDER, works: UPG_ORDER, breads: BREADS,
-    }, vida: { give: giveItem, bagN, apply: applyVida, sell: openSell, gift: openGift, next: () => { S.day++; startDay(); } }, openBook, openShop, openLib: openBook, openWardrobe, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, endDay, startFiesta, unlock, startKnead, serve, letter,
+    }, vida: { give: giveItem, bagN, apply: applyVida, sell: openSell, gift: openGift, next: () => { S.day++; startDay(); } }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: confirmClose, fiesta: inviteFiesta, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: () => openPhoto(pan, S.day, season().n) }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, endDay, startFiesta, unlock, startKnead, serve, letter,
   };
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:

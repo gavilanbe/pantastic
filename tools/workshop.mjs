@@ -291,8 +291,8 @@ const pruebas={
     game.step(.1);const calle=Math.max(tri(),tri());
     document.querySelector('#btn-fair').click();
     // Quedan una foto del pueblo y la capa de delante, sin una sola sombra ni pasada más.
-    game.step(.1);game.step(.1);r.info.reset();game.step(.05);
-    if(!game.ui.modalOpen||r.info.render.calls>6||calle<40000)return false;
+    for(let i=0;i<24;i++){game.step(.1);await 0;}r.info.reset();game.step(.05);
+    if(!game.ui.modalOpen||r.info.render.calls>6||calle<40000)return 'llamadas '+r.info.render.calls+' · calle '+calle;
     game.ui.closeModal();game.openWardrobe(false,true);
     const zoom=game.cam.zoom,antes=r.info.render.frame;
     game.step(.6);
@@ -349,7 +349,7 @@ try {
     const ctx=await browser.newContext({viewport:{width:1280,height:720}}),p=await ctx.newPage(),errors=[],hechos=[],t=Date.now();
     p.setDefaultTimeout(12000);
     await ctx.addInitScript(n=>{let s=n>>>0;Math.random=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};},semilla);
-    p.on('pageerror',e=>errors.push(e.message));
+    p.on('pageerror',e=>errors.push(e.message+' '+(e.stack||'').split('\n').slice(1,5).map(l=>l.trim().replace(/http:.*?src/,'src')).join(' < ')));
     p.on('console',e=>{ if(e.type()==='error')errors.push(e.text()); });
     const load=async(q='?test=1')=>{await p.goto(url+q);await p.waitForFunction(()=>window.game?.ready,null,{timeout:30000});};
     const step=t=>p.evaluate(t=>game.step(t),t);

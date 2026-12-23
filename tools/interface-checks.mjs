@@ -63,8 +63,7 @@ export async function interfaceChecks({p,load,press,step,check}){
     });
     await p.click('#p-go');
     await press('g');
-    await check('El mapa pequeño abre la guía de destinos',()=>document.querySelector('.atlas.as-list')&&document.querySelectorAll('[data-way]').length===document.querySelectorAll('.pin').length);
-    await p.click('[data-mode=map]');
+    await check('El mapa enseña el pueblo con un palillo en cada sitio',()=>document.querySelector('.atlas:not(.as-list)')&&document.querySelectorAll('[data-way]').length===document.querySelectorAll('.pin').length);
     await p.click('[data-mode=list]');
     await p.click('[data-way="2"]');
     await check('El destino inicia la marcha',()=>!!game.pan.moveTo&&!game.ui.modalOpen);

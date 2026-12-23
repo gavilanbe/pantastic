@@ -318,23 +318,24 @@ export function openPost(S,R,ctx,view=S.post.visit?.stage==='ask'?'visit':'lette
   sfx('page');
 }
 
-export function preview(S,R,receipt,go,save=()=>{}){
+// Dos papeles colgados sobre el pueblo de noche: lo de hoy y lo de mañana.
+export function preview(S,R,receipt,go,save=()=>{},tom=[]){
   const p=S.post,day=S.day+1,d=episode(day);
   const bonus=p.visit?.stage==='won'?R.air.guest.gift:null;
   const opts=offers(day,p.won,bonus);
   const perk=upgrades.find(([n])=>p.won&&n===p.count);
   const el=ui.modal(`<div class="air-ledger">
       <section class="air-slip">${p.won?`<div class="air-seal">★<small>${String(p.count).padStart(2,'0')}</small>POSTAL</div>`:''}${receipt}</section>
-      <section class="air-book">${banner(d,day,DIAS[(day-1)%7].toUpperCase(),p.count>=28)}
-      <div class="air-body">
+      <section class="air-book"><div class="air-body">
+        <small class="cuando">Mañana, ${DIAS[(day-1)%7].toLowerCase()} · Día ${day}</small><h2>${d.title}</h2>
+        ${tom.length?`<div class="avisos">${tom.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
         <div class="air-tease">${face(d.who,false)}<span><b>${NEIGH[d.who].n} · ${Object.keys(d.target).map(k=>objective(d,k,d.target[k])).join(' · ')}</b>${rules[d.rule]}</span></div>
         ${bonus?`<div class="air-pay">✓ ${NEIGH[R.air.guest.who].n} te regala «${plans[bonus][0]}» · ${plans[bonus][1]}</div>`:''}
-        <h3>${bonus?'Elige una segunda ayuda':'Elige una ayuda para mañana'}</h3>
+        <h3>${bonus?'Y además':'Una ayuda para mañana'}</h3>
         <div class="air-offers">${opts.map((k,i)=>`<button data-help="${k}">${pic(plans[k][2])}<span><b>${plans[k][0]}</b>${plans[k][1]}</span><i>${i+1}</i></button>`).join('')}</div>
-        ${perk?`<div class="air-pay">¡Mejora permanente! ${perk[1]} · ${perk[2]}</div>`:rewardLine(p)}
+        ${perk?`<div class="air-pay">¡Para siempre! ${perk[1]} · ${perk[2]}</div>`:rewardLine(p)}
       </div></section></div><div class="air-controls">
-      <span>${p.won?'✓ Postal guardada · Una opción extra':'El correo de hoy se ha marchado'}</span>
-      <button class="btn main" data-sleep>A dormir · Día ${day} <kbd>E</kbd></button></div>`,'air-panel night');
+      <button class="btn main" data-sleep>A dormir <kbd>E</kbd></button></div>`,'air-panel night');
   const choices=Array.from(el.querySelectorAll('[data-help]'));
   function choose(i,sound=true){
     if(!choices[i])return;

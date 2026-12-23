@@ -81,7 +81,7 @@ function cropCard(id, i, plant) {
   const C = CROPS[id], S = c.S, ok = i == null || plotSeason(id, i), p = seedPrice(id);
   return `<div class="mue ${ok ? '' : 'off'}"><img src="${XI.item[id]}" alt=""><div class="nm">${ITEMS[id].n}</div><div class="ds">${C.se.map(s => `<i class="sed" style="background:${SE_C[s]}" title="${SE_N[s]}"></i>`).join('')} ${C.days} noches · da ${C.y}${C.ing ? ` y ${C.ing[1]} de ${ING[C.ing[0]].n.toLowerCase()}` : ''}${C.re ? ` · vuelve a dar cada ${C.re}` : ''}</div>${plant ? `<button class="btn sm ${S.money >= p ? 'main' : ''}" data-seed="${id}" ${S.money < p ? 'disabled' : ''}>Sembrar · ${p} ${coin}</button>` : `<span class="ds" style="min-height:0">semilla: ${p} ${coin} · se vende a ${sellPrice(id)}</span>`}</div>`;
 }
-function openSeeds(i) {
+export function openSeeds(i) {
   const S = c.S, list = CROP_ORDER.filter(id => i == null || plotSeason(id, i)); sfx('page');
   const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.up.huerto}" alt=""><h2>${i == null ? 'El semillero de la abuela' : '¿Qué sembramos aquí?'}</h2><div class="sub">${i == null ? 'Cada cosa a su tiempo. Riega cada día (o que llueva) y crecerá una noche. Lo que no sea de la estación se pierde cuando cambia.' : `Es ${SE_N[seIdx()]}${S.rw.invernadero && i < 4 ? ', pero bajo el invernadero crece de todo' : ''}. Riega para que crezca esta noche. Tienes ${S.money} ${coin}.`}</div>
     <div class="grid scroll" style="grid-template-columns:repeat(${Math.min(4, list.length)},1fr)">${list.map(id => cropCard(id, i, i != null)).join('')}</div>`, 'paper market seed-market');
@@ -233,7 +233,7 @@ export function tasteHTML(nb) {
 }
 
 // ---------- el buhonero y la feria ----------
-function openTrasto() {
+export function openTrasto() {
   const S = c.S, R = c.R; sfx('bell');
   const draw = (keep) => {
     const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.face.trasto.happy}" alt=""><h2>La manta de Don Trasto</h2><div class="sub">«Género de otros pueblos y de otras estaciones, señora panadera. Y si le sobra algo en el zurrón, yo lo coloco.» Tienes ${S.money} ${coin}.</div>
@@ -249,7 +249,7 @@ function feriaScore() {
   Object.keys(R.shelf).filter(id => R.shelf[id].some(l => l.q === 3 && !l.old && !l.burnt)).slice(0, 4).forEach(id => rows.push({ icon: ICON[id], n: BREADS[id].n, pts: 1, note: 'pan de ★★★' }));
   const tot = rows.reduce((a, r) => a + r.pts, 0); let tier = 0; RIBBON.forEach((rb, i) => { if (rb && tot >= rb.at) tier = i; }); return { rows, tot, tier };
 }
-function openFeria() {
+export function openFeria() {
   const S = c.S, R = c.R, sc = feriaScore(), se = seIdx(), best = S.ribbon[se] || 0, done = S.ribbonDay === S.day; sfx('page');
   const sh = ui.modal(`<button class="x">✕</button><h2>Concurso de cestas · feria de ${SE_N[se]}</h2><div class="sub">Don Ulular puntúa lo que enseñes: cada producto distinto del zurrón, un punto; si es de temporada, dos. Cada pan con piezas de ★★★ en el mostrador, otro. No se queda nada: solo mira. Bronce a los ${RIBBON[1].at}, plata a los ${RIBBON[2].at}, oro a los ${RIBBON[3].at}.</div>
     <div class="feria"><div class="fcol scroll">${sc.rows.length ? sc.rows.map((r, i) => `<div class="frow" style="animation-delay:${(0.15 + i * 0.09).toFixed(2)}s"><img src="${r.icon}" alt=""><span>${r.n}${r.note ? ` <small>${r.note}</small>` : ''}</span><b>+${r.pts}</b></div>`).join('') : '<div class="empty">Hoy no traes nada que enseñar.</div>'}</div>

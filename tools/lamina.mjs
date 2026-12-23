@@ -18,7 +18,12 @@ export const VENTANAS = {
   radio: { k: 'r' }, pausa: { k: 'Escape' }, cesta: { c: `game.stock('barra',3,3);game.stock('barra',2,2);game.stock('hogaza',4,3);game.openBasket('barra',null);` }, mesa: { k: 'u' },
   ropero: { c: `game.openWardrobe(false,true);` }, fonda: { c: `game.openFonda();` }, molino: { c: `game.openMolino();` }, lata: { c: `game.openLata();` }, vitrina: { c: `game.openVitrina();` }, catalogo: { c: `game.openCatalog();` },
   regalo: { c: `game.vida.give('mora',2);game.vida.give('trucha',1);game.vida.gift({nb:'lana',ch:game.pan});` }, vender: { c: `game.vida.give('mora',3);game.vida.give('trucha',2);game.vida.sell('La lonja','Lo del día',()=>1,'charca');` },
-  carta: { c: `game.letter(['Querida Pan:','He dejado la masa madre en el tarro de siempre. Dale de comer aunque no tengas hambre.','Cuida del horno.'],'Una carta');` }, ficha: { c: `game.unlock('coca');` }, cierre: { c: `game.endDay();` },
+  carta: { c: `game.letter(['Querida Pan:','He dejado la masa madre en el tarro de siempre. Dale de comer aunque no tengas hambre.','Cuida del horno.'],'Una carta');` }, ficha: { c: `game.S.recipes=game.S.recipes.filter(r=>r!=='mollete');game.unlock('mollete','Doña Lana');` },
+  caja: { c: `game.abre.caja();` }, oferta: { c: `game.stock('barra',3,3);game.abre.oferta();` }, sendero: { c: `game.abre.sendero();` }, cierra: { c: `game.abre.cierra();` }, oficio: { c: `game.abre.oficio();` }, semillas: { c: `game.abre.semillas();` }, trasto: { c: `game.abre.trasto();` }, cestas: { c: `game.vida.give('mora',2);game.abre.cestas();` }, foto: { c: `game.abre.foto();` },
+  fiesta: { c: `game.S.recipes.push('rosca');game.stock('rosca',8,3);game.R.time=17.8*60;game.step(.1);game.abre.fiesta();` },
+  mostrador: { c: `game.stock('barra',3,3);game.stock('hogaza',3,3);game.R.spawns=[{t:game.R.time+.01,want:'barra'}];for(let i=0;i<60;i++)game.step(.3);const c=game.R.cust.find(c=>c.st==='wait');game.serve(c);` },
+  lena: { c: `game.tp(9.6,-1.45);game.step(.1);game.key('e');` }, corte: { c: `game.tp(4.35,-3.3);game.carry('trenza','proofed');game.step(.1);game.key('e');`, q: 'score' },
+  cierre: { c: `game.endDay();` },
 };
 export const EXE = () => { const cache = process.env.HOME + '/Library/Caches/ms-playwright'; return fs.readdirSync(cache).filter(d => d.startsWith('chromium_headless_shell-')).sort().map(d => `${cache}/${d}/chrome-headless-shell-mac-arm64/chrome-headless-shell`).filter(f => fs.existsSync(f)).pop(); };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

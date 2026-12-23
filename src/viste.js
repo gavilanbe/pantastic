@@ -38,9 +38,11 @@ function renglones(el) {
 const giroDe = (el) => { let a = 0; for (let e = el; e && e !== hoja.parentElement; e = e.parentElement) { const t = getComputedStyle(e).transform; if (t && t !== 'none') { const m = new DOMMatrixReadOnly(t); a += atan2(m.b, m.a); } } return -a; };
 const PLANAS = new Set(['madera', 'papel', 'tela', 'pizarra', 'corcho', 'rayas', 'cuero', 'aereo', 'pano', 'plano', 'esmalte', 'rayado', 'toldo']);
 
+// En las pruebas nadie mueve los fotogramas: la hoja entra ya puesta.
+const Q0 = new URLSearchParams(location.search), SECO = Q0.has('test') && !Q0.has('tomas');
 class Pieza {
   constructor(el, c, i) {
-    this.el = el; this.c = c; this.i = i; this.o = new THREE.Group(); this.s = new Spring(reduced() ? 1 : 0, 190, 14); this.lev = new Spring(0, 210, 15); this.t = 0; this.w = this.h = 0; this.ded = 0; this.tu = null; el.dataset.v = c.t; if (c.tinta) { el.style.setProperty('--tinta', c.tinta); el.style.setProperty('--tenue', c.tenue || c.tinta); } G.add(this.o); this.lee();
+    this.el = el; this.c = c; this.i = i; this.o = new THREE.Group(); this.s = new Spring(reduced() ? 1 : 0, 190, 14); this.lev = new Spring(0, 210, 15); this.t = -(reduced() || SECO ? 0 : lee(c.tarda, el) || 0); this.w = this.h = 0; this.ded = 0; this.tu = null; el.dataset.v = c.t; if (c.tinta) { el.style.setProperty('--tinta', c.tinta); el.style.setProperty('--tenue', c.tenue || c.tinta); } G.add(this.o); this.lee();
     let p = el.parentElement; while (p && el !== hoja) { if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && (p !== hoja || p.scrollHeight > p.clientHeight + 3)) { this.caja = p; break; } if (p === hoja) break; p = p.parentElement; }
   }
   /** Qué estado enseña: se mira al nacer y cada vez que cambia la página. */
@@ -70,7 +72,7 @@ class Pieza {
   }
   fuera() { this.pela(); this.mt?.dispose(); this.o.removeFromParent(); delete this.el.dataset.v; }
   paso(dt, D, gh) {
-    const el = this.el, c = this.c, R = el.getBoundingClientRect(); this.t += dt; if (this.oculta || R.width < 3 || R.height < 3 || R.bottom < -90 || R.top > alto + 90) { this.o.visible = false; return false; }
+    const el = this.el, c = this.c, R = el.getBoundingClientRect(); this.t += dt; if (c.tarda && !this.asoma) { this.asoma = this.t > 0; el.style.opacity = this.asoma ? '' : 0; } if (this.oculta || R.width < 3 || R.height < 3 || R.bottom < -90 || R.top > alto + 90) { this.o.visible = false; return false; }
     let w = el.offsetWidth ?? R.width, h = el.offsetHeight ?? R.height, x = R.left + R.width / 2, y = R.top + R.height / 2; if (el.offsetWidth == null) { w = R.width; h = R.height; } const ow = w, an = abs((this.gi || 0) + gh), es = this.es = R.width / max(1, w * Math.cos(an) + h * sin(an)), [ma = 0, mb = ma, mc = 0, md = 0] = lee(c.m, el) || []; w += ma * 2; h += mb * 2; x += mc * es; y += md * es; w = max(8, round(w / 2) * 2); h = max(8, round(h / 2) * 2);
     let clip = 1; if (this.caja) { const B = this.caja.getBoundingClientRect(); if (R.bottom < B.top - 20 || R.top > B.bottom + 20) { this.o.visible = false; return false; } if (c.t === 'pan' || c.t === 'cosa') clip = clamp((min(y - B.top, B.bottom - y) + R.height * .12) / (R.height * .34), 0, 1); }
     if (this.w !== w || this.h !== h) this.viste(w, h); const m = this.m; if (!m) return false; this.o.visible = true;
@@ -93,7 +95,7 @@ function escanea() {
   if (S !== hoja || V !== visto) {
     // La misma ventana vuelta a dibujar cambia de contenido, no de sitio: nada entra otra vez.
     const misma = V && V === visto && S; for (const p of P.values()) misma ? p.fuera() : quita.push(p); P.clear(); cortes.clear(); hoja?.classList.remove('vestido'); if (hoja) hoja.style.transform = ''; hoja = V ? S : null; visto = V;
-    if (hoja) { hoja.classList.add('vestido'); const t = getComputedStyle(hoja).transform; base = t && t !== 'none' ? ' ' + t : ''; SH.v = reduced() || misma || V.fija ? 1 : 0; SH.t = 1; SH.vel = 0; } redibujo = !!misma;
+    if (hoja) { hoja.classList.add('vestido'); const t = getComputedStyle(hoja).transform; base = t && t !== 'none' ? ' ' + t : ''; SH.v = reduced() || misma || V.fija || SECO ? 1 : 0; SH.t = 1; SH.vel = 0; } redibujo = !!misma;
   }
   document.body.classList.toggle('viste', !!V); if (!hoja) return;
   for (const [el, p] of P) if (!el.isConnected) { p.fuera(); P.delete(el); }

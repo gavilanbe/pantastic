@@ -73,7 +73,7 @@ export function anochece(g) {
       while (hora < 20.25 && !T.prisa) yield .05; hora = T.hora = 20.3; ponCalor(m1); if (total && !reduced()) { onda(0, 3, 1); sfx('heart', { g: .7 }); }
       yield total ? 1.0 : 1.4;
     } finally { for (const p of vuelan) { releaseSprinkles(p.o); p.o.removeFromParent(); } vuelan.clear(); ponCalor(m1); }
-    T.prisa = false; T.saltable = false; num.sale(); g.al(); T.hora = 20.3; T.paso = (dt) => { for (const ch of gente.values()) updateChar(ch, dt); };
+    T.prisa = false; T.saltable = false; num.sale(); g.al(); T.hora = 20.3; if (!ap) T.plano({ x: 0, y: -7.6, z: .4, zoom: 1.9, pitch: .02 }); T.paso = (dt) => { for (const ch of gente.values()) updateChar(ch, dt); };
     yield () => listo;
   }, { nombre: 'anochece', prisa: true, fin() { num?.quita(); for (const ch of gente.values()) ch.root.removeFromParent(); gente.clear(); } });
   return { suelta() { listo = true; if (T.t >= 0) T.salta(true); } };
