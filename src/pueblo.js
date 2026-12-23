@@ -1,7 +1,9 @@
 // El pueblo de pan: piezas esculpidas en tools/mazapan/pueblo.mjs, el calor que
 // las va cociendo y el cielo que tienen encima.
 import { libro } from './libro.js';
-import { THREE, scene, camera, cam, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex } from './gfx.js';
+import { rotuloFijo } from './masa.js';
+import { CORTE, TEX } from './corte.js';
+import { THREE, scene, camera, cam, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex, mat, mesh, G } from './gfx.js';
 
 const LIBRO = await libro('pueblo');
 export const PIEZAS = LIBRO.ids, geometria = LIBRO.geometria;
@@ -16,12 +18,12 @@ export function materia(rol = 'cosa') {
   const antes = m.onBeforeCompile;
   m.onBeforeCompile = function (sh) {
     antes.call(this, sh); sh.uniforms.uNoche = calorU.noche; sh.uniforms.uBruma = BRUMA; if (arriba) sh.uniforms.uBendK = LISO;
-    if (tejado) { sh.uniforms.uFirma = FIRMA; sh.uniforms.uFirmaK = FIRMAK; }
+    if (tejado) { sh.uniforms.uFirma = TEX; sh.uniforms.uFirmaK = FIRMAK; }
     sh.vertexShader = `attribute vec4 aCol; attribute vec4 aDat; varying vec4 vCol; varying vec4 vDat;${tejado ? 'varying vec3 vObj;' : ''}\n` + sh.vertexShader
       .replace('void main() {', `void main() { vCol=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vDat=aDat;${tejado ? 'vObj=position;' : ''}`)
       .replace('float bd = bw.z - uBendZ;', `if(aDat.z>.01){float sv=aDat.z*.11;bw.x+=sin(uWind*1.7+bw.x*.8+bw.z*.6)*sv;bw.z+=cos(uWind*1.3+bw.x*.5)*sv*.6;}
       float bd = bw.z - uBendZ;`);
-    sh.fragmentShader = `varying vec4 vCol; varying vec4 vDat; uniform float uNoche; uniform vec3 uBruma;${tejado ? 'varying vec3 vObj; uniform sampler2D uFirma; uniform float uFirmaK;' : ''}\n` + sh.fragmentShader
+    sh.fragmentShader = `varying vec4 vCol; varying vec4 vDat; uniform float uNoche; uniform vec3 uBruma;${tejado ? 'varying vec3 vObj; uniform sampler2D uFirma; uniform float uFirmaK; float hzt(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vzt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hzt(i),hzt(i+vec2(1,0)),f.x),mix(hzt(i+vec2(0,1)),hzt(i+vec2(1,1)),f.x),f.y);}' : ''}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', 'diffuseColor.rgb*=vCol.rgb;' + (tejado ? TAJO : ''))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vDat.x;')
       .replace('#include <emissivemap_fragment>', arriba ? 'totalEmissiveRadiance+=diffuseColor.rgb*vDat.y*.75;' : 'totalEmissiveRadiance+=vDat.y*uNoche*vec3(1.,.60,.22)*1.9;')
@@ -99,32 +101,27 @@ export function moverCalor(dt, gentle) {
 }
 
 // ---------- la corteza del obrador ----------
-const firmaTex = canvasTex(512, 512, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); }); firmaTex.colorSpace = THREE.NoColorSpace;
-const FIRMA = { value: firmaTex }, FIRMAK = { value: 0 };
+const FIRMAK = { value: 0 };
 // El tajo se abre: miga clara dentro, un filo muy tostado y el labio levantado.
 const TAJO = `{
-  vec2 fu=vec2(vObj.x/11.2+.5,.5+((vObj.z+2.9)*-.62+(vObj.y-4.6)*.78)/7.4);
-  if(uFirmaK>.001&&vObj.y>3.1&&fu.x>0.&&fu.x<1.&&fu.y>0.&&fu.y<1.){
-    float f=texture2D(uFirma,fu).r,g=texture2D(uFirma,fu+vec2(.0,.014)).r;
-    float in1=smoothstep(.46,.60,f)*uFirmaK,filo=smoothstep(.20,.46,f)*(1.-smoothstep(.46,.62,f))*uFirmaK;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.075,.03),filo*.72);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.76,.45)*(.80+.45*clamp((f-g)*4.+.5,0.,1.)),in1);
+  // Mirado como lo mira la cámara en la calle: de frente y desde arriba.
+  vec2 fq=vec2(vObj.x/4.35,(3.74-vObj.y*.78+vObj.z*.62)/1.85);
+  if(uFirmaK>.001&&vObj.y>3.35&&max(abs(fq.x),abs(fq.y))<1.12){
+    vec2 fu=vec2(fq.x*.44+.5,.5-fq.y*.44); float ru=vzt(fq*vec2(9.,7.))-.5,rf=vzt(fq*vec2(30.,22.))-.5; float f=texture2D(uFirma,fu).r+(ru*.12+rf*.06)*uFirmaK,g=texture2D(uFirma,fu+vec2(.0,.010)).r;
+    float a=mix(1.02,.44,uFirmaK),hon=clamp((f-a)/(1.-a),0.,1.),dentro=smoothstep(a-.03,a+.03,f),filo=smoothstep(a-.26,a-.03,f)*(1.-smoothstep(a-.03,a+.02,f));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.062,.022),filo*filo*.86);
+    vec3 mi=mix(vec3(.58,.26,.075),vec3(.96,.76,.44),smoothstep(.0,.45,hon+ru*.25)); mi*=1.-.22*smoothstep(.60,.78,vzt(fq*vec2(70.,46.)))*smoothstep(.1,.4,hon); mi*=.88+.34*clamp((f-g)*5.+.5,0.,1.);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mi,dentro);
   }
 }`;
-/** Pinta en el tejado el corte de quien juega: lista de trazos en 0..1. */
-export function firmarTejado(trazos, k = 1) {
-  const g = firmaTex.userData.g; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, 512, 512); FIRMAK.value = trazos?.length ? k : 0;
-  if (!trazos?.length) { firmaTex.needsUpdate = true; return; }
-  g.lineCap = g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
-  for (const t of trazos) for (const [w, a] of [[74, .10], [60, .12], [48, .14], [36, .18], [24, .22], [14, .24]]) {
-    // Cada trazo se afina en las puntas, como lo deja la cuchilla.
-    for (let i = 1; i < t.length; i++) { const u = (i - .5) / Math.max(1, t.length - 1), e = .35 + .65 * Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** .6; g.strokeStyle = `rgba(255,255,255,1)`; g.globalCompositeOperation = 'lighten'; const v = Math.round(255 * (1 - (w - 14) / 66)); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = w * e; g.beginPath(); g.moveTo(t[i - 1][0] * 512, t[i - 1][1] * 512); g.lineTo(t[i][0] * 512, t[i][1] * 512); g.stroke(); }
-  }
-  firmaTex.needsUpdate = true;
-}
+/** El tejado del obrador es otra hogaza: lleva el mismo corte. k: lo abierto que está. */
+export const firmarTejado = (k = 1) => { FIRMAK.value = CORTE.t ? k : 0; };
 export function tejado(W) {
   const eje = new THREE.Group(); eje.position.set(0, 2.9, -6.9); scene.add(eje);
   const tapa = pieza('tapa', { parent: eje, p: [0, -2.9, 6.9], rol: 'tejado' }), cara = new THREE.Group(); scene.add(cara);
+  // Las letras de la casa, horneadas aparte y puestas de pie sobre la corteza.
+  const r = rotuloFijo('Pantastic!', { alto: 1.55, arco: .022, baila: .05, aire: .02 }); r.position.set(0, 2.66, 2.75); r.rotation.x = -.10; eje.add(r);
+  for (let i = 0; i < 11; i++) { const x = (i - 5) * .82, bm = mat('#fff3cf', { emissive: '#ffcc77', ei: .4, nocache: true }); W.lamps.push(bm); mesh(G.sph(.10, 8, 6), bm, { parent: eje, p: [x, 3.30 - x * x * .040, 3.42 - x * x * .012], cast: false }); }
   pieza('fachada', { parent: cara }); const letrero = pieza('letrero', { parent: cara, p: [0, 3.02, 1.42], r: [-.10, 0, 0], s: .80 });
   W.corteza = { eje, tapa, cara, letrero, a: 0, v: 0, b: 1, w: 0, abierta: false, seco: true };
   W.obstacles.push([-2.62, .82, -1.74, 1.24], [1.74, .82, 2.62, 1.24], [-7.2, .62, -6.05, 1.3], [6.05, .62, 7.2, 1.3]);

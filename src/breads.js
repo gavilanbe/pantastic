@@ -2,6 +2,7 @@
 import { THREE, mat, mesh, group, G, blob, rnd, smoothNoise, bend, clamp } from './gfx.js';
 import { BREAD_ORDER } from './data.js';
 import { garnish } from './acabados.js';
+import { CORTE, firmada, pintaCorte, vale } from './corte.js';
 
 const C = (h) => new THREE.Color(h);
 const PALE = C('#f3dcab'), GOLD = C('#dc9a40'), DARK = C('#a25f26'), CREAM = C('#fbe9c0'), FLOUR = C('#fff8ea');
@@ -39,25 +40,25 @@ const MAKE = {
       const tp = 1 - Math.pow(Math.abs(x), 4) * 0.4;
       const q = (x * 0.5 + z * 0.14) / 0.19 + 0.5, s = q - Math.floor(q);
       const top = ss(y, 0.2, 0.6) * (Math.abs(x) < 0.86 ? 1 : 0);
-      const m = gauss(s - 0.5, 0.17) * top;
-      const ear = gauss(Math.abs(s - 0.5) - 0.24, 0.07) * top;
+      const V = CORTE.t ? 0 : 1, m = gauss(s - 0.5, 0.17) * top * V;
+      const ear = gauss(Math.abs(s - 0.5) - 0.24, 0.07) * top * V;
       const col = crust(y).lerp(CREAM, m * 0.9).lerp(DARK, ear * 0.55);
       col.lerp(FLOUR, ss(smoothNoise(x * 9, y * 9, z * 9), 0.45, 0.8) * 0.3 * top);
       return [[x * 0.5, flat(y) * 0.105 * tp + m * 0.012 - ear * 0.004, z * 0.115 * tp], col];
     };
-    return shaped(f, { ws: 64, hs: 28 });
+    return firmada(shaped(f, { ws: 64, hs: 28 }), .5, .108, 3);
   },
-  hogaza() {
+  hogaza(ws = 56, hs = 30) {
     const f = (x, y, z) => {
       const top = ss(y, 0.3, 0.7);
-      const m = Math.max(gauss(Math.abs(x) - 0.36, 0.075), gauss(Math.abs(z) - 0.36, 0.075)) * top;
-      const r = Math.hypot(x, z), ring = ss(Math.sin(r * 34), 0.0, 0.6) * ss(y, 0.15, 0.5);
-      const col = crust(y, PALE, C('#cf8a35'), C('#94531f')).lerp(FLOUR, ring * 0.5 * (1 - m)).lerp(CREAM, m * 0.9);
-      col.lerp(DARK, gauss(Math.abs(Math.abs(x) - 0.36) - 0.1, 0.03) * top * 0.3);
+      const V = CORTE.t ? 0 : 1, m = Math.max(gauss(Math.abs(x) - 0.36, 0.075), gauss(Math.abs(z) - 0.36, 0.075)) * top * V;
+      const r = Math.hypot(x, z), ring = ss(Math.sin(r * 34) + smoothNoise(x * 7, y * 7, z * 7) * .9, 0.0, 0.8) * ss(y, 0.15, 0.5);
+      const col = crust(y, PALE, C('#cf8a35'), C('#94531f')).lerp(FLOUR, ring * 0.36 * (1 - m)).lerp(CREAM, m * 0.9);
+      col.lerp(DARK, gauss(Math.abs(Math.abs(x) - 0.36) - 0.1, 0.03) * top * 0.3 * V);
       const k = 1 + smoothNoise(x * 3, y * 3, z * 3) * 0.03;
       return [[x * 0.26 * k, (y > 0 ? y * 0.19 : y * 0.07) + m * 0.014, z * 0.26 * k], col];
     };
-    return shaped(f, { ws: 56, hs: 30 });
+    return firmada(shaped(f, { ws, hs }), .245, .245);
   },
   mollete() {
     const f = (x, y, z) => {
@@ -66,7 +67,7 @@ const MAKE = {
       const dimple = gauss(Math.hypot(x, z), 0.25) * (y > 0 ? 1 : 0);
       return [[x * 0.25, (y > 0 ? y * 0.1 : y * 0.045) - dimple * 0.012, z * 0.2], col];
     };
-    return shaped(f, { rough: 0.95 });
+    return firmada(shaped(f, { rough: 0.95 }), .22, .175, 1, 1);
   },
   centeno() {
     const f = (x, y, z) => {
@@ -75,16 +76,16 @@ const MAKE = {
       const col = C('#8a5a34').lerp(C('#5e3a20'), ss(y, 0.5, 1) * 0.4).lerp(C('#efe2c8'), top * (1 - crack) * 0.75).lerp(C('#4f2f1a'), crack * top * 0.7);
       return [[x * 0.24, (y > 0 ? y * 0.17 : y * 0.06) - crack * top * 0.01, z * 0.24], col];
     };
-    return shaped(f, { ws: 56, hs: 30, rough: 0.9 });
+    return firmada(shaped(f, { ws: 56, hs: 30, rough: 0.9 }), .225, .225);
   },
   semillas() {
     const pos = (x, y, z) => { const tp = 1 - Math.pow(Math.abs(x), 3) * 0.3; return [x * 0.34, flat(y) * 0.15 * tp, z * 0.17 * tp]; };
     const f = (x, y, z) => {
-      const m = gauss(z, 0.2) * ss(y, 0.4, 0.8) * (Math.abs(x) < 0.8 ? 1 : 0);
+      const m = CORTE.t ? 0 : gauss(z, 0.2) * ss(y, 0.4, 0.8) * (Math.abs(x) < 0.8 ? 1 : 0);
       const p = pos(x, y, z); p[1] += m * 0.012;
       return [p, crust(y, C('#d9b27a'), C('#b0733a'), C('#7c4a22')).lerp(C('#e9cfa0'), m * 0.9)];
     };
-    const g = group({}, shaped(f));
+    const g = group({}, firmada(shaped(f), .33, .155, 2));
     sprinkle(g, 90, 7, (r) => {
       const a = r() * Math.PI * 2, e = 0.15 + r() * 0.8; tmp.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e) * 0.99);
       if (Math.abs(tmp.z) < 0.22 && tmp.y > 0.5) tmp.z += 0.3 * Math.sign(tmp.z || 1); tmp.normalize();
@@ -101,7 +102,7 @@ const MAKE = {
       const n = smoothNoise(x * 7 + 1, y * 7, z * 7);
       return [pos(x, y, z), C('#f0d6a0').lerp(C('#d9a558'), ss(n, -0.3, 0.5) * 0.8).lerp(FLOUR, ss(n, 0.35, 0.8) * ss(y, 0, 0.5) * 0.7)];
     };
-    const g = group({}, shaped(f));
+    const g = group({}, firmada(shaped(f), .33, .19, 2, 1));
     sprinkle(g, 11, 21, (r) => { const x = (r() - 0.5) * 1.5, z = (r() - 0.5) * 1.3; tmp.set(x, 0.75, z).normalize(); const p = pos(tmp.x, tmp.y, tmp.z); return [p[0], p[1] - 0.006, p[2]]; },
       G.sph(0.024, 10, 8), ['#55622f', '#3c4424', '#2f2a2a', '#6b7a3a'], { rough: 0.35, flat: 0.8 });
     return g;
@@ -110,10 +111,10 @@ const MAKE = {
     const pos = (x, y, z) => { const tp = 1 - Math.pow(Math.abs(x), 3) * 0.3; return [x * 0.3, flat(y) * 0.16 * tp, z * 0.18 * tp]; };
     const f = (x, y, z) => {
       const q = (x * 0.3 - z * 0.12) / 0.2 + 0.5, s = q - Math.floor(q), top = ss(y, 0.3, 0.7) * (Math.abs(x) < 0.8 ? 1 : 0);
-      const m = gauss(s - 0.5, 0.15) * top; const p = pos(x, y, z); p[1] += m * 0.01;
+      const m = CORTE.t ? 0 : gauss(s - 0.5, 0.15) * top; const p = pos(x, y, z); p[1] += m * 0.01;
       return [p, crust(y, C('#c99a66'), C('#99612f'), C('#6b3f1c')).lerp(C('#e2c090'), m * 0.9).lerp(FLOUR, ss(smoothNoise(x * 8, y * 8, z * 8), 0.3, 0.8) * 0.35 * top)];
     };
-    const g = group({}, shaped(f));
+    const g = group({}, firmada(shaped(f), .29, .165, 2));
     sprinkle(g, 12, 33, (r) => { const a = r() * 6.28, e = 0.2 + r() * 0.9; tmp.set(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)); const p = pos(tmp.x, tmp.y, tmp.z); return [p[0], p[1], p[2]]; },
       G.ico(0.024, 1), ['#b98a58', '#a47446', '#caa06e'], { flat: 0.8 });
     return g;
@@ -242,6 +243,14 @@ const MAKE = {
 };
 
 const protos = {};
+const FIRMADOS = ['barra', 'hogaza', 'mollete', 'centeno', 'semillas', 'chapata', 'nueces'];
+/** Desde ahora los panes salen con este corte (o con el de siempre, si no hay). */
+export function firma(trazos) {
+  // Una lista vacía es masa lisa, a medio firmar; nada, el corte que ya traía el horno.
+  const t = vale(trazos) || trazos?.length === 0 ? trazos : null, cambia = !!t !== !!CORTE.t; CORTE.t = t; CORTE.k.value = t ? 1 : 0; pintaCorte(t);
+  // Los moldes traían su dibujo hecho: se vuelven a hacer lisos para que solo se vea el corte.
+  if (cambia) for (const id of FIRMADOS) { const p = protos[id]; if (!p) continue; const una = (g) => { let r = null; g.traverse(o => { if (!r && o.isMesh && !o.isInstancedMesh) r = o; }); return r; }, v = una(p), n = MAKE[id](), m = una(n); for (const k of ['position', 'normal', 'color']) { v.geometry.attributes[k].array.set(m.geometry.attributes[k].array); v.geometry.attributes[k].needsUpdate = true; } m.geometry.dispose(); m.material.dispose(); releaseSprinkles(n); }
+}
 // Una pieza colocada en la cesta puede reaparecer al vender su vecina.
 // Comparte los materiales de tostado en lugar de crear nuevos por reconstrucción.
 const toastPalette=new WeakMap();
@@ -273,12 +282,12 @@ export function makeBread(id, tone = 0) {
  * Un pan (o una bandeja entera) con su punto de horno a la vista: 0 es masa,
  * 1 dorado y 2 pasado. Copia los materiales, así cada pieza va a su ritmo.
  */
-export function conPunto(g, v = 0) {
-  const u = { value: v }, le = { value: 0 }, vistos = new Map();
+export function conPunto(g, v = 0, abre = 1) {
+  const u = { value: v }, le = { value: 0 }, ab = { value: abre }, vistos = new Map();
   g.traverse(o => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.madera) return; let c = vistos.get(o.material);
     if (!c) {
-      const src = o.material; c = src.clone(); c.onBeforeCompile = function (sh, r) {
+      const src = o.material; c = src.clone(); c.userData.abre = ab; c.onBeforeCompile = function (sh, r) {
         src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u; sh.uniforms.uLeva = le;
         sh.vertexShader = 'uniform float uLeva;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=objectNormal*uLeva*.052;');
         sh.fragmentShader = 'uniform float uPunto;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
@@ -287,11 +296,13 @@ export function conPunto(g, v = 0) {
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.30,.19,.15),smoothstep(1.05,2.,uPunto));}
           #include <lights_physical_fragment>`);
       };
+      // En crudo el corte es un surco: se ve por la sombra, no por el color.
+      if (src.userData.firmada) { const an = c.onBeforeCompile; c.onBeforeCompile = function (sh, r) { an.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('float dq=smoothstep(.12,.98,uPunto);', 'if(uFD.w<.5){cr=mix(cr,vec3(1.,.90,.72),gFi*.55);cr=mix(cr,mix(vec3(.60,.40,.25),vec3(.84,.66,.46),gF*.9),gIn*.92);} float dq=smoothstep(.12,.98,uPunto);'); }; }
       const k = src.customProgramCacheKey?.() ?? ''; c.customProgramCacheKey = () => 'pt' + k; c.userData.noPack = true; vistos.set(o.material, c);
     }
     o.material = c;
   });
-  return { get v() { return u.value; }, set v(x) { u.value = x; }, get leva() { return le.value; }, set leva(x) { le.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
+  return { get v() { return u.value; }, set v(x) { u.value = x; }, get leva() { return le.value; }, set leva(x) { le.value = x; }, get abre() { return ab.value; }, set abre(x) { ab.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
 }
 
 // Las semillas tienen matrices de instancia propias. Las cortezas, los
@@ -299,6 +310,9 @@ export function conPunto(g, v = 0) {
 export function releaseSprinkles(root){
   root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
 }
+
+/** La misma hogaza con muchos más puntos, para verla de cerca. */
+export const hogazaFina = () => MAKE.hogaza(150, 84);
 
 let doughGeo;
 export function makeDough(proofed = false, tint = '#f6e8cb') {
@@ -325,7 +339,7 @@ export function makeTray(id, n, stage, tone = 0, finish = null) {
   }
   g.userData.items = crudas ? [...crudas.children] : g.children.slice(2);
   // Una bandeja cruda comparte su punto de horno y lo que ha levado.
-  if (crudas) { g.userData.punto = conPunto(crudas, 0); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
+  if (crudas) { g.userData.punto = conPunto(crudas, 0, CORTE.t && !(finish?.scored) ? -1 : .12); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
   return g;
 }
 

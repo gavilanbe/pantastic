@@ -11,7 +11,7 @@ import { packScenery, tileInstances } from './scenery.js';
 import { fitWorkshop,tillTotal } from './atelier.js';
 import { parquet, dressBakery } from './bakery.js';
 import { makeBread } from './breads.js';
-import { logoCanvas } from './logo.js';
+import { rotuloFijo } from './masa.js';
 import { pieza, siembra, cielo, moverCielo, tejado, casa, materia } from './pueblo.js';
 import { makeItem } from './items.js';
 
@@ -211,17 +211,9 @@ function bakery() {
     mesh(G.zbox(0.4, 0.09, 6.95, 1, 16), woodM, { parent: B, p: [s * 6.7, 1.14, -2.7] });
   }
   // tejado asomando por detrás y chimenea
-  mesh(G.box(14.3, 0.3, 2.6, 0.1), mat('#ffffff', { map: T.roof, rough: 0.9 }), { parent: Tr, p: [0, 4.0, -7.2], r: [0.55, 0, 0] });
-  mesh(G.box(14.4, 0.22, 0.5, 0.1), mat('#c9623f', { rough: 0.9 }), { parent: Tr, p: [0, 4.2, -6.3] });
   mesh(G.box(1.0, 2.0, 1.0, 0.1), mat('#ffffff', { map: T.brick }), { parent: Tr, p: [5.1, 5.0, -6.6] });
   mesh(G.box(1.25, 0.2, 1.25, 0.08), mat('#d9d2c4'), { parent: Tr, p: [5.1, 6.05, -6.6] });
   W.chimney = [5.1, 6.3, -6.6];
-  const logoTex = new THREE.CanvasTexture(logoCanvas()); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 8; W.logoTex = logoTex;
-  const Sg = group({ parent: Tr, p: [-1.2, 4.3, -6.25] });
-  for (const x of [-2.1, 2.1]) mesh(G.box(0.14, 1.3, 0.14, 0.04), woodD, { parent: Sg, p: [x, 0.5, -0.16] });
-  mesh(G.plane(6.2, 2.79), mat('#ffffff', { map: logoTex, alphaTest: 0.5, rough: 0.6, rim: 0, side: THREE.DoubleSide }), { parent: Sg, p: [0, 1.36, 0], cast: false });
-  for (let i = 0; i < 11; i++) { const bm = mat('#fff3cf', { emissive: '#ffcc77', ei: 0.4, nocache: true }); W.lamps.push(bm); mesh(G.sph(0.075, 8, 6), bm, { parent: Sg, p: [-2.45 + i * 0.49, 0.12 - Math.sin(i / 10 * Math.PI) * 0.0, 0.05], cast: false }); }
-  mesh(G.box(5.3, 0.1, 0.12, 0.03), woodD, { parent: Sg, p: [0, 0.12, -0.04] });
   // viga con lámparas
   mesh(G.box(13.2, 0.26, 0.26, 0.06), woodD, { parent: B, p: [0, 3.92, -5.5] });
   W.pendants = [];
@@ -312,7 +304,7 @@ function bakery() {
   const deco = [['hogaza', -1.3, 0], ['barra', -0.45, 0, 1], ['centeno', 0.5, 0], ['brioche', 1.3, 0], ['chapata', -1.1, 1], ['rosca', -0.1, 1], ['caracola', 0.75, 1], ['mollete', 1.4, 1]];
   for (const [id, x, row, up] of deco) { const b = makeBread(id); b.position.set(x, 1.135 + row * 0.72, 0.12); b.scale.setScalar(0.9); if (up) { b.scale.setScalar(0.78); b.rotation.y = 0.12; } else b.rotation.y = x; sh.add(b); }
   for (let i = 0; i < 4; i++) { const j = group({ parent: sh, p: [-1.35 + i * 0.9, 2.53, 0.1] }); mesh(G.cyl(0.15, 0.13, 0.3, 12), mat(['#e9785e', '#ffd166', '#9ad1c0', '#c9a0dc'][i], { rough: 0.35, transparent: true, opacity: 0.92 }), { parent: j, p: [0, 0.15, 0] }); mesh(G.cyl(0.16, 0.16, 0.06, 12), woodD, { parent: j, p: [0, 0.32, 0] }); }
-  mesh(G.plane(2.9, 1.305), mat('#ffffff', { map: W.logoTex, alphaTest: 0.5, rough: 0.6, rim: 0 }), { parent: Tr, p: [-4.4, 3.42, -6.03], cast: false });
+  { const r = rotuloFijo('Pantastic!', { alto: .46, arco: .05 }); r.position.set(-4.4, 3.12, -6.0); Tr.add(r); }
   // pizarra del día: caballete de cara a la entrada, con sus cuatro patas en el suelo
   W.boardTex = canvasTex(512, 384, (g) => { g.fillStyle = '#3d5a4c'; g.fillRect(0, 0, 512, 384); });
   W.boardPos = [-5.15, -0.55];
@@ -571,7 +563,8 @@ function outside() {
   const sg = group({ parent: scene, p: [-8.2, 0, 1.5] });
   mesh(G.cyl(0.07, 0.09, 3.3, 8), mat('#8f6a4a'), { parent: sg, p: [0, 1.65, 0] }); mesh(G.box(1.7, 0.08, 0.08, 0.03), mat('#8f6a4a'), { parent: sg, p: [0.75, 3.1, 0] }); mesh(G.sph(0.11, 8, 6), mat('#e9b949', { metal: 0.6, rough: 0.3 }), { parent: sg, p: [0, 3.36, 0] });
   W.sign = group({ parent: sg, p: [0.85, 3.05, 0] });
-  for (const s of [-1, 1]) mesh(G.plane(1.72, 0.775), mat('#ffffff', { map: W.logoTex, alphaTest: 0.5, rough: 0.6, rim: 0 }), { parent: W.sign, p: [0, -0.5, s * 0.012], r: [0, s > 0 ? 0 : Math.PI, 0] });
+  // La muestra de la calle es una hogaza colgada, con la firma de la casa por las dos caras.
+  for (const s of [-1, 1]) { const b = makeBread('hogaza', .1); b.scale.setScalar(2.05); b.rotation.set(Math.PI / 2, s > 0 ? 0 : Math.PI, 0, 'YXZ'); b.position.set(0, -.62, s * .10); W.sign.add(b); }
   for (const s of [-1, 1]) mesh(G.cyl(0.012, 0.012, 0.14, 4), mat('#4a4654'), { parent: W.sign, p: [s * 0.55, -0.07, 0] });
   W.circles.push([-8.2, 1.5, 0.3]);
 

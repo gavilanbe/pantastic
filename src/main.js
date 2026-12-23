@@ -63,7 +63,10 @@ import { logoURL } from './logo.js';
 import { ui, img, coin, stars, ingChip, $, ICON, XI } from './ui.js';
 import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './audio.js';
 import { studio } from './studio.js';
-import { chop,scoreLoaf } from './grain.js';
+import { chop } from './grain.js';
+import { firmar, zas, FACIL } from './firma.js';
+import { firma } from './breads.js';
+import { CORTE, vale as firmaVale } from './corte.js';
 import { DOUGH_TINT } from './breads.js';
 import { precalienta, camera, toScreen, setQuality, setSee, see, canvasTex, porEncima } from './gfx.js';
 import { setVolume, duck, ambient, audioScene, setStyle as setSound, setStation, setTune, setSurface } from './audio.js';
@@ -563,7 +566,7 @@ function useOven(target) {
   if (c && c.stage === 'proofed' && R.fire < 0.12) return ui.toast('El horno está casi apagado: trae leña de la leñera de fuera'), sfx('no');
   if (c && c.stage === 'proofed') {
     const i = R.oven.findIndex((x, k) => !x && k < max); if (i < 0) return ui.toast((max === 1 ? 'El horno está ocupado' : 'Las dos bocas están ocupadas') + ': deja la bandeja en el carro'), sfx('no');
-    if (!c.scored && S.day >= 2 && mode === 'play' && !TEST_NOSCORE) return startScore();
+    if (!c.scored && mode === 'play') return corta(c);
     R.oven[i] = { ...c, stage: 'baking', t: 0, look: 0 }; holderTray(W.ovenSlots[i], R.oven[i]); slide(W.ovenSlots[i], 1, () => { sfx('place'); sfx('fire'); burst('spark', W.ovenSlots[i].p[0], W.ovenSlots[i].p[1] + 0.2, W.ovenSlots[i].p[2] - 0.2, 10, { color: 0xffa040 }); cam.shake = 0.2; }); setCarry(null); sfx('whoosh'); pan.act('give');
     return;
   }
@@ -1697,6 +1700,7 @@ function orderWork(id) {
   ui.toast(`<img src="${XI.up[id]}" alt="">Encargado: ${u.n}. Mañana estará.`, 'gold'); pan.act('joy'); pan.say('happy', 2);
 }
 function applyUpgrades() {
+  firma(S.firma);firmarTejado(1);
   for (const id of UPG_ORDER) if (S.up[id]) setUpgrade(id, true);
   if (S.up.reforma) setStyle(S.style);
   for (const id of S.build || []) setWip(id, UPG[id].at, true);
@@ -2132,21 +2136,26 @@ function recadoDone(nb, who) {
   if (who?.ch) { emote(who.pos || [who.ch.x, 2.1, who.ch.z], '!'); who.ch.act('joy'); }
   ui.toast(`${face(nb, 'happy')} Recado dado: «${NEIGH[r.from].n} dice ${r.what}». +2 ♥ con cada uno y 6 de propina`, 'gold'); save();
 }
-// ---------- greñado ----------
-const TEST_NOSCORE = TEST && !Q.has('score');
-function startScore() {
-  const c=R.carry;
-  mode='score';ui.prompt(null);
-  scoreLoaf({id:c.id,name:BREADS[c.id].n,shade:DOUGH_TINT[c.id]||'#f6e8cb',relax:CFG.relax,
-    close(hits,pattern){
-      mode='play';c.scored=true;if(hits)c.cut=pattern;
-      c.score=hits?hits.reduce((sum,h)=>sum+h,0)/hits.length:.55;
-      if(hits?.every(h=>h>=.75)){earnStamp(S,R,'score');craftMark(S,'score');}
-      if(c.score===1){(S.marks||={})[c.id]=pattern;cnt('grena');addRep(1);burst('spark',pan.x,1.4,pan.z+.4,12);}
-      useOven();
-    }
-  });
+// ---------- la firma ----------
+const SIN_ESCENA = TEST && !Q.has('score') && !Q.has('tomas');
+/** Lo bien que corta ya la mano: a los cuarenta tajos sale sola. */
+const pulso = () => Math.min(1, .6 + .4 * (S.cnt.tajos || 0) / 40);
+function corta(c) {
+  const listo = () => { c.scored = true; c.score = pulso(); cnt('tajos'); earnStamp(S,R,'score'); craftMark(S,'score'); };
+  if (!firmaVale(S.firma)) {
+    if (SIN_ESCENA) { listo(); return useOven(); }
+    mode='knead';nav.cancel();pan.goto=null;keys.clear();ui.prompt(null);document.body.classList.add('kneading');pan.carryAnchor.visible=false;
+    K={firma:true,chef:firmar({pan,gente:()=>R.cust.filter(x=>['wait','find','toSlot','linger'].includes(x.st)).map(x=>x.ch),fin:t=>{
+      document.body.classList.remove('kneading');mode='play';K=null;frame.snap=true;S.firma=t;firma(t);firmarTejado(1);pan.carryAnchor.visible=true;listo();save();useOven();
+    }})};
+    return;
+  }
+  if (TEST && SIN_ESCENA) { listo(); return useOven(); }
+  // La bandeja se corta en las manos, de carrerilla.
+  const tray = pan.carryAnchor.children.find(o => o.userData.punto), n = c.n, dura = .62 - .36 * (pulso() - .6) / .4, v = new THREE.Vector3();
+  busyCut = zas(tray, (i, n) => { pan.carryAnchor.getWorldPosition(v); return [v.x + ((i % 3) - 1) * .22, v.y + .16, v.z + (i > 2 ? .1 : -.1)]; }, { n, dura }); pan.act('chop'); busyCut.c = c; busyCut.listo = listo;
 }
+let busyCut = null;
 
 function goHome(inside) { travel(inside ? 'home' : null); }
 function welcomePatch(zone){
@@ -2734,7 +2743,8 @@ function guideFrame() {
   nav.draw(tSec);
 }
 function updatePlay(dt) {
-  const busy = ui.modalOpen || ui.dialogOpen || !!toma.a;
+  const busy = ui.modalOpen || ui.dialogOpen || !!toma.a || !!busyCut;
+  if (busyCut) { if (R.carry !== busyCut.c) busyCut = null; else if (busyCut(dt)) { const b = busyCut; busyCut = null; b.listo(); useOven(); } }
   if (R.decor) { updateDecor(dt); updateChar(pan, dt); pressE = false; ui.prompt(null); return; }
   // movimiento
   let mx = 0, mz = 0, arrived;
@@ -3239,7 +3249,7 @@ function connectGame(){
   });
   cv.addEventListener('pointermove', e=>{ if(e.pointerType==='mouse') cv.style.cursor=canNavigate() && pickTarget(R,e.clientX,e.clientY) ? 'pointer' : ''; });
   addEventListener('pointermove', (e) => { if (joy.on && e.pointerId === joy.id) { const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy), m = Math.min(1, d / 46); joy.dragged ||= d>6; joy.x = d > 6 ? dx / d * m : 0; joy.y = d > 6 ? dy / d * m : 0; $('#stick i').style.transform = `translate(${joy.x * 34}px, ${joy.y * 34}px)`; } });
-  addEventListener('pointermove', (e) => { if (K && e.pointerId === K.dedo) K.chef.mueve(e.clientX, e.clientY); });
+  addEventListener('pointermove', (e) => { if (K && (e.pointerId === K.dedo || K.firma)) K.chef.mueve(e.clientX, e.clientY); });
   const up = (e) => { if (K && e.pointerId === K.dedo) { K.dedo = null; K.chef.suelta(); } if (joy.on && e.pointerId === joy.id) { if(e.type==='pointerup' && !joy.dragged && canNavigate()) nav.click(joy.ox,joy.oy); joy.on = false; joy.x = joy.y = 0; $('#stick i').style.transform = ''; } keys.delete('e'); joy.e = false; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   $('#tapE').addEventListener('pointerdown', (e) => { e.stopPropagation(); initAudio(); resumeAudio(); if (ui.dialogOpen) return ui.dlgNext?.();  if (mode === 'knead') return kneadKey('e'); pressE = true; joy.e = true; });
@@ -3252,7 +3262,7 @@ function connectGame(){
     if (!S.intro) { S.intro = true; mode = 'letter'; R = null; music('title'); pan.x = 1.6; pan.z = -2.6; letter(CARTA, 'Una carta dentro del horno', () => { startDay(true); morningPost(S,R,'opening'); sfx('day'); }); }
     else { const previous=S.last; startDay(); if(!R.ended&&mode!=='fiesta')awayReport(previous); }
   };
-  if (TEST) { S = fresh(); vidaDefaults(S); S.intro = true; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; if (Q.has('rich')) { S.money = 3000; S.rep = 700; S.recipes = BREAD_ORDER.filter(x => x !== 'rosca'); NEIGH_ORDER.forEach(id => { S.met[id] = true; S.pts[id] = 20; S.gave[id] = true; }); S.tut = 7; S.roscaLetter = true; S.recipes.push('rosca'); for (const k in ING) S.ing[k] = 40; if (Q.has('up')) UPG_ORDER.forEach(id => S.up[id] = true); S.day = Number(Q.get('day') || 5); } applyUpgrades(); cam.zoom = cam.zoomTo = 0.72; startDay(true); frame.snap = true; }
+  if (TEST) { S = fresh(); vidaDefaults(S); S.intro = true; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; if (Q.has('rich')) { S.money = 3000; S.rep = 700; S.recipes = BREAD_ORDER.filter(x => x !== 'rosca'); NEIGH_ORDER.forEach(id => { S.met[id] = true; S.pts[id] = 20; S.gave[id] = true; }); S.tut = 7; S.roscaLetter = true; S.recipes.push('rosca'); for (const k in ING) S.ing[k] = 40; if (Q.has('up')) UPG_ORDER.forEach(id => S.up[id] = true); S.day = Number(Q.get('day') || 5); } if(Q.has('firma'))S.firma=FACIL.map(t=>t.map(p=>[...p])); applyUpgrades(); cam.zoom = cam.zoomTo = 0.72; startDay(true); frame.snap = true; }
   else {
     mode = 'title'; pan.x = 1.2; pan.z = 1.6; pan.act('wave'); cam.zoom = cam.zoomTo = 1.0; cam.pitchTo = 0.25; frame.snap = true; music('title');
     setInterval(() => { if (mode === 'title') pan.act('wave'); }, 4000);

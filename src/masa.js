@@ -90,6 +90,19 @@ export function rotulo(texto, o = {}) {
   return g;
 }
 
+/** Un rótulo de una sola pieza, para el que está puesto y no se mueve. `arco` lo curva; `baila` descoloca un poco cada letra. */
+export function rotuloFijo(texto, o = {}) {
+  const e = (o.alto || 1) / 1.4, k = o.arco || 0, partes = [], P = [], N = [], C = [], D = [], I = []; let x = 0;
+  for (const ch of String(texto).toUpperCase()) { if (ch === ' ') { x += .52; continue; } const c = LETRAS.hay('l:' + ch) ? ch : ch.normalize('NFD')[0]; if (!LETRAS.hay('l:' + c)) continue; partes.push([LETRAS.geometria('l:' + c), x + ANCHO[c] / 2, ANCHO[c]]); x += ANCHO[c] + .13 + (o.aire || 0); }
+  const an = x - .13 - (o.aire || 0), v = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Matrix4();
+  partes.forEach(([g, cx, w], i) => {
+    const X = cx - an / 2, a = X * k, b = (o.baila || 0) * Math.sin(i * 2.4 + 1); m.makeRotationZ(-a + b); m.setPosition(k ? Math.sin(a) / k : X, (k ? (Math.cos(a) - 1) / k : 0) + Math.abs(b) * .6, 0); q.makeTranslation(-w / 2 + .03, 0, 0); m.multiply(q);
+    const p = g.attributes, de = P.length / 3; for (let j = 0; j < p.position.count; j++) { v.fromBufferAttribute(p.position, j).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(p.normal, j).transformDirection(m); N.push(v.x, v.y, v.z); C.push(p.aCol.getX(j), p.aCol.getY(j), p.aCol.getZ(j), p.aCol.getW(j)); D.push(p.aDat.getX(j), p.aDat.getY(j), p.aDat.getZ(j), p.aDat.getW(j)); } for (let j = 0; j < g.index.count; j++) I.push(de + g.index.getX(j));
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aDat', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(I); g.computeBoundingSphere(); g.computeBoundingBox();
+  const b = bollo(g, o.plano); b.scale.setScalar(e); b.userData.ancho = an * e; return b;
+}
+
 // ---------- chapas de masa: bocadillos y etiquetas ----------
 /**
  * Un bollo aplastado del tamaño que haga falta, en píxeles: canto redondo,

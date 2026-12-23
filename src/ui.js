@@ -97,6 +97,8 @@ export const ui = {
   nextToast(){
     const box=$('#toasts');box.replaceChildren();ui.toastTimer=0;
     const now=performance.now();
+    // En una escena los avisos esperan su turno.
+    if(ui.mudo){for(const m of ui.pending)m.at=now;ui.toastTimer=setTimeout(ui.nextToast,300);return;}
     while(ui.pending.length&&now-ui.pending[0].at>6700)ui.pending.shift();
     if(!ui.pending.length)return;
     const {html,cls}=ui.pending.shift(),t=el('div','toast '+cls,html);
