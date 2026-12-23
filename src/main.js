@@ -761,7 +761,7 @@ function walk(c, x, z, dt, sp = 2.8) {
     const close=px*px+pz*pz<8.4&&px*dx+pz*dz>-.7*d;
     if(close){
       ch.lookAt=pan;
-      if(!c.hi&&!c.passed){ch.manner.crossing=1.13;c.passed=true;}
+      if(!c.hi&&!c.passed){ch.cruza();c.passed=true;}
     }else if(ch.lookAt===pan)ch.lookAt=null;
   }else if(ch.lookAt===pan&&ch.z<=1.3)ch.lookAt=null;
   if (d < 0.08) { ch.speed = 0; return true; }
@@ -1072,7 +1072,7 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
     const bag = new THREE.Group(), long = ['barra', 'semillas', 'nueces', 'chapata'].includes(id);
     const bm = new THREE.Mesh(GG.zbox(0.2,0.26,0.13,1,1), bagMat()); bm.castShadow = true; bm.frustumCulled = false; bag.add(bm);
     if (long) { const b = makeBread(id, loaf.burnt ? 1 : 0); b.scale.setScalar(0.42);garnish(b,loaf); b.rotation.z = Math.PI / 2 - 0.15; b.position.set(0.01, 0.14, 0); bag.add(b); }
-    bag.userData.bag = true; bag.position.set(0, -0.44, 0.06); ch.arms[1].add(bag); c.loaf = ch.bag = bag; ch.pop(3); sfx('pop'); } });
+    bag.userData.bag = true; ch.coge(bag,1,[0,-.06,.02]); c.loaf = ch.bag = bag; ch.pop(3); sfx('pop'); } });
   // la caja: cajón, visor y, si despacha Pan, el cobro a tiempo
   W.regOpen=1;tillTotal(W,price+tip);
   W.tipFill.scale.y = Math.min(1, 0.05 + R.today.tips / 45); W.tipFill.position.y = 0.01 + 0.13 * W.tipFill.scale.y;
@@ -2274,7 +2274,8 @@ function panLook(k = S.look || {}) {
 function rebuildPan(k) { const n = makeChar(panLook(k));
   pan.carryAnchor.clear();
   releaseCharacter(pan);
-  for (const key of ['root', 'body', 'head', 'arms', 'legs', 'tail', 'torso', 'carryAnchor', 'faceMat', 'L']) pan[key] = n[key]; pan._ex = null; pan.scale = n.scale; scene.add(pan.root); see.m.value = ['gorro', 'gorra', 'paja', 'boina'].includes(pan.L.acc) ? 1.05 : 0.15; if (R) setCarry(R.carry); }
+  // Cambia el cuerpo entero, pero no dónde está ni lo que hacía.
+  const { x, z, yaw, yawTo, action, at, posture, lookAt, speed, carry } = pan; Object.assign(pan, n, { x, z, yaw, yawTo, action, at, posture, lookAt, speed, carry }); scene.add(pan.root); see.m.value = ['gorro', 'gorra', 'paja', 'boina'].includes(pan.L.acc) ? 1.05 : 0.15; if (R) setCarry(R.carry); }
 /** Armario (en casa: ponerse lo que se tiene) y tienda (en La Percha: probarse y comprar). */
 let fittingRoom=null;
 function openWardrobe(keep, shop = false, slotSel = null, tryOn = null) {

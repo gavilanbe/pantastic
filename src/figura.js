@@ -45,10 +45,12 @@ function geometria(id, grupo) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
   g.setAttribute('aDat', new THREE.InterleavedBufferAttribute(dd, 4, 0, true)); g.setAttribute('aDat2', new THREE.InterleavedBufferAttribute(dd, 4, 4, true));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
-  g.setIndex(new THREE.BufferAttribute(idx, 1)); g.userData = { cerca: nt, lejos: nt2, escala: f.escala }; g.setDrawRange(0, nt);
+  g.setIndex(new THREE.BufferAttribute(idx.subarray(0, nt), 1));
   // Los límites se dan a mano: la malla se mueve con el esqueleto.
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8 / f.escala, 0), 1.25 / f.escala); g.boundingBox = new THREE.Box3(new THREE.Vector3(-.5, 0, -.5), new THREE.Vector3(.5, .8, .5));
-  geos.set(key, g); return g;
+  // La versión ligera comparte los vértices y solo cambia los triángulos.
+  const j = new THREE.BufferGeometry(); for (const n in g.attributes) j.setAttribute(n, g.attributes[n]); j.setIndex(new THREE.BufferAttribute(idx.subarray(nt), 1)); j.boundingSphere = g.boundingSphere; j.boundingBox = g.boundingBox;
+  const par = { cerca: g, lejos: j }; geos.set(key, par); return par;
 }
 
 // ---------- sombreador ----------
@@ -74,7 +76,7 @@ void ojo(inout vec3 c,vec2 p,float lado,float ab,float arc,float par,float inc){
   vec2 q=p-vec2(uOjo.x*lado,uOjo.y)-uMira.xy*vec2(.055,.05)*(1.-cierre);
   float gi=uOjo2.w*lado;q=mat2(cos(gi),sin(gi),-sin(gi),cos(gi))*q;
   float rx=r.x*(1.+.34*cierre+.08*max(0.,ab-1.)),ry=max(r.y*ab,.020+.011*cierre);
-  float y=q.y+arc*(q.x*q.x)/max(rx,.01)*1.55-arc*rx*.62;
+  float y=q.y+arc*(q.x*q.x)/max(rx,.01)*.98-arc*rx*.46;
   float w=rx*(1.-.17*clamp(y/ry,-1.,1.)*(1.-cierre));
   vec2 e=vec2(q.x/w,y/ry);float l=length(e);
   float d=(l-1.)*min(w,ry)*(l<1.?1.:mix(1.,.8,smoothstep(1.,1.6,l)));
@@ -254,14 +256,14 @@ export function figura(id, grupos = []) {
   const enlace = new THREE.Matrix4().makeScale(f.escala, f.escala, f.escala);
   const pon = (grupo) => {
     if (mallas.has(grupo)) return; const g = geometria(id, grupo); if (!g) return;
-    const m = new THREE.SkinnedMesh(g, mat); m.bind(sk, enlace); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; root.add(m); mallas.set(grupo, m);
+    const m = new THREE.SkinnedMesh(F.cerca ? g.cerca : g.lejos, mat); m.userData.g = g; m.bind(sk, enlace); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; root.add(m); mallas.set(grupo, m);
   };
   const F = {
     id, root, H, huesos, sk, mat, u, f, mallas,
     /** Color de una capa, segundo color, y tejido. */
     pinta(r, c, c2, o = {}) { const i = NUM[r]; if (c) u.uPal.value[i].set(c); u.uPal2.value[i].set(c2 || c || '#fff'); const m = u.uMat.value[i]; m.set(o.rug ?? m.x, o.met ?? 0, TEJIDO[o.tejido || 'liso'], o.paso ?? m.w); u.uSuave.value[i] = o.suave ? 1 : 0; return F; },
     pon(g) { pon(g); return F; }, quita(g) { const m = mallas.get(g); if (m) { root.remove(m); mallas.delete(g); } return F; },
-    detalle(cerca) { for (const m of mallas.values()) { const d = m.geometry.userData; m.userData.cerca = cerca; } },
+    cerca: true, detalle(cerca) { if (F.cerca === cerca) return; F.cerca = cerca; for (const m of mallas.values()) m.geometry = cerca ? m.userData.g.cerca : m.userData.g.lejos; },
     suelta() { root.removeFromParent(); mat.dispose(); sk.dispose(); },
   };
   pon(''); for (const g of grupos) pon(g);

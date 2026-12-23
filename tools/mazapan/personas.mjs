@@ -8,12 +8,14 @@ export const borde=(d,w=.03)=>clamp(.5-d/w*.5,0,1);
 
 /** Esqueleto de dos piernas. Todos comparten nombres para animarse igual. */
 export function esqueleto(o={}){
-  const {cadera=.40,pecho=.565,cuello=.855,hombro=[.158,.755,0],codo=[.29,.628,.01],pierna=.105,pie=.085}=o;
+  const {cadera=.40,pecho=.565,cuello=.855,hombro=[.158,.755,0],codo=[.29,.628,.01],pierna=.105,pie=.085,antebrazo=.86}=o;
+  const mx=codo[0]+(codo[0]-hombro[0])*antebrazo+.034,my=codo[1]+(codo[1]-hombro[1])*antebrazo-.036;
   const h={raiz:[null,[0,0,0]],cadera:['raiz',[0,cadera,0]],pecho:['cadera',[0,pecho,0]],cabeza:['pecho',[0,cuello,0]]};
   L.forEach((s,i)=>{
     const g=atan2(codo[0]-hombro[0],hombro[1]-codo[1])*s;
     h['brazo'+i]=['pecho',[s*hombro[0],hombro[1],hombro[2]],{g:[0,0,g]}];
     h['mano'+i]=['brazo'+i,[s*codo[0],codo[1],codo[2]],{g:[0,0,0]}];
+    h['palma'+i]=['mano'+i,[s*mx,my,codo[2]+.015]];
     h['pierna'+i]=['cadera',[s*pierna,cadera-.03,0]];
     h['pie'+i]=['pierna'+i,[s*pierna,pie,-.01]];
   });

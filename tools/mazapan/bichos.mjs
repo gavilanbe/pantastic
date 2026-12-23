@@ -58,7 +58,7 @@ const muelles={oreja:{m:[95,6,.9]},cola:{m:[42,4.5,1]}};
 export function oveja(){
   const m={pecho:[.57,.175,.20,.16],cadera:[.42,.21,.15,.19],cuello:[.68,.86,.09],hombro:[.165,.70],codo:[.285,.585],brazo:[.056,.05],pierna:[.095,.36,.058,.042],pie:[.062,.062,.078,.022]};
   const q=cuerpo(m),T=cabeza(.96,.025),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.36,pecho:.50,cuello:.82,hombro:[.165,.70,0],codo:[.285,.585,.01],pierna:.095});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.36,pecho:.50,cuello:.82,hombro:[.165,.70,0],codo:[.285,.585,.01],pierna:.095});
   Object.assign(h,{oreja0:['cabeza',E([-.27,1.13,-.02]),muelles.oreja],oreja1:['cabeza',E([.27,1.13,-.02]),muelles.oreja],tope:['cabeza',E([0,1.34,-.04]),{m:[70,5,.8]}],cola1:['cadera',[0,.42,-.2],{m:[60,4,1]}]});
   const orej=(s,k=1)=>huevo([s*.385,1.075,-.01],[.15*k,.062*k,.088*k],[.15,0,s*-.42]);
   const piel={id:'piel',ranura:'piel',h:.024,partes:[
@@ -96,7 +96,7 @@ export function oveja(){
 export function tejon(){
   const m={pecho:[.655,.255,.215,.205],cadera:[.42,.225,.15,.195],cuello:[.78,.92,.13],hombro:[.225,.75],codo:[.37,.60],antebrazo:.80,brazo:[.088,.082],mano:[.088,.098,.074],pierna:[.118,.36,.092,.08],pie:[.098,.062,.135,.05]};
   const q=cuerpo(m),T=cabeza(1.02,.045,.035),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.36,pecho:.52,cuello:.86,hombro:[.225,.75,0],codo:[.37,.60,.01],pierna:.118});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.36,pecho:.52,cuello:.86,hombro:[.225,.75,0],codo:[.37,.60,.01],pierna:.118});
   Object.assign(h,{oreja0:['cabeza',E([-.27,1.33,-.04]),{m:[160,9,.5]}],oreja1:['cabeza',E([.27,1.33,-.04]),{m:[160,9,.5]}],tope:['cabeza',E([0,1.38,-.04]),{m:[90,7,.5]}],cola1:['cadera',[0,.45,-.18],{m:[60,5,.8]}],delantal:['cadera',[0,.50,.2],{m:[70,7,.4]}]});
   const morroF=dedo([0,1.02,.18],[0,.985,.385],.155,.088);
   const piel={id:'piel',ranura:'piel',h:.022,error:.0013,partes:[
@@ -140,7 +140,7 @@ function gorra(grupo,T,e=0,ran='extra2'){
 export function liebre(){
   const m={pecho:[.75,.130,.165,.112],cadera:[.55,.148,.115,.135],cuello:[.86,.98,.082],hombro:[.125,.86],codo:[.245,.735],antebrazo:.95,brazo:[.048,.043],mano:[.058,.068,.05],pierna:[.09,.52,.074,.052],pie:[.074,.052,.17,.085]};
   const q=cuerpo(m),T=cabeza(.93,.115),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.51,pecho:.67,cuello:.955,hombro:[.125,.86,0],codo:[.245,.735,.01],pierna:.09,pie:.09});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.51,pecho:.67,cuello:.955,hombro:[.125,.86,0],codo:[.245,.735,.01],pierna:.09,pie:.09});
   const or=[[.115,1.40,-.03],[.17,1.66,-.05],[.215,1.90,-.09]];
   L.forEach((s,i)=>['a','b','c'].forEach((n,j)=>{h['oreja'+i+n]=[j?'oreja'+i+'abc'[j-1]:'cabeza',E([s*or[j][0],or[j][1]-.03,or[j][2]]),{m:[[120,7,.8],[80,5,1],[52,3.6,1.2]][j]}];}));
   Object.assign(h,{tope:['cabeza',E([0,1.36,-.02]),{m:[90,7,.5]}],cola1:['cadera',[0,.55,-.13],{m:[60,4,1]}]});
@@ -173,7 +173,7 @@ export function liebre(){
 export function rana(){
   const m={pecho:[.50,.235,.19,.205],cadera:[.345,.245,.14,.22],cuello:[.58,.74,.17],hombro:[.205,.60],codo:[.345,.485],antebrazo:.92,brazo:[.060,.054],mano:[.072,.082,.05],pierna:[.135,.29,.082,.058],pie:[.108,.040,.150,.055],kc:.12};
   const q=cuerpo(m),T=cabeza(1,-.13),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.29,pecho:.42,cuello:.70,hombro:[.205,.60,0],codo:[.345,.485,.01],pierna:.135,pie:.07});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.29,pecho:.42,cuello:.70,hombro:[.205,.60,0],codo:[.345,.485,.01],pierna:.135,pie:.07});
   Object.assign(h,{tope:['cabeza',E([0,1.30,-.04]),{m:[80,6,.6]}],delantal:['cadera',[0,.42,.2],{m:[60,5,.5]}]});
   const dedos=lados((s,i)=>[-1,0,1].map(j=>P(huevo([s*(q.mano[0]+.030+j*.012),q.mano[1]-.055-(j?0:.014),.022+j*.048],[.027,.034,.027]),'mano'+i,.022)));
   const palmas=lados((s,i)=>[-1,0,1].map(j=>P(huevo([s*(.139+j*.062),.026,.185-(j?.022:0)],[.036,.026,.042]),'pie'+i,.03)));
@@ -202,7 +202,7 @@ export function rana(){
 export function erizo(){
   const m={pecho:[.52,.165,.17,.15],cadera:[.375,.185,.13,.17],cuello:[.62,.78,.09],hombro:[.145,.63],codo:[.25,.53],antebrazo:.86,brazo:[.050,.046],mano:[.055,.062,.05],pierna:[.09,.32,.066,.054],pie:[.07,.05,.095,.034]};
   const q=cuerpo(m),T=cabeza(.98,-.06),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.32,pecho:.45,cuello:.73,hombro:[.145,.63,0],codo:[.25,.53,.01],pierna:.09});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.32,pecho:.45,cuello:.73,hombro:[.145,.63,0],codo:[.25,.53,.01],pierna:.09});
   Object.assign(h,{tope:['cabeza',E([0,1.40,-.08]),{m:[80,6,.6]}],oreja0:['cabeza',E([-.25,1.25,.08]),{m:[150,8,.5]}],oreja1:['cabeza',E([.25,1.25,.08]),{m:[150,8,.5]}],lomo:['pecho',[0,.50,-.16],{m:[90,7,.5]}]});
   const piel={id:'piel',ranura:'piel',h:.0215,partes:[
     P(e(huevo([0,1.05,.0],[.325,.295,.30])),'cabeza',.02),P(e(huevo([0,.97,.03],[.30,.21,.27])),'cabeza',.1),P(e(dedo([0,1.0,.20],[0,1.015,.365],.11,.045)),'cabeza',.08),
@@ -241,7 +241,7 @@ export function erizo(){
 export function zorro(){
   const m={pecho:[.70,.142,.17,.122],cadera:[.50,.162,.125,.148],cuello:[.81,.98,.072],hombro:[.135,.81],codo:[.262,.685],antebrazo:.92,brazo:[.052,.046],mano:[.058,.07,.052],pierna:[.092,.46,.074,.050],pie:[.07,.05,.115,.045]};
   const q=cuerpo(m),T=cabeza(.90,.11),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.46,pecho:.62,cuello:.91,hombro:[.135,.81,0],codo:[.262,.685,.01],pierna:.092});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.46,pecho:.62,cuello:.91,hombro:[.135,.81,0],codo:[.262,.685,.01],pierna:.092});
   Object.assign(h,{oreja0:['cabeza',E([-.20,1.32,-.03]),{m:[130,7,.7]}],oreja1:['cabeza',E([.20,1.32,-.03]),{m:[130,7,.7]}],tope:['cabeza',E([0,1.36,-.03]),{m:[90,7,.5]}],
     cola1:['cadera',[0,.48,-.13],{m:[46,5,.8]}],cola2:['cola1',[0,.47,-.32],{m:[40,4.4,1]}],cola3:['cola2',[0,.66,-.52],{m:[34,4,1.1]}],cola4:['cola3',[0,.88,-.55],{m:[30,3.6,1.2]}]});
   const pab=(s,k=1)=>rugoso(dedo([s*.205,1.29,-.03],[s*.275,1.60,-.06],.128*k,.022*k),(x,y,z)=>max(0,abs(z+.04)*1.1-.036),.02);
@@ -284,8 +284,8 @@ export function zorro(){
 export function buho(){
   const m={pecho:[.54,.245,.25,.215],cadera:[.36,.235,.17,.215],cuello:[.74,.86,.19],hombro:[.225,.70],codo:[.33,.55],antebrazo:.9,brazo:[.066,.074],mano:[.05,.10,.065],pulgar:false,pierna:[.10,.22,.05,.036],pie:[.05,.03,.06,.02]};
   const q=cuerpo(m),T=cabeza(1,-.02),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.28,pecho:.44,cuello:.80,hombro:[.225,.70,0],codo:[.33,.55,.01],pierna:.10,pie:.06});
-  Object.assign(h,{tope:['cabeza',E([0,1.36,-.02]),{m:[90,7,.5]}],oreja0:['cabeza',E([-.21,1.32,.04]),{m:[120,7,.7]}],oreja1:['cabeza',E([.21,1.32,.04]),{m:[120,7,.7]}],cola1:['cadera',[0,.30,-.2],{m:[70,6,.6]}]});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.28,pecho:.44,cuello:.80,hombro:[.225,.70,0],codo:[.33,.55,.01],pierna:.10,pie:.06});
+  Object.assign(h,{tope:['cabeza',E([0,1.36,-.02]),{m:[90,7,.5]}],oreja0:['cabeza',E([-.21,1.32,.04]),{m:[120,7,.7]}],oreja1:['cabeza',E([.21,1.32,.04]),{m:[120,7,.7]}],cola1:['cadera',[0,.30,-.2],{m:[70,6,.6]}],pico:['cabeza',E([0,1.07,.30])]});
   const disco=(s,k=1)=>huevo([s*.142,1.075,.205],[.178*k,.185*k,.115],[0,s*.28,0]);
   const piel={id:'piel',ranura:'piel',h:.024,partes:[
     P(e(huevo([0,1.09,-.015],[.345,.30,.30])),'cabeza',.02),P(e(huevo([0,.965,-.01],[.335,.17,.285])),'cabeza',.1),
@@ -295,7 +295,7 @@ export function buho(){
     ...[-1,0,1].map(j=>P(dedo([j*.05,.34,-.17],[j*.085,.21,-.275],.05,.026),'cola1',.03))],
     mezcla:(x,y,z)=>y<.80&&abs(x)<.2&&z>0?1:0,infla2:()=>0,infla:(x,y,z)=>y>.78&&y<1.0?1:.3};
   const discos={id:'discos',ranura:'blanco',h:.0195,T,partes:[...L.map(s=>P(disco(s),'cabeza',.045)),P(huevo([0,.985,.225],[.12,.085,.09]),'cabeza',.05)]};
-  const pico={id:'pico',ranura:'extra',h:.0115,T,partes:[P(churro([[0,1.075,.318,.026],[0,1.035,.352,.036],[0,.985,.362,.024],[0,.952,.348,.007]]),'cabeza')]};
+  const pico={id:'pico',ranura:'extra',h:.0115,T,partes:[P(churro([[0,1.075,.318,.026],[0,1.035,.352,.036],[0,.985,.362,.024],[0,.952,.348,.007]]),'pico')]};
   const patas={id:'patas',ranura:'extra',h:.0145,partes:[...q.piernas,...lados((s,i)=>[-1,0,1].map(j=>P(dedo([s*.10,.035,.0],[s*.10+j*.048,.018,.095-abs(j)*.014],.024,.015),'pie'+i,.014)))]};
   const chaleco=camisa(q,m,{bajo:.335,manga:0,alto:.80,e:.024});
   chaleco.recorta=(d,x,y,z)=>smax(smax(smax(d,y-.80,.03),.33+paso(.10,0,abs(x))*paso(0,.1,z)*.045-y,.025),.36-hypot(abs(x)-.62,(y-.62)*.72),.03);
@@ -313,7 +313,7 @@ export function buho(){
 export function raton(){
   const m={pecho:[.56,.142,.165,.128],cadera:[.40,.178,.135,.165],cuello:[.66,.82,.08],hombro:[.13,.68],codo:[.24,.575],antebrazo:.9,brazo:[.046,.041],mano:[.052,.06,.046],pierna:[.085,.35,.056,.044],pie:[.066,.044,.105,.042]};
   const q=cuerpo(m),T=cabeza(.97,-.015),e=s=>enC(T,s),E=p=>lleva(T,p);
-  const h=esqueleto({cadera:.35,pecho:.49,cuello:.775,hombro:[.13,.68,0],codo:[.24,.575,.01],pierna:.085});
+  const h=esqueleto({antebrazo:m.antebrazo,cadera:.35,pecho:.49,cuello:.775,hombro:[.13,.68,0],codo:[.24,.575,.01],pierna:.085});
   Object.assign(h,{oreja0:['cabeza',E([-.23,1.28,-.03]),{m:[90,5.5,.9]}],oreja1:['cabeza',E([.23,1.28,-.03]),{m:[90,5.5,.9]}],tope:['cabeza',E([0,1.36,-.02]),{m:[90,7,.5]}],delantal:['cadera',[0,.44,.16],{m:[60,5,.5]}],
     cola1:['cadera',[0,.38,-.15],{m:[60,4,1]}],cola2:['cola1',[0,.27,-.36],{m:[44,3.4,1]}],cola3:['cola2',[.05,.36,-.56],{m:[34,2.8,1.1]}],cola4:['cola3',[-.03,.55,-.64],{m:[28,2.4,1.2]}]});
   const pab=(s,k=1)=>huevo([s*.325,1.375,-.045],[.198*k,.205*k,.052],[.05,s*.26,s*-.12]);

@@ -105,7 +105,7 @@ export function renderExtras(size = 200, objs = {}, items = {}) {
   const rim=new THREE.DirectionalLight(0xffdfab,1.55);
   rim.position.set(1.7,1.2,-2.1);sc.add(rim);
   const bust = (look, ex) => {
-    const ch = makeChar({ ...look, scale: 1 }); ch.blinkT = 9; if (ex !== 'idle') ch.say(ex, 9); ch.yaw = ch.yawTo = -.14; ch.t=.2; ch.phase=0;updateChar(ch,.02);
+    const ch = makeChar({ ...look, scale: 1 }); ch.blinkT = 9; if (ex !== 'idle') ch.say(ex, 9); ch.yaw = ch.yawTo = -.14; ch.semilla=3; ch.t=.2; ch.phase=0; ch.cerca=true; ch.sinManias=true; for(let i=0;i<24;i++)updateChar(ch,.03);
     sc.add(ch.root); ch.root.updateMatrixWorld(true);
     const tall = look.sp === 'liebre' ? 0.49 : look.acc === 'gorro' ? 0.19 : 0.06;
     cam.position.set(0.25, 1.5 + tall * 0.5, 3.1 + tall * 1.6); cam.lookAt(0, 1.055 + tall * 0.5, 0);

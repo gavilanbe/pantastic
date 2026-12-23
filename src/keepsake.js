@@ -95,7 +95,7 @@ function dressPortrait(outfit,size=520){
   try{
     const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.1,18);
     ch=makeChar({...outfit,scale:1});ch.blinkT=8;ch.say('happy',8);
-    ch.yaw=ch.yawTo=outfit.sp==='pan'?.35:-.3;ch.t=.2;updateChar(ch,.03);
+    ch.yaw=ch.yawTo=outfit.sp==='pan'?.35:-.3;ch.t=.2;ch.cerca=true;ch.sinManias=true;for(let i=0;i<24;i++)updateChar(ch,.03);
     const key=new THREE.DirectionalLight(0xfff0d7,2.1),rim=new THREE.DirectionalLight(0xffd7a4,1.8);
     key.position.set(-1.3,2,2);rim.position.set(1,1,-1.7);
     sc.add(ch.root,key,rim,new THREE.HemisphereLight(0xfff7f0,0xdec197,1.6));
