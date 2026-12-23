@@ -1,32 +1,10 @@
 // El pueblo de pan: piezas esculpidas en tools/mazapan/pueblo.mjs, el calor que
 // las va cociendo y el cielo que tienen encima.
+import { libro } from './libro.js';
 import { THREE, scene, camera, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex } from './gfx.js';
 
-async function traer() {
-  if (globalThis.__PUEBLO__) return Uint8Array.from(atob(globalThis.__PUEBLO__), c => c.charCodeAt(0)).buffer;
-  const r = await fetch(new URL('./pueblo.bin', import.meta.url));
-  if (!r.ok) throw new Error('No llega el pueblo: ' + r.status);
-  return r.arrayBuffer();
-}
-const buf = await traer(), v0 = new DataView(buf), n0 = v0.getUint32(4, true);
-const LIB = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n0))), O0 = 8 + n0;
-export const PIEZAS = Object.keys(LIB);
-
-const geos = new Map();
-export function geometria(id) {
-  if (geos.has(id)) return geos.get(id);
-  const c = LIB[id]; if (!c) throw Error('Pieza sin hornear: ' + id);
-  const o = O0 + c.o, g = new THREE.BufferGeometry(), I = c.n < 65536 ? Uint16Array : Uint32Array;
-  // Las posiciones se pasan a su tamaño real: así las sombras y los límites no hacen cuentas aparte.
-  const p16 = new Int16Array(buf, o + c.p, c.n * 4), p = new Float32Array(c.n * 3), k = c.e / 32767;
-  for (let i = 0; i < c.n; i++) { p[i * 3] = p16[i * 4] * k; p[i * 3 + 1] = p16[i * 4 + 1] * k; p[i * 3 + 2] = p16[i * 4 + 2] * k; }
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, o + c.nm, c.n * 4), 4, true));
-  g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(buf, o + c.c, c.n * 4), 4, true));
-  g.setAttribute('aDat', new THREE.BufferAttribute(new Uint8Array(buf, o + c.d, c.n * 4), 4, true));
-  g.setIndex(new THREE.BufferAttribute(new I(buf, o + c.i, c.t), 1));
-  g.computeBoundingBox(); g.computeBoundingSphere(); geos.set(id, g); return g;
-}
+const LIBRO = await libro('pueblo');
+export const PIEZAS = LIBRO.ids, geometria = LIBRO.geometria;
 const mats = new Map();
 const LISO = { value: 0 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
 /** Un material por papel (casa, copa, lejos, cielo…): comparten programa y solo cambia el tinte. */

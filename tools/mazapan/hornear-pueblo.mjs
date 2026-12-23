@@ -1,5 +1,5 @@
 // Esculpe el decorado del pueblo y lo guarda en src/pueblo.bin.
-// node tools/mazapan/hornear-pueblo.mjs [--solo=lana,brinco] [--info]
+// node tools/mazapan/hornear-pueblo.mjs [--libro=pueblo|letras|cosas] [--solo=lana,brinco] [--info]
 // Cada pieza es una sola malla: color, sombra de contacto y luz propia van en el vértice.
 import {Worker,isMainThread,parentPort} from 'node:worker_threads';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -11,7 +11,8 @@ import {mallar,sombra} from './malla.mjs';
 
 const {hypot,min,max,round}=Math;
 const aqui=path.dirname(fileURLToPath(import.meta.url)),raiz=path.join(aqui,'../..');
-const {PIEZAS}=await import(pathToFileURL(path.join(aqui,'pueblo.mjs')));
+const LIBRO=process.argv.find(a=>a.startsWith('--libro='))?.slice(8)||process.env.LIBRO||'pueblo';process.env.LIBRO=LIBRO;
+const {PIEZAS,EXTRA}=await import(pathToFileURL(path.join(aqui,LIBRO+'.mjs')));
 const rgb=c=>typeof c==='string'?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255):c;
 
 // Bola de pocos lados para semillas, frutas y botones: no necesitan escultura.
@@ -92,7 +93,7 @@ if(!isMainThread){
   parentPort.on('message',async id=>{try{parentPort.postMessage({id,g:await hornear(id)});}catch(e){parentPort.postMessage({id,error:e.stack});}});
 }else{
   const solo=process.argv.find(a=>a.startsWith('--solo='))?.slice(7).split(',');
-  const tmp=path.join(raiz,'shots/.mazapan/pueblo');fs.mkdirSync(tmp,{recursive:true});
+  const tmp=path.join(raiz,'shots/.mazapan',LIBRO),fich=id=>[...id].map(c=>/[a-z0-9]/i.test(c)&&c<'\x80'?c:'_'+c.codePointAt(0).toString(16)).join('')+(id!==id.toLowerCase()?'.M':'');fs.mkdirSync(tmp,{recursive:true});
   const todas=Object.keys(PIEZAS),cola=(solo||todas).filter(id=>PIEZAS[id]||console.error('No existe',id)),t0=Date.now();
   let quedan=cola.length;
   await new Promise((ok,no)=>{
@@ -102,7 +103,7 @@ if(!isMainThread){
         if(error){no(Error(id+'\n'+error));return;}
         const trozos=[],cab={n:g.n,t:g.t,e:g.esc};let off=0;
         for(const k of ['p','nm','c','d','i']){const b=Buffer.from(g[k].buffer,g[k].byteOffset,g[k].byteLength);cab[k]=off;trozos.push(b);off+=b.length;const r=(4-off%4)%4;if(r){trozos.push(Buffer.alloc(r));off+=r;}}
-        fs.writeFileSync(path.join(tmp,id+'.json'),JSON.stringify(cab));fs.writeFileSync(path.join(tmp,id+'.bin'),Buffer.concat(trozos));
+        fs.writeFileSync(path.join(tmp,fich(id)+'.json'),JSON.stringify(cab));fs.writeFileSync(path.join(tmp,fich(id)+'.bin'),Buffer.concat(trozos));
         console.log(id.padEnd(14),String(g.n).padStart(6)+' v',String(g.t/3).padStart(6)+' t',process.argv.includes('--info')?g.info.map(a=>a.join(' ')).join(' · '):'');
         if(!--quedan)ok();sigue();
       });
@@ -111,12 +112,13 @@ if(!isMainThread){
   });
   const cab={},datos=[];let off=0;
   for(const id of todas){
-    const j=path.join(tmp,id+'.json');if(!fs.existsSync(j)){console.warn('Sin hornear:',id);continue;}
-    const c=JSON.parse(fs.readFileSync(j)),b=fs.readFileSync(path.join(tmp,id+'.bin'));c.o=off;cab[id]=c;datos.push(b);off+=b.length;
+    const j=path.join(tmp,fich(id)+'.json');if(!fs.existsSync(j)){console.warn('Sin hornear:',id);continue;}
+    const c=JSON.parse(fs.readFileSync(j)),b=fs.readFileSync(path.join(tmp,fich(id)+'.bin'));c.o=off;cab[id]=c;datos.push(b);off+=b.length;
   }
+  if(EXTRA)cab.$=EXTRA;
   const texto=Buffer.from(JSON.stringify(cab)),relleno=Buffer.alloc((4-(8+texto.length)%4)%4,32),cabeza=Buffer.alloc(8);
   cabeza.write('PBLO',0);cabeza.writeUInt32LE(texto.length+relleno.length,4);
-  fs.writeFileSync(path.join(raiz,'src/pueblo.bin'),Buffer.concat([cabeza,texto,relleno,...datos]));
-  console.log('src/pueblo.bin',(fs.statSync(path.join(raiz,'src/pueblo.bin')).size/1024).toFixed(0)+' KB',((Date.now()-t0)/1000).toFixed(1)+' s');
+  fs.writeFileSync(path.join(raiz,'src/'+LIBRO+'.bin'),Buffer.concat([cabeza,texto,relleno,...datos]));
+  console.log('src/'+LIBRO+'.bin',(fs.statSync(path.join(raiz,'src/'+LIBRO+'.bin')).size/1024).toFixed(0)+' KB',((Date.now()-t0)/1000).toFixed(1)+' s');
   process.exit(0);
 }

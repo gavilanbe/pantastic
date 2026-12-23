@@ -6,6 +6,7 @@
 import * as X from '../../src/gfx.js';
 import {makeChar,updateChar,releaseCharacter} from '../../src/chars.js';
 import * as PB from '../../src/pueblo.js';
+import * as MA from '../../src/masa.js';
 const {THREE}=X;
 X.initGfx(document.getElementById('c'));
 X.setTimeOfDay(11);X.fx.blur=0;
@@ -23,5 +24,5 @@ const tira=(look,hacer,tiempos,{x0=-3,dx=1,yaw=.5,z=0,prep}={})=>tiempos.forEach
 });
 function mira(p,t,fov=24){X.camera.fov=fov;X.camera.aspect=innerWidth/innerHeight;X.camera.updateProjectionMatrix();X.camera.position.set(...p);X.camera.lookAt(...t);X.camera.updateMatrixWorld();X.render(1,true);X.render(1,true);}
 const piezas=[];const pieza=(id,x=0,z=0,yaw=0,s=1,o={})=>{const m=PB.pieza(id,{p:[x,o.y||0,z],r:yaw,s,...o});piezas.push(m);return m;};
-window.game={ready:true,pieza,PB,piezas,pon,tira,limpia,mira,X,THREE,lista,updateChar};
+window.game={ready:true,pieza,PB,MA,piezas,pon,tira,limpia,mira,X,THREE,lista,updateChar};
 </script>
