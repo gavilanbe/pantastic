@@ -1,78 +1,10 @@
-// Iconos renderizados en 3D para la interfaz: ingredientes, mejoras y retratos.
-import { THREE, mat, mesh, group, G, blob, bend, rnd } from './gfx.js';
-import { makeChar, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK } from './chars.js';
+// Iconos tridimensionales de mejoras y retratos e ilustraciones del colmado.
+import { provisions } from './provisions.js';
+import { THREE, mat, mesh, group, G, bend } from './gfx.js';
+import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK } from './chars.js';
 import { makeTray, makeBread } from './breads.js';
-import { NEIGH, PIPA_LOOK, STAFF } from './data.js';
+import { NEIGH, PIPA_LOOK, STAFF, ESPINO, TRASTO_LOOK } from './data.js';
 
-function sack(c, label, mark) {
-  const g = group();
-  mesh(blob((x, y, z, v) => { const k = 1 - Math.pow(Math.abs(y), 3) * 0.25 + Math.sin(y * 5 + x * 3) * 0.02; return v.set(x * 0.36 * k, y * 0.4 + 0.4, z * 0.25 * k); }, { ws: 22, hs: 16 }), mat(c, { rough: 1, rim: 0.35 }), { parent: g });
-  mesh(G.cyl(0.2, 0.13, 0.16, 12), mat(c, { rough: 1 }), { parent: g, p: [0, 0.86, 0] });
-  mesh(G.tor(0.115, 0.022, 6, 14), mat('#b9824a'), { parent: g, p: [0, 0.8, 0], r: [Math.PI / 2, 0, 0] });
-  mesh(G.box(0.32, 0.26, 0.03, 0.02), mat(label, { rough: 0.8 }), { parent: g, p: [0, 0.4, 0.245] });
-  mesh(G.cyl(0.012, 0.012, 0.16, 5), mat(mark), { parent: g, p: [0, 0.38, 0.265] });
-  for (let k = 0; k < 3; k++) for (const s of [-1, 1]) mesh(G.sph(0.03, 6, 5), mat(mark), { parent: g, p: [s * 0.03, 0.38 + k * 0.045, 0.265], s: [0.5, 1.4, 0.5], r: [0, 0, s * -0.5] });
-  return g;
-}
-function jar(fill, lid, bits) {
-  const g = group(), r = rnd(5);
-  mesh(G.cyl(0.24, 0.22, 0.46, 20), mat(fill, { rough: 0.8 }), { parent: g, p: [0, 0.25, 0] });
-  for (let i = 0; i < 16; i++) { const a = r() * 6.28, d = r() * 0.17; mesh(G.sph(bits.s, 8, 6), mat(bits.c[i % bits.c.length], { rough: bits.rough ?? 0.6 }), { parent: g, p: [Math.cos(a) * d, 0.48 + r() * 0.04, Math.sin(a) * d], s: bits.sc || [1, 1, 1], r: [r() * 3, r() * 3, 0] }); }
-  mesh(G.cyl(0.27, 0.25, 0.62, 20), mat('#e8f6ff', { transparent: true, opacity: 0.3, rough: 0.05 }), { parent: g, p: [0, 0.31, 0], cast: false });
-  mesh(G.cyl(0.28, 0.28, 0.1, 20), mat(lid, { rough: 0.6 }), { parent: g, p: [0, 0.67, 0] });
-  mesh(G.box(0.26, 0.16, 0.02, 0.01), mat('#fffaf0'), { parent: g, p: [0, 0.27, 0.262] });
-  return g;
-}
-const ING_MODEL = {
-  harina: () => sack('#fbf3e2', '#7fb2d9', '#e3b043'),
-  integral: () => sack('#e2c79c', '#a8703d', '#fff3d8'),
-  centeno: () => sack('#bfa68a', '#5d4a3c', '#f0dcb4'),
-  levadura() {
-    const g = group();
-    mesh(G.box(0.46, 0.3, 0.34, 0.05), mat('#ecdcb4', { rough: 0.95 }), { parent: g, p: [0, 0.2, 0] });
-    mesh(G.box(0.48, 0.2, 0.36, 0.04), mat('#9fc3e6', { rough: 0.5, metal: 0.2 }), { parent: g, p: [0, 0.13, 0] });
-    mesh(G.box(0.2, 0.12, 0.02, 0.01), mat('#fffaf0'), { parent: g, p: [0, 0.13, 0.185] });
-    mesh(G.box(0.14, 0.03, 0.022, 0.005), mat('#e2664f'), { parent: g, p: [0, 0.14, 0.19] });
-    for (const [x, z, s] of [[0.36, 0.14, 0.07], [0.42, -0.02, 0.05], [0.3, 0.26, 0.04]]) mesh(G.box(s, s * 0.8, s, 0.012), mat('#ecdcb4', { rough: 1 }), { parent: g, p: [x, s * 0.4, z], r: [0, x * 5, 0] });
-    return g;
-  },
-  mantequilla() {
-    const g = group();
-    mesh(G.box(0.74, 0.02, 0.5, 0.008), mat('#fffaf0'), { parent: g, p: [0, 0.012, 0] });
-    mesh(G.box(0.5, 0.22, 0.3, 0.05), mat('#ffe27a', { rough: 0.35, rim: 0.5 }), { parent: g, p: [-0.05, 0.13, 0] });
-    mesh(G.box(0.1, 0.2, 0.3, 0.04), mat('#ffe890', { rough: 0.35 }), { parent: g, p: [0.3, 0.11, 0.03], r: [0, 0.25, 0.12] });
-    mesh(G.tor(0.05, 0.022, 6, 12, 4.5), mat('#fff0a8', { rough: 0.35 }), { parent: g, p: [0.0, 0.27, 0.05], r: [Math.PI / 2, 0, 0.6] });
-    return g;
-  },
-  azucar() {
-    const g = group();
-    mesh(G.box(0.4, 0.56, 0.26, 0.05), mat('#8fc3ea', { rough: 0.85 }), { parent: g, p: [0, 0.29, -0.04] });
-    mesh(G.box(0.42, 0.1, 0.1, 0.03), mat('#bfe0f7', { rough: 0.85 }), { parent: g, p: [0, 0.57, -0.02], r: [0.3, 0, 0] });
-    mesh(G.box(0.26, 0.2, 0.02, 0.01), mat('#fffaf0'), { parent: g, p: [0, 0.3, 0.095] });
-    mesh(G.box(0.16, 0.035, 0.022, 0.005), mat('#e2664f'), { parent: g, p: [0, 0.33, 0.1] });
-    for (const [x, y, z, ry] of [[0.34, 0.05, 0.16, 0.3], [0.2, 0.05, 0.26, -0.4], [0.3, 0.15, 0.2, 0.9]]) mesh(G.box(0.1, 0.1, 0.1, 0.018), mat('#ffffff', { rough: 0.6 }), { parent: g, p: [x, y, z], r: [0, ry, 0] });
-    return g;
-  },
-  semillas: () => jar('#6f5f40', '#c98a5a', { s: 0.03, c: ['#3a2e20', '#f0e2b8', '#8c8a5c'], sc: [1, 0.5, 1.6] }),
-  aceitunas: () => jar('#93a35a', '#e2664f', { s: 0.06, c: ['#55622f', '#6b7a3a', '#3c4424'], rough: 0.3 }),
-  nueces() {
-    const g = group(), r = rnd(3);
-    mesh(G.lathe([[0.001, 0], [0.26, 0], [0.36, 0.1], [0.4, 0.3], [0.36, 0.3], [0.32, 0.1], [0.001, 0.08]], 22, false), mat('#c99755', { rough: 0.9 }), { parent: g });
-    mesh(G.tor(0.39, 0.03, 6, 24), mat('#b98445'), { parent: g, p: [0, 0.3, 0], r: [Math.PI / 2, 0, 0] });
-    for (let i = 0; i < 9; i++) { const a = i * 2.4, d = i ? 0.1 + (i % 3) * 0.09 : 0; mesh(blob((x, y, z) => 1 + Math.sin(x * 9) * Math.sin(y * 7) * Math.sin(z * 8) * 0.12, { ws: 12, hs: 9 }), mat(i % 2 ? '#b98a58' : '#a47446', { rough: 0.8 }), { parent: g, p: [Math.cos(a) * d, 0.3 + (i < 3 ? 0.08 : 0) + r() * 0.03, Math.sin(a) * d], s: [0.1, 0.085, 0.085], r: [r() * 3, r() * 3, 0] }); }
-    return g;
-  },
-  chocolate() {
-    const g = group({ r: [0, 0, 0.0] });
-    const bar = group({ parent: g, p: [0, 0.3, 0], r: [-1.05, 0.3, 0.12] });
-    mesh(G.box(0.46, 0.06, 0.7, 0.02), mat('#5a3524', { rough: 0.35, rim: 0.45 }), { parent: bar });
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) mesh(G.box(0.19, 0.05, 0.15, 0.025), mat('#6b4030', { rough: 0.3, rim: 0.45 }), { parent: bar, p: [-0.11 + i * 0.22, 0.035, -0.25 + j * 0.17] });
-    mesh(G.box(0.5, 0.08, 0.38, 0.02), mat('#e2664f', { rough: 0.7 }), { parent: bar, p: [0, 0.0, 0.17] });
-    mesh(G.box(0.5, 0.085, 0.05, 0.01), mat('#f2c14e', { rough: 0.3, metal: 0.6 }), { parent: bar, p: [0, 0.0, -0.03] });
-    mesh(G.box(0.3, 0.02, 0.14, 0.008), mat('#fff3d8'), { parent: bar, p: [0, 0.041, 0.19] });
-    return g;
-  },
-};
 const UP_MODEL = {
   bandeja: () => makeTray('barra', 6, 'baked'),
   jardin() {
@@ -165,21 +97,23 @@ export function renderExtras(size = 200, objs = {}, items = {}) {
     sc.add(obj); obj.updateMatrixWorld(true); box.setFromObject(obj); box.getCenter(c); box.getSize(s);
     const m = Math.max(s.x, s.y * 1.05, s.z * 0.7) * (o.fit || 1);
     cam.position.set(c.x + m * (o.side ?? 0.5), c.y + m * (o.up ?? 1.15), c.z + m * 2.5); cam.lookAt(c.x, c.y, c.z);
-    r.render(sc, cam); const url = r.domElement.toDataURL('image/png'); sc.remove(obj); return url;
+    r.render(sc, cam); const url = r.domElement.toDataURL('image/webp',.96); sc.remove(obj); return url;
   };
-  const out = { ing: {}, up: {}, face: {} };
-  for (const id in ING_MODEL) out.ing[id] = shot(ING_MODEL[id](), { fit: 1.02 });
+  const out = { ing: provisions, up: {}, face: {} };
   for (const id in UP_MODEL) out.up[id] = shot(UP_MODEL[id](), { fit: 1.02, up: id === 'bandeja' ? 1.6 : 0.9 });
   // retratos: busto mirando un poco de lado
+  const rim=new THREE.DirectionalLight(0xffdfab,1.55);
+  rim.position.set(1.7,1.2,-2.1);sc.add(rim);
   const bust = (look, ex) => {
-    const ch = makeChar({ ...look, scale: 1 }); ch.blinkT = 9; if (ex !== 'idle') ch.say(ex, 9); ch.yaw = ch.yawTo = -0.28; updateChar(ch, 0.02);
+    const ch = makeChar({ ...look, scale: 1 }); ch.blinkT = 9; if (ex !== 'idle') ch.say(ex, 9); ch.yaw = ch.yawTo = -.14; ch.t=.2; ch.phase=0;updateChar(ch,.02);
     sc.add(ch.root); ch.root.updateMatrixWorld(true);
-    const tall = look.sp === 'liebre' ? 0.22 : look.acc === 'gorro' ? 0.14 : 0;
-    cam.position.set(0.25, 1.5 + tall * 0.5, 3.1 + tall * 1.6); cam.lookAt(0, 1.06 + tall * 0.5, 0);
-    r.render(sc, cam); const url = r.domElement.toDataURL('image/png'); sc.remove(ch.root); return url;
+    const tall = look.sp === 'liebre' ? 0.49 : look.acc === 'gorro' ? 0.19 : 0.06;
+    cam.position.set(0.25, 1.5 + tall * 0.5, 3.1 + tall * 1.6); cam.lookAt(0, 1.055 + tall * 0.5, 0);
+    r.render(sc, cam); const url = r.domElement.toDataURL('image/webp',.96); releaseCharacter(ch); return url;
   };
-  const looks = { pan: PAN_LOOK, isart: ISART_LOOK, miga: MIGA_LOOK, pipa: PIPA_LOOK }; for (const id in STAFF) if (STAFF[id].look) looks[id] = STAFF[id].look; for (const id in NEIGH) looks[id] = NEIGH[id].look;
+  const looks = { pan: PAN_LOOK, isart: ISART_LOOK, miga: MIGA_LOOK, pipa: PIPA_LOOK, espino: ESPINO.look, trasto: TRASTO_LOOK }; for (const id in STAFF) if (STAFF[id].look) looks[id] = STAFF[id].look; for (const id in NEIGH) looks[id] = NEIGH[id].look;
   for (const id in looks) out.face[id] = { idle: bust(looks[id], 'idle'), happy: bust(looks[id], 'happy'), talk: bust(looks[id], 'talk') };
+  sc.remove(rim);
   out.up.miga = out.face.miga.happy;
   out.mue = {}; for (const id in objs) out.mue[id] = shot(objs[id], { fit: 1.05, up: id === 'alfombra' ? 2.2 : 0.8 });
   out.item = {}; for (const id in items) out.item[id] = shot(items[id], { fit: id === 'anguila' ? 0.9 : 1.08, up: 0.8, side: 0.35 });

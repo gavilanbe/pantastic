@@ -1,5 +1,6 @@
 // Pantalla de título: las tres libretas de la abuela. Cada partida es una libreta con su foto y sus sellos;
 // se abre para rebobinar a una mañana, copiarla, llevársela en un archivo o tirarla.
+import { coverScene } from './covers.js';
 import { saves, SLOTS } from './saves.js';
 import { REP, SEASONS, DIAS, BREAD_ORDER } from './data.js';
 import { logoURL } from './logo.js';
@@ -17,7 +18,7 @@ export function openTitle({ onPlay, sfx, faces = {} }) {
 
   const cover = (i) => {
     const r = saves.read(i);
-    if (!r) return `<div class="lib lib-c${i} empty" data-i="${i}"><div class="cover"><div class="rings"></div><div class="plus">+</div><b class="nw">Libreta nueva</b><small>Un obrador desde cero:<br>eliges quién lo lleva</small></div><div class="acts"><button class="btn main go">Encender el horno</button></div></div>`;
+    if (!r) return `<div class="lib lib-c${i} empty" data-i="${i}"><div class="cover"><div class="rings"></div><div class="serial">N.º 0${i+1}</div>${coverScene(i)}<b class="nw">Libreta nueva</b><small>Empezar desde el día 1</small></div><div class="acts"><button class="btn main go">Encender el horno</button></div></div>`;
     const S = r.S, l = lvlOf(S), shot = saves.getShot(i), hist = saves.mornings(i).reverse();
     return `<div class="lib lib-c${i}" data-i="${i}">
       <div class="inside"><div class="in-h">${esc(saves.nameOf(S, i))}</div>
@@ -40,8 +41,12 @@ export function openTitle({ onPlay, sfx, faces = {} }) {
   const draw = (anim) => {
     t.innerHTML = `<img class="logo" src="${logoURL()}" alt="Pantastic!"><div class="libs-h">Las libretas de la abuela</div>
       <div class="libs ${anim ? 'in' : ''}">${[0, 1, 2].slice(0, SLOTS).map(cover).join('')}</div>
-      <div class="tfoot"><span><kbd>A</kbd><kbd>D</kbd> elegir</span><span><kbd>E</kbd> jugar</span><span><kbd>Q</kbd> abrir la libreta</span><button class="tlink" id="t-imp">Traer una libreta de otro ordenador</button><input type="file" id="t-file" accept=".pan,.json,application/json" hidden></div>
+      <div class="lib-index">${['Roja','Verde','Azul'].map((name,i)=>`<button class="lib-c${i}" aria-label="Libreta ${i+1}, ${name}">${i+1}</button>`).join('')}</div>
+      <div class="tfoot"><span><kbd>A</kbd><kbd>D</kbd> elegir</span><span><kbd>E</kbd> jugar</span><span><kbd>Q</kbd> abrir la libreta</span><button class="tlink" id="t-imp">Traer mi libreta</button><input type="file" id="t-file" accept=".pan,.json,application/json" hidden></div>
       <div class="tbin hide"></div>`;
+    t.querySelectorAll('.lib-index button').forEach((b,i)=>b.onclick=()=>{
+      sel=i; open=-1; mark(); fx('page');
+    });
     t.querySelectorAll('.lib').forEach(e => {
       const i = Number(e.dataset.i);
       e.onpointerenter = () => { if (open < 0 && sel !== i) { sel = i; mark(); fx('tick'); } };
@@ -50,14 +55,14 @@ export function openTitle({ onPlay, sfx, faces = {} }) {
       const more = e.querySelector('.more'); if (more) more.onclick = () => toggle(i);
       e.querySelectorAll('.rw').forEach(b => b.onclick = () => { if (!b.dataset.sure) { e.querySelectorAll('.rw').forEach(x => { delete x.dataset.sure; x.classList.remove('sure'); }); b.dataset.sure = 1; b.classList.add('sure'); b.querySelector('span').textContent = `¿Volver al día ${b.dataset.day}? Pulsa otra vez`; fx('tick'); return; } if (saves.rewind(i, Number(b.dataset.day))) { fx('page'); play(i); } });
       const cp = e.querySelector('.cp'); if (cp) cp.onclick = () => { const j = saves.copy(i); if (j < 0) return fx('no'); fx('stamp'); open = -1; sel = j; draw(); note('Libreta copiada'); };
-      const ex = e.querySelector('.ex'); if (ex) ex.onclick = () => { saves.export(i); fx('page'); note('Archivo descargado: ábrelo con «Traer una libreta» en el otro ordenador'); };
+      const ex = e.querySelector('.ex'); if (ex) ex.onclick = () => { saves.export(i); fx('page'); note('Archivo descargado: ábrelo con «Traer mi libreta» en el otro ordenador'); };
       const del = e.querySelector('.del'); if (del) hold(del, () => { saves.remove(i); fx('whoosh'); open = -1; e.classList.add('torn'); setTimeout(() => { draw(); bin(); }, 380); });
     });
     t.querySelector('#t-imp').onclick = () => t.querySelector('#t-file').click();
     t.querySelector('#t-file').onchange = async (ev) => { const f = ev.target.files[0]; if (!f) return; const j = saves.import(await f.text()); if (j === -2) { fx('no'); return note('Ese archivo no es una libreta de Pantastic!'); } if (j === -1) { fx('no'); return note('No queda hueco: tira o exporta antes una libreta'); } fx('fanfare'); sel = j; open = -1; draw(); note('Libreta traída'); };
     mark();
   };
-  const mark = () => t.querySelectorAll('.lib').forEach(e => { const i = Number(e.dataset.i); e.classList.toggle('sel', i === sel); e.classList.toggle('open', i === open); const m = e.querySelector('.more'); if (m) m.textContent = i === open ? 'Cerrar' : 'Abrir'; });
+  const mark = () => t.querySelectorAll('.lib').forEach(e => { const i = Number(e.dataset.i); e.classList.toggle('sel', i === sel); t.querySelectorAll('.lib-index button')[i].setAttribute('aria-pressed',String(i===sel)); e.classList.toggle('open', i === open); const m = e.querySelector('.more'); if (m) m.textContent = i === open ? 'Cerrar' : 'Abrir'; });
   const toggle = (i) => { if (!saves.read(i)) return; open = open === i ? -1 : i; sel = i; mark(); fx('page'); };
   const note = (txt) => { const b = t.querySelector('.tbin'); clearTimeout(binT); b.innerHTML = `<span>${txt}</span>`; b.classList.remove('hide'); binT = setTimeout(() => b.classList.add('hide'), 4200); };
   const bin = () => { const b = t.querySelector('.tbin'); clearTimeout(binT); b.innerHTML = '<span>Libreta tirada a la papelera</span><button class="btn sm">Deshacer</button>'; b.classList.remove('hide'); b.querySelector('button').onclick = () => { const j = saves.undo(); if (j >= 0) { fx('good'); sel = j; draw(); } }; binT = setTimeout(() => { b.classList.add('hide'); saves.clearBin(); }, 9000); };

@@ -1,4 +1,4 @@
-// Modelos de los diez panes (geometría deformada + color por vértice) e iconos.
+// Modelos de los panes (geometría deformada + color por vértice) e iconos.
 import { THREE, mat, mesh, group, G, blob, rnd, smoothNoise, bend, clamp } from './gfx.js';
 import { BREAD_ORDER } from './data.js';
 
@@ -163,6 +163,64 @@ const MAKE = {
     sprinkle(g, 14, 6, (r) => { const a = r() * 6.28, d = 0.03 + r() * 0.1; return [Math.cos(a) * d, 0.168 - d * 0.25, Math.sin(a) * d]; }, G.sph(0.014, 7, 5), ['#dfe8c0', '#c9d3a0'], { flat: 0.5, long: 1.8 });
     return g;
   },
+  lazo() {
+    // Una tira continua, cruzada dos veces sobre sí misma.
+    const path = new THREE.CatmullRomCurve3([
+      [-.17,.102,.136],[.016,.12,-.028],[.185,.06,-.164],[.28,.054,-.11],
+      [.25,.055,.085],[0,.055,.192],[-.25,.055,.085],[-.28,.054,-.11],
+      [-.185,.06,-.164],[-.016,.057,-.028],[.17,.102,.136],
+    ].map(p=>new THREE.Vector3(...p)));
+    const crustM=mat('#b95717',{rough:.38}), g=group();
+    mesh(new THREE.TubeGeometry(path,92,.055,12),crustM,{parent:g});
+    for(const i of [0,1]) mesh(G.sph(.055,12,8),crustM,{parent:g,p:path.getPoint(i).toArray()});
+    sprinkle(g,42,19,r=>{
+      const a=path.getPointAt(r()), dx=r()*.076-.038;
+      return [a.x+dx,a.y+.051,a.z];
+    },G.ico(.009,0),['#fff4cd','#fffdf7']);
+    return g;
+  },
+  margarita() {
+    const g=group();
+    const petal=shaped((x,y,z)=>[[x*.104,flat(y)*.114+.047,z*.13],crust(y,CREAM,C('#efab47'),DARK)],{ws:22,hs:12,rough:.52});
+    for(let i=0;i<6;i++) {
+      const a=i*Math.PI/3, p=petal.clone();
+      p.position.set(Math.sin(a)*.177,0,Math.cos(a)*.177);p.rotation.y=a;g.add(p);
+    }
+    mesh(G.sph(.126,20,12),mat('#a35c23'),{parent:g,p:[0,.086,0],s:[1,.8,1]});
+    sprinkle(g,40,52,r=>{
+      const a=r()*6.28,d=.11*Math.sqrt(r());
+      return [d*Math.cos(a),.089+.1*Math.sqrt(1-(d/.126)**2),d*Math.sin(a)];
+    },G.sph(.014,6,5),['#ffde81','#72512c','#ffc042'],{long:1.55,flat:.6});
+    return g;
+  },
+  trenza() {
+    const g=group();
+    for(let i=0;i<3;i++) {
+      const pts=[];
+      for(let j=0;j<=60;j++){
+        const t=j/60, a=4*Math.PI*t+2*Math.PI*i/3, taper=Math.sin(t*Math.PI)**.35;
+        pts.push(new THREE.Vector3(.69*(t-.5),.088+.042*Math.sin(2*a)*taper,.104*Math.sin(a)*taper));
+      }
+      const m=mat(['#ef9737','#682e1a','#ffbd5b'][i],{rough:.38});
+      mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),64,.062,12),m,{parent:g});
+      if(!i)for(const p of [pts[0],pts.at(-1)])mesh(G.sph(.064,12,8),m,{parent:g,p:p.toArray()});
+    }
+    return g;
+  },
+  estrella() {
+    const g=group();
+    g.add(shaped((x,y,z)=>{
+      const a=Math.atan2(z,x), r=.244+.078*Math.sin(5*a);
+      return [[x*r,.065+flat(y)*.114,z*r],crust(y,CREAM,GOLD,DARK)];
+    },{ws:70}));
+    for(let i=0;i<5;i++){
+      const a=(i*.4+.1)*Math.PI;
+      mesh(G.sph(.031,10,7),mat('#5d2b20'),{parent:g,p:[Math.cos(a)*.147,.167,Math.sin(a)*.147],s:[1,.62,1]});
+      mesh(G.sph(.019,8,6),mat('#ffeed0'),{parent:g,p:[Math.cos(a)*.225,.148,Math.sin(a)*.225],s:[1,.65,1]});
+    }
+    mesh(G.tor(.067,.009),mat('#ffedc4'),{parent:g,p:[0,.175,0],r:[Math.PI/2,0,0]});
+    return g;
+  },
   rosca() {
     const geo = new THREE.TorusGeometry(0.19, 0.08, 18, 48);
     geo.rotateX(-Math.PI / 2); geo.scale(1, 0.82, 1); geo.translate(0, 0.066, 0);
@@ -183,19 +241,37 @@ const MAKE = {
 };
 
 const protos = {};
+// Una pieza colocada en la cesta puede reaparecer al vender su vecina.
+// Comparte los materiales de tostado en lugar de crear nuevos por reconstrucción.
+const toastPalette=new WeakMap();
+function toasted(src,tone){
+  if(!toastPalette.has(src))toastPalette.set(src,new Map());
+  const shades=toastPalette.get(src),level=Math.min(40,Math.round(tone*40));
+  if(!level)return src;
+  if(!shades.has(level)){
+    const m=src.clone(),t=level/40;
+    m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey;
+    m.color.setRGB(1-t*.42,1-t*.5,1-t*.55);shades.set(level,m);
+  }
+  return shades.get(level);
+}
 /** Devuelve un pan nuevo (clonado). tone: 0 normal, 1 muy tostado. */
 export function makeBread(id, tone = 0) {
   if (!protos[id]) protos[id] = MAKE[id]();
   const b = protos[id].clone(true);
-  if (tone > 0) b.traverse(o => {
-    if (!o.isMesh) return;
-    const src = o.material, m = src.clone();
-    m.onBeforeCompile = src.onBeforeCompile; m.customProgramCacheKey = src.customProgramCacheKey;
-    m.color.setRGB(1 - tone * 0.42, 1 - tone * 0.5, 1 - tone * 0.55); o.material = m;
+  b.traverse(o=>{
+    if(!o.isMesh)return;
+    if(tone>0)o.material=toasted(o.material,tone);
+    o.castShadow=true;o.frustumCulled=true;
   });
-  b.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   b.userData.bread = id;
   return b;
+}
+
+// Las semillas tienen matrices de instancia propias. Las cortezas, los
+// materiales y las texturas siguen perteneciendo a los moldes compartidos.
+export function releaseSprinkles(root){
+  root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
 }
 
 let doughGeo;
@@ -205,7 +281,7 @@ export function makeDough(proofed = false, tint = '#f6e8cb') {
   if (proofed) m.scale.set(1.25, 1.5, 1.25);
   return m;
 }
-export const DOUGH_TINT = { calabaza: '#f0c27a', coca: '#f8e6b4', centeno: '#b99a7c', semillas: '#dcc39a', nueces: '#d2b48c', brioche: '#f8e2a0', caracola: '#f3dba0', rosca: '#f6dfa6' };
+export const DOUGH_TINT = { estrella:'#efbe79', lazo:'#e3aa65', margarita:'#f5cf8c', trenza:'#bb7648', calabaza: '#f0c27a', coca: '#f8e6b4', centeno: '#b99a7c', semillas: '#dcc39a', nueces: '#d2b48c', brioche: '#f8e2a0', caracola: '#f3dba0', rosca: '#f6dfa6' };
 
 /** Bandeja de madera con n piezas (masa, masa fermentada o pan). */
 export function makeTray(id, n, stage, tone = 0) {
@@ -216,7 +292,7 @@ export function makeTray(id, n, stage, tone = 0) {
   for (let i = 0; i < n; i++) {
     const cx = (i % cols - (cols - 1) / 2) * (0.84 / cols), cz = (Math.floor(i / cols) - (rows - 1) / 2) * (0.54 / rows);
     let it;
-    if (stage === 'baked') { it = makeBread(id, tone); it.scale.setScalar(n > 8 ? 0.34 : n > 6 ? 0.4 : n > 4 ? 0.5 : 0.62); it.rotation.y = (id === 'barra' || id === 'semillas' || id === 'nueces' || id === 'chapata') ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3; }
+    if (stage === 'baked') { it = makeBread(id, tone); it.scale.setScalar(n > 8 ? 0.34 : n > 6 ? 0.4 : n > 4 ? 0.5 : 0.62); it.rotation.y = (id === 'barra' || id === 'trenza' || id === 'semillas' || id === 'nueces' || id === 'chapata') ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3; }
     else { it = makeDough(stage === 'proofed', DOUGH_TINT[id]); it.scale.multiplyScalar(n > 8 ? 0.5 : n > 6 ? 0.6 : n > 4 ? 0.75 : 0.9); }
     it.position.set(cx, 0.046 + (stage === 'baked' ? 0 : 0.04), cz);
     g.add(it);
@@ -239,8 +315,8 @@ export function renderIcons(size = 160) {
     const b = id === '_masa' ? makeDough(true) : makeBread(id);
     if (id === '_masa') b.scale.multiplyScalar(1.6);
     b.rotation.y = id === 'barra' ? -0.6 : -0.4;
-    if (id === 'barra') b.scale.setScalar(0.92);
-    sc.add(b); r.render(sc, cam); out[id] = r.domElement.toDataURL('image/png'); sc.remove(b);
+    if (id === 'barra') b.scale.setScalar(0.76);
+    sc.add(b); r.render(sc, cam); out[id] = r.domElement.toDataURL('image/webp',.96); sc.remove(b);
   }
   bend.k.value = k;
   r.dispose(); r.forceContextLoss?.();

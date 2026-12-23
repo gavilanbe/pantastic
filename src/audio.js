@@ -67,6 +67,22 @@ const FX = {
   whoosh: () => noise({ f: 300, fTo: 1600, d: 0.25, g: 0.1, q: 0.8 }),
   heart: () => [0, 7, 12].forEach((s, i) => tone({ f: M(79 + s), t: ac.currentTime + i * 0.08, d: 0.35, g: 0.12 })),
   fire: () => noise({ f: 300, fTo: 900, d: 0.4, g: 0.12, type: 'lowpass' }),
+  purr: () => {
+    for(let i=0;i<9;i++){
+      const t=ac.currentTime+i*.047;
+      tone({t,f:87+i*1.6,to:63,d:.106,g:.074,type:'triangle',lp:320});
+      noise({t,f:205,fTo:354,q:1.75,d:.115,g:.076});
+    }
+  },
+  split: () => {
+    tone({f:172,to:51,d:.28,g:.25,type:'triangle'});
+    noise({f:1320,fTo:310,d:.17,g:.45});
+    for(let i=0;i<4;i++)noise({t:ac.currentTime+.036*i,f:1850+395*i,fTo:880,d:.08,g:.19});
+  },
+  stone: () => noise({f:385,fTo:780,q:.56,g:.16,d:.24,a:.035}),
+  water: () => {
+    for(let i=0;i<3;i++)tone({t:ac.currentTime+.046*i,f:460+i*90,to:960+i*224,d:.113,g:.082});
+  },
   quack: () => { tone({ f: 520, to: 380, d: 0.12, g: 0.12, type: 'sawtooth', lp: 1800 }); tone({ f: 480, to: 340, t: ac.currentTime + 0.16, d: 0.14, g: 0.12, type: 'sawtooth', lp: 1800 }); },
   fanfare: () => [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36], [81, 0.56], [84, 0.68], [88, 0.8]].forEach(([m, d]) => { tone({ f: M(m), t: ac.currentTime + d, d: 0.5, g: 0.14, type: 'triangle' }); tone({ f: M(m - 12), t: ac.currentTime + d, d: 0.5, g: 0.08 }); }),
   day: () => [[69, 0], [72, 0.16], [77, 0.32], [81, 0.56]].forEach(([m, d]) => tone({ f: M(m), t: ac.currentTime + d, d: 0.9, g: 0.12 })),
@@ -147,18 +163,67 @@ function tick() {
 
 // ---------- sonido grabado ----------
 const bufs = {}, loading = {}; let picks = {}; try { picks = JSON.parse(localStorage.getItem('pantastic-snd-pick')) || {}; } catch { /* sin elección */ }
-function load(file) { return loading[file] ||= fetch('snd/' + file + '.mp3').then(r => { if (!r.ok) throw new Error(file); return r.arrayBuffer(); }).then(a => ac.decodeAudioData(a)).then(b => (bufs[file] = b)).catch(() => null); }
+async function audioBytes(file){
+  if(typeof __PANTASTIC_OFFLINE__ !== 'undefined' && __PANTASTIC_OFFLINE__){
+    // La edición portátil puede estar pintando el menú mientras el navegador
+    // termina de leer las pistas. Esperar solo aquí, nunca en el arranque.
+    if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+    const data=document.getElementById('snd-'+file).textContent;
+    if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data).buffer;
+    const raw=atob(data),bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    return bytes.buffer;
+  }
+  const response=await fetch('snd/'+file+'.mp3');
+  if(!response.ok)throw new Error(file);
+  return response.arrayBuffer();
+}
+function load(file){
+  return loading[file] ||= audioBytes(file).then(a=>ac.decodeAudioData(a))
+    .then(b=>(bufs[file]=b)).catch(()=>{delete loading[file];return null;});
+}
 function preload() { for (const [id, L] of Object.entries(SFX_LIST)) { if (L[2]) for (let i = 0; i < L[1]; i++) load(id + '_' + 'abc'[i]); else load(id + '_' + (picks[id] || PICK[id] || 'a')); } }
 /** Bucle sin costuras: cada vuelta entra fundiéndose con el final de la anterior. Con varias pistas, se van turnando. */
 const loops = {};
 function loop(key, files, bus, xf = 1.6) {
   if (loops[key]) return loops[key];
-  const L = { files, i: 0, want: 0, next: 0, g: ac.createGain() }; L.g.gain.value = 0; L.g.connect(bus);
-  L.set = (v, tc = 0.5) => { if (Math.abs(v - L.want) < 0.004) return; L.want = v; L.g.gain.setTargetAtTime(v, ac.currentTime, tc); if (v > 0.004) load(L.files[L.i % L.files.length]); };
-  L.pump = () => {
-    if (L.want <= 0.004) { if (L.next && L.next < ac.currentTime - 2) L.next = 0; return; } const b = bufs[L.files[L.i % L.files.length]]; if (!b) return;
-    if (L.next > ac.currentTime + 0.35) return; const t = Math.max(ac.currentTime + 0.03, L.next), s = ac.createBufferSource(), e = ac.createGain(), end = t + b.duration, x = Math.min(xf, b.duration / 4);
-    s.buffer = b; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + x); e.gain.setValueAtTime(1, end - x); e.gain.linearRampToValueAtTime(0, end); s.connect(e); e.connect(L.g); s.start(t); L.next = end - x; L.i++; if (L.files.length > 1) load(L.files[L.i % L.files.length]);
+  const L={files,i:0,want:0,next:0,g:ac.createGain(),until:0};
+  L.g.gain.value=0;L.g.connect(bus);
+  const sources=new Set();
+  L.set=(v,tc=.5)=>{
+    if(Math.abs(v-L.want)<.004 && (v>.004)===(L.want>.004))return;
+    L.want=v;
+    L.g.gain.setTargetAtTime(v,ac.currentTime,tc);
+    if(v>.004){L.until=0;load(files[L.i%files.length]);}
+    else L.until=ac.currentTime+10;
+  };
+  L.pump=()=>{
+    if(L.want<=.004){
+      if(L.next&&L.next<ac.currentTime-2)L.next=0;
+      // Tras el fundido, soltar también la promesa que retenía el audio PCM.
+      if(L.until&&ac.currentTime>L.until){
+        L.until=L.next=0;
+        for(const s of sources)s.stop();
+        for(const file of files){
+          if(!Object.values(loops).some(other=>other!==L&&(other.want>.004||other.until)&&other.files.includes(file))){
+            delete bufs[file];delete loading[file];
+          }
+        }
+      }
+      return;
+    }
+    if(L.next>ac.currentTime+.35)return;
+    const b=bufs[files[L.i%files.length]];
+    if(!b)return;
+    const t=Math.max(ac.currentTime+.03,L.next),s=ac.createBufferSource(),e=ac.createGain();
+    const end=t+b.duration,x=Math.min(xf,b.duration/4);
+    s.buffer=b;
+    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+x);
+    e.gain.setValueAtTime(1,end-x);e.gain.linearRampToValueAtTime(0,end);
+    s.connect(e);e.connect(L.g);sources.add(s);
+    s.onended=()=>{sources.delete(s);s.disconnect();e.disconnect();};
+    s.start(t);L.next=end-x;L.i++;
+    if(files.length>1)load(files[L.i%files.length]);
   };
   return (loops[key] = L);
 }
@@ -169,6 +234,11 @@ const cl = (v) => Math.max(0, Math.min(1, v));
  * Mezcla según la escena. o: { inside, home, zone, rain, wind, night (0..1), fire (0..1), ovenD, fountainD, riverD, doorD, free }
  * free = música que no sale de la radio (título, fiesta, selector).
  */
+const lastTarget=new WeakMap();
+function level(param,value,time,smooth){
+  if(lastTarget.get(param)===value)return;
+  lastTarget.set(param,value);param.setTargetAtTime(value,time,smooth);
+}
 export function audioScene(o) {
   if (!ac) return; const t = ac.currentTime;
   // la radio: nítida dentro del obrador, apagada y lejana fuera; en otras zonas no llega
@@ -176,8 +246,8 @@ export function audioScene(o) {
   let rg = 1, rf = 18000; if (diegetic) { if (o.zone) { rg = 0; rf = 600; } else if (!o.inside) { rg = 0.5 * cl(1 - (o.doorD || 0) / 17) + 0.04; rf = 700 + 2200 * cl(1 - (o.doorD || 0) / 9); } else { rg = 0.85; rf = 9000; } }
   // sintonía: con poca señal la música llega flaca y sorda, y entra el ruido
   const sig = diegetic ? tune.sig : 1; if (diegetic) rf = Math.min(rf, 500 + sig * sig * 9000);
-  if (diegetic && off) rg = 0; radioG.gain.setTargetAtTime(rg, t, 0.25); radioF.frequency.setTargetAtTime(rf, t, 0.12);
-  staticG.gain.setTargetAtTime(diegetic && !off && real ? tune.noise * 0.2 : 0, t, 0.08);
+  if (diegetic && off) rg = 0; level(radioG.gain,rg,t,.25);level(radioF.frequency,rf,t,.12);
+  level(staticG.gain,diegetic && !off && real ? tune.noise * 0.2 : 0, t, 0.08);
   const want = !real || synthOn() ? null : diegetic ? (off || !stFiles ? null : stFiles[mood] || stFiles.day) : TRACKS[mood], key = want ? 'm_' + want.join('+') : null;
   if (key) loop(key, want, musicBus, 2.5); for (const k in loops) if (k[0] === 'm') loops[k].set(k === key ? 0.85 * (diegetic ? Math.pow(sig, 1.5) : 1) : 0, diegetic ? 0.12 : 0.8);
   if (playing && synthOn() && real) musicBus.gain.setTargetAtTime(volM * Math.pow(sig, 1.5), t, 0.1); else if (real && !ducked) musicBus.gain.setTargetAtTime(volM, t, 0.2);

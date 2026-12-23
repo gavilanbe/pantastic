@@ -31,6 +31,17 @@ const MODEL = {
     for (let i = 0; i < 6; i++) { const s = group({ parent: g, p: [(i - 2.5) * 0.035, 0, (i % 2) * 0.03], r: [0, 0, (i - 2.5) * -0.12] }); mesh(G.cyl(0.008, 0.012, 0.5, 5), mat('#7a6a45'), { parent: s, p: [0, 0.25, 0] }); for (let k = 0; k < 9; k++) for (const sd of [-1, 1]) leaf(s, [sd * 0.03, 0.12 + k * 0.045, 0], [0.036, 0.007, 0.01], [0, 0, sd * 0.8], k % 2 ? '#6fa86a' : '#5f9a5a'); }
     mesh(G.tor(0.05, 0.012, 6, 12), mat('#e2c79c'), { parent: g, p: [0, 0.1, 0.015], r: [Math.PI / 2, 0, 0], s: [1.6, 1, 1] }); return g;
   },
+  naranja(){
+    const g=group();
+    mesh(G.sph(.166,20,14),mat('#ff8916',{rough:.55,rim:.44}),{parent:g,p:[0,.168,0],s:[1,1.023,1]});
+    for(let i=0;i<16;i++){
+      const a=i*2.39,y=.17+Math.sin(i*1.72)*.103,b=Math.sqrt(.166**2-(y-.17)**2);
+      mesh(G.sph(.007,5,4),mat(i%2?'#ffbf35':'#f57411'),{parent:g,p:[b*Math.cos(a),y,b*Math.sin(a)]});
+    }
+    mesh(G.cyl(.011,.015,.069,7),mat('#945321'),{parent:g,p:[.008,.341,0],r:[0,0,-.26]});
+    for(const d of [-1,1])leaf(g,[d*.081,.359,d*.011],[.099,.02,.055],[.36,d*.34,d===1?.37:-.09],d===1?'#70b840':'#449f42');
+    return g;
+  },
   tomate() {
     const g = group();
     for (const [x, z, s] of [[-0.09, 0, 1], [0.13, 0.05, 0.85]]) { const t = group({ parent: g, p: [x, 0, z], s }); mesh(blob((bx, by, bz) => 1 + Math.cos(Math.atan2(bz, bx) * 5) * 0.03 * (1 - by * by), { ws: 16, hs: 10 }), mat('#e8452f', { rough: 0.3, rim: 0.6 }), { parent: t, p: [0, 0.13, 0], s: [0.15, 0.13, 0.15] }); for (let i = 0; i < 5; i++) leaf(t, [Math.cos(i * 1.26) * 0.05, 0.255, Math.sin(i * 1.26) * 0.05], [0.06, 0.008, 0.018], [0, -i * 1.26, 0.2], '#4f9a52'); mesh(G.cyl(0.012, 0.012, 0.06, 5), mat('#4f9a52'), { parent: t, p: [0, 0.28, 0] }); }

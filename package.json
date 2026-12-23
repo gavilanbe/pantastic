@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "test": "node tools/workshop.mjs",
+    "perf": "node tools/perf.mjs",
+    "previews": "node tools/previews.mjs"
   },
   "keywords": [],
   "author": "",
@@ -13,6 +17,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "playwright": "^1.65.1"
   }
 }

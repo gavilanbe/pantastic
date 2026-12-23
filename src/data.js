@@ -26,14 +26,18 @@ export const BREADS = {
   caracola: { n: 'Caracola de chocolate', art: 'una', pl: 'caracolas', price: 17, ing: { harina: 2, levadura: 1, mantequilla: 2, azucar: 1, chocolate: 2 }, sweet: 1, d: 'Se desenrolla despacito. El centro es lo mejor y se guarda.' },
   coca: { n: 'Coca de verano', art: 'una', pl: 'cocas', price: 13, ing: { harina: 2, levadura: 1, azucar: 2, nueces: 1 }, sweet: 1, d: 'Fina, con su azúcar tostado y piñones. Se come de pie y a la sombra.' },
   calabaza: { n: 'Pan de calabaza', art: 'un', pl: 'panes de calabaza', price: 14, ing: { integral: 2, harina: 1, levadura: 1, semillas: 1, azucar: 1 }, sweet: 0, d: 'Naranja por dentro, de gajos por fuera. Sabe a primer frío.' },
+  lazo: { n: 'Lazo de sal', art: 'un', pl: 'lazos de sal', stamps: 2, price: 8, ing: { harina: 2, levadura: 1, mantequilla: 1 }, sweet: 0, d: 'Un pellizco de sal en cada vuelta. En Migas se cuelgan de una cuerda para merendar.' },
+  margarita: { n: 'Margarita de pipas', art: 'una', pl: 'margaritas', stamps: 5, price: 12, ing: { harina: 2, integral: 1, levadura: 1, semillas: 1 }, sweet: 0, d: 'Seis pétalos de miga tierna y un corazón de semillas. Se deshoja en la mesa.' },
+  trenza: { n: 'Trenza de cacao', art: 'una', pl: 'trenzas', stamps: 9, price: 16, ing: { harina: 3, levadura: 1, chocolate: 1, mantequilla: 2 }, sweet: 1, d: 'Una hebra de chocolate y dos de mantequilla. La abuela se reservaba las puntas.' },
+  estrella: { n: 'Estrella de Migas', art: 'una', pl: 'estrellas', price: 19, ing: { harina: 2, levadura: 1, mantequilla: 1, chocolate: 1, azucar: 1 }, sweet: 1, d: 'Cinco puntas de mantequilla, cinco pepitas de chocolate. Dicen que la primera cayó en la plaza una noche de verbena.' },
   rosca: { n: 'Rosca de la Hornada', art: 'una', pl: 'roscas', price: 22, ing: { harina: 3, levadura: 1, mantequilla: 2, azucar: 2, nueces: 1 }, sweet: 1, d: 'El pan de la fiesta. Se parte entre todos o no se parte.' },
 };
-export const BREAD_ORDER = ['barra', 'hogaza', 'mollete', 'centeno', 'semillas', 'chapata', 'nueces', 'brioche', 'caracola', 'coca', 'calabaza', 'rosca'];
+export const BREAD_ORDER = ['barra', 'hogaza', 'mollete', 'centeno', 'semillas', 'chapata', 'nueces', 'brioche', 'caracola', 'coca', 'calabaza', 'lazo', 'margarita', 'trenza', 'estrella', 'rosca'];
 
 export const PRICE_LV = [
   { n: 'Popular', k: 0.8, d: 'Más barato: el pueblo te coge cariño antes.' },
   { n: 'Justo', k: 1, d: 'El precio de siempre.' },
-  { n: 'De capricho', k: 1.35, d: 'Más caro: solo cuela si el pan sale de tres estrellas.' },
+  { n: 'De capricho', k: 1.35, d: 'Más riesgo. Tres estrellas ayudan. Un servicio perfecto lo evita dentro del presupuesto.' },
 ];
 
 export const REP = [
@@ -50,7 +54,7 @@ export const REP = [
 export const NEIGH = {
   lana: {
     n: 'Doña Lana', lvl: 0, gives: 'mollete', favs: ['mollete', 'hogaza', 'brioche'], pitch: 1.25,
-    look: { lash: true, sp: 'oveja', fur: '#fbf3e4', skin: '#f0d5c0', shirt: '#c96f7c', pat: 'punto', acc: 'gafas' },
+    look: { persona: 'lana', lash: true, sp: 'oveja', fur: '#fbf3e4', skin: '#f0d5c0', shirt: '#c96f7c', pat: 'punto', acc: 'gafas' },
     hola: ['¡Ay, hija, que el horno echa humo otra vez!', 'Soy Lana, la de las bufandas. Llevo años comprando pan de gasolinera. No se lo cuentes a nadie.'],
     gracias: ['Esto sí que es pan, criatura.', 'Me llevo el calorcito en el bolso.', 'Te tejo unas manoplas para el horno, ya verás.', 'Qué manos tienes, Pan.'],
     charla: ['Estoy tejiendo una bufanda para el espantapájaros. No me mires así, pasa frío.', 'De joven bailé en la Hornada con un pastor de Villaseca. Bailaba fatal. Me casé con él.', 'Si te duelen las manos de amasar, agua tibia y sal. Receta de tu abuela, no mía.'],
@@ -58,7 +62,7 @@ export const NEIGH = {
   },
   tejo: {
     n: 'Tejo', lvl: 0, gives: 'centeno', favs: ['centeno', 'hogaza', 'nueces'], pitch: 0.7,
-    look: { brow: 'serio', sp: 'tejon', fur: '#8d8f96', skin: '#f4f1ea', shirt: '#5d7a55', pat: 'cuadros', acc: 'gorra' },
+    look: { persona: 'tejo', capC: '#47674e', brow: 'serio', sp: 'tejon', fur: '#8d8f96', skin: '#f4f1ea', shirt: '#5d7a55', pat: 'cuadros', acc: 'gorra' },
     hola: ['Hmf. Así que tú eres la nieta.', 'Tejo. Llevo el molino. Bueno, lo llevaba cuando había a quién molerle.'],
     gracias: ['Hmf. No está mal.', 'Corteza seria. Bien.', 'El molino vuelve a tener trabajo, chiquilla.', 'Tu abuela lo habría dejado un minuto más. Pero vale.'],
     charla: ['El molino cruje. Buena señal. Lo que no cruje está muerto o es nuevo.', 'Tu abuela me debía una partida de dominó. Te la apunto a ti.', 'Hmf. El pueblo huele distinto desde que encendiste el horno. Mejor. No se lo digas a nadie.'],
@@ -66,7 +70,7 @@ export const NEIGH = {
   },
   brinco: {
     n: 'Brinco', lvl: 0, gives: 'semillas', favs: ['semillas', 'barra', 'chapata'], pitch: 1.6,
-    look: { sp: 'liebre', fur: '#d9b58c', skin: '#fff3df', shirt: '#4fb3a8', pat: 'raya', acc: 'cinta' },
+    look: { persona: 'brinco', sp: 'liebre', fur: '#d9b58c', skin: '#fff3df', shirt: '#4fb3a8', pat: 'raya', acc: 'cinta' },
     hola: ['¡Buenas! ¡Paso corriendo! ¡Literal!', 'Soy Brinco. Doy tres vueltas al pueblo cada mañana y ahora la meta huele a pan. ¡Peligro!'],
     gracias: ['¡Gasolina de la buena!', '¡Me lo como en la segunda vuelta!', '¡Hoy bato mi marca, te lo dedico!', '¡Crujiente! ¡Como mis rodillas!'],
     charla: ['¡Voy por la vuelta dos! ¡No, la tres! ¡He perdido la cuenta!', '¿Sabes que los patos del estanque me ganan en los cien metros? Humillante.', '¡Estiramientos, Pan! ¡Amasar también es deporte!'],
@@ -74,7 +78,7 @@ export const NEIGH = {
   },
   charca: {
     n: 'Charca', lvl: 1, gives: 'chapata', favs: ['chapata', 'barra', 'centeno'], pitch: 0.9,
-    look: { sp: 'rana', fur: '#8fca6b', skin: '#e9f5c9', shirt: '#f2efe6', pat: 'liso', acc: 'gorro' },
+    look: { persona: 'charca', sp: 'rana', fur: '#8fca6b', skin: '#e9f5c9', shirt: '#f2efe6', pat: 'liso', acc: 'gorro' },
     hola: ['Croac. Perdón. Buenos días.', 'Soy Charca, la cocinera de la fonda. Un guiso sin pan para mojar es media receta.'],
     gracias: ['Esto pide salsa.', 'Hoy en la fonda se rebaña el plato.', 'Croac de aprobación.', 'Mis clientes van a dejar los platos limpios.'],
     charla: ['Hoy en la fonda hay potaje. Guárdame dos barras o habrá motín.', 'Croac. Perdón. Es que me emociono cuando huele a pan.', 'Un día te enseño a hacer alioli. Tú pones el pan, yo el mortero.'],
@@ -82,7 +86,7 @@ export const NEIGH = {
   },
   pua: {
     n: 'Púa', lvl: 2, gives: 'caracola', favs: ['caracola', 'brioche', 'mollete'], pitch: 1.9,
-    look: { lash: true, sp: 'erizo', fur: '#8a6a55', skin: '#f6dcc0', shirt: '#ffd166', pat: 'punto', acc: 'lazo' },
+    look: { persona: 'pua', scale: .9, lash: true, sp: 'erizo', fur: '#8a6a55', skin: '#f6dcc0', shirt: '#ffd166', pat: 'punto', acc: 'lazo' },
     hola: ['Hola. Tengo seis años y medio y dos monedas.', 'Me llamo Púa. No pincho si no me asustan.'],
     gracias: ['¡Hala!', 'Me lo voy a comer por el borde primero.', 'Hoy no comparto. Bueno, un poquito.', 'Eres la mayor que mejor me cae.'],
     charla: ['He contado las baldosas de tu porche. Son muchas. Me he perdido en la treinta.', 'Mi abuelo dice que tu abuela regañaba con cariño. ¿Tú también sabes?', 'Si te doy un dibujo, ¿me das el centro de una caracola?'],
@@ -90,7 +94,7 @@ export const NEIGH = {
   },
   zarza: {
     n: 'Zarza', lvl: 2, gives: 'nueces', favs: ['nueces', 'semillas', 'barra'], pitch: 1.1,
-    look: { lash: true, iris: '#7a5a2a', sp: 'zorro', fur: '#e58b4a', skin: '#fff6ea', shirt: '#5873b8', pat: 'liso', acc: 'cartera' },
+    look: { persona: 'zarza', lash: true, iris: '#7a5a2a', sp: 'zorro', fur: '#e58b4a', skin: '#fff6ea', shirt: '#5873b8', pat: 'liso', acc: 'cartera' },
     hola: ['Carta para… ah, no, hoy vengo a comprar.', 'Zarza, cartera de Migas y de cuatro pueblos más. Conozco todos los caminos y casi todos los perros.'],
     gracias: ['Esto viaja conmigo hasta el último buzón.', 'Certificado y con acuse de recibo.', 'Hoy reparto de buen humor.', 'Te traigo saludos de tres pueblos. Y pedidos.'],
     charla: ['Traigo cartas de cuatro pueblos y en las cuatro preguntan por tu pan.', 'El buzón de tu puerta tiene nido de gorriones. Lo abro con cuidado.', 'Ruta larga hoy. Menos mal que sé dónde desayunar.'],
@@ -98,7 +102,7 @@ export const NEIGH = {
   },
   ulular: {
     n: 'Don Ulular', lvl: 3, gives: 'brioche', favs: ['brioche', 'centeno', 'caracola'], pitch: 0.8,
-    look: { brow: 'sabio', iris: '#c98a2a', sp: 'buho', fur: '#a98467', skin: '#f3e3c8', shirt: '#7b5ea7', pat: 'rombos', acc: 'pajarita' },
+    look: { persona: 'ulular', brow: 'sabio', iris: '#c98a2a', sp: 'buho', fur: '#a98467', skin: '#f3e3c8', shirt: '#7b5ea7', pat: 'rombos', acc: 'pajarita' },
     hola: ['Buenas tardes. O días. A mi edad uno ya ulula a cualquier hora.', 'Fui el maestro de este pueblo. A tu abuela le puse un diez en fracciones: partía el pan en partes exactamente iguales.'],
     gracias: ['Sobresaliente.', 'Un pan con muy buena caligrafía.', 'Notable alto. El alto es por la corteza.', 'Esto merece matrícula.'],
     charla: ['De noche oigo el horno enfriarse. Hace tic, tic. Es un sonido muy bien educado.', 'Pon atención a la corteza, Pan. La corteza es la letra; la miga, lo que quiere decir.', 'He corregido el cartel de la plaza. Tenía una falta. La puse yo hace cuarenta años.'],
@@ -118,13 +122,13 @@ export const UPG = {
   molino: { n: 'Arreglar el molino de Tejo', p: 380, cap: 1, lvl: 2, d: 'Aspas nuevas y muela afilada. Las tres harinas te salen un tercio más baratas.', at: [-9.8, 1.5, -3] },
   miga: { n: 'Miga, la aprendiz', p: 450, cap: 1, lvl: 2, d: 'La sobrina de Pipa. Una ratona muy seria que despacha en el mostrador mientras tú amasas.', at: [-1, 1, -3.85] },
   terraza: { n: 'Terraza en la plaza', p: 260, cap: 2, lvl: 2, d: 'Mesas y sombrillas. La gente se queda a merendar y vuelve.', at: [11, 1, 1] },
-  puesto: { n: 'Puesto en la plaza', p: 480, cap: 2, lvl: 3, d: 'Un tenderete con toldo. Lo que te sobre al cerrar se vende allí a mitad de precio.', at: [-4.2, 1, 7.4] },
+  puesto: { n: 'Puesto en la plaza', p: 480, cap: 2, lvl: 3, d: 'Un tenderete con toldo. Paga al por mayor por el pan sano según su calidad, al margen de la pizarra.', at: [-4.2, 1, 7.4] },
   farolillos: { n: 'Farolillos de verbena', p: 380, cap: 2, lvl: 3, d: 'Luces de lado a lado de la plaza. Las tardes se llenan.', at: [0, 3, 4.5] },
   fuente: { n: 'Arreglar la fuente', p: 520, cap: 2, lvl: 4, d: 'Vuelve a manar. Dicen que da suerte echarle una miga.', at: [-10.2, 1.4, 7] },
 };
 export const UPG_ORDER = ['bandeja', 'jardin', 'fermenta', 'huerto', 'horno2', 'reforma', 'molino', 'miga', 'terraza', 'puesto', 'farolillos', 'fuente'];
 export const CAPS = ['Primeros arreglos', 'El obrador crece', 'La plaza revive'];
-export const PIPA_LOOK = { lash: true, sp: 'raton', fur: '#d9b08a', skin: '#fff3e2', shirt: '#6fbfae', pat: 'punto', acc: 'lazo' };
+export const PIPA_LOOK = { persona: 'pipa', lash: true, sp: 'raton', fur: '#d9b08a', skin: '#fff3e2', shirt: '#6fbfae', pat: 'punto', acc: 'lazo' };
 export const PIPA = {
   hola: ['¡La nieta de Hogaza! Soy Pipa, la del colmado. Dime qué te subo.'],
   abre: ['¿Qué te pongo hoy, Pan?', '¡Buenas! Recién repuesto todo.', 'Pide por esa boquita.', 'Hoy el género ha venido precioso.'],
@@ -155,7 +159,7 @@ export const CARTA_ROSCA = [
   'Pan, mi niña:',
   'Si esta carta ha salido de su escondite detrás del horno es que ya te han devuelto todas mis recetas. Eso quiere decir que Migas te quiere.',
   'Queda una. La Rosca de la Hornada no se vende en un día cualquiera: se hornea para todos y se parte en la plaza.',
-  'Ten ocho roscas en el mostrador al caer la tarde y el pueblo sabrá qué hacer.',
+  'Aparta ocho roscas en la mesa de Migas. Si sobran al cerrar, te las guardo para el primer festejo.',
   'Yo ya estaré oliéndola desde donde esté.',
 ];
 
@@ -202,12 +206,12 @@ export const TRACKS = {
 };
 export const TRACK_ORDER = ['horno', 'bandejas', 'ferment', 'mostrador', 'fama', 'lena'];
 export const STAFF = {
-  lenador: { n: 'Roble, el leñador', p: 140, wage: 12, lvl: 1, d: 'Cada mañana deja cinco troncos en la leñera.', look: { sp: 'tejon', fur: '#a98467', skin: '#f3e3c8', shirt: '#b8483a', pat: 'cuadros', acc: 'gorra', brow: 'serio' } },
+  lenador: { n: 'Roble, el leñador', p: 140, wage: 12, lvl: 1, d: 'Cada mañana deja cinco troncos en la leñera.', look: { persona: 'lenador', capC: '#8b3637', sp: 'tejon', fur: '#a98467', skin: '#f3e3c8', shirt: '#b8483a', pat: 'cuadros', acc: 'gorra', brow: 'serio' } },
   amasadora: { n: 'La amasadora', p: 300, wage: 0, lvl: 1, d: 'Los panes que ya dominas (una estrella de maestría) se pueden amasar a máquina: sin minijuego y con masa correcta, no de campeonato.' },
-  brasa: { n: 'Brasa, la hornera', p: 380, wage: 28, lvl: 2, d: 'Saca el pan en dorado, lo deja en el carro y echa leña cuando el fuego baja. El punto exacto sigue siendo cosa tuya.', look: { sp: 'zorro', fur: '#c96a3a', skin: '#fff6ea', shirt: '#4a4654', pat: 'liso', acc: 'gorro', lash: true, scale: 0.88 } },
-  chispa: { n: 'Chispa, el repartidor', p: 520, wage: 36, lvl: 3, d: 'A mediodía y a media tarde lleva a la fonda hasta seis panes de lo que más haya en el mostrador, al 80 %.', look: { sp: 'liebre', fur: '#c9bfb4', skin: '#fff3df', shirt: '#f2b84b', pat: 'raya', acc: 'cinta' } },
+  brasa: { n: 'Brasa, la hornera', p: 380, wage: 28, lvl: 2, d: 'Saca el pan en dorado, lo deja en el carro y echa leña cuando el fuego baja. El punto exacto sigue siendo cosa tuya.', look: { persona: 'brasa', sp: 'zorro', fur: '#c96a3a', skin: '#fff6ea', shirt: '#4a4654', pat: 'liso', acc: 'gorro', lash: true, scale: 0.88 } },
+  chispa: { n: 'Chispa, el repartidor', p: 520, wage: 36, lvl: 3, d: 'A mediodía y a media tarde lleva a la fonda hasta seis panes de lo que más haya en el mostrador, al 80 %.', look: { persona: 'chispa', sp: 'liebre', fur: '#c9bfb4', skin: '#fff3df', shirt: '#f2b84b', pat: 'raya', acc: 'cinta' } },
 };
-STAFF.leva = { n: 'Leva, la oficiala', p: 900, wage: 55, lvl: 4, d: 'Cuando el mostrador se queda corto, amasa y hornea por su cuenta lo que más se pide, con lo que haya en la despensa. Pan de dos estrellas: el de tres sigue siendo cosa tuya. Tú llena la despensa y sal a vivir.', look: { sp: 'buho', fur: '#d9c2a0', skin: '#fff3e2', shirt: '#e2664f', pat: 'liso', acc: 'gorro', lash: true, iris: '#7a5a2a', scale: 0.9 } };
+STAFF.leva = { n: 'Leva, la oficiala', p: 900, wage: 55, lvl: 4, d: 'Cuando el mostrador se queda corto, amasa y hornea por su cuenta lo que más se pide, con lo que haya en la despensa. Pan de dos estrellas: el de tres sigue siendo cosa tuya. Tú llena la despensa y sal a vivir.', look: { persona: 'leva', sp: 'buho', fur: '#d9c2a0', skin: '#fff3e2', shirt: '#e2664f', pat: 'liso', acc: 'gorro', lash: true, iris: '#7a5a2a', scale: 0.9 } };
 export const STAFF_ORDER = ['lenador', 'amasadora', 'brasa', 'chispa', 'leva'];
 
 export const SEASONS = [
@@ -240,7 +244,7 @@ export const LOGROS = [
   ['venta1', 'La primera venta', 'Vende tu primer pan', 10], ['v50', 'Medio centenar', 'Vende 50 panes', 25], ['v200', 'El pan nuestro', 'Vende 200 panes', 60], ['v1000', 'Mil hogazas después', 'Vende 1000 panes', 200],
   ['e500', 'La hucha suena', 'Gana 500 monedas', 25], ['e3000', 'Negocio redondo', 'Gana 3000 monedas', 80], ['e15000', 'Imperio de miga', 'Gana 15 000 monedas', 250],
   ['s10', 'Mano de oro', 'Vende 10 panes de tres estrellas', 30], ['s100', 'Tres estrellas Migas', 'Vende 100 panes de tres estrellas', 120],
-  ['rec5', 'Media libreta', 'Reúne 5 recetas', 30], ['rec10', 'La libreta entera', 'Reúne las 10 recetas', 120], ['h2', 'Querida por todos', 'Dos corazones con los siete vecinos', 80], ['h5', 'Uña y carne', 'Cinco corazones con un vecino', 100],
+  ['rec5', 'Cinco aromas', 'Reúne 5 recetas', 30], ['rec10', 'Diez especialidades', 'Reúne 10 recetas', 120], ['rec16','La libreta entera','Reúne las 16 recetas',220], ['h2', 'Querida por todos', 'Dos corazones con los siete vecinos', 80], ['h5', 'Uña y carne', 'Cinco corazones con un vecino', 100],
   ['ob6', 'Manos a la obra', 'Termina 6 obras', 60], ['ob12', 'Migas reluce', 'Termina las 12 obras', 250], ['casa', 'Hogar, dulce horno', 'Ten todos los muebles', 100], ['lata', 'Hormiguita', 'Guarda 200 monedas en la lata', 40],
   ['racha', 'Da gusto venir', 'Diez clientes seguidos bien atendidos', 50], ['hacha', 'Leñadora fina', 'Cinco troncos limpios seguidos', 40], ['gato', 'Amiga del gato', 'Acaricia al gato 5 días', 30], ['brillo', 'Ojo de urraca', 'Recoge 20 hallazgos', 40],
   ['patos', 'La de los patos', 'Da 12 panes a los patos', 60], ['patitos', 'Familia numerosa', 'Que nazcan los seis patitos', 120],
@@ -260,7 +264,7 @@ export const STORY = {
 };
 
 export const ESPINO = {
-  look: { sp: 'erizo', fur: '#b9b3b0', skin: '#f6e4d0', shirt: '#6d7d8f', pat: 'cuadros', acc: 'gorra', scale: 0.96 },
+  look: { persona: 'espino', capC: '#4a6276', sp: 'erizo', fur: '#b9b3b0', skin: '#f6e4d0', shirt: '#6d7d8f', pat: 'cuadros', acc: 'gorra', scale: 0.96 },
   hola: ['Buenas tardes, hija. Soy Espino, el abuelo de Púa. Vengo cada tarde a ver a los patos.', 'El pan que no vendas no lo tires: me lo traes en una bolsa y lo repartimos entre estos glotones. Los patos tienen buena memoria.'],
   charla: ['El macho se llama Almirante. La parda es Bizcocha. La blanca no tiene nombre porque no se deja.', 'Mi nieta dice que los patos traen suerte. Yo digo que traen patitos, que viene a ser lo mismo.', 'Tu abuela venía aquí con los mendrugos de la semana. Los patos de entonces eran los abuelos de estos.', 'El pan muy tostado les gusta más que el bueno. Son como yo.'],
   gracias: ['¡Mira cómo vienen! Gracias, hija.', 'Almirante te hace una reverencia. Bueno, casi.', 'Así da gusto pasar la tarde.'],
@@ -269,6 +273,7 @@ export const ESPINO = {
 // ================= La vida en Migas: huerta, monte, río, regalos, calendario y almanaque =================
 // Productos del zurrón. k: de dónde sale. sell: lo que paga la fonda. toque: lo que le hace a una hornada.
 export const ITEMS = {
+  naranja: { n: 'Naranja', k: 'monte', sell: 6, d: 'La piel perfuma toda la masa. Guarda un gajo para el camino.', toque: { n: 'de naranja', k: 1.14, sweet: 1, c: '#ff982b' } },
   fresa: { n: 'Fresas', k: 'huerta', sell: 8, d: 'Pequeñas y coloradas. La mitad no llega al cesto.', toque: { n: 'de fresa', k: 1.15, sweet: 1, c: '#e2475a' } },
   romero: { n: 'Romero', k: 'huerta', sell: 5, d: 'Huele a monte y a domingo.', toque: { n: 'al romero', k: 1.12, sweet: 0, c: '#5f9a5a' } },
   tomate: { n: 'Tomates', k: 'huerta', sell: 9, d: 'De los que saben a tomate.', toque: { n: 'con tomate', k: 1.13, sweet: 0, c: '#e2553a' } },
@@ -290,7 +295,7 @@ export const ITEMS = {
   dorada: { n: 'Carpa dorada', k: 'rio', sell: 60, d: 'Dicen que es la misma desde hace cien años.' },
   miel: { n: 'Miel', k: 'otro', sell: 18, d: 'De las abejas del huerto. Espesa y sin prisa.', toque: { n: 'con miel', k: 1.18, sweet: null, c: '#f2b84b' } },
 };
-export const ITEM_ORDER = ['fresa', 'romero', 'ajo', 'tomate', 'girasol', 'uva', 'calabaza', 'col', 'esparrago', 'menta', 'mora', 'seta', 'castana', 'pinon', 'trucha', 'barbo', 'cangrejo', 'anguila', 'dorada', 'miel'];
+export const ITEM_ORDER = ['fresa', 'romero', 'ajo', 'tomate', 'girasol', 'uva', 'calabaza', 'col', 'esparrago', 'menta', 'mora', 'seta', 'castana', 'pinon', 'trucha', 'barbo', 'cangrejo', 'anguila', 'dorada', 'miel', 'naranja'];
 // Cultivos. se: estaciones (0 primavera … 3 invierno). days: noches regadas hasta cosechar. re: noches para volver a dar (0 = se arranca).
 export const CROPS = {
   fresa: { se: [0], days: 2, re: 2, y: 2, seed: 10 },
@@ -321,7 +326,7 @@ export const TASTE = {
   tejo: { love: ['seta', 'anguila', 'calabaza'], like: ['ajo', 'castana', 'trucha'], no: ['fresa', 'menta'] },
   brinco: { love: ['girasol', 'mora', 'tomate'], like: ['fresa', 'esparrago', 'menta'], no: ['anguila', 'seta'] },
   charca: { love: ['trucha', 'cangrejo', 'tomate'], like: ['barbo', 'ajo', 'romero', 'seta'], no: ['miel'] },
-  pua: { love: ['fresa', 'mora', 'miel'], like: ['uva', 'castana', 'girasol'], no: ['col', 'ajo'] },
+  pua: { love: ['fresa', 'mora', 'miel', 'naranja'], like: ['uva', 'castana', 'girasol'], no: ['col', 'ajo'] },
   zarza: { love: ['pinon', 'esparrago', 'barbo'], like: ['romero', 'menta', 'uva'], no: ['calabaza'] },
   ulular: { love: ['uva', 'seta', 'dorada'], like: ['col', 'pinon', 'miel'], no: ['cangrejo'] },
 };
@@ -334,7 +339,7 @@ export const GIFT_SAY = {
 // Cumpleaños: día del año (1 a 28, siete por estación).
 export const BDAY = { lana: 4, brinco: 10, charca: 13, pua: 17, tejo: 20, zarza: 24, ulular: 27 };
 export const WEEK_EV = { 2: { n: 'Mercadillo', d: 'Don Trasto, el buhonero, pone la manta en la plaza hasta las cinco: género fuera de temporada, abono, y compra lo que lleves en el zurrón.' }, 4: { n: 'Lonja', d: 'Viernes de pescado: la fonda paga el pescado vez y media.' }, 6: { n: 'Feria', d: 'Medio pueblo en la plaza y concurso de cestas: enseña lo mejor de tu zurrón y de tu mostrador.' } };
-export const TRASTO_LOOK = { sp: 'zorro', fur: '#8f8f9a', skin: '#f6efe2', shirt: '#7b5ea7', pat: 'rombos', acc: 'gorra', brow: 'sabio', scale: 1.04 };
+export const TRASTO_LOOK = { persona: 'trasto', capC: '#583f71', sp: 'zorro', fur: '#8f8f9a', skin: '#f6efe2', shirt: '#7b5ea7', pat: 'rombos', acc: 'gorra', brow: 'sabio', scale: 1.04 };
 // El almanaque de la abuela: lotes que se entregan y lo que devuelve cada página.
 export const ALM = {
   primavera: { n: 'Primavera', need: ['fresa', 'esparrago', 'ajo', 'barbo'], rw: 'bancales', rn: 'Cuatro bancales más', rd: 'La cuadrilla abre la tercera fila del huerto.' },
@@ -356,7 +361,8 @@ export const CARTA_ALM = [
 ];
 // Oficios: experiencia fuera del horno. Cada nivel, una ventaja.
 export const OFICIOS = {
-  huerta: { n: 'Hortelana', perks: ['', 'La regadera moja también los bancales de al lado', 'Una de cada tres cosechas da una pieza más', 'Las semillas cuestan un cuarto menos', 'El abono dura dos cosechas'] },
+  lena: { n: 'Leñadora', perks: ['', 'Más margen para acertar la veta', 'Haz doble en cada corte limpio y una pieza extra al llegar a tres', 'Cada corte limpio aviva el horno un 2 %', 'Una pieza extra en cada corte limpio'] },
+  huerta: { n: 'Hortelana', perks: ['', 'La regadera moja también los bancales de al lado', 'Riegas la fila entera. Una de cada tres cosechas da una pieza más', 'Las semillas cuestan un cuarto menos', 'El abono dura dos cosechas'] },
   monte: { n: 'Recolectora', perks: ['', 'Una mata más en cada sitio', 'Una de cada tres matas da el doble', 'Otra mata más en cada sitio', 'Todo lo del zurrón se vende un 20 % más caro'] },
   rio: { n: 'Pescadora', perks: ['', 'La zona de recoger es más ancha', 'Pican antes', 'Los peces raros se dejan ver más', 'Uno de cada cuatro lances trae dos peces'] },
 };

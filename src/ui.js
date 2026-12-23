@@ -1,7 +1,10 @@
+import { signs } from './signs.js';
+import { showLayer, dismissLayer } from './interface.js';
+import { bindBubble, releaseBubble, projectAnchors } from './bubbles.js';
+import { conversation } from './conversation.js';
 // Interfaz en DOM: HUD, bocadillos sobre el mundo, diálogos, libreta y pantallas.
 import { toScreen } from './gfx.js';
 import { BREADS, ING } from './data.js';
-import { logoURL } from './logo.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -23,61 +26,98 @@ export const ui = {
   modalOpen: false, dialogOpen: false, onKey: null,
   /** Filtro de textos según quién protagoniza la partida (nombre y género). */
   tx: null, t(s) { return ui.tx && typeof s === 'string' ? ui.tx(s) : s; },
-  init(icons, extra) { ICON = icons; XI = extra; },
+  init(icons, extra) {
+    ICON=icons;
+    XI={...extra,up:{...extra.up,horno2:signs.oven,t_lena:signs.logs}};
+  },
   show(sel, on) { $(sel).classList.toggle('hide', !on); },
 
   // ---- HUD ----
-  setDay(day, wd, wx, antojo, se = '') {
+  setDay(day, wd, wx, se = '') {
+    $('#cal').dataset.weather=wx;
+    $('#dc-wx').title=({sol:'Soleado',nubes:'Nublado',viento:'Viento',lluvia:'Lluvia'})[wx]||wx;
     $('#dc-day').textContent = day; $('#dc-wd').textContent = wd; $('#dc-se').textContent = se; $('#dc-wx').innerHTML = WX[wx] || WX.sol;
     const l = $('#leaf'); l.classList.remove('flip'); void l.offsetWidth; l.classList.add('flip');
-    $('#dc-antojo').innerHTML = antojo ? `Hoy se lleva ${img(antojo)}<b>${BREADS[antojo].n}</b>` : '';
+    $('#goal').setAttribute('aria-label',`Abrir la agenda del ${wd} · Día ${day} de ${se}`);
   },
   setTime(min) {
     const h = Math.floor(min / 60), m = Math.floor(min % 60 / 10) * 10;
-    $('#dc-time').textContent = h + ':' + String(m).padStart(2, '0');
+    const slot=h*60+m,step=Math.floor(min*2);
+    if(ui.clockSlot!==slot){
+      ui.clockSlot=slot;
+      $('#dc-time').textContent = h + ':' + String(m).padStart(2, '0');
+    }
+    if(ui.sunStep===step)return;
+    ui.sunStep=step;
     const f = Math.max(0, Math.min(1, (min - 420) / (1170 - 420))), s = $('#sun');
-    s.style.left = (4 + f * 92) + '%'; s.style.top = (95 - Math.sin(f * Math.PI) * 85) + '%'; s.style.filter = f > 0.86 ? 'hue-rotate(-25deg) saturate(1.3)' : '';
+    const light=f<.19?'dawn':f>.8?'dusk':'day';
+    if(light!==s.parentNode.dataset.light)s.parentNode.dataset.light=light;
+    s.style.left = (9 + f * 82) + '%'; s.style.top = (50 - Math.sin(f * Math.PI) * 31) + '%'; s.style.filter = f > 0.86 ? 'hue-rotate(-25deg) saturate(1.3)' : '';
   },
   setMoney(n, bump) { $('#money-n').textContent = n; if (bump) { const m = $('#money'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); } },
   setRep(name, frac, lv) { $('#rep-name').textContent = name; $('#rep-bar').style.width = Math.round(frac * 100) + '%'; $('#rep-lv').textContent = lv; },
   setShelf(shelf) {
     const box = $('#shelf'); const ids = Object.keys(shelf).filter(k => shelf[k].length);
     const key = ids.map(k => k + shelf[k].length).join(); if (box.dataset.k === key) return; box.dataset.k = key;
-    box.innerHTML = ids.map(k => `<div class="sh">${img(k)}×${shelf[k].length}</div>`).join('');
+    box.innerHTML = ids.slice(0,3).map(k => `<button class="sh" data-stock="${k}" aria-label="Ver cesta · ${BREADS[k].n} × ${shelf[k].length}">${img(k)}×${shelf[k].length}</button>`).join('')+
+      (ids.length>3?`<button class="more-stock" aria-label="Ver todas las cestas">+${ids.length-3}</button>`:'');
+
   },
-  setGoal(t, ic) { t = ui.t(t); const g = $('#goal'); if ($('#goal-t').textContent === t) return; $('#goal-t').textContent = t; $('#goal-ic').src = ic || ICON.barra; g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); },
   prompt(text, p, ok = true, hold = 0) {
     const e = $('#prompt'); if (!text) { e.classList.add('hide'); return; } text = ui.t(text); e.style.setProperty('--h', hold);
     e.classList.remove('hide'); const html = `<div class="in ${ok ? '' : 'no'}">${ok ? '<kbd>E</kbd>' : ''}<span>${text}</span></div>`;
     if (e.dataset.h !== html) { e.innerHTML = html; e.dataset.h = html; }
-    const s = toScreen(p[0], p[1], p[2]); for (const a of anchors) if (a.sx != null && Math.abs(a.sx - s.x) < 130 && a.sy - s.y > -14 && a.sy - s.y < 46) s.y = a.sy - 50; e.style.transform = `translate(${s.x}px, ${Math.max(46, s.y)}px)`;
+    const s = toScreen(p[0], p[1], p[2]);
+    for(const a of anchors)if(a.sx!=null&&!a.hidden){
+      if(a.kind==='order' && innerHeight<=500 && Math.abs(a.sy-s.y)<82){
+        s.x=Math.max(s.x,innerWidth*.56);
+      }else if(a.kind==='order' && innerWidth<=670 && Math.abs(a.sy-s.y)<82){
+        s.x=Math.max(s.x,innerWidth*.62);
+      }else if(Math.abs(a.sx-s.x)<130 && a.sy-s.y>-14 && a.sy-s.y<46)s.y=a.sy-50;
+    }
+    if(innerWidth<=670)s.x=Math.max(innerWidth*.36,Math.min(innerWidth*.64,s.x));
+    e.style.transform=`translate(${s.x}px, ${Math.max((ui.timersEdge||0)+52,s.y)}px)`;
   },
-  toast(html, cls = '') { html = ui.t(html); const box = $('#toasts'); for (const o of [...box.children]) if (o.dataset.h === html) o.remove(); const t = el('div', 'toast ' + cls, html); t.dataset.h = html; box.append(t); setTimeout(() => t.remove(), 2550); while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove(); },
+  // Solo un aviso a la vez. Las decisiones del horno tienen prioridad.
+  pending: [], toastTimer:0,
+  clearToasts(){clearTimeout(ui.toastTimer);ui.toastTimer=0;ui.pending=[];$('#toasts').replaceChildren();},
+  toast(html,cls=''){
+    html=ui.t(html);
+    const urgent=/fuego|vapor|cruda|quemad|corteza|dorad|casi apagado|centella/i.test(html);
+    const box=$('#toasts');
+    if(box.firstChild?.dataset.h===html||ui.pending.some(m=>m.html===html))return;
+    if(urgent){clearTimeout(ui.toastTimer);ui.toastTimer=0;box.replaceChildren();}
+    if(ui.pending.length>=4)ui.pending.shift();
+    ui.pending[urgent?'unshift':'push']({html,cls,at:performance.now(),urgent});
+    if(!ui.toastTimer)ui.nextToast();
+  },
+  nextToast(){
+    const box=$('#toasts');box.replaceChildren();ui.toastTimer=0;
+    const now=performance.now();
+    while(ui.pending.length&&now-ui.pending[0].at>6700)ui.pending.shift();
+    if(!ui.pending.length)return;
+    const {html,cls}=ui.pending.shift(),t=el('div','toast '+cls,html);
+    t.dataset.h=html;box.append(t);ui.toastTimer=setTimeout(ui.nextToast,2200);
+  },
 
   // ---- anclados al mundo ----
-  anchor(cls, html, pos) { const e = el('div', cls, `<div class="in">${html}</div>`); e.pos = pos; $('#world').append(e); anchors.add(e); return e; },
-  unanchor(e) { if (!e) return; anchors.delete(e); e.remove(); },
+  anchor(cls, html, pos) { const e = el('div', cls, `<div class="in">${html}</div>`); e.pos = pos; $('#world').append(e); anchors.add(e); bindBubble(e); return e; },
+  unanchor(e) { if (!e) return; anchors.delete(e); releaseBubble(e); e.remove(); },
   float(text, x, y, z, cls = '') { text = ui.t(text); const s = toScreen(x, y, z); const f = el('div', 'float ' + cls, text); f.style.left = s.x + 'px'; f.style.top = s.y + 'px'; $('#world').append(f); setTimeout(() => f.remove(), 1300); },
-  update() { for (const e of anchors) { const p = e.pos, s = toScreen(p[0], p[1], p[2]); e.sx = s.x; e.sy = s.y; e.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`; } },
-  clearWorld() { for (const e of anchors) e.remove(); anchors.clear(); },
+  update(inShop) { if(!ui.dialogOpen)projectAnchors(anchors,inShop); },
+  clearWorld() { for (const e of anchors) ui.unanchor(e); },
 
-  // ---- diálogo con máquina de escribir estable ----
-  dialog(name, lines, { onDone, onChar, onLine, face } = {}) {
-    lines = lines.map(ui.t); const box = $('#dialog'), tx = $('#dlg-text'); let i = 0, n = 0, timer = null, full = '';
-    box.classList.toggle('noface', !face); $('#dlg-face').classList.toggle('hide', !face); const fimg = $('#dlg-face img'); if (face) fimg.src = face.idle; ui.dlgFace = (talk) => { if (face) fimg.src = talk ? face.talk : face.happy; };
-    ui.dialogOpen = true; box.classList.remove('hide'); $('#dlg-name').textContent = name; $('#dlg-name').classList.toggle('hide', !name);
-    const draw = () => { tx.innerHTML = `<span>${full.slice(0, n)}</span><span class="h">${full.slice(n)}</span>`; $('#dlg-next').style.visibility = n >= full.length ? 'visible' : 'hidden'; };
-    const line = () => { full = lines[i]; n = 0; onLine?.(i); ui.dlgFace(true); clearInterval(timer); timer = setInterval(() => { n++; if (full[n - 1] && full[n - 1] !== ' ') onChar?.(n); draw(); if (n % 4 === 0) ui.dlgFace(n % 8 === 0); if (n >= full.length) { clearInterval(timer); onLine?.(-1); ui.dlgFace(false); } }, 26); draw(); };
-    const next = () => {
-      if (n < full.length) { n = full.length; clearInterval(timer); onLine?.(-1); ui.dlgFace(false); draw(); return; }
-      i++; if (i >= lines.length) { clearInterval(timer); box.classList.add('hide'); ui.dialogOpen = false; box.onclick = null; ui.dlgNext = null; onDone?.(); } else line();
-    };
-    box.onclick = next; ui.dlgNext = next; line();
-  },
+  dialog(name,lines,options) { conversation(ui,name,lines,options); },
 
   // ---- modal ----
-  modal(html, cls = '') { html = ui.t(html); const m = $('#modal'); clearTimeout(ui.outT); m.classList.remove('out'); m.innerHTML = `<div class="sheet ${cls}">${html}</div>`; m.classList.remove('hide'); ui.modalOpen = true; m.scrollTop = 0; return m.firstChild; },
-  closeModal() { const m = $('#modal'); if (!ui.modalOpen) return; ui.modalOpen = false; m.classList.add('out'); const cb = ui.onClose; ui.onClose = null; ui.outT = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out'); m.innerHTML = ''; }, 130); cb?.(); },
+  modal(html, cls = '') {
+    // Solo se detiene el fondo en paneles que no muestran el personaje en vivo.
+    ui.holdWorld=/^(agenda|closing|air-panel|fair |board$|shop$|book$|paper market |paper (club|atlas|pause|trails|cottage|savings|diary|basket-view)$|lettersheet$)/.test(cls);
+    html = ui.t(html); const m = $('#modal'); clearTimeout(ui.outT); m.classList.remove('out'); m.innerHTML = `<div class="sheet ${cls}">${html}</div>`; m.classList.remove('hide'); ui.modalOpen = true; m.scrollTop = 0;
+    ui.onBack=null;
+    showLayer(m.firstChild);
+    return m.firstChild; },
+  closeModal() { const m = $('#modal'); if (!ui.modalOpen) return; ui.modalOpen = false; ui.onKey = ui.onBack = null; dismissLayer(); m.classList.add('out'); const cb = ui.onClose; ui.onClose = null; ui.outT = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out'); m.innerHTML = ''; }, 130); cb?.(); },
 
   // ---- amasado ----
   knead(show, beats = 6, title = '') { ui.show('#knead', show); if (show) { $('.k-dots').innerHTML = '<i></i>'.repeat(beats); $('.k-word').textContent = ''; $('.k-combo').textContent = ''; $('.k-title').textContent = title; $('.k-hold').classList.add('hide'); $('.k-stage').classList.remove('hide'); $('.k-dots').classList.remove('hide'); } },
@@ -92,33 +132,10 @@ export const ui = {
 
   // ---- pantallas ----
   fade(v) { $('#fade').style.opacity = v; },
-  dayTitle(a, b) { const d = el('div', 'daytitle', `<div class="a">${a}</div><div class="b">${b}</div>`); $('#ui').append(d); setTimeout(() => d.remove(), 3300); },
   card(html, ms = 6000) { html = ui.t(html); document.querySelectorAll('.fiesta-card').forEach(e => e.remove()); const d = el('div', 'fiesta-card', html); $('#ui').append(d); if (ms) setTimeout(() => d.remove(), ms); return d; },
   /** Sello pequeño junto a la libreta: la partida acaba de guardarse. */
   saved(text = 'Guardado') { let e = $('#saved'); if (!e) { e = el('div', '', ''); e.id = 'saved'; $('#ui').append(e); } e.innerHTML = `<i></i>${text}`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
-  /** Selector de protagonista: un rótulo grande bajo el foco con el nombre de quien está delante, y el otro asomando a un lado para cambiar. */
-  pick(heroes, { onSel, onGo, onBack }) {
-    const box = el('div', '', `<div class="pk-h">¿Quién enciende el horno?</div>
-      <button class="pk-arrow l"><kbd>A</kbd><span class="pk-pic"><img alt=""></span><b></b></button><button class="pk-arrow r"><b></b><span class="pk-pic"><img alt=""></span><kbd>D</kbd></button>
-      <div class="pk-plate"><i class="tape"></i><small class="pk-sub"></small><div class="pk-name"></div><div class="pk-quote"></div><div class="pk-tags"></div><button class="btn main"></button><span class="pk-seal"></span></div>
-      <div class="pk-dots">${heroes.map(() => '<i></i>').join('')}</div>
-      <div class="pk-keys"><span><kbd>A</kbd><kbd>D</kbd> mover el foco</span><span><kbd>E</kbd> elegir</span><span><kbd>Esc</kbd> volver a las libretas</span></div>`);
-    box.id = 'pick'; $('#ui').append(box); let sel = -1, done = false;
-    const plate = box.querySelector('.pk-plate'), L = box.querySelector('.pk-arrow.l'), Rr = box.querySelector('.pk-arrow.r');
-    const set = (k) => {
-      const dir = k > sel ? 1 : -1; sel = k; const h = heroes[k], o = heroes[1 - k];
-      box.querySelector('.pk-sub').textContent = h.sub; box.querySelector('.pk-name').innerHTML = [...h.n].map((c, i) => `<span style="animation-delay:${i * 0.045}s">${c}</span>`).join(''); box.querySelector('.pk-quote').textContent = h.quote; box.querySelector('.pk-tags').innerHTML = h.tags.map((t, i) => `<span style="animation-delay:${0.15 + i * 0.07}s">${t}</span>`).join(''); plate.querySelector('.btn').innerHTML = `¡Al obrador con ${h.n}!`; box.querySelector('.pk-seal').textContent = h.seal;
-      plate.style.setProperty('--d', dir); plate.classList.remove('in'); void plate.offsetWidth; plate.classList.add('in'); box.dataset.sel = k;
-      for (const [b, show] of [[L, k === 1], [Rr, k === 0]]) { b.classList.toggle('off', !show); b.querySelector('img').src = o.face; b.querySelector('b').textContent = o.n; }
-      box.querySelectorAll('.pk-dots i').forEach((d, i) => d.classList.toggle('on', i === k));
-    };
-    const go = () => { if (done) return; done = true; box.classList.add('done'); onGo(); };
-    L.onclick = () => { if (!done) onSel(0); }; Rr.onclick = () => { if (!done) onSel(1); }; plate.querySelector('.btn').onclick = go;
-    const key = (e) => { const k = e.key.toLowerCase(); if (k === 'm') return; e.stopPropagation(); if (e.repeat || done) return; if (k === 'a' || k === 'arrowleft') onSel(0); else if (k === 'd' || k === 'arrowright') onSel(1); else if (k === 'e' || k === 'enter' || k === ' ') { e.preventDefault(); go(); } else if (k === 'escape') onBack(); };
-    addEventListener('keydown', key, true); set(0);
-    return { set, close() { removeEventListener('keydown', key, true); box.remove(); } };
-  },
   rain(on) { const r = $('#rain'); if (!on) { r.innerHTML = ''; return; } if (r.children.length) return; let h = ''; for (let i = 0; i < 70; i++) h += `<i class="drop" style="left:${Math.random() * 110}vw;animation-duration:${0.5 + Math.random() * 0.4}s;animation-delay:${-Math.random()}s;opacity:${0.3 + Math.random() * 0.5}"></i>`; r.innerHTML = h; },
 };
-export const ingChip = (id, need, have) => `<span class="ing ${have < need ? 'miss' : ''}"><img src="${XI.ing[id]}" alt="">${need} ${ING[id].n.replace('Harina de ', '').replace('Harina ', '').toLowerCase()}${have < 90 ? ` <small>(${have})</small>` : ''}</span>`;
+export const ingChip = (id, need, have, stock=false) => `<span class="ing ${have < need ? 'miss' : ''}"><img src="${XI.ing[id]}" alt="">${need} ${ING[id].n.replace('Harina de ', '').replace('Harina ', '').toLowerCase()}${stock?`<small>${have<need?(need-have===1?'Falta 1':'Faltan '+(need-have)):'En casa '+have}</small>`:have < 90 ? ` <small>(${have})</small>` : ''}</span>`;
 export { $, el };

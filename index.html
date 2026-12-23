@@ -6,38 +6,72 @@
 <title>Pantastic!</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥖</text></svg>">
 <link rel="stylesheet" href="src/ui.css">
+<link rel="stylesheet" href="src/opening.css">
+<link rel="stylesheet" href="src/workshop.css">
+<link rel="stylesheet" href="src/juice.css">
+<link rel="stylesheet" href="src/post.css">
+<link rel="stylesheet" href="src/studio.css">
+<link rel="stylesheet" href="src/conversation.css">
+<link rel="stylesheet" href="src/interface.css">
+<link rel="stylesheet" href="src/mesa.css">
+<link rel="stylesheet" href="src/paper.css">
+<link rel="stylesheet" href="src/routes.css">
+<link rel="stylesheet" href="src/spotlight.css">
+<link rel="stylesheet" href="src/oven.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="boot"><div class="loaf"></div><b>Encendiendo el horno…</b></div>
+<div id="boot" data-state="sky" aria-labelledby="kiln-label">
+  <div id="morning" aria-hidden="true"></div>
+  <div class="kiln">
+    <strong id="kiln-label" role="status">Rumbo a Migas…</strong>
+    <div id="kiln-track" role="progressbar" aria-labelledby="kiln-label" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><i></i></div>
+    <p hidden></p><button hidden type="button">Volver a intentar</button>
+    <noscript>Activa JavaScript para jugar a Pantastic!</noscript>
+  </div>
+</div>
+<script src="src/opening.js"></script>
 <div id="rain"></div>
 <div id="ui">
   <div id="world"></div>
   <div id="hud" class="hide">
+    <button id="trail" title="Explorar este lugar (I)"></button>
     <div id="cal">
-      <div class="leaf" id="leaf"><div class="top" id="dc-wd">lunes</div><small>día</small><b id="dc-day">1</b><em id="dc-se"></em></div>
+      <button id="goal" type="button" aria-label="Abrir la agenda de hoy" title="Agenda de hoy (I)">
+        <span class="leaf" id="leaf"><span class="top" id="dc-wd">lunes</span><b id="dc-day">1</b><em id="dc-se"></em></span>
+      </button>
       <div class="clock">
-        <div class="sunarc"><svg viewBox="0 0 140 40" preserveAspectRatio="none"><path d="M6 38 Q70 -30 134 38" fill="none" stroke="#dcc59a" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/></svg><div id="sun"></div></div>
+        <div class="sunarc"><div id="sun"></div></div>
         <div class="row2"><span id="dc-time">7:00</span><span id="dc-wx"></span></div>
       </div>
-      <div id="chalks"><div id="dc-antojo"></div><div id="orders"></div><div id="brb" class="hide">Vuelvo enseguida · <kbd>B</kbd></div></div>
+      <div id="chalks"><button id="air-day" aria-label="Correo del cielo"></button><div id="orders"></div><div id="brb" class="hide">Vuelvo enseguida · <kbd>B</kbd></div></div>
     </div>
     <div id="topright">
-      <div id="money"><span class="coin"></span><b id="money-n">0</b></div>
-      <div id="rep"><div class="rosette"><b id="rep-lv">1</b></div><div><div id="rep-name"></div><div class="loafbar"><i id="rep-bar"></i></div></div></div>
+      <button id="money" title="Ver la caja de hoy" aria-label="Ver la caja de hoy"><b id="money-n">0</b></button>
+      <button id="rep" title="Tu fama en Migas"><span class="rosette"><b id="rep-lv">1</b></span><span class="rank"><span id="rep-name"></span><span class="rank-row"><span class="loafbar"><i id="rep-bar"></i></span><small id="rep-xp"></small></span></span></button>
       <div id="shelf"></div>
+      <div id="call-line"><span id="run" class="hide"></span><button id="bell" class="hide" title="Llama hasta tres clientes">
+        <svg viewBox="0 0 40 40"><path fill="#985834" d="M17 7V2h6v5a14 14 0 0 1 11 14q0 7 5 10v3H1v-3q5-3 5-10A14 14 0 0 1 17 7"/><path fill="#ffb632" d="M5 31q4-4 4-11a11 11 0 0 1 22 0q0 7 4 11"/><path stroke="#fff4b8" stroke-linecap="round" fill="none" stroke-width="4" d="M13 21q0-6 5-8"/><path fill="#985834" d="M15 35a5 5 0 0 0 10 0"/></svg>
+        Llamar <kbd>T</kbd></button></div>
     </div>
-    <div id="goal"><img id="goal-ic" alt=""><span id="goal-t"></span></div>
-    <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverse</span><span><kbd>E</kbd> acción</span><span><kbd>B</kbd> pausar tienda</span><span><kbd>M</kbd> sonido</span></div>
-    <button id="btn-lib" title="Libreta (L)"></button>
+    <button id="next-stop" class="hide"></button>
+    <div id="batches" role="group" aria-label="Bandejas en curso"></div>
+    <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span><span><kbd>E</kbd> acción</span><span><kbd>⇧</kbd> correr</span></div>
+    <div id="tools">
+      <button id="btn-fair" title="La Verbena (P)" aria-label="La Verbena"><span>Verbena</span><kbd>P</kbd><b id="fair-total">0</b></button>
+      <button id="btn-map" title="Mapa de Migas (G)" aria-label="Mapa de Migas"><span>Mapa</span><kbd>G</kbd></button>
+      <button id="btn-club" title="Club de la Espiga (J)" aria-label="Retos del día"><span>Retos</span><kbd>J</kbd></button>
+      <button id="btn-lib" title="Libreta (L)" aria-label="Libreta"><span>Libreta</span><kbd>L</kbd></button>
+    </div>
+    <button id="btn-pause" title="Pausa (Esc)" aria-label="Pausa"><i></i><i></i></button>
   </div>
   <div id="prompt" class="hide"></div>
   <div id="touch" class="hide"><div id="stick"><i></i></div><button id="tapE">E</button></div>
   <div id="knead" class="hide"><div class="k-title"></div><div class="k-stage"><div class="k-hand l"><kbd>A</kbd><small>izquierda</small></div><div class="k-mid"><div class="k-ring"></div><div class="k-target"><b></b></div></div><div class="k-hand r"><kbd>D</kbd><small>derecha</small></div></div><div class="k-dots"></div><div class="k-hold hide"><div class="zone"></div><i></i><span><kbd>E</kbd> mantén y suelta en el dorado</span></div><div class="k-combo"></div><div class="k-word"></div></div>
   <div id="fade"></div>
   <div id="toasts"></div>
-  <div id="dialog" class="hide"><div id="dlg-face"><img alt=""></div><div id="dlg-name"></div><div id="dlg-text"></div><div id="dlg-next">▼</div></div>
+  <div id="dialog" class="hide" role="dialog" aria-modal="true" aria-labelledby="dlg-name"></div>
   <div id="modal" class="hide"></div>
   <div id="title" class="hide"></div>
 </div>

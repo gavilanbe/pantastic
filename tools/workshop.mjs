@@ -1,0 +1,351 @@
+// Recorrido reproducible en un perfil de Chromium desechable.
+import {villageChecks} from './village-checks.mjs';
+import {performanceChecks} from './performance-checks.mjs';
+import {spotlightChecks,trayChecks,hearthChecks} from './spotlight-checks.mjs';
+import {openingChecks} from './opening-checks.mjs';
+import {agendaChecks} from './agenda-checks.mjs';
+import {trailsChecks} from './trails-checks.mjs';
+import {paperChecks} from './paper-checks.mjs';
+import {migasChecks} from './migas-checks.mjs';
+import {bakerChecks} from './baker-checks.mjs';
+import {interfaceChecks} from './interface-checks.mjs';
+import {neighborChecks} from './neighbor-checks.mjs';
+import {characterChecks} from './character-checks.mjs';
+import {craftChecks} from './craft-checks.mjs';
+import {postChecks} from './post-checks.mjs';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+
+const port=6001+Math.floor(Math.random()*500);
+const server=spawn(process.execPath,[fileURLToPath(new URL('./serve.mjs',import.meta.url)),String(port)]);
+let browser;
+try {
+  await once(server.stdout,'data');
+  const cache=process.env.HOME+'/Library/Caches/ms-playwright';
+  const exe=fs.existsSync(cache) ? fs.readdirSync(cache).filter(x=>x.startsWith('chromium_headless_shell-')).sort()
+    .map(x=>cache+'/'+x+'/chrome-headless-shell-mac-arm64/chrome-headless-shell').filter(x=>fs.existsSync(x)).pop() : undefined;
+  browser=await chromium.launch({executablePath:exe,args:process.platform==='darwin'?['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader']});
+  const p=await browser.newPage({viewport:{width:1280,height:720}});
+  const errors=[];
+  p.setDefaultTimeout(5500);
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',e=>{ if(e.type()==='error')errors.push(e.text()); });
+  const url='http://127.0.0.1:'+port+'/';
+  async function load(q='?test=1'){
+    await p.goto(url+q);
+    await p.waitForFunction(()=>window.game?.ready, null, {timeout:30000});
+  }
+  const step = t=>p.evaluate(t=>game.step(t),t);
+  const position=()=>p.evaluate(()=>[game.pan.x,game.pan.z]);
+  const press = async k=>{await p.keyboard.press(k);await step(.05);};
+  const check=async (what,fn)=>{assert.ok(await p.evaluate(fn),what+' · '+(await position()).join(','));console.log('✓',what);};
+  await load();
+  await step(.5);
+  await p.click('#next-stop');
+  await step(1);
+  await check('La guía lleva a la mesa',()=>game.ui.modalOpen && document.querySelectorAll('.rcard').length===2);
+  await press('e');
+  await step(.5);
+  const a=await p.locator('.grab').boundingBox(),b=await p.locator('.dough-target').boundingBox();
+  await p.mouse.move(a.x+a.width/2,a.y+a.height/2);
+  await p.mouse.down();
+  await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10});
+  await step(.16);await p.mouse.up();await step(.78);
+  for(let i=0;i<3;i++){await p.click('.juicy');await step(.1);}
+  await step(.65);
+  for(let i=0;i<3;i++)await press(await p.evaluate(()=>game.K.chef.direction));
+  await step(1.55);
+  await check('Estirar, desgasificar y alisar la barra',()=>game.R.carry?.knead===1&&game.S.ing.harina===6&&game.S.fairground.stars===1);
+  await p.click('#next-stop',{timeout:2500}); await step(2);
+  await check('Fermentadora',()=>game.R.ferm[0] && !game.R.carry);
+  await step(25); await press('e'); await step(.8);
+  await check('La masa sube',()=>game.R.carry?.stage==='proofed');
+  await p.click('#next-stop');await step(1.4);
+  await check('Horno encendido',()=>game.R.oven[0]&&!game.R.carry);
+  await p.evaluate(()=>game.step(7-game.R.oven[0].t));
+  await press('v'); await press('v');
+  await check('Vapor, sin duplicar sellos',()=>game.R.oven[0].steam===2 && game.S.club.stamps===1);
+  await step(10); await press('e'); await step(.7);
+  await check('La corteza cruje y se desbloquea el lazo',()=>game.R.carry?.crisp && game.R.carry.q===3 && game.S.recipes.includes('lazo') && game.S.money===40);
+  await p.click('#next-stop');await step(2.5);
+  await check('Cuatro barras en el mostrador',()=>game.R.shelf.barra?.length===4 && game.R.shelf.barra.every(x=>x.crisp));
+  await step(12);
+  await check('Lana llega',()=>game.R.slots.some(c=>c?.st==='wait'));
+  await p.click('#next-stop');await step(1.8);
+  for(let i=0;i<16 && await p.evaluate(()=>game.ui.dialogOpen);i++)await press('e');
+  await p.locator('.counter-play button').filter({hasText:'Miel'}).click();
+  await step(.7);
+  await check('Primera venta, con la prima de vapor',()=>game.R.today.sold===1 && game.R.today.income===5);
+  await load('?test=1&rich&up&day=4&score');
+  const locations=await p.evaluate(()=>{
+    document.querySelector('#btn-map').click();
+    const names=[...document.querySelectorAll('.pin')].map(b=>b.textContent);
+    game.ui.closeModal();return names;
+  });
+  for (const name of locations) {
+    const result=await p.evaluate(name=>{
+      game.tp(1.6,-2.6); game.step(.05);
+      document.querySelector('#btn-map').click();
+      const pin=[...document.querySelectorAll('.pin')].find(b=>b.textContent===name);
+      if(!pin)return null;
+      pin.click(); const start=game.pan.moveTo;
+      game.step(8);return {start,end:[game.pan.x,game.pan.z],action:document.querySelector('#prompt:not(.hide)')?.innerText};
+    },name);
+    assert.ok(result?.start && Math.hypot(result.end[0]-1.6,result.end[1]+2.6)>.3,'Ruta a '+name);
+    console.log('✓',name,result.end.map(n=>n.toFixed(1)).join(', '),result.action||'');
+  }
+  await load('?test=1&rich&day=2&score');
+  await p.evaluate(()=>{game.tp(4.35,-3.3);game.carry('trenza','proofed');game.step(.05)});
+  await press('e');
+  await check('Greñado de la trenza',()=>game.mode==='score');
+  await press('Escape');await step(.6);
+  await check('Hornear sin greñar también funciona',()=>game.R.oven[0]?.id==='trenza');
+  await press('g'); const time=await p.evaluate(()=>game.R.time); await step(5);
+  assert.equal(await p.evaluate(()=>game.R.time),time,'El mapa detiene el reloj');
+  await press('Escape');
+  await press('j');
+  await check('Tres retos y tres recetas',()=>document.querySelectorAll('.challenge').length===3 && document.querySelectorAll('.special').length===3);
+  await load();
+  await p.evaluate(()=>{ game.S.ing.harina=0; game.S.money=0; game.step(.2); });
+  await p.click('#next-stop'); await step(1.2);
+  await p.click('.rcard[data-id="barra"]');
+  await press('Enter');
+  await check('El colmado impide pagar sin saldo',()=>document.querySelector('#pay').disabled && game.S.money===0 && !game.S.ing.harina);
+  await press('Escape');
+  await check('Cancelar el pedido vuelve a la barra sin gastar',()=>document.querySelector('.rcard.sel')?.dataset.id==='barra' && game.S.money===0);
+  await press('Escape');
+  await p.evaluate(()=>{game.S.money=30;game.tp(-.4,-4.5);game.step(.05);});
+  await press('e');
+  await p.click('.rcard[data-id="barra"]');
+  await check('La lista pide solo lo que falta',()=>document.querySelectorAll('.prod.has').length===1 && document.querySelector('.prod.has .qty').textContent==='×2');
+  await p.click('#pay');
+  await p.waitForSelector('.rcard.sel[data-id="barra"]');
+  await check('Vuelta a la receta con existencias',()=>game.S.ing.harina===2 && game.S.ing.levadura===4 && game.S.money===30-2*game.sim.ingPrice('harina'));
+  await press('Escape');
+  await press('c');
+  const before=await p.evaluate(()=>game.R.time);
+  await p.click('[data-hour="18.2"]'); await step(2);
+  await p.click('#pose'); await step(.3);
+  const [shot]=await Promise.all([p.waitForEvent('download'),p.click('#capture')]);
+  assert.equal(shot.suggestedFilename(),'Migas-dia-1.jpg');
+  assert.ok(fs.statSync(await shot.path()).size>25000);
+  await check('Postal sin interfaz ni salto de hora',()=>document.body.classList.contains('shoot') && game.pan.action==='postal');
+  assert.equal(await p.evaluate(()=>game.R.time),before);
+  await press('Escape');
+  await check('Se recuperan la cámara y los controles',()=>!document.body.classList.contains('shoot') && game.cam.zoomTo===.72 && !game.ui.modalOpen);
+  await p.setViewportSize({width:390,height:844});await step(.1);
+  await p.click('#btn-lib');
+  await check('Ocho pestañas accesibles en vertical',()=>{
+    const tabs=[...document.querySelectorAll('.btab')];
+    return tabs.length===8 && tabs.every(t=>{const b=t.getBoundingClientRect();return b.x>=0&&b.y>=0&&b.right<=innerWidth});
+  });
+  await press('Escape');
+  await p.click('#btn-pause');
+  await p.click('[data-q="media"]'); await step(.05);
+  await p.click('[data-q="alta"]'); await step(.05);
+  await p.check('#p-relax'); await p.click('#p-go');
+  await p.setViewportSize({width:1280,height:720});
+  await p.evaluate(()=>{
+    game.S.up.horno2=true;
+    game.tp(4.35,-3.3);
+    for(const id of ['barra','hogaza']) {
+      game.carry(id,'proofed'); game.step(.1); game.key('e'); game.step(.75);
+    }
+    game.step(51);
+  });
+  await check('Modo tranquilo en las dos bocas',()=>game.R.oven.every(b=>b && b.t>=14 && b.t<=22) && document.querySelectorAll('#batches .ready').length===2);
+  await p.click('#btn-pause'); await p.uncheck('#p-relax'); await p.click('#p-go');
+  await step(18);
+  await check('El horno normal vuelve a tostar',()=>game.R.oven.every(b=>b.t>=28));
+  await load();
+  const club=await p.evaluate(async()=>{
+    const {earnStamp,startClub}=await import('./src/club.js');
+    const {S,R}=game;
+    const run=(...keys)=>keys.forEach(k=>earnStamp(S,R,k));
+    run('sale','sale','sale','gold','steam','steam');
+    S.day++; startClub(S);
+    run('knead','fast','fast','fast');
+    for(const id of ['barra','barra','hogaza'])earnStamp(S,R,'kinds',id);
+    S.day++; startClub(S);
+    run('neighbor','neighbor','score','gold');
+    return [S.club.stamps,S.money,S.recipes.slice(-3)];
+  });
+  assert.deepEqual(club,[9,75,['lazo','margarita','trenza']]);
+  console.log('✓ Nueve retos en tres días, sin duplicar recetas ni premios');
+  await load();
+  await p.evaluate(()=>{
+    game.stock('barra',5);game.stock('hogaza',3);
+    game.R.spawns=[];
+    for(const id of ['barra','hogaza','barra','margarita']){
+      game.spawn();Object.assign(game.R.cust.at(-1),{want:id,wish:null});
+    }
+    game.step(21);game.serve(game.R.cust[0]);
+  });
+  await p.locator('.counter-play button').filter({hasText:'Miel'}).click();
+  await p.evaluate(()=>{game.step(.55);game.serve(game.R.cust[1]);});
+  await check('El segundo pedido es para regalo',()=>!!document.querySelector('.gift-knot'));
+  await p.evaluate(()=>{
+    for(let i=0;i<38&&!document.querySelector('.wrapped');i++)game.step(.04);
+  });
+  await press('Space');
+  await p.evaluate(()=>{
+    game.step(.2);const c=game.R.cust.find(c=>c.st==='wait');
+    game.serve(c);game.step(.1);
+  });
+  await check('El tercer cliente pide cambio',()=>!!document.querySelector('.change-total'));
+  const due=await p.evaluate(()=>game.R.cust.find(c=>c.st==='wait').request.change);
+  let balance=due;
+  for(const [key,n] of [['3',5],['2',2],['1',1]])while(balance>=n){await press(key);balance-=n;}
+  await check('Tres aciertos, propinazo y estrella',()=>game.R.today.sold===3&&game.R.today.bestRun===3&&game.R.today.tips>=10&&game.S.fairground.stars===1);
+  await p.evaluate(()=>game.serve(game.R.cust.find(c=>c.st==='wait')));
+  await check('Ofrecer alternativas en vez de perder la venta',()=>!!document.querySelector('[data-game=suggest]'));
+  await press('1');await press('e');
+  await check('Venta directa',()=>game.R.today.sold===4&&game.R.hotRun===0);
+
+  await load();
+  await p.evaluate(()=>{game.carry('barra','dough');game.tp(2.5,-4.2);game.step(.1);game.key('e');game.step(.8);});
+  const hour=await p.evaluate(()=>game.R.time);
+  await press('p');
+  await p.click('[data-game="pairs"]');
+  async function matchPairs(){
+    await step(2.15);
+    const ids=await p.locator('.game-deck button').evaluateAll(cards=>[...new Set(cards.map(el=>el.dataset.pan))]);
+    assert.equal(ids.length,6);
+    for(const id of ids){
+      const pair=p.locator('[data-pan="'+id+'"]');
+      await pair.first().click();await pair.last().click();
+    }
+    await step(.7);
+  }
+  await matchPairs();
+  await check('Pícnic, tres estrellas y masa lista',()=>game.R.ferm[0].t>=game.R.ferm[0].need&&game.S.fairground.stars===3);
+  assert.equal(await p.evaluate(()=>game.R.time),hour);
+  await p.click('.again');await matchPairs();
+  await check('Repetir no duplica el premio',()=>game.S.fairground.stars===3);
+  await p.click('.menu');await p.click('[data-tab=shop]');
+  await p.click('[data-project=flags]');
+  await check('Se paga una sola vez',()=>game.S.fairground.stars===0&&document.querySelector('[data-project=flags]').disabled);
+  await p.click('[data-tab=play]');
+  await p.click('[data-game=boat]');
+  await step(1.05);
+  await p.evaluate(()=>{
+    const r=document.querySelector('.field').getBoundingClientRect();
+    for(let i=0;i<16;++i){
+      const t=.12+i*.8+.54;
+      const x=.5+.363*Math.sin(t*1.14+t*t*.012);
+      game.key(x>.5?'d':'a');
+      document.querySelector('.field').dispatchEvent(new PointerEvent('pointermove',{clientX:r.left+x*r.width}));
+      game.key('e');game.step(.79);
+    }
+    game.step(11);
+  });
+  await check('Trayectoria del pan en la barca',()=>game.S.fairground.best.boat>=10);
+  await p.click('.menu');await p.click('[data-game=catch]');
+  await step(1.1);
+  await p.evaluate(()=>{
+    const field=document.querySelector('.field');
+    const r=field.getBoundingClientRect();
+    for(let n=0;n<108&&game.ui.modalOpen&&!document.querySelector('.fair-result');n++){
+      const target=[...field.querySelectorAll('.rain-loaf')].find(el=>!el.classList.contains('burnt')&&parseFloat(el.style.top)<87);
+      if(target)field.dispatchEvent(new PointerEvent('pointermove',{clientX:r.left+r.width*parseFloat(target.style.left)/100}));
+      game.step(.21);
+    }
+  });
+  await check('Cesta, récord y puesto de estrellas dobles',()=>game.S.fairground.best.catch>=13&&game.S.fairground.won.catch>=4);
+  await p.click('.menu');
+  await p.evaluate(()=>game.S.fairground.stars=21);
+  await p.click('[data-tab=shop]');
+  for(const id of ['garden','star','mill'])await p.click('[data-project='+id+']');
+  await press('Escape');
+  await check('Cuatro reformas, cosecha y receta de la Estrella',()=>game.S.recipes.includes('estrella')&&game.S.ing.chocolate===1&&game.S.fairground.stars===0&&game.sim.info().n===5);
+
+  await load('?test=1&rich&day=2');
+  await p.evaluate(()=>{game.tp(-.4,-4.5);game.step(.05);});
+  await press('e');await press('1');await p.click('.rcard[data-id=barra]');
+  await press('Escape');await step(1);
+  await check('Exprés asistida a máquina',()=>game.R.carry.fast&&game.R.carry.n===3);
+  await p.evaluate(()=>{game.tp(2.5,-4.2);game.step(.1);game.key('e');game.step(.7);});
+  await check('Fermentación exprés',()=>game.R.ferm[0].need<5);
+  await p.evaluate(()=>{game.tp(-.4,-4.5);game.step(.05);});
+  await press('e');await press('3');await p.click('.rcard[data-id=hogaza]');
+  const stages=await p.evaluate(()=>{
+    const stages=[];
+    const key=(key,d=.01)=>{
+      dispatchEvent(new KeyboardEvent('keydown',{key}));game.step(d);dispatchEvent(new KeyboardEvent('keyup',{key}));
+    };
+    for(let i=0;i<6&&game.K?.chef.stage!=='finished';i++){
+      const k=game.K.chef;
+      stages.push(k.stage);
+      if(k.stage==='pull')key(k.direction,.64);
+      if(k.stage==='air')for(let j=0;j<k.holes.length;j++)key(String(k.largest+1));
+      if(k.stage==='spin')for(let j=0;j<6;j++)key(k.direction);
+      if(k.stage==='roll')for(let j=0;j<3;j++)key(k.direction);
+      game.step(.6);
+    }
+    game.step(1);
+    return stages;
+  });
+  assert.equal(stages.length,5);assert.ok(stages.includes('spin'));
+  await check('Hogaza de autor a mano y boleado',()=>game.R.carry?.signature&&game.R.carry.n===4);
+
+  await load();
+  await check('Auto aligera la escena bajo carga y recupera la resolución',async()=>{
+    const {renderer:r,trackFrame,setQuality}=await import('./src/gfx.js');
+    setQuality('auto');
+    const size=()=>r.domElement.width, full=size();
+    const run=(frames,dt)=>{
+      for(let i=0;i<frames;i++)trackFrame(dt,true);
+      game.step(.05);
+      return size();
+    };
+    const first=run(32,.04), second=run(32,.04), lite=run(32,.04);
+    const back=run(2400,1/60);
+    setQuality('alta');
+    return first<full && second<first && lite<=second && back===full &&
+      run(120,.04)===full && r.getContext().getError()===0;
+  });
+  await check('La Verbena deja el pueblo en reposo y el probador mantiene la cámara activa',async()=>{
+    const {renderer:r}=await import('./src/gfx.js');
+    document.querySelector('#btn-fair').click();
+    game.step(.1);
+    const held=r.info.render.frame;
+    game.step(.1);
+    if(!game.ui.modalOpen||r.info.render.frame!==held)return false;
+    game.ui.closeModal();game.openWardrobe(false,true);
+    const zoom=game.cam.zoom;
+    game.step(.6);
+    game.ui.closeModal();
+    return game.cam.zoom<zoom && r.info.render.frame>held;
+  });
+  await check('Las cestas agrupan los panes y liberan las instancias al vaciarlas',()=>{
+    game.stock('margarita',6);
+    const b=game.W.basketGroups.find(b=>b.id==='margarita');
+    const parts=b.items.children.slice();
+    if(!parts.length||!parts.every(o=>o.isInstancedMesh&&o.count>=6))return false;
+    let disposed=0;
+    for(const o of parts)o.addEventListener('dispose',()=>disposed++);
+    game.R.shelf.margarita.length=0;game.stock('margarita',0);
+    return disposed===parts.length && b.items.children.length===0;
+  });
+  await performanceChecks({load,check});
+  await postChecks({p,load,press,step,check});
+  await craftChecks({p,load,press,step,check});
+  await neighborChecks({p,load,check});
+  await characterChecks({p,load,press,step,check});
+  await bakerChecks({p,load,press,step,check});
+  await interfaceChecks({p,load,press,step,check});
+  await migasChecks({p,load,press,step,check});
+  await paperChecks({p,load,press,step,check});
+  await trailsChecks({p,load,press,step,check});
+  await agendaChecks({p,load,press,step,check});
+  await villageChecks({p,load,press,step,check});
+  await trayChecks({p,load,press,step,check});
+  await hearthChecks({p,load,press,step,check});
+  await spotlightChecks(browser,url);
+  await openingChecks(browser,url);
+  assert.deepEqual(errors,[]);
+} finally { await browser?.close(); server.kill(); }
