@@ -5,7 +5,7 @@ import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {G,group,mesh,tableView,mat,basic,rnd,bend,see} from './gfx.js';
 import {makeBread,releaseSprinkles} from './breads.js';
 import {packProp} from './scenery.js';
-import {garnish} from './shaping.js';
+import {garnish} from './acabados.js';
 import {BAKE} from './batches.js';
 const {sin,cos,PI}=Math,tau=PI*2;
 const sat=x=>Math.max(0,Math.min(x,1));

@@ -1,0 +1,75 @@
+// La masa entre las manos: una bola con grumos que, al estirarla, se hace
+// lámina, deja pasar la luz y, si te pasas, se abre por donde más fina está.
+import { THREE, patch, clamp, lerp, light } from './gfx.js';
+
+const { sin, cos, abs, min, max, PI, exp, sqrt, pow } = Math;
+const AN = 22, SE = 56, NV = (AN + 1) * SE + AN * SE;
+const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+const FN = `
+float hz(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hz(i),hz(i+vec2(1.,0.)),f.x),mix(hz(i+vec2(0.,1.)),hz(i+vec2(1.,1.)),f.x),f.y);}
+vec2 celda(vec2 p){vec2 i=floor(p),f=fract(p);vec2 r=vec2(9.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=vec2(hz(i+g),hz(i+g+17.3));float d=length(g+o-f);if(d<r.x){r.y=r.x;r.x=d;}else if(d<r.y)r.y=d;}return r;}`;
+
+export function lamina(color, o = {}) {
+  const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), fin = new Float32Array(NV), gru = new Float32Array(NV), idx = [];
+  // Dos caras de un disco cosidas por el borde.
+  const id = (c, j, i) => { i = (i + SE) % SE; return j === AN ? AN * SE + i : c ? (AN + 1) * SE + j * SE + i : j * SE + i; };
+  for (let c = 0; c < 2; c++) for (let j = 0; j <= AN; j++) for (let i = 0; i < SE; i++) {
+    if (c && j === AN) continue; const k = id(c, j, i), r = pow(j / AN, .86), a = i / SE * 2 * PI, u = r * cos(a), v = r * sin(a); uv[k * 2] = u; uv[k * 2 + 1] = v;
+    const s = (c ? -1 : 1) * sqrt(max(0, 1 - r * r)); gru[k] = sin(u * 9.1 + v * 5.3 + s * 4) * .5 + sin(v * 11.7 - u * 6.1 + s * 7) * .38 + sin(u * 17 + v * 19 + s * 13) * .26;
+  }
+  for (let c = 0; c < 2; c++) for (let j = 0; j < AN; j++) for (let i = 0; i < SE; i++) { const a = id(c, j, i), b = id(c, j, i + 1), d = id(c, j + 1, i), e = id(c, j + 1, i + 1); if (c) idx.push(a, d, b, b, d, e); else idx.push(a, b, d, b, e, d); }
+  const g = new THREE.BufferGeometry(), aP = new THREE.BufferAttribute(pos, 3), aF = new THREE.BufferAttribute(fin, 1); aP.usage = aF.usage = THREE.DynamicDrawUsage;
+  g.setAttribute('position', aP); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aF', aF); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+  const U = { uTen: { value: 0 }, uRot: { value: 0 }, uSeda: { value: 0 }, uMota: { value: o.mota || 0 }, uCen: { value: new THREE.Vector2() }, uContra: { value: new THREE.Color() }, uMotaC: { value: new THREE.Color(o.motaC || '#7a4a22') } };
+  const m = patch(new THREE.MeshStandardMaterial({ color, roughness: .85, transparent: true }), { rim: .34 }), antes = m.onBeforeCompile; m.userData.noPack = m.userData.cocido = true;
+  m.onBeforeCompile = function (sh, r) {
+    antes.call(this, sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec2 aUV; attribute float aF; varying vec2 vUV2; varying float vFina;\n' + sh.vertexShader.replace('void main() {', 'void main() { vUV2=aUV; vFina=aF;');
+    sh.fragmentShader = 'varying vec2 vUV2; varying float vFina; uniform float uTen,uRot,uSeda,uMota; uniform vec2 uCen; uniform vec3 uContra,uMotaC;\n' + FN + '\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float nz=vz(vUV2*6.+3.), nf=vz(vUV2*27.+9.);
+        float dr=length((vUV2-uCen)*vec2(1.,.62))+(nz-.5)*.16+(nf-.5)*.05;
+        if(uRot>0.&&dr<uRot)discard;
+        float labio=uRot>0.?1.-smoothstep(uRot,uRot+.10,dr):0.;
+        vec2 cw=vUV2+vec2(vz(vUV2*5.+1.),vz(vUV2*5.+8.))*.16; vec2 ce=celda(cw*vec2(4.6,6.2)+7.),cf=celda(cw*vec2(10.,13.)+3.); float hebra=max(1.-smoothstep(.0,.26,ce.y-ce.x),(1.-smoothstep(.0,.22,cf.y-cf.x))*.45);
+        float fina=clamp(vFina*(1.-labio)*(1.-.62*hebra)*(.80+.4*nz),0.,1.);
+        // A punto de romperse se abren poros por donde ya entra la luz.
+        float poro=smoothstep(.80,1.,uTen)*smoothstep(.17,.05,ce.x)*step(.55,vFina)*step(.35,nf);
+        diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.,.95,.84)*(.92+.14*nz),vec3(1.,.975,.92),smoothstep(.50,.78,nz*.62+nf*.38)*(1.-uSeda)*.75);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,1.,.92),labio);
+        if(uMota>0.){vec2 cm=vUV2*vec2(11.,9.);vec2 q=floor(cm);float hh=hz(q+3.1);vec2 of=vec2(hz(q+1.7),hz(q+5.9))*.5+.25;vec2 dl=(fract(cm)-of);float an=hh*6.28;dl=mat2(cos(an),-sin(an),sin(an),cos(an))*dl;float mo=smoothstep(.20,.14,length(dl*vec2(1.,2.1)))*step(1.-uMota*.55,hz(q+9.7));diffuseColor.rgb=mix(diffuseColor.rgb,uMotaC*(.7+.6*hh),mo);fina*=1.-mo;}
+        diffuseColor.a=1.-fina*.70-poro*.25;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.96,.52,uSeda)+.12*nf;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uContra*(fina*(.34+.30*nz)+poro*1.5)+diffuseColor.rgb*(labio*.12+.10);');
+  };
+  const cl = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'lamina' + cl.call(this); };
+  const me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; me.frustumCulled = false;
+  const M = {
+    m: me, U, a: .24, b: .2,
+    /** k estirada 0..1, r tensión 0..1, q chafado, gr grumos, on ola, t reloj, parte 0..1 rota en dos, hu huella de las manos */
+    forma(k, r, q, gr, on, t, parte, hu) {
+      const ks = suave(.02, .42, k), A = lerp(.235, .56, min(1, k)) * (1 + (1 - q) * .55 * (1 - ks)), B = lerp(.205, .235, ks) * (1 + (1 - q) * .55 * (1 - ks)), Hh = lerp(.205, .10, ks) * q, fi = lerp(.05, .006, r); M.a = A; M.b = B;
+      for (let c = 0; c < 2; c++) for (let j = 0; j <= AN; j++) for (let i = 0; i < SE; i++) {
+        if (c && j === AN) continue; const n = id(c, j, i), u = uv[n * 2], v = uv[n * 2 + 1], ro = sqrt(u * u + v * v), dome = sqrt(max(0, 1 - ro * ro));
+        // Al tirar, el cuerpo adelgaza y queda un cordón por el borde.
+        const canto = exp(-(((ro - .86) / .13) ** 2)), al = (1 - ks) * Hh * pow(dome, .92) + ks * (fi * .5 + (.052 - .022 * r) * canto) * pow(dome, .30), cint = 1 - .34 * ks * (1 - u * u) * (1 - u * u);
+        let X = u * A, Z = v * B * cint, Y = c ? -al * lerp(.10, 1, ks) : al;
+        const g0 = gru[n] * gr * (1 - ks * .55) * (c ? .2 : 1) * (1 - .6 * ro * ro); Y += g0 * .021 * (c ? -1 : 1); X += g0 * .012 * u; Z += g0 * .012 * v;
+        // Las manos se hunden cuando descansa en la mesa.
+        if (!c && hu) for (const h of hu) { const dx = X - h[0], dz = Z - h[1], e = exp(-(dx * dx + dz * dz) / .0052) * h[2]; Y -= e * .085; }
+        // Cuelga por el centro y tiembla cada vez más.
+        Z -= ks * .045 * (1 - u * u) * (.6 + .4 * r); Y += on * .030 * sin(ro * 8 - t * 25) * (1 - .4 * ro) + ks * pow(r, 5) * .010 * sin(u * 21 + t * 71) * (1 - ro * ro);
+        if (parte > 0) { const s = u >= M.cu ? 1 : -1; X = lerp(X, s * A * (.90 + .10 * abs(u)), parte); Z = lerp(Z, v * B * .55 - .10 * (1 - abs(u)) * parte, parte); Y *= 1 + parte * .8; }
+        pos[n * 3] = X; pos[n * 3 + 1] = Y; pos[n * 3 + 2] = Z; fin[n] = ks * (1 - suave(.50, .82, ro + .05 * sin(i * .7))) * suave(.18, .95, r);
+      }
+      aP.needsUpdate = aF.needsUpdate = true; g.computeVertexNormals();
+      U.uTen.value = r; U.uContra.value.setRGB(1, .74 - .10 * light.night, .36 - .06 * light.night).multiplyScalar(lerp(.95, .60, light.night));
+    },
+    cu: 0,
+    centro(u, v) { M.cu = u; U.uCen.value.set(u, v); },
+    suelta() { me.removeFromParent(); g.dispose(); m.dispose(); },
+  };
+  return M;
+}

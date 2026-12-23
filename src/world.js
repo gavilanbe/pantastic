@@ -198,9 +198,10 @@ function bakery() {
   W.floorMat = mat('#ffffff', { map: T.wood, rough: 0.75 });
   mesh(G.zbox(13.5, 0.16, 6.9, 1, 16), W.floorMat, { parent: B, p: [0, 0.02, -2.7], cast: false });
   mesh(G.zbox(13.9, 0.1, 7.2, 1, 16), mat('#e6d0ae', { rough: 1 }), { parent: B, p: [0, 0.0, -2.72], cast: false });
-  // pared del fondo y laterales en corte
+  // pared del fondo y laterales en corte. Lo que tapa el contraplano del amasado va en su propio grupo.
+  const Tr = W.trasera = group({ parent: B });
   const wallM = W.wallMat = mat('#ffffff', { map: T.wall, rough: 0.95 }); W.wainM = mat('#a8d0b0', { rough: 0.7, nocache: true });
-  mesh(G.box(13.7, 4.1, 0.35, 0.08), wallM, { parent: B, p: [0, 2.05, -6.22] });
+  mesh(G.box(13.7, 4.1, 0.35, 0.08), wallM, { parent: Tr, p: [0, 2.05, -6.22] });
   for (const s of [-1, 1]) {
     const sh = new THREE.Shape(); sh.moveTo(0, 0); for (let i = 1; i <= 14; i++) sh.lineTo(6.9 * i / 14, 0); sh.lineTo(6.9, 0.95); sh.quadraticCurveTo(5.6, 1.0, 4.4, 2.3); sh.quadraticCurveTo(3.3, 4.1, 1.6, 4.1); for (let i = 3; i >= 0; i--) sh.lineTo(1.6 * i / 4, 4.1); sh.lineTo(0, 0);
     const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2, curveSegments: 12 });
@@ -210,13 +211,13 @@ function bakery() {
     mesh(G.zbox(0.4, 0.09, 6.95, 1, 16), woodM, { parent: B, p: [s * 6.7, 1.14, -2.7] });
   }
   // tejado asomando por detrás y chimenea
-  mesh(G.box(14.3, 0.3, 2.6, 0.1), mat('#ffffff', { map: T.roof, rough: 0.9 }), { parent: B, p: [0, 4.0, -7.2], r: [0.55, 0, 0] });
-  mesh(G.box(14.4, 0.22, 0.5, 0.1), mat('#c9623f', { rough: 0.9 }), { parent: B, p: [0, 4.2, -6.3] });
-  mesh(G.box(1.0, 2.0, 1.0, 0.1), mat('#ffffff', { map: T.brick }), { parent: B, p: [5.1, 5.0, -6.6] });
-  mesh(G.box(1.25, 0.2, 1.25, 0.08), mat('#d9d2c4'), { parent: B, p: [5.1, 6.05, -6.6] });
+  mesh(G.box(14.3, 0.3, 2.6, 0.1), mat('#ffffff', { map: T.roof, rough: 0.9 }), { parent: Tr, p: [0, 4.0, -7.2], r: [0.55, 0, 0] });
+  mesh(G.box(14.4, 0.22, 0.5, 0.1), mat('#c9623f', { rough: 0.9 }), { parent: Tr, p: [0, 4.2, -6.3] });
+  mesh(G.box(1.0, 2.0, 1.0, 0.1), mat('#ffffff', { map: T.brick }), { parent: Tr, p: [5.1, 5.0, -6.6] });
+  mesh(G.box(1.25, 0.2, 1.25, 0.08), mat('#d9d2c4'), { parent: Tr, p: [5.1, 6.05, -6.6] });
   W.chimney = [5.1, 6.3, -6.6];
   const logoTex = new THREE.CanvasTexture(logoCanvas()); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 8; W.logoTex = logoTex;
-  const Sg = group({ parent: B, p: [-1.2, 4.3, -6.25] });
+  const Sg = group({ parent: Tr, p: [-1.2, 4.3, -6.25] });
   for (const x of [-2.1, 2.1]) mesh(G.box(0.14, 1.3, 0.14, 0.04), woodD, { parent: Sg, p: [x, 0.5, -0.16] });
   mesh(G.plane(6.2, 2.79), mat('#ffffff', { map: logoTex, alphaTest: 0.5, rough: 0.6, rim: 0, side: THREE.DoubleSide }), { parent: Sg, p: [0, 1.36, 0], cast: false });
   for (let i = 0; i < 11; i++) { const bm = mat('#fff3cf', { emissive: '#ffcc77', ei: 0.4, nocache: true }); W.lamps.push(bm); mesh(G.sph(0.075, 8, 6), bm, { parent: Sg, p: [-2.45 + i * 0.49, 0.12 - Math.sin(i / 10 * Math.PI) * 0.0, 0.05], cast: false }); }
@@ -304,14 +305,14 @@ function bakery() {
   W.register = [-1.9, 1.75, -0.98]; W.regOpen = 0;
 
   // ---- zona de tienda (izquierda) ----
-  const sh = group({ parent: B, p: [-4.4, 0, -5.85] });               // estantería de exposición
+  const sh = group({ parent: Tr, p: [-4.4, 0, -5.85] });               // estantería de exposición
   mesh(G.box(3.6, 2.6, 0.1, 0.03), mat('#f7e3bd'), { parent: sh, p: [0, 1.6, -0.12] });
   for (let i = 0; i < 3; i++) mesh(G.box(3.7, 0.08, 0.5, 0.03), woodM, { parent: sh, p: [0, 1.05 + i * 0.72, 0.1] });
   for (const s of [-1, 1]) mesh(G.box(0.1, 2.75, 0.52, 0.03), woodD, { parent: sh, p: [s * 1.85, 1.5, 0.1] });
   const deco = [['hogaza', -1.3, 0], ['barra', -0.45, 0, 1], ['centeno', 0.5, 0], ['brioche', 1.3, 0], ['chapata', -1.1, 1], ['rosca', -0.1, 1], ['caracola', 0.75, 1], ['mollete', 1.4, 1]];
   for (const [id, x, row, up] of deco) { const b = makeBread(id); b.position.set(x, 1.135 + row * 0.72, 0.12); b.scale.setScalar(0.9); if (up) { b.scale.setScalar(0.78); b.rotation.y = 0.12; } else b.rotation.y = x; sh.add(b); }
   for (let i = 0; i < 4; i++) { const j = group({ parent: sh, p: [-1.35 + i * 0.9, 2.53, 0.1] }); mesh(G.cyl(0.15, 0.13, 0.3, 12), mat(['#e9785e', '#ffd166', '#9ad1c0', '#c9a0dc'][i], { rough: 0.35, transparent: true, opacity: 0.92 }), { parent: j, p: [0, 0.15, 0] }); mesh(G.cyl(0.16, 0.16, 0.06, 12), woodD, { parent: j, p: [0, 0.32, 0] }); }
-  mesh(G.plane(2.9, 1.305), mat('#ffffff', { map: W.logoTex, alphaTest: 0.5, rough: 0.6, rim: 0 }), { parent: B, p: [-4.4, 3.42, -6.03], cast: false });
+  mesh(G.plane(2.9, 1.305), mat('#ffffff', { map: W.logoTex, alphaTest: 0.5, rough: 0.6, rim: 0 }), { parent: Tr, p: [-4.4, 3.42, -6.03], cast: false });
   // pizarra del día: caballete de cara a la entrada, con sus cuatro patas en el suelo
   W.boardTex = canvasTex(512, 384, (g) => { g.fillStyle = '#3d5a4c'; g.fillRect(0, 0, 512, 384); });
   W.boardPos = [-5.15, -0.55];
@@ -327,7 +328,7 @@ function bakery() {
   mesh(G.box(1.27, 0.06, 0.06, 0.02), woodD, { parent: back, p: [0, -0.9, 0] }); mesh(G.box(1.5, 0.08, 0.1, 0.03), woodM, { parent: bd, p: [0, 1.47, -0.3] });
   W.circles.push([W.boardPos[0], W.boardPos[1] - 0.3, 0.62]);
   // reloj
-  const ck = group({ parent: B, p: [-1.9, 3.25, -6.0] });
+  const ck = group({ parent: Tr, p: [-1.9, 3.25, -6.0] });
   mesh(G.cyl(0.4, 0.4, 0.1, 28), woodD, { parent: ck, r: [Math.PI / 2, 0, 0] });
   mesh(G.cyl(0.33, 0.33, 0.11, 28), cream, { parent: ck, r: [Math.PI / 2, 0, 0] });
   for (let i = 0; i < 12; i++) mesh(G.sph(0.02, 6, 5), iron, { parent: ck, p: [Math.sin(i * 0.5236) * 0.27, Math.cos(i * 0.5236) * 0.27, 0.06] });
@@ -349,7 +350,7 @@ function bakery() {
   for (const [lx, lz] of [[-1, -0.42], [1, -0.42], [-1, 0.42], [1, 0.42]]) mesh(G.box(0.14, 0.7, 0.14, 0.04), woodD, { parent: M, p: [lx, 0.35, lz] });
   mesh(G.box(2.0, 0.06, 0.9, 0.02), woodD, { parent: M, p: [0, 0.2, 0] });
   mesh(G.cyl(0.4, 0.42, 0.012, 24), mat('#fffaf0', { rough: 1 }), { parent: M, p: [-0.62, 0.925, 0.1], s: [1.0, 1, 0.9], cast: false });
-  const pin = group({ parent: M, p: [0.78, 0.975, -0.25], r: [0, 0.5, 0] });
+  const pin = W.rodillo = group({ parent: M, p: [0.78, 0.975, -0.25], r: [0, 0.5, 0] });
   mesh(G.cyl(0.055, 0.055, 0.45, 12), mat('#e2b47a'), { parent: pin, r: [0, 0, Math.PI / 2] });
   for (const s of [-1, 1]) mesh(G.cyl(0.022, 0.022, 0.14, 8), woodD, { parent: pin, p: [s * 0.29, 0, 0], r: [0, 0, Math.PI / 2] });
   mesh(G.lathe([[0.001, 0], [0.16, 0], [0.26, 0.16], [0.24, 0.16], [0.15, 0.03], [0.001, 0.03]], 18, false), mat('#9ad1c0', { rough: 0.4 }), { parent: M, p: [0.2, 0.92, -0.3] });
@@ -454,7 +455,7 @@ function bakery() {
   W.ovenSlots.push({ p: [5.1, 1.24, -3.76], holder: group({ parent: B, p: [5.1, 1.24, -3.76], s: 0.81 }) }, { p: [5.1, 0.20, -3.76], holder: group({ parent: B, p: [5.1, 0.20, -3.76], s: 0.82 }) });
   W.obstacles.push([3.85, -5.9, 6.4, -3.7]);
 
-  W.dress = dressBakery(B, H);
+  W.dress = dressBakery(B, H, W.trasera);
   // ---- despensa (pared derecha) ----
   const D = group({ parent: B, p: [6.25, 0.1, -2.25], r: [0, -Math.PI / 2, 0] });
   mesh(G.box(2.3, 2.3, 0.1, 0.03), mat('#f7e3bd'), { parent: D, p: [0, 1.25, -0.2] });

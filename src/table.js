@@ -1,6 +1,6 @@
 // Una mesa en la plaza. La libreta guarda decisiones y recuerdos, nunca nodos del mundo.
 import {deskArt} from './deskArt.js';
-import { textureFor } from './shaping.js';
+import { textureFor, textures } from './acabados.js';
 import {exportMemory,pictureSrc} from './keepsake.js';
 import { BREADS, NEIGH, BDAY } from './data.js';
 import { ICON, ui, coin } from './ui.js';
@@ -8,7 +8,7 @@ import { portrait } from './portraits.js';
 import { sfx } from './audio.js';
 
 const freshName=id=>BREADS[id].n.toLowerCase();
-export const textures={tender:'Miga tierna',crunch:'Crujiente',heart:'Centro relleno',ribbon:'En espiral',fine:'Trenza fina',thick:'Trenza ancha',petals:'Pétalos abiertos',bud:'Flor cerrada'};
+export { textures };
 export const styleOf=b=>b?.finish|| (b?.crisp?'crunch':'tender');
 export const purpose={
   lana:['Desayuno','tender','Que no me raspe la garganta mientras cuento puntos.','La de la esquina, como aquella primera mañana.'],

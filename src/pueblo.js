@@ -1,7 +1,7 @@
 // El pueblo de pan: piezas esculpidas en tools/mazapan/pueblo.mjs, el calor que
 // las va cociendo y el cielo que tienen encima.
 import { libro } from './libro.js';
-import { THREE, scene, camera, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex } from './gfx.js';
+import { THREE, scene, camera, cam, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex } from './gfx.js';
 
 const LIBRO = await libro('pueblo');
 export const PIEZAS = LIBRO.ids, geometria = LIBRO.geometria;
@@ -155,17 +155,21 @@ export function cielo(W) {
   W.cielo = { sol, luna, nubes, est, sem, m4: new THREE.Matrix4() };
 }
 /** Altura del horizonte tal como lo ve la cámara, contando la curva del mundo. */
-export function horizonte() { const H = camera.position.y, u = camera.position.z - bend.z.value, k = bend.k.value; const q = -u + Math.sqrt(u * u + H / k); return -Math.atan(2 * k * q); }
-const pon = (o, az, el, d) => { v1.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(camera.position); o.position.copy(v1); o.lookAt(camera.position); };
+/** 1 si la cámara mira al fondo; -1 en los contraplanos, con la calle detrás. */
+const cara = () => cam.libre && cam.libre.mz > cam.libre.z ? -1 : 1;
+/** Hacia dónde mira la cámara: el cielo se coloca delante de ella, mire donde mire. */
+const rumbo = () => { const l = cam.libre; return l ? Math.atan2(l.mx - l.x, l.z - l.mz) : 0; }; let RU = 0, SU = 0;
+export function horizonte() { const H = camera.position.y, u = (camera.position.z - bend.z.value) * cara(), k = bend.k.value; const q = -u + Math.sqrt(u * u + H / k); return -Math.atan(2 * k * q); }
+const pon = (o, az, el, d) => { el += SU; v1.set(Math.sin(az + RU) * Math.cos(el), Math.sin(el), -Math.cos(az + RU) * Math.cos(el)).multiplyScalar(d).add(camera.position); o.position.copy(v1); o.lookAt(camera.position); };
 export function moverCielo(W, dt, hour, o) {
   const c = W.cielo, n = light.night; c.sol.visible = c.luna.visible = c.est.visible = !o.zone; for (const q of c.nubes) q.m.visible = !o.zone; if (o.zone) return;
-  const h0 = horizonte(), t = W.t;
+  const h0 = horizonte(), t = W.t; RU = rumbo(); SU = cam.libre ? cam.libre.sube ?? .05 : 0;
   const a = (hour - 13) / 7.4; pon(c.sol, a * .52, h0 + .16 - a * a * .20 + (o.lluvia ? -.2 : 0), 92); c.sol.rotateZ(t * .02); c.sol.visible = hour < 20.6;
   const b = (hour - 21) / 3.6; pon(c.luna, .10 + b * .34, h0 + .135 - b * b * .16, 88); c.luna.rotateZ(.5); c.luna.visible = hour > 18.2;
-  for (const q of c.nubes) { q.u += dt * q.v * (o.wind ? 3 : 1); if (q.u > 56) q.u = -56; pon(q.m, q.u / 74, h0 + q.h / 60, q.d); q.m.rotation.set(0, q.m.rotation.y, 0); }
+  for (const q of c.nubes) { q.u += dt * q.v * (o.wind ? 3 : 1); if (q.u > 56) q.u = -56; pon(q.m, q.u / 74, h0 + q.h / 60, q.d); q.m.rotation.set(0, Math.atan2(camera.position.x - q.m.position.x, camera.position.z - q.m.position.z), 0); }
   nubeC.copy(light.skyBot).lerp(tc.set(0xffffff), .80 - n * .62); materia('nube').color.copy(nubeC);
   tc.set(0xffffff).lerp(nubeC.set(0xff9a5a), THREE.MathUtils.smoothstep(Math.abs(hour - 13), 4.4, 7)); materia('cielo').color.copy(tc);
   BRUMA.value.copy(light.skyBot);
   c.est.material.opacity = n; c.est.visible = n > .02;
-  if (c.est.visible) { c.sem.forEach(([x, y, f, s], i) => { const w = s * (.7 + .3 * Math.sin(t * 2.2 + f)); v1.set(Math.sin(x), Math.sin(h0 + y), -Math.cos(x)).normalize().multiplyScalar(96).add(camera.position); c.m4.makeScale(w, w, w).setPosition(v1); c.est.setMatrixAt(i, c.m4); }); c.est.instanceMatrix.needsUpdate = true; }
+  if (c.est.visible) { c.sem.forEach(([x, y, f, s], i) => { const w = s * (.7 + .3 * Math.sin(t * 2.2 + f)); v1.set(Math.sin(x + RU), Math.sin(h0 + SU + y), -Math.cos(x + RU)).normalize().multiplyScalar(96).add(camera.position); c.m4.makeScale(w, w, w).setPosition(v1); c.est.setMatrixAt(i, c.m4); }); c.est.instanceMatrix.needsUpdate = true; }
 }

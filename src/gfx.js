@@ -516,6 +516,8 @@ export function setTimeOfDay(hour, weatherDim = 0) {
   sun.position.set(camTarget.x + Math.sin(ang) * 14, 15 - Math.abs(ang) * 5, camTarget.z + 9 + Math.cos(ang) * 3);
   sun.target.position.set(camTarget.x, 0, camTarget.z - 1);
   fill.intensity = 0.48 + light.night * 0.23;
+  // En un contraplano la luz de relleno viene de donde está la cámara.
+  const Lb = cam.libre; if (Lb?.luz) { fill.position.set(...Lb.luz); fill.intensity += Lb.luzK ?? 1; fill.color.setHex(0xffe6c4); } else if (fill.position.x !== 8) { fill.position.set(8, 6, 12); fill.color.setHex(0xbcd0ff); }
   const key = light.skyTop.getHexString() + light.skyBot.getHexString();
   if (key !== skyKey) {
     skyKey = key;
@@ -528,7 +530,23 @@ export function setTimeOfDay(hour, weatherDim = 0) {
 // ---------- cámara ----------
 export const camTarget = new THREE.Vector3(0, 0, -1);
 export const cam = { dist: 1, height: 15.5, back: 17.5, look: 1.0, shake: 0, zoom: 1, zoomTo: 1, tx: 0, tz: 0, ty: 0, yaw: 0, yawTo: 0, pitchAdd: 0, pitchTo: 0, fuera: 0, fueraTo: 0 };
+/**
+ * Cámara suelta para una toma: sitio, adónde mira y cuánto tiene que caber a esa
+ * distancia (medio ancho y medio alto). La lente se abre sola en pantallas estrechas.
+ */
+cam.libre = null;
+let lenteBase = 0;
+function lente(f) { if (Math.abs(camera.fov - f) < .01) return; camera.fov = f; camera.updateProjectionMatrix(); }
 export function updateCamera(dt, focus, snap = false) {
+  const L = cam.libre;
+  if (L) {
+    cam.shake = Math.max(0, cam.shake - dt * 2.2);
+    const t = performance.now(), sx = Math.sin(t * .071) * cam.shake * .035, sy = Math.cos(t * .093) * cam.shake * .035, d = Math.hypot(L.x - L.mx, L.y - L.my, L.z - L.mz);
+    if (!lenteBase) lenteBase = camera.fov; camTarget.set(L.mx, 0, L.mz); bend.k.value = L.curva ?? .0092; bend.z.value = L.mz;
+    camera.position.set(L.x + sx, L.y + sy, L.z); camera.lookAt(L.mx, L.my, L.mz);
+    lente(THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(L.alto, L.ancho / camera.aspect) / d))); return;
+  }
+  if (lenteBase) { lenteBase = 0; lente(camera.aspect < 1.2 ? 38 : 26); snap = true; }
   const k = snap ? 1 : 1 - Math.exp(-dt * 3.2);
   camTarget.x += (focus.x - camTarget.x) * k;
   camTarget.z += (focus.z - camTarget.z) * k;
@@ -613,6 +631,8 @@ export function burst(kind, x, y, z, n = 10, o = {}) {
     else if (kind === 'crumb') { p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.vy = 1 + Math.random() * 1.5; p.max = 0.5 + Math.random() * 0.3; p.s = 0.035 + Math.random() * 0.03; p.g = -7; p.c = [0xe7b872, 0xd49a52, 0xf6dcae][i % 3]; }
     else if (kind === 'snow') { p.x += (Math.random() - 0.5) * 2; p.vy = -1.1 - Math.random() * 0.5; p.vx = 0.3 + Math.random() * 0.3; p.max = 7; p.s = 0.035 + Math.random() * 0.03; p.c = 0xffffff; p.drag = 0; p.soft = true; }
     else if (kind === 'dust') { p.vx = Math.cos(a) * 0.5; p.vz = Math.sin(a) * 0.4; p.vy = 0.25 + Math.random() * 0.3; p.max = 0.45 + Math.random() * 0.2; p.s = 0.06 + Math.random() * 0.04; p.c = o.color ?? 0xf3e7d2; p.grow = 0.2; p.drag = 3; }
+    // De cerca, lo mismo pero en pequeño.
+    if (o.tam) { p.s *= o.tam; p.grow *= o.tam; p.vx *= o.tam ** .5; p.vy *= o.tam ** .5; p.vz *= o.tam ** .5; }
     parts.push(p);
   }
 }

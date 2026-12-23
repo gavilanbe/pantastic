@@ -1,4 +1,6 @@
-// Recorrido reproducible en un perfil de Chromium desechable.
+// Recorridos reproducibles en perfiles de Chromium desechables. Cada uno es
+// independiente: corren varios a la vez y al final se cuentan todos los fallos.
+//   node tools/workshop.mjs [nombre…] [--par=5]
 import {villageChecks} from './village-checks.mjs';
 import {performanceChecks} from './performance-checks.mjs';
 import {spotlightChecks,trayChecks,hearthChecks} from './spotlight-checks.mjs';
@@ -20,29 +22,8 @@ import fs from 'node:fs';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
-const port=6001+Math.floor(Math.random()*500);
-const server=spawn(process.execPath,[fileURLToPath(new URL('./serve.mjs',import.meta.url)),String(port)]);
-let browser;
-try {
-  await once(server.stdout,'data');
-  const cache=process.env.HOME+'/Library/Caches/ms-playwright';
-  const exe=fs.existsSync(cache) ? fs.readdirSync(cache).filter(x=>x.startsWith('chromium_headless_shell-')).sort()
-    .map(x=>cache+'/'+x+'/chrome-headless-shell-mac-arm64/chrome-headless-shell').filter(x=>fs.existsSync(x)).pop() : undefined;
-  browser=await chromium.launch({executablePath:exe,args:process.platform==='darwin'?['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader']});
-  const p=await browser.newPage({viewport:{width:1280,height:720}});
-  const errors=[];
-  p.setDefaultTimeout(5500);
-  p.on('pageerror',e=>errors.push(e.message));
-  p.on('console',e=>{ if(e.type()==='error')errors.push(e.text()); });
-  const url='http://127.0.0.1:'+port+'/';
-  async function load(q='?test=1'){
-    await p.goto(url+q);
-    await p.waitForFunction(()=>window.game?.ready, null, {timeout:30000});
-  }
-  const step = t=>p.evaluate(t=>game.step(t),t);
-  const position=()=>p.evaluate(()=>[game.pan.x,game.pan.z]);
-  const press = async k=>{await p.keyboard.press(k);await step(.05);};
-  const check=async (what,fn)=>{assert.ok(await p.evaluate(fn),what+' · '+(await position()).join(','));console.log('✓',what);};
+const pruebas={
+ async primerdia({p,load,press,step,check}){
   await load();
   await step(.5);
   await p.click('#next-stop');
@@ -80,6 +61,8 @@ try {
   await p.locator('.counter-play button').filter({hasText:'Miel'}).click();
   await step(.7);
   await check('Primera venta, con la prima de vapor',()=>game.R.today.sold===1 && game.R.today.income===5);
+ },
+ async rutas({p,load,press,step,check}){
   await load('?test=1&rich&up&day=4&score');
   const locations=await p.evaluate(()=>{
     document.querySelector('#btn-map').click();
@@ -96,8 +79,9 @@ try {
       game.step(8);return {start,end:[game.pan.x,game.pan.z],action:document.querySelector('#prompt:not(.hide)')?.innerText};
     },name);
     assert.ok(result?.start && Math.hypot(result.end[0]-1.6,result.end[1]+2.6)>.3,'Ruta a '+name);
-    console.log('✓',name,result.end.map(n=>n.toFixed(1)).join(', '),result.action||'');
   }
+ },
+ async trenza({p,load,press,step,check}){
   await load('?test=1&rich&day=2&score');
   await p.evaluate(()=>{game.tp(4.35,-3.3);game.carry('trenza','proofed');game.step(.05)});
   await press('e');
@@ -109,6 +93,8 @@ try {
   await press('Escape');
   await press('j');
   await check('Tres retos y tres recetas',()=>document.querySelectorAll('.challenge').length===3 && document.querySelectorAll('.special').length===3);
+ },
+ async colmado({p,load,press,step,check}){
   await load();
   await p.evaluate(()=>{ game.S.ing.harina=0; game.S.money=0; game.step(.2); });
   await p.click('#next-stop'); await step(1.2);
@@ -161,6 +147,8 @@ try {
   await p.click('#btn-pause'); await p.uncheck('#p-relax'); await p.click('#p-go');
   await step(18);
   await check('El horno normal vuelve a tostar',()=>game.R.oven.every(b=>b.t>=28));
+ },
+ async retos({p,load,press,step,check}){
   await load();
   const club=await p.evaluate(async()=>{
     const {earnStamp,startClub}=await import('./src/club.js');
@@ -175,7 +163,8 @@ try {
     return [S.club.stamps,S.money,S.recipes.slice(-3)];
   });
   assert.deepEqual(club,[9,75,['lazo','margarita','trenza']]);
-  console.log('✓ Nueve retos en tres días, sin duplicar recetas ni premios');
+ },
+ async mostrador({p,load,press,step,check}){
   await load();
   await p.evaluate(()=>{
     game.stock('barra',5);game.stock('hogaza',3);
@@ -205,7 +194,8 @@ try {
   await check('Ofrecer alternativas en vez de perder la venta',()=>!!document.querySelector('[data-game=suggest]'));
   await press('1');await press('e');
   await check('Venta directa',()=>game.R.today.sold===4&&game.R.hotRun===0);
-
+ },
+ async verbena({p,load,press,step,check}){
   await load();
   await p.evaluate(()=>{game.carry('barra','dough');game.tp(2.5,-4.2);game.step(.1);game.key('e');game.step(.8);});
   const hour=await p.evaluate(()=>game.R.time);
@@ -262,7 +252,8 @@ try {
   for(const id of ['garden','star','mill'])await p.click('[data-project='+id+']');
   await press('Escape');
   await check('Cuatro reformas, cosecha y receta de la Estrella',()=>game.S.recipes.includes('estrella')&&game.S.ing.chocolate===1&&game.S.fairground.stars===0&&game.sim.info().n===5);
-
+ },
+ async amasados({p,load,press,step,check}){
   await load('?test=1&rich&day=2');
   await p.evaluate(()=>{game.tp(-.4,-4.5);game.step(.05);});
   await press('e');await press('1');await p.click('.rcard[data-id=barra]');
@@ -291,7 +282,8 @@ try {
   });
   assert.equal(stages.length,5);assert.ok(stages.includes('spin'));
   await check('Hogaza de autor a mano y boleado',()=>game.R.carry?.signature&&game.R.carry.n===4);
-
+ },
+ async calidad({p,load,press,step,check}){
   await load();
   await check('Auto aligera la escena bajo carga y recupera la resolución',async()=>{
     const {renderer:r,trackFrame,setQuality}=await import('./src/gfx.js');
@@ -331,21 +323,59 @@ try {
     game.R.shelf.margarita.length=0;game.stock('margarita',0);
     return disposed===parts.length && b.items.children.length===0;
   });
-  await performanceChecks({load,check});
-  await postChecks({p,load,press,step,check});
-  await craftChecks({p,load,press,step,check});
-  await neighborChecks({p,load,check});
-  await characterChecks({p,load,press,step,check});
-  await bakerChecks({p,load,press,step,check});
-  await interfaceChecks({p,load,press,step,check});
-  await migasChecks({p,load,press,step,check});
-  await paperChecks({p,load,press,step,check});
-  await trailsChecks({p,load,press,step,check});
-  await agendaChecks({p,load,press,step,check});
-  await villageChecks({p,load,press,step,check});
-  await trayChecks({p,load,press,step,check});
-  await hearthChecks({p,load,press,step,check});
-  await spotlightChecks(browser,url);
-  await openingChecks(browser,url);
-  assert.deepEqual(errors,[]);
+ },
+ rendimiento:performanceChecks,
+ correo:postChecks,
+ oficio:craftChecks,
+ vecinos:neighborChecks,
+ personajes:characterChecks,
+ obrador:bakerChecks,
+ interfaz:interfaceChecks,
+ migas:migasChecks,
+ papel:paperChecks,
+ hilos:trailsChecks,
+ agenda:agendaChecks,
+ pueblo:villageChecks,
+ bandejas:trayChecks,
+ horno:hearthChecks,
+ elegir:({browser,url})=>spotlightChecks(browser,url),
+ portada:({browser,url})=>openingChecks(browser,url),
+};
+
+const args=process.argv.slice(2),par=Number(args.find(a=>a.startsWith('--par='))?.slice(6)||5);
+const nombres=args.filter(a=>!a.startsWith('--')),cola=(nombres.length?nombres:Object.keys(pruebas)).map(n=>{assert.ok(pruebas[n],'No existe el recorrido '+n);return n;});
+const port=6001+Math.floor(Math.random()*500),t0=Date.now(),fallos=[];
+const server=spawn(process.execPath,[fileURLToPath(new URL('./serve.mjs',import.meta.url)),String(port)]);
+let browser;
+try {
+  await once(server.stdout,'data');
+  const cache=process.env.HOME+'/Library/Caches/ms-playwright';
+  const exe=fs.existsSync(cache) ? fs.readdirSync(cache).filter(x=>x.startsWith('chromium_headless_shell-')).sort()
+    .map(x=>cache+'/'+x+'/chrome-headless-shell-mac-arm64/chrome-headless-shell').filter(x=>fs.existsSync(x)).pop() : undefined;
+  browser=await chromium.launch({executablePath:exe,args:process.platform==='darwin'?['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader']});
+  const url='http://127.0.0.1:'+port+'/';
+  async function recorrido(nombre){
+    const ctx=await browser.newContext({viewport:{width:1280,height:720}}),p=await ctx.newPage(),errors=[],hechos=[],t=Date.now();
+    p.setDefaultTimeout(5500);
+    p.on('pageerror',e=>errors.push(e.message));
+    p.on('console',e=>{ if(e.type()==='error')errors.push(e.text()); });
+    const load=async(q='?test=1')=>{await p.goto(url+q);await p.waitForFunction(()=>window.game?.ready,null,{timeout:30000});};
+    const step=t=>p.evaluate(t=>game.step(t),t);
+    const position=()=>p.evaluate(()=>[game.pan.x,game.pan.z]);
+    const press=async k=>{await p.keyboard.press(k);await step(.05);};
+    const check=async(what,fn)=>{assert.ok(await p.evaluate(fn),what+' · '+(await position()).join(','));hechos.push(what);};
+    try{
+      await pruebas[nombre]({p,load,press,step,check,browser,url});
+      assert.deepEqual(errors,[]);
+      console.log(`✓ ${nombre} · ${hechos.length} · ${((Date.now()-t)/1000).toFixed(1)} s`);
+    }catch(e){
+      fallos.push(nombre);
+      console.log(`✗ ${nombre} · tras «${hechos.at(-1)||'nada'}»\n   ${String(e.message).split('\n').slice(0,6).join('\n   ')}\n   ${(e.stack||'').split('\n').filter(l=>/tools\//.test(l)).slice(0,2).map(l=>l.trim()).join('\n   ')}${errors.length?'\n   errores: '+errors.slice(0,3).join(' | ').slice(0,600):''}`);
+      if(args.includes('--foto'))await p.screenshot({path:'shots/fallo-'+nombre+'.png'}).catch(()=>{});
+    }
+    await ctx.close();
+  }
+  await Promise.all(Array.from({length:par},async()=>{for(let n;(n=cola.shift());)await recorrido(n);}));
+  console.log(fallos.length?`\n${fallos.length} recorridos con fallos: ${fallos.join(', ')}`:'\nTodo en orden',`· ${((Date.now()-t0)/1000).toFixed(0)} s`);
 } finally { await browser?.close(); server.kill(); }
+process.exit(fallos.length?1:0);

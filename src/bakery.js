@@ -100,11 +100,11 @@ export function townView(svg){
   image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 
-export function dressBakery(B, H) {
+export function dressBakery(B, H, Tr = B) {
   const walnut = mat('#884625'), pine=mat('#d58b4f'), milk=mat('#fff4cd'), metal=mat('#493443',{rough:.38}), brass=mat('#ffc557',{rough:.38,metal:.22});
   const box=(parent,p,size,m,r,cast=true)=>mesh(G.box(...size),m,{parent,p,r,cast});
   const red = mat('#ffffff',{map:gingham('#d34439')});
-  const w = group({parent:B,p:[.3,2.52,-5.955]});
+  const w = group({parent:Tr,p:[.3,2.52,-5.955]});
   box(w,[0,0,-.045],[2.65,1.88,.11],walnut);
   const day=mesh(G.plane(2.42,1.59),basic('#ffffff',{map:(windowView=landscape(false))}),{parent:w,p:[0,0,.023],cast:false});
   const sky=basic('#ffffff',{map:landscape(true),transparent:true,depthWrite:false});
@@ -132,7 +132,7 @@ export function dressBakery(B, H) {
     for(let i=-1;i<=1;i++) mesh(G.ico(.079,1),mat(i===0?'#fff5d5':'#ffb733'),{parent:p,p:[i*.115,i ? .505 : .62,.06]});
   };
   sprig(w,-.9,-.85,.22,.85); sprig(B,3.37,2.17,-5.43,1.08);
-  const rail=group({parent:B,p:[-1.6,2.15,-5.82]});
+  const rail=group({parent:Tr,p:[-1.6,2.15,-5.82]});
   box(rail,[0,0,0],[1.44,.07,.07],brass);
   for(let i=0;i<3;i++) {
     const x=(i-1)*.43;

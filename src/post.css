@@ -365,7 +365,7 @@ body:has(#modal:not(.hide)) .air-won{display:none}
  #daybreak[data-occasion=post] .day-board{padding-left:5em;padding-right:.8em}
  #daybreak[data-occasion=post] .day-emblem{width:6.15em}
 }
-body:is(.in-talk,.in-hornada,.arranging) #daybreak,#ui:has(#knead:not(.hide),#title:not(.hide))>#daybreak{display:none}
+body:is(.in-talk,.in-hornada,.arranging) #daybreak,#ui:has(#title:not(.hide))>#daybreak{display:none}
 
 
 @media (min-width:681px) and (max-width:855px) and (orientation:landscape) and (min-height:548px){

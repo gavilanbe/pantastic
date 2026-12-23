@@ -20,7 +20,7 @@
 #next-stop { position:absolute; translate:-50% -100%; padding:6px 15px; font:800 clamp(14px,1.3vw,19px)/1.2 var(--font); border:2px solid #fff9db; background:#c94c35; color:white; box-shadow:0 4px 0 #883223,0 8px 18px #52240e50; border-radius:20px; cursor:pointer; animation:bob-stop 1.8s ease-in-out infinite }
 #next-stop:after { content:""; position:absolute; bottom:-10px; left:calc(50% - 7px); width:14px; height:14px; transform:rotate(45deg); background:#c94c35; border:solid #fff9db; border-width:0 2px 2px 0 }
 @keyframes bob-stop { 50% { box-shadow:0 4px 0 #883223,0 0 0 6px #ffeaab66 } }
-body.kneading :is(#tools,#batches,#btn-pause,#next-stop,#stick), body:has(#hud.hide) #touch { display:none!important }
+body.kneading :is(#tools,#batches,#btn-pause,#next-stop,#stick,#tapE), body:has(#hud.hide) #touch { display:none!important }
 body.kneading #hud button { pointer-events:none }
 body:has(#dialog:not(.hide)) #tools { visibility:hidden }
 #tapE { touch-action:none }
@@ -235,13 +235,13 @@ body.shoot #modal { backdrop-filter:none; padding:0; background:none }
 .sc-keys { align-items:center }
 .skip-cut { background:#76503e; color:white; border:2px solid #fff9e2; padding:6px 12px; font:inherit; border-radius:17px; cursor:pointer }
 @media (pointer:coarse) {
-  body:has(#knead:not(.hide),#score:not(.hide)) #tapE, .sc-keys kbd, .k-hold kbd { display:none }
+  body:has(#score:not(.hide)) #tapE, .sc-keys kbd { display:none }
   .sc-keys,.k-hold span { font-size:19px }
   .k-hand small { font-size:14px }
 }
 @media (max-width:650px) and (orientation:portrait) {
-  #knead,#score { zoom:.64; bottom:7% }
-  #knead .k-title,#score .k-title { white-space:normal; width:136vw; text-wrap:balance; line-height:1.16 }
+  #score { zoom:.64; bottom:7% }
+  #score .k-title { white-space:normal; width:136vw; text-wrap:balance; line-height:1.16 }
   body.small .paper.club { width:128vw; zoom:.70; padding:19px }
   .club-title,.challenge,.special,.club-body p { font-size:18px }
   .challenge b { padding:5px 8px }

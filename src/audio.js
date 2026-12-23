@@ -98,6 +98,15 @@ export function sfx(name, o = {}) {
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (L[2] ? 0.94 + Math.random() * 0.12 : 1); g.gain.value = (GAIN[name] ?? 0.6) * (o.g ?? 1) * (L[2] ? 0.8 + Math.random() * 0.4 : 1); s.connect(g); g.connect(sfxBus); s.start();
   } catch (e) { /* sin sonido */ }
 }
+// La masa cuando se estira: una goma grave que sube con la tensión y, cerca
+// del límite, empieza a dar tironcitos.
+let goma = null;
+export function tirante(k = 0, corre = 1) {
+  if (!ac || muted) return; const t = ac.currentTime;
+  if (!goma) { if (k <= 0) return; const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain(), tr = ac.createGain(); o1.type = 'triangle'; o2.type = 'sine'; lf.type = 'square'; f.type = 'lowpass'; f.Q.value = 3; g.gain.value = 0; tr.gain.value = 1; o1.connect(f); o2.connect(f); f.connect(tr); tr.connect(g); g.connect(sfxBus); lf.connect(lg); lg.connect(tr.gain); lg.gain.value = 0; o1.start(); o2.start(); lf.start(); goma = { o1, o2, lf, lg, f, g, off: 0 }; }
+  const f0 = 92 * corre ** .4 * (1 + k * 1.15); goma.o1.frequency.setTargetAtTime(f0, t, .03); goma.o2.frequency.setTargetAtTime(f0 * 1.503, t, .03); goma.f.frequency.setTargetAtTime(240 + 900 * k * k, t, .04); goma.g.gain.setTargetAtTime(k > 0 ? .035 + .075 * k : 0, t, k > 0 ? .03 : .015);
+  goma.lf.frequency.setTargetAtTime(9 + 26 * k, t, .05); goma.lg.gain.setTargetAtTime(Math.max(0, k - .62) * .9, t, .05);
+}
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 export function note(i, g = 0.16) { if (!ac || muted) return; const f = M(72 + PENTA[Math.min(PENTA.length - 1, i)]); tone({ f, d: 0.35, g, type: 'triangle' }); tone({ f: f * 2, d: 0.18, g: g * 0.35 }); }
 let ducked = false;

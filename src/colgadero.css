@@ -18,3 +18,11 @@
 .colgado #air-day:not([data-tk]){display:none!important}
 .colgado #batches button:not([data-tk]){opacity:0!important;position:fixed;left:-999px}
 .colgado #dialog{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;translate:none!important;transform:none!important;margin:0!important;opacity:0!important;animation:none!important;cursor:pointer}
+
+/* Amasar: debajo de la masa solo hay zonas que se tocan. */
+.so-lee{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#hands{position:fixed;inset:0;z-index:18;pointer-events:none}
+#hands button{position:absolute;opacity:0;border:0;padding:0;margin:0;background:none;cursor:pointer;pointer-events:auto;touch-action:none}
+#hands .assist,#hands .vale{left:var(--tx);top:var(--ty);width:var(--tw);height:var(--th)}
+#hands:not([data-forma]) :is(.cambia,.vale){display:none}
+#hands[data-forma] .assist{display:none}

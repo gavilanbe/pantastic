@@ -6,7 +6,7 @@ import {BREADS, NEIGH} from './data.js';
 import {ICON,XI} from './ui.js';
 import {portrait} from './portraits.js';
 import {makeBread,releaseSprinkles} from './breads.js';
-import {garnish} from './shaping.js';
+import {garnish} from './acabados.js';
 import {sfx} from './audio.js';
 
 let pinned,sign,texture,painting;

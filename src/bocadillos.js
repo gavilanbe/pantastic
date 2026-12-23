@@ -104,7 +104,7 @@ export function montarBocadillos() {
   escena.add(migs, hars); IND = indicador();
   nace({ g: null, paso(dt, t) {
     const a = contexto().ui.anclas(); for (const el of a) { if (el.gemelo !== undefined) continue; if (!el.kind) { el.gemelo = null; continue; } const v = el.gemelo = el.kind === 'order' ? pedido(el) : voz(el); escena.add(v.e.g); vivos.set(el, v); }
-    const oc = document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.en-toma') || document.body.querySelector(':scope .counter') != null;
+    const oc = document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.en-toma,.kneading') || document.body.querySelector(':scope .counter') != null;
     for (const [el, v] of vivos) { if (!a.has(el) && !v.sale) { v.sale = 1; v.muere(); } const f = v.paso(dt, t); if (oc) v.e.g.visible = false; if (f && v.sale) { v.suelta(); vivos.delete(el); } }
   } });
 }

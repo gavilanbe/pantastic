@@ -12,7 +12,7 @@ import {places,tours,countPatches,patchURL,scrapbook} from './trails.js';
 import { productCard,shoppingPlan,itemPicker } from './shop.js';
 import {stationery,hills,grain,envelope,basket,seal,purse,medal} from './paper.js';
 import {displayPin,schoolScene} from './keepsake.js';
-import {garnish,textureFor} from './shaping.js';
+import {garnish,textureFor} from './acabados.js';
 import {deskArt} from './deskArt.js';
 import {roscas,keepRings,beginTable,diner,offerFor,remember,memory,openTable,evening,textures,styleOf,desire} from './table.js';
 import { daybook } from './daybook.js';
@@ -31,8 +31,7 @@ import { arcade } from './arcade.js';
 import { turnMill, syncProjects } from './renovate.js';
 import { takeOrder as counterSale, counter, dealPrice } from './counter.js';
 import { craftMark, starBook, earn, showStars } from './stars.js';
-import { preparePastry } from './pastry.js';
-import { hands, technique } from './hands.js';
+import { amasar, caracter } from './amasar.js';
 import { sparkle, stamp, shower, pulse, reduced } from './feel.js';
 // Pantastic! — el obrador de Pan. Bucle principal, jornada, hornadas, clientes y economía.
 import { photo, openPhoto } from './postcard.js';
@@ -86,7 +85,6 @@ function applyComfort(){
 applyComfort();
 const hit = (s) => { if(!reduced())hitstop = Math.max(hitstop, s); };
 const pan = makeChar(PAN_LOOK); let miga = null, pipa = null, brasa = null, leva = null; const nbChar = {};
-const doughSq = new Spring(1, 260, 12);
 
 const marker = gmesh(GG.cone(0.11, 0.2, 4), gmat('#fff6da', { emissive: '#ffd98a', ei: 0.9, rough: 0.4 }), { r: [Math.PI, 0, 0], cast: false }); marker.visible = false;
 
@@ -285,9 +283,9 @@ function addRep(n, x, y, z) {
 
 // ---------- bandejas y cestas ----------
 function makeTray(id,n,stage,tone,loaf){
-  const tray=createTray(id,n,stage,tone);
-  if(loaf)for(const piece of tray.userData.items)garnish(piece,loaf);
-  if(stage==='baked')batchTray(tray);
+  const cruda=stage!=='baked',tray=createTray(id,n,stage,tone,loaf?.finish);
+  if(loaf&&!cruda)for(const piece of tray.userData.items)garnish(piece,loaf);
+  batchTray(tray);
   return tray;
 }
 function setCarry(b) {
@@ -299,11 +297,13 @@ const tweens = [];
 /** Desliza una bandeja entre las manos de Pan y su hueco. dir 1 = entra, -1 = sale. */
 function slide(slot, dir, done) { const hp = new THREE.Vector3(); pan.carryAnchor.getWorldPosition(hp); tweens.push({ slot, dir, t: 0, hp: [hp.x, hp.y, hp.z], done }); if (dir > 0) slot.holder.position.set(hp.x, hp.y, hp.z); }
 function updateTweens(dt) { for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t = Math.min(1, w.t + dt / 0.32); const k = w.dir > 0 ? 1 - Math.pow(1 - w.t, 3) : 1 - w.t * w.t, p = w.slot.p; w.slot.holder.position.set(w.hp[0] + (p[0] - w.hp[0]) * k, w.hp[1] + (p[1] - w.hp[1]) * k + Math.sin(k * Math.PI) * 0.12, w.hp[2] + (p[2] - w.hp[2]) * k); if (w.t >= 1) { tweens.splice(i, 1); w.slot.holder.position.set(...p); w.done?.(); } } }
+/** Lo tostado que está un pan según lo que lleva dentro: 0 masa, 1 dorado, 2 quemado. */
+const puntoDe=t=>t<BAKE.raw?.34*(t/BAKE.raw):t<BAKE.gold0?.34+.58*(t-BAKE.raw)/(BAKE.gold0-BAKE.raw):t<=BAKE.gold1?.92+.14*(t-BAKE.gold0)/(BAKE.gold1-BAKE.gold0):Math.min(2,1.06+.94*(t-BAKE.gold1)/(BAKE.burnt-BAKE.gold1));
 function holderTray(slot,b,look){
   slot.holder.clear();
   if(!b)return;
   const baking=b.stage==='baking';
-  const tray=makeTray(b.id,b.n,look||(baking?'proofed':b.stage),b.tone||0,look==='baked'?b:null);
+  const tray=makeTray(b.id,b.n,look||(baking?'proofed':b.stage),b.tone||0,b);
   if(baking)tray.position.z=-(b.depth||0)*.15;
   slot.holder.add(tray);
 }
@@ -336,7 +336,7 @@ function missingFor(id,lots=1) {
 }
 function openRecipes(selected = null, resume = {}) {
   if(R.carry)return ui.toast('Deja la bandeja en el carro para tener las manos libres'),sfx('no');
-  const tqs=toqueList(), styles=S.day>=2&&!CFG.classic;
+  const tqs=toqueList(), styles=S.day>=2;
   let tq=tqs.includes(resume.tq)?resume.tq:null, style=styles?resume.style||'normal':'normal';
   const need=id=>R.orders.some(o=>o.bread===id&&!o.done&&!o.out&&ordHave(o)<o.n)?'Encargo':
     R.slots.some(c=>c?.st==='wait'&&c.want===id)?'En cola':
@@ -403,7 +403,7 @@ function openRecipes(selected = null, resume = {}) {
     }[style];
     for(const p of all){
       const id=p.dataset.id;
-      p.querySelector('.skills').textContent=CFG.classic?'Al ritmo':technique(id,style,(S.worked||0)+S.day-1);
+      p.querySelector('.skills').textContent=caracter(id).dice;
       if(!p.classList.contains('no'))p.querySelector('.out').innerHTML=`${batchN()-(style==='fast'?1:0)} uds. · ${priceOf(id)}${style==='chef'?' (+2)':''} ${coin} / ud.`;
     }
   }
@@ -473,71 +473,20 @@ function suggestedFinish(id){
   return S.finishes?.[id];
 }
 function startKnead(id, tq = null, style='normal') {
-  const ing = Object.entries(BREADS[id].ing); for (const [k, n] of ing) S.ing[k] -= n; if (tq) useToque(tq);
-  if (!CFG.classic) {
-    mode='knead';
-    pan.goto=null; pan.act('knead');
-    document.body.classList.add('kneading');
-    sfx('poof');
-    const round=S.worked||0; S.worked=round+1;
-    K={id,tq,style,chef:hands(id,round+S.day-1,CFG.relax||CFG.easyHands,endKnead,style,suggestedFinish(id),f=>{(S.finishes||={})[id]=f;})};
-    return;
-  }
-  K = { id, tq, style, phase: 'pour', beat: 0, t: 0, scores: [], n: 6, done: 0, combo: 0, hold: 0, holding: false, sx: new Spring(1, 200, 11), sz: new Spring(1, 200, 11) }; mode = 'knead';
-  pan.goto = { x: -0.74, z: -4.72, yaw: 1.0 }; pan.act('knead');
-  W.dough.visible = true; W.dough.scale.setScalar(0.05); W.dough.material.color.set(DOUGH_TINT[id] || '#f6e8cb');
-  document.body.classList.add('kneading');
-  ui.knead(true, K.n, 'Al montón: ' + ing.map(([k]) => ING[k].n.toLowerCase().replace('harina de ', '').replace('harina ', '')).join(', ')); cam.zoomTo = 0.42; cam.pitchTo = 0.32;
-  // los ingredientes saltan de la despensa a la mesa
-  const a0 = toScreen(6.0, 1.8, -2.2);
-  ing.forEach(([k], i) => { const b = toScreen(W.doughWorld[0], W.doughWorld[1], W.doughWorld[2]); ui.fly(XI.ing[k], { x: innerWidth * 0.88, y: innerHeight * (0.3 + i * 0.08) }, { x: innerWidth * 0.5, y: innerHeight * 0.42 }, 620, i * 190); setTimeout(() => { if (!K) return; sfx('poof'); note(i); burst('flour', ...W.doughWorld, 9); W.dough.scale.setScalar(0.2 + (i + 1) / ing.length * 0.4); doughSq.kick(-5); cam.shake = 0.2; }, 620 + i * 190); });
-  K.pourEnd = 0.9 + ing.length * 0.19;
+  for (const [k, n] of Object.entries(BREADS[id].ing)) S.ing[k] -= n; if (tq) useToque(tq);
+  mode='knead';nav.cancel();pan.goto=null;document.body.classList.add('kneading');
+  S.worked=(S.worked||0)+1;const v=R.today.visit;
+  K={id,tq,style};
+  K.chef=amasar({id,estilo:style,calma:CFG.relax||CFG.easyHands,prefiere:suggestedFinish(id)||textureFor(id,false),pan,
+    para:v?.bread===id&&!v.done&&!v.missed?NEIGH[v.who].n:'',quiere:v?.need,nuevo:S.worked<3,piezas:batchN()-(style==='fast'?1:0),
+    gente:()=>R.cust.filter(c=>['wait','find','toSlot','linger'].includes(c.st)).map(c=>c.ch),
+    guarda:f=>{(S.finishes||={})[id]=f;},fin:(q,f)=>endKnead(Math.min(1,q+(bond('ulular',5)?.12:0)),f)});
 }
-function kneadKey(k) {
-  if(K?.chef)return K.chef.press(k);
-  if (!K || K.phase !== 'beat' || K.t < 0.15) return;
-  const side = K.beat % 2 ? 'd' : 'a', hit = k === 'a' || k === 'arrowleft' ? 'a' : k === 'd' || k === 'arrowright' ? 'd' : k === 'e' || k === ' ' ? 'e' : null; if (!hit) return;
-  document.querySelector('.k-hand.' + (side === 'a' ? 'l' : 'r')).animate([{ transform: 'scale(.8)' }, { transform: 'scale(1.18)' }], { duration: 160 });
-  kneadHit(false, hit === side ? 0 : hit === 'e' ? 1 : 2);
-}
-function kneadHit(miss, wrong = 0) {
-  const side = K.beat % 2 ? 'd' : 'a', err = Math.abs(K.t - 0.72);
-  let sc = miss || wrong === 2 ? 0.1 : err < 0.08 ? 1 : err < 0.18 ? 0.7 : 0.35; if (wrong === 1) sc = Math.min(sc, 0.7);
-  const gr = sc === 1 ? 'p' : sc === 0.7 ? 'g' : 'm';
-  K.combo = gr === 'm' ? 0 : K.combo + 1; K.scores.push(sc); ui.kneadHit(K.beat, gr, side, K.combo); sfx('squish'); if (gr === 'm') sfx('meh'); else note(K.combo + (gr === 'p' ? 1 : 0));
-  // la masa se estira hacia la mano que empuja y vuelve
-  (side === 'a' ? K.sx : K.sz).kick(gr === 'p' ? 11 : 7); doughSq.kick(gr === 'p' ? -10 : -6); pan.pop(gr === 'p' ? 3 : 1.5);
-  burst('flour', W.doughWorld[0] + (side === 'a' ? -0.25 : 0.25), W.doughWorld[1], W.doughWorld[2], gr === 'p' ? 14 : 6);
-  if (gr === 'p') { burst('spark', ...W.doughWorld, 8); cam.shake = 0.4; hit(0.05); } else cam.shake = 0.15;
-  if (K.combo >= 3 && gr !== 'm') ui.float(`¡×${K.combo}!`, W.doughWorld[0], W.doughWorld[1] + 0.5, W.doughWorld[2], 'star');
-  K.beat++; K.t = -0.22;
-  if (K.beat >= K.n) { K.phase = 'hold'; K.t = 0; ui.kneadHoldMode(); ui.kneadTitle(touchScreen ? 'Mantén pulsada la pantalla y suelta en el dorado' : 'Mantén E y suelta en el dorado para bolear'); }
-}
-function kneadRelease() {
-  const e = Math.abs(K.hold - 0.79), sc = e < 0.09 ? 1 : e < 0.2 ? 0.7 : 0.35; K.holdScore = sc; K.phase = 'out'; K.t = 0;
-  ui.kneadWord(sc === 1 ? '¡Bola perfecta!' : sc === 0.7 ? 'Bien boleada' : K.hold > 0.9 ? 'Se pasó de vueltas' : 'Le faltaba un poco'); sfx(sc === 1 ? 'perfect' : sc === 0.7 ? 'good' : 'meh');
-  doughSq.kick(sc === 1 ? 12 : 6); burst('flour', ...W.doughWorld, 16); if (sc === 1) { burst('spark', ...W.doughWorld, 18); burst('confetti', W.doughWorld[0], W.doughWorld[1] + 0.3, W.doughWorld[2], 14); cam.shake = 0.5; }
-}
-function updateKnead(dt) {
-  if(K?.chef)return K.chef.tick(dt);
-  doughSq.step(Math.min(dt, 0.03)); K.sx.step(Math.min(dt, 0.03)); K.sz.step(Math.min(dt, 0.03));
-  const sq = clamp(doughSq.v, 0.45, 1.5), ex = clamp(K.sx.v, 0.6, 1.9), ez = clamp(K.sz.v, 0.6, 1.9);
-  if (K.phase === 'pour') { K.t += dt; ui.kneadRing(0, null); if (K.t > K.pourEnd) { K.phase = 'beat'; K.t = -0.5; ui.kneadTitle(touchScreen ? 'Cuando encaje el aro, toca el lado iluminado' : '¡Amasa! Empuja con A y con D cuando el aro toque la masa'); } const b = W.dough.scale.x; W.dough.scale.set(b, b * sq, b); return; }
-  const base = 0.62 + Math.min(K.beat, K.n) * 0.045;
-  if (K.phase === 'beat') {
-    K.t += dt / (CFG.relax ? 1.12 : 0.85); ui.kneadRing(Math.max(0, K.t), K.beat % 2 ? 'd' : 'a'); if (K.t > 1.12) kneadHit(true);
-    W.dough.scale.set(base * ex / Math.sqrt(sq), base * sq / Math.sqrt(ex * ez), base * ez / Math.sqrt(sq)); W.dough.rotation.y += dt * 0.6;
-  } else if (K.phase === 'hold') {
-    const down = keys.has('e') || keys.has(' ') || keys.has('enter');
-    if (down) { if (!K.holding) { K.holding = true; sfx('whoosh'); } K.hold += dt / (CFG.relax ? 2 : 1.5); W.dough.rotation.y += dt * (4 + K.hold * 14); if (Math.random() < dt * 14) burst('flour', ...W.doughWorld, 1); if (Math.floor(K.hold * 12) !== Math.floor((K.hold - dt / 1.5) * 12)) sfx('tick'); }
-    ui.kneadHold(K.hold); const r = base * (1 - K.hold * 0.12); W.dough.scale.set(r / Math.sqrt(sq), r * sq * (1 + K.hold * 0.5), r / Math.sqrt(sq));
-    if ((K.holding && !down) || K.hold > 1.06) kneadRelease();
-  } else { K.t += dt; W.dough.rotation.y += dt * 2; const r = base * 0.9; W.dough.scale.set(r / Math.sqrt(sq), r * sq * 1.4, r / Math.sqrt(sq)); if (K.t > 0.9) endKnead(); }
-}
+function kneadKey(k) { K?.chef.press(k); }
 function endKnead(quality,finish) {
-  const q = quality ?? Math.min(1, (K.scores.reduce((a, b) => a + b, 0) / K.n) * 0.7 + K.holdScore * 0.3 + (bond('ulular', 5) ? 0.12 : 0));
+  const q=quality;
   document.body.classList.remove('kneading');
-  ui.knead(false); W.dough.visible = false; W.dough.rotation.y = 0; pan.action = null; cam.zoomTo = 0.72; cam.yawTo = 0; cam.pitchTo = 0; mode = 'play';
+  pan.action = null; mode = 'play'; frame.snap = true;
   const fast=K.style==='fast',chef=K.style==='chef';
   const n=batchN()-(fast?1:0);
   const mark=Math.round(q*100),signature=chef?(mark>=96?2:mark>=80?1:0):0;
@@ -931,7 +880,7 @@ function updateCustomers(dt) {
     } else if (c.st === 'toSlot') {
       const p = W.slots[c.slot]; if (walk(c, p.x, p.z, dt)) { c.st = 'wait'; ch.yawTo = Math.PI / 2 - 0.55; ch.lookAt = pan; showWant(c); ch.pop(3); sfx('pop'); if (!R.firstCust) { R.firstCust = true; } }
     } else if (c.st === 'wait') {
-      if (!R.brb) {
+      if (!R.brb && mode !== 'knead') {
         c.wait += dt; // Sigue midiendo la rapidez de servicio y los turnos de Miga.
         if (CFG.relax||CFG.patient) c.extraPatience = (c.extraPatience || 0) + dt;
       }
@@ -952,6 +901,8 @@ function updateCustomers(dt) {
     ch.root.position.y=walkingHeight(ch.x,ch.z);
     updateChar(ch, dt);
   }
+  // Mientras se amasa la calle sigue a lo suyo, pero nadie pierde la paciencia ni el turno.
+  if (mode === 'knead') { for (const a of [brasa, leva, miga]) if (a) updateChar(a, dt); return; }
   // Brasa saca el pan en dorado y cuida el fuego
   if (brasa) {
     R.brasaT = (R.brasaT || 0) - dt; const i = R.oven.findIndex(b => b && b.t >= BAKE.gold0 + ((R.air.keep||CFG.safeHeat||CFG.relax)?1:1.6) && b.t < BAKE.gold1);
@@ -2581,10 +2532,9 @@ function openPause() {
     <div class="set"><label for="v-m">Música</label><input type="range" min="0" max="1" step="0.05" value="${CFG.mus}" id="v-m"><label for="v-s">Efectos</label><input type="range" min="0" max="1" step="0.05" value="${CFG.sfx}" id="v-s"><span>Gráficos</span><span class="seg"><button data-q="auto" title="Adapta la resolución y los efectos a la fluidez de la partida" class="btn sm ${CFG.q === 'auto' ? 'main' : ''}">Auto</button> <button data-q="alta" class="btn sm ${CFG.q === 'alta' ? 'main' : ''}">Nítidos</button> <button data-q="media" class="btn sm ${CFG.q === 'media' ? 'main' : ''}">Ligeros</button></span><span>Sonido</span><span class="seg"><button data-snd="real" class="btn sm ${CFG.snd !== 'synth' ? 'main' : ''}">Grabado</button> <button data-snd="synth" class="btn sm ${CFG.snd === 'synth' ? 'main' : ''}">De sintetizador</button></span></div>
     </section><section class="play-panel"><h3>A tu ritmo</h3>
     <label class="ease"><input type="checkbox" id="p-relax" ${CFG.relax ? 'checked' : ''}><span><b>Modo tranquilo</b>Más tiempo para amasar. El horno mantiene el pan dorado y los clientes esperan sin perder la paciencia.</span></label>
-    <label class="classic"><input id="p-classic" type="checkbox" ${CFG.classic ? 'checked':''}>Amasado clásico con ritmo A y D</label>
     <label class="classic"><input id="p-fast" type="checkbox" ${CFG.fastSale?'checked':''}>Venta directa</label>
     <details class="fine-control"><summary>Controles y comodidad</summary>
-    ${Object.entries({fullServe:'Jugar cada venta al detalle',patient:'Paciencia ilimitada',safeHeat:'Proteger el dorado',easyHands:'Gestos de amasado más lentos',toggleHold:'Alternar al tocar en vez de mantener',southpaw:'Movimiento a la derecha',bigPrint:'Letra grande en mensajes y diálogos',gentle:'Movimiento reducido'}).map(([id,name])=>`<label class="classic"><input data-setting="${id}" type="checkbox" ${CFG[id]?'checked':''}>${name}</label>`).join('')}</details>
+    ${Object.entries({fullServe:'Jugar cada venta al detalle',patient:'Paciencia ilimitada',safeHeat:'Proteger el dorado',easyHands:'La masa nunca se rompe',toggleHold:'Alternar al tocar en vez de mantener',southpaw:'Movimiento a la derecha',bigPrint:'Letra grande en mensajes y diálogos',gentle:'Movimiento reducido'}).map(([id,name])=>`<label class="classic"><input data-setting="${id}" type="checkbox" ${CFG[id]?'checked':''}>${name}</label>`).join('')}</details>
     </section><section class="tools-panel">
     <div class="extra"><button class="btn sm" id="p-brb">${R.brb?'Quitar cartel':'Vuelvo enseguida'}</button><button class="btn sm" id="p-radio">Radio</button><button class="btn sm" id="p-photo">Cámara · C</button></div>
     <details><summary>Controles y atajos</summary><div class="ctl"><span><kbd>I</kbd></span><span>agenda o explorar el lugar</span><span><kbd>U</kbd></span><span>reservas y recuerdos</span><span><kbd>Z</kbd> / <kbd>X</kbd></span><span>acabado de la masa</span><span><kbd>H</kbd><kbd>P</kbd></span><span>correo · verbena</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>andar · Mayús para correr</span><span><kbd>E</kbd></span><span>acción o confirmar</span><span><kbd>F</kbd></span><span>mantener para adelantar el reloj</span><span><kbd>L</kbd></span><span>libreta</span><span><kbd>B</kbd></span><span>cartel «Vuelvo enseguida»</span><span><kbd>M</kbd></span><span>silenciar</span><span><kbd>R</kbd></span><span>radio</span><span><kbd>G</kbd> <kbd>J</kbd></span><span>mapa · retos del día</span><span><kbd>O</kbd></span><span>mirar el horno · ↑ ↓ para mover la pala</span><span><kbd>V</kbd></span><span>vapor cerca del horno</span></div></details>
@@ -2601,7 +2551,6 @@ function openPause() {
     if(CFG.fullServe){CFG.fastSale=false;sh.querySelector('#p-fast').checked=false;}
     saveCfg();sfx('tick');
   });
-  sh.querySelector('#p-classic').onchange = e => { CFG.classic=e.target.checked; saveCfg(); };
   sh.querySelector('#p-relax').onchange = e => { CFG.relax=e.target.checked; saveCfg(); sfx('tick'); };
   if (R.mix) sh.querySelector('#p-photo').disabled=true;
   sh.querySelector('#p-photo').onclick = () => { ui.closeModal(); takePhoto(); };
@@ -2696,7 +2645,7 @@ function buildRadio() {
   gmesh(GG.cyl(0.105, 0.105, 0.03, 20), dark, { parent: b, p: [-0.13, 0.02, 0.135], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 3; i++) gmesh(GG.box(0.16, 0.014, 0.012, 0.004), cream, { parent: b, p: [-0.13, -0.03 + i * 0.05, 0.152] });
   gmesh(GG.cyl(0.045, 0.045, 0.04, 14), gmat('#f2b84b', { rough: 0.4, metal: 0.4 }), { parent: b, p: [0.15, 0.07, 0.14], r: [Math.PI / 2, 0, 0] }); gmesh(GG.cyl(0.03, 0.03, 0.04, 12), dark, { parent: b, p: [0.15, -0.05, 0.14], r: [Math.PI / 2, 0, 0] });
   gmesh(GG.cyl(0.008, 0.008, 0.5, 6), gmat('#cfd6da', { rough: 0.3, metal: 0.7 }), { parent: b, p: [0.2, 0.4, -0.05], r: [0, 0, -0.35] }); gmesh(GG.sph(0.022, 8, 6), red, { parent: b, p: [0.285, 0.635, -0.05] });
-  g.position.set(...RADIO_AT); scene.add(g); radio = { g: b };
+  g.position.set(...RADIO_AT); W.trasera.add(g); radio = { g: b };
 }
 const stOpen = (st) => !st.need || !!S.ach[st.need];
 /** Pone en el aire lo que marque el dial de la partida. */
@@ -2803,7 +2752,10 @@ function updatePlay(dt) {
     ui.prompt(null);pressE=false;return;
   }
   // amasado
-  if (mode === 'knead') { updateKnead(dt); pressE = false; ui.prompt(null); return; }
+  if (mode === 'knead') {
+    updateCustomers(dt); K.chef.tick(dt); pressE = false; ui.prompt(null);
+    return;
+  }
   if (R.autoBrb && R.carry?.stage !== 'order' && pan.z < 0.8 && Math.abs(pan.x) < 6.6) { R.autoBrb = false; setBrb(false); ui.toast('Cartel fuera: ¡abierto otra vez!'); }
   postStep(S,R,pan,tSec);
   // reloj
@@ -2829,7 +2781,7 @@ function updatePlay(dt) {
   }
   // fermentadora y horno
   R.fermOpen = Math.max(0, (R.fermOpen || 0) - dt); updateTweens(dt);
-  R.ferm.forEach((b, i) => { const led = W.fermLed[i]; if (!b) { led.emissive.set('#000000'); led.color.set('#6a6a6a'); return; } led.color.set(b.t >= b.need ? '#7bd389' : '#ffd166'); led.emissive.set(b.t >= b.need ? '#3fdc6a' : '#ffb020'); led.emissiveIntensity = b.t >= b.need ? 1.6 + Math.sin(tSec * 8) * 0.8 : 0.9; const was = b.t >= b.need; b.t += dt; const f = Math.min(1, b.t / b.need); const it = W.fermSlots[i].holder.children[0]?.userData.items; if (it) for (const d of it) { const k = 1 + f * 0.3; d.scale.set(k * 0.9, (1 + f * 0.55) * 0.9, k * 0.9); } if (!was && b.t >= b.need) { sfx('ding'); burst('steam', 3.0, W.fermSlots[i].p[1] + 0.3, -4.95, 5); ui.toast(`${img(b.id)}La masa de ${BREADS[b.id].n.toLowerCase()} ha subido`, 'good'); } });
+  R.ferm.forEach((b, i) => { const led = W.fermLed[i]; if (!b) { led.emissive.set('#000000'); led.color.set('#6a6a6a'); return; } led.color.set(b.t >= b.need ? '#7bd389' : '#ffd166'); led.emissive.set(b.t >= b.need ? '#3fdc6a' : '#ffb020'); led.emissiveIntensity = b.t >= b.need ? 1.6 + Math.sin(tSec * 8) * 0.8 : 0.9; const was = b.t >= b.need; b.t += dt; const f = Math.min(1, b.t / b.need); const pt = W.fermSlots[i].holder.children[0]?.userData.punto; if (pt) pt.leva = f * f * (3 - 2 * f) * (1 + .05 * Math.sin(tSec * 2.4 + i)); if (!was && b.t >= b.need) { sfx('ding'); burst('steam', 3.0, W.fermSlots[i].p[1] + 0.3, -4.95, 5); ui.toast(`${img(b.id)}La masa de ${BREADS[b.id].n.toLowerCase()} ha subido`, 'good'); } });
   if(R.fermG&&!frame.sub){
     const gauge=R.fermG,any=R.ferm.some(Boolean);
     gauge.style.visibility=any?'visible':'hidden';
@@ -2854,15 +2806,17 @@ function updatePlay(dt) {
     bakeStep(b,dt,heat,speedOf(S),CFG.relax||CFG.safeHeat||R.air.keep);
     const look = b.t < BAKE.raw ? 0 : b.t < BAKE.gold0 ? 1 : b.t <= BAKE.gold1 ? 2 : b.t < BAKE.burnt ? 3 : 4;
     if (b.look !== look) {
+      if (b.look == null || b.look < 0 || !W.ovenSlots[i].holder.children[0]?.userData.punto) holderTray(W.ovenSlots[i], b);
       b.look = look;
-      holderTray(W.ovenSlots[i], { ...b, tone: [0,0,0,.5,1][look] }, look >= 1 ? 'baked' : 'proofed');
       if (look === 4) { burst('crumb', 5, 1.4, -3.8, 8); sfx('meh'); }
     }
     const tray=W.ovenSlots[i].holder.children[0];
     if(tray){
       const offset=-(b.depth||0)*.15;
       tray.position.z+=(offset-tray.position.z)*Math.min(1,dt*16);
-      tray.scale.y=.74+.26*Math.min(1,b.t/BAKE.gold0);
+      // Crece de golpe al entrar y se dora sin saltos.
+      const pt=tray.userData.punto,su=clamp(b.t/(BAKE.raw*.8),0,1);
+      if(pt){pt.v=puntoDe(b.t);pt.leva=1+.45*su*(2-su);}
     }
     if (!hearth && t0 < 4 && b.t >= 4 && !S.steamTip) {
       S.steamTip = true;
@@ -2998,10 +2952,6 @@ function frame(dt) {
   }
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (S && (mode === 'play' || mode === 'knead') && !frame.sub && !ui.modalOpen) S.played = (S.played || 0) + dt;
-  if(mode==='knead'&&K?.chef){
-    updateKnead(dt);pressE=false;
-    if(mode==='knead')return;
-  }
   toma.a?.tick(dt);
   tSec += dt; windU.value = tSec * (R?.weather === 'viento' ? 2.2 : 1);
   if (mode === 'play' || mode === 'knead') updatePlay(dt);
@@ -3018,7 +2968,7 @@ function frame(dt) {
   const hour = toma.a?.hora ?? photo?.hour ?? (R ? R.time / 60 : frame.hr), wd = R ? { lluvia: 0.85, nubes: 0.45 }[R.weather] || 0 : 0;
   if (R?.decor) { const dg = W.home.fur[R.decor.own[R.decor.i]]; frame.df = innerWidth/innerHeight>=1.32?{x:60,z:-2.76}:{ x: clamp(60 + dg.position.x, 58.6, 61.4), z: clamp(-3 + dg.position.z - 0.3, -4.2, -2.2) }; } else frame.df = null;
   const inside = pan.z < 0.8 && Math.abs(pan.x) < 6.6, inHome = R?.inHome && mode !== 'reveal';
-  pan.root.position.y=walkingHeight(pan.x,pan.z,R?.zone);
+  pan.root.position.y=walkingHeight(pan.x,pan.z,R?.zone)+(pan.peana||0);
   const zc = inHome ? W.zones[R.zone].cam : null;
   // En La Percha dejamos libre el lado de la prenda. En vertical la hoja va debajo.
   const fittingPortrait=fittingRoom && innerWidth<=760 && innerHeight>=innerWidth;
@@ -3149,7 +3099,6 @@ async function boot(art) {
   opening.addEventListener('transitionend',e=>{if(e.target===opening)release();});
   setTimeout(release,320);
   if(!TEST){last=performance.now();requestAnimationFrame(loop);}
-  if(!CFG.classic)preparePastry();
 }
 function connectGame(){
   addEventListener('keydown', (e) => {
@@ -3242,7 +3191,7 @@ function connectGame(){
   cv.addEventListener('pointerdown', (e) => {
     if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return;
     if(toma.a)return saltaToma();
-    if (mode === 'knead') { if (K?.phase === 'hold') keys.add('e'); else kneadKey(e.clientX < innerWidth / 2 ? 'a' : 'd'); return; }
+    if (mode === 'knead') { K.dedo = e.pointerId; K.chef.toca(e.clientX, e.clientY); return; }
 
     if (mode === 'reveal') { pressE = true; return; }
     if (mode !== 'play') return;
@@ -3265,9 +3214,10 @@ function connectGame(){
   });
   cv.addEventListener('pointermove', e=>{ if(e.pointerType==='mouse') cv.style.cursor=canNavigate() && pickTarget(R,e.clientX,e.clientY) ? 'pointer' : ''; });
   addEventListener('pointermove', (e) => { if (joy.on && e.pointerId === joy.id) { const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy), m = Math.min(1, d / 46); joy.dragged ||= d>6; joy.x = d > 6 ? dx / d * m : 0; joy.y = d > 6 ? dy / d * m : 0; $('#stick i').style.transform = `translate(${joy.x * 34}px, ${joy.y * 34}px)`; } });
-  const up = (e) => { if (joy.on && e.pointerId === joy.id) { if(e.type==='pointerup' && !joy.dragged && canNavigate()) nav.click(joy.ox,joy.oy); joy.on = false; joy.x = joy.y = 0; $('#stick i').style.transform = ''; } keys.delete('e'); joy.e = false; };
+  addEventListener('pointermove', (e) => { if (K && e.pointerId === K.dedo) K.chef.mueve(e.clientX, e.clientY); });
+  const up = (e) => { if (K && e.pointerId === K.dedo) { K.dedo = null; K.chef.suelta(); } if (joy.on && e.pointerId === joy.id) { if(e.type==='pointerup' && !joy.dragged && canNavigate()) nav.click(joy.ox,joy.oy); joy.on = false; joy.x = joy.y = 0; $('#stick i').style.transform = ''; } keys.delete('e'); joy.e = false; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  $('#tapE').addEventListener('pointerdown', (e) => { e.stopPropagation(); initAudio(); resumeAudio(); if (ui.dialogOpen) return ui.dlgNext?.();  if (mode === 'knead') { if (K?.phase === 'hold') keys.add('e'); else kneadKey('e'); return; } pressE = true; joy.e = true; });
+  $('#tapE').addEventListener('pointerdown', (e) => { e.stopPropagation(); initAudio(); resumeAudio(); if (ui.dialogOpen) return ui.dlgNext?.();  if (mode === 'knead') return kneadKey('e'); pressE = true; joy.e = true; });
   $('#btn-lib').onclick = () => { if (mode === 'play' && !ui.modalOpen && !ui.dialogOpen) openBook(); };
   $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal' && mode === 'play') fittingRoom?dragLook(e):ui.closeModal(); });
 
@@ -3286,7 +3236,7 @@ function connectGame(){
     else { const title = () => openTitle({ onPlay: (i, s) => { initAudio(); resumeAudio(); if (s) begin(i, s); else startPick(i, (hero) => begin(i, { ...fresh(), hero }), title); }, sfx, faces: { pan: XI.face.pan.happy, isart: XI.face.isart.happy } }); title(); }
   }
   // API de pruebas
-  window.game = { habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
+  window.game = { scene, amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
     ready: true, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },

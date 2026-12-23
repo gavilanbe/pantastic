@@ -1,6 +1,7 @@
 // Modelos de los panes (geometría deformada + color por vértice) e iconos.
 import { THREE, mat, mesh, group, G, blob, rnd, smoothNoise, bend, clamp } from './gfx.js';
 import { BREAD_ORDER } from './data.js';
+import { garnish } from './acabados.js';
 
 const C = (h) => new THREE.Color(h);
 const PALE = C('#f3dcab'), GOLD = C('#dc9a40'), DARK = C('#a25f26'), CREAM = C('#fbe9c0'), FLOUR = C('#fff8ea');
@@ -273,12 +274,13 @@ export function makeBread(id, tone = 0) {
  * 1 dorado y 2 pasado. Copia los materiales, así cada pieza va a su ritmo.
  */
 export function conPunto(g, v = 0) {
-  const u = { value: v }, vistos = new Map();
+  const u = { value: v }, le = { value: 0 }, vistos = new Map();
   g.traverse(o => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.madera) return; let c = vistos.get(o.material);
     if (!c) {
       const src = o.material; c = src.clone(); c.onBeforeCompile = function (sh, r) {
-        src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u;
+        src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u; sh.uniforms.uLeva = le;
+        sh.vertexShader = 'uniform float uLeva;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=objectNormal*uLeva*.052;');
         sh.fragmentShader = 'uniform float uPunto;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
           float lq=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 cr=mix(vec3(.78,.59,.40),vec3(1.,.885,.69),smoothstep(-.02,.40,lq));
           float dq=smoothstep(.12,.98,uPunto);diffuseColor.rgb=mix(cr,diffuseColor.rgb,dq);roughnessFactor=mix(.95,roughnessFactor,dq);
@@ -289,7 +291,7 @@ export function conPunto(g, v = 0) {
     }
     o.material = c;
   });
-  return { get v() { return u.value; }, set v(x) { u.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
+  return { get v() { return u.value; }, set v(x) { u.value = x; }, get leva() { return le.value; }, set leva(x) { le.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
 }
 
 // Las semillas tienen matrices de instancia propias. Las cortezas, los
@@ -308,20 +310,22 @@ export function makeDough(proofed = false, tint = '#f6e8cb') {
 export const DOUGH_TINT = { estrella:'#efbe79', lazo:'#e3aa65', margarita:'#f5cf8c', trenza:'#bb7648', calabaza: '#f0c27a', coca: '#f8e6b4', centeno: '#b99a7c', semillas: '#dcc39a', nueces: '#d2b48c', brioche: '#f8e2a0', caracola: '#f3dba0', rosca: '#f6dfa6' };
 
 /** Bandeja de madera con n piezas (masa, masa fermentada o pan). */
-export function makeTray(id, n, stage, tone = 0) {
+export function makeTray(id, n, stage, tone = 0, finish = null) {
   const g = group();
   mesh(G.box(0.92, 0.035, 0.6, 0.015), mat('#c9a06a', { rough: 0.7 }), { parent: g, p: [0, 0.018, 0] });
   mesh(G.box(0.88, 0.012, 0.56, 0.005), mat('#f1e6d2', { rough: 0.95 }), { parent: g, p: [0, 0.04, 0] });
   const cols = n > 6 ? 4 : n > 4 ? 3 : 2, rows = n > 8 ? 3 : 2;
+  const largo = id === 'barra' || id === 'trenza' || id === 'semillas' || id === 'nueces' || id === 'chapata', talla = n > 8 ? 0.34 : n > 6 ? 0.4 : n > 4 ? 0.5 : 0.62, crudas = stage === 'baked' ? null : group({ parent: g });
   for (let i = 0; i < n; i++) {
     const cx = (i % cols - (cols - 1) / 2) * (0.84 / cols), cz = (Math.floor(i / cols) - (rows - 1) / 2) * (0.54 / rows);
-    let it;
-    if (stage === 'baked') { it = makeBread(id, tone); it.scale.setScalar(n > 8 ? 0.34 : n > 6 ? 0.4 : n > 4 ? 0.5 : 0.62); it.rotation.y = (id === 'barra' || id === 'trenza' || id === 'semillas' || id === 'nueces' || id === 'chapata') ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3; }
-    else { it = makeDough(stage === 'proofed', DOUGH_TINT[id]); it.scale.multiplyScalar(n > 8 ? 0.5 : n > 6 ? 0.6 : n > 4 ? 0.75 : 0.9); }
-    it.position.set(cx, 0.046 + (stage === 'baked' ? 0 : 0.04), cz);
-    g.add(it);
+    // La masa ya tiene la forma del pan que será: cruda es más chica y, al levar, engorda.
+    const it = makeBread(id, crudas ? 0 : tone); it.scale.setScalar(talla * (crudas ? .84 : 1)); it.rotation.y = largo ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3;
+    it.position.set(cx, 0.046, cz); if (crudas) { garnish(it, { finish }); }
+    (crudas || g).add(it);
   }
-  g.userData.items = g.children.slice(2);
+  g.userData.items = crudas ? [...crudas.children] : g.children.slice(2);
+  // Una bandeja cruda comparte su punto de horno y lo que ha levado.
+  if (crudas) { g.userData.punto = conPunto(crudas, 0); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
   return g;
 }
 

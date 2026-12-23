@@ -118,16 +118,17 @@ export function mover(dt) {
   luzC.color.set(0xfff6e6).lerp(_c.set(0xb9b6e6), n * .55); luzC.groundColor.set(0xc79a78).lerp(_c.set(0x8a5a5a), n * .6); luzC.intensity = 1.16 - .24 * n;
   luzS.color.set(0xfff0d6).lerp(_c.set(0xffa765), tar * .75); luzS.intensity = 2.5 - .6 * n; luzR.intensity = .5 + .3 * n;
   recogido.t = ctx.visible() ? 0 : 1; recogido.step(dt); const r = recogido.v;
-  for (const s of [...seres]) { s.paso?.(dt, T); if (s.sale) { s.g.visible = r < .985; s.g.position.x += s.sale[0] * r * K; s.g.position.y += s.sale[1] * r * K; } }
+  for (const s of [...seres]) { s.paso?.(dt, T); if (s.sale) { let q = r; if (s.fijo) { s.r ??= new Spring(r, 95, 15); s.r.t = s.fijo() ? 0 : recogido.t; s.r.step(dt); q = s.r.v; } s.g.visible = q < .985; s.g.position.x += s.sale[0] * q * K; s.g.position.y += s.sale[1] * q * K; } }
 }
 const _c = new THREE.Color();
-let sombraT = 1;
+let sombraT = 1, sombraEn = -1;
 /** Se llama desde el motor con el mundo ya en pantalla. */
 export function pintar(ligero) {
   if (!listo || !escena.visible) return;
   const kb = bend.k.value, ks = see.p.value.w, ac = renderer.autoClear, sm = renderer.shadowMap.needsUpdate; bend.k.value = 0; see.p.value.w = 0; renderer.autoClear = false; renderer.shadowMap.needsUpdate = false;
   try {
-    if (!ligero && (sombraT = (sombraT + 1) % 2) === 0 || ligero === 'fijo') {
+    if (!ligero && ((sombraT = (sombraT + 1) % 2) === 0 || abs(T - sombraEn) > .06) || ligero === 'fijo') {
+      sombraEn = T;
       renderer.getClearColor(_c); const ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
       renderer.setRenderTarget(RTa); renderer.clear(); escena.overrideMaterial = negro; const sinS = []; escena.traverse(o => { if (o.visible && (o.userData.sinSombra || o.material?.isShaderMaterial)) { o.visible = false; sinS.push(o); } }); renderer.render(escena, lente); for (const o of sinS) o.visible = true; escena.overrideMaterial = null;
       const r = 1.5 * K; difumina.uniforms.t.value = RTa.texture; difumina.uniforms.d.value.set(r / RTa.width, 0); pase(difumina, RTb); difumina.uniforms.t.value = RTb.texture; difumina.uniforms.d.value.set(0, r / RTa.height); pase(difumina, RTa);

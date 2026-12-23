@@ -19,12 +19,12 @@ export function montarRincon() {
     calla(); const w = ancho < 700 ? min(250, ancho / K - 175) : 300, p = parrafo(html, w, 17.5, { parejo: 1 }), W = p.w + 34, H = max(46, p.h + 24); let e; e = globo(W, H, { cola: [-W / 2 - 24, -H * .12], anchoCola: 13, tueste: .12, grosor: 14, dibuja: (c) => p.pinta(c, 17, (H - p.h) / 2, 'left', () => e?.t.pinta()) }); e.v.luz = .06; escena.add(e.g);
     const letras = html.replace(/<[^>]*>/g, '').length, dura = o.ms || clamp(1300 + letras * 46, 2100, 6200); voz = { e, t: 0, dura: dura / 1000, n: 0, letras }; M.charla(min(2.2, .3 + letras * .035)); M.pop(2.5); if (o.cara) M.di(o.cara, 1.6); return dura;
   };
-  RIN = nace({ g, sale: [-70, -300], dice, calla, M, paso(dt, t) {
+  RIN = nace({ g, sale: [-70, -300], fija: null, fijo: () => document.body.matches('.kneading:not(.arranging)'), dice, calla, M, paso(dt, t) {
     const c = contexto(), movil = c.tactil(), y = alto - (movil ? (ancho < alto ? 236 : 150) : 16) * K; g.position.set(px((movil ? 62 : 82) * K), py(y), 10); g.scale.setScalar(K * (movil ? .72 : 1)); balda.visible = movil; balda.scale.set(40, 40, 40); base.position.y = movil ? -10 : -30;
     const gu = c.ui.guia, R = c.R; quieto = c.pan?.speed > .2 ? 0 : quieto + dt;
     // Dónde mira: a lo que toca; si no, a quien amasa.
     const b = enPagina(M.g, 0, 1, 0), mirar = (x, y) => { const dx = (x - b.x) / (ancho * .5), dy = (b.y - y) / (alto * .8); M.mira = [clamp(dx * 1.3, -1, 1), clamp(dy, -.6, 1)]; };
-    if (voz) M.mira = [.25, .15]; else if (gu) mirar(gu.x, gu.y); else if (c.pan && t % 14 < 6) { const s = c.sitio(c.pan); mirar(s.x, s.y); } else M.mira = null;
+    if (voz) M.mira = [.25, .15]; else if (RIN?.fija) mirar(...RIN.fija); else if (gu) mirar(gu.x, gu.y); else if (c.pan && t % 14 < 6 && !RIN?.fija) { const s = c.sitio(c.pan); mirar(s.x, s.y); } else M.mira = null;
     M.apunta = null; if (gu && quieto > 2.2 && !voz) { const a = Math.atan2(b.y - gu.y, gu.x - b.x), k = .5 + .5 * sin(min(1, (quieto - 2.2) * 2.4) * PI / 2) * 1.15; M.apunta = [cos(a) * (.55 + k * .55), sin(a) * (.45 + k * .55), 1]; }
     M.sueno = c.hora() > 19.2 || c.hora() < 7.3; if (M.sueno && random() < dt * .05 && !M.action) M.act('bosteza');
     pr = lerp(pr, 1, dt); M.paso(dt);
