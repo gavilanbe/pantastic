@@ -12,6 +12,7 @@ import { asas, sinAsas, suave, alta, v3 } from './oficio.js';
 import { RIN } from './rincon.js';
 import { sfx, note, music } from './audio.js';
 import { reduced } from './feel.js';
+import { rotulo } from './masa.js';
 
 const { sin, cos, min, max, PI, exp, random } = Math;
 const VOZ = .84;
@@ -97,4 +98,29 @@ export function despertar(o) {
   function acaba(corta) {
     if (acabado) return; acabado = true; const q = toScreen(X, YM + .5, Z); W.bascula.visible = true; M.suelta(); P.sinManias = false; P.manosA = null; P.say('happy', 1.5); oscuro = 0; cam.libre = null; enSitio(); P.yaw = P.yawTo = .3; if (!corta && !reduced()) RIN.llega(q.x, q.y); o.listo(corta);
   }
+}
+
+// ---------- la primera vez que se abre la puerta ----------
+/** Con el tarro en brazos se sale a ver cómo está Migas. `o`: { pan, listo() }. */
+export function umbral(o) {
+  const P = o.pan, M = hazMadre({ sombra: true }), al = alta(), D = v3(), H = [v3(), v3()]; scene.add(M.g); M.g.scale.setScalar(.36); let rot = null, t = 0, FR = null, L = null, anda = 0, vuelvePuesto = null;
+  const vista = (v) => { FR?.corta(); L = cam.libre = { curva: .0092, cerrado: true, luz: [3, 4, 9], luzK: .28, sube: 0, ...v, mezcla: 1 }; };
+  const boca = () => { M.H.cabeza.getWorldPosition(D); return toScreen(D.x, D.y + .26, D.z); };
+  const lleva = () => { const s = sin(P.yaw), c = cos(P.yaw), y = .50 + .012 * sin(t * 9) * min(1, P.speed); M.y0 = y; M.g.position.set(P.x + s * .44, y, P.z + c * .44); M.g.rotation.y = P.yaw; H[0].set(P.x + s * .40 - c * .20, y + .16, P.z + c * .40 + s * .20); H[1].set(P.x + s * .40 + c * .20, y + .16, P.z + c * .40 - s * .20); };
+  rueda(function* (T) {
+    FR = conFrases(T); T.vivos.add(P); P.sinManias = true; P.manosA = H; P.goma = .2; P.lookAt = null; P.goto = null; P.action = null;
+    T.paso = (dt) => { t += dt; if (anda > 0) { const v = 1.5; P.z += v * dt; P.speed = v; if ((anda -= dt) <= 0) { anda = 0; P.speed = 0; } } lleva(); M.paso(dt); FR.paso(dt); rot?.paso?.(dt); };
+    try {
+      yield* T.telon(() => { Object.assign(P, { x: 0, z: 1.15, yaw: 0, yawTo: 0, speed: 0 }); lleva(); M.mira = [0, .1]; vista({ x: al ? .55 : .95, y: 1.36, z: al ? 6.3 : 5.5, mx: al ? 0 : .28, my: al ? 1.10 : 1.02, mz: 2.4, ancho: al ? .86 : 1.62, alto: al ? 1.5 : .90 }); }, 1, 1.15);
+      anda = .95; sfx('step_stone'); yield* FR.pausa(1.05); P.say('wow', 1.6); M.mira = [-.9, .3]; yield* FR.pausa(.42); M.mira = [.9, .3]; yield* FR.pausa(.42); M.mira = [0, .1]; M.act('susto'); yield* FR.di('Uy.', boca, { lado: 1, dura: .85 }); FR.calla();
+      // Se abre el plano: el pueblo entero, sin cocer.
+      const a = { ...L }, b = al ? { x: 0, y: 12.5, z: 31, mx: 0, my: .9, mz: 0, ancho: 8.2, alto: 14 } : { x: 0, y: 7.4, z: 27, mx: 0, my: 1.9, mz: 0, ancho: 14.2, alto: 8 }; let k = 0; const base = T.paso; P.say('sad', 3);
+      rot = rotulo('Migas', { alto: al ? 1.9 : 2.3, aire: .03 }); rot.position.set(0, .35, al ? 11.4 : 10.2); const puesto = W.percha, pv = puesto?.visible; if (puesto) puesto.visible = false; vuelvePuesto = () => { if (puesto) puesto.visible = pv; }; rot.rotation.set(-.24, 0, 0); for (const l of rot.letras) { l.s.v = .02; l.s.t = 0; l.v.tueste = 0; l.h.v = .3; } scene.add(rot); let caen = 0;
+      rot.paso = (dt) => { rot.mueve(dt); };
+      T.paso = (dt) => { base(dt); k = min(1, k + dt / 1.9); const e = suave(k); for (const q of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto']) L[q] = lerp(a[q], b[q], e); };
+      sfx('whoosh', { pitch: .5 }); note(0, .12); yield .75; rot.letras.forEach((l, i) => { l.t0 = i * .13; }); for (const [i, l] of rot.letras.entries()) { l.s.t = 1; l.s.kick(5); sfx('squish', { pitch: .8 + i * .08, v: .6 }); note([0, 2, 4, 2, 0][i % 5], .07); yield .13; }
+      yield .30; for (const l of rot.letras) { l.h.t = -.35; l.h.kick(-3); l.s.t = .90; } sfx('poof'); burst('flour', 0, .8, al ? 12 : 10, 22, { spread: 3 }); yield* FR.di('Está todo <b>crudo</b>.', boca, { lado: 1 }); M.mira = [0, .9]; yield* FR.di('Habrá que ir <b>dándole de comer</b>.', boca, { lado: 1 }); FR.calla(); yield* FR.pausa(.2);
+      yield* T.telon(() => { cam.libre = null; T.suelta(); }, -1, 1.3);
+    } finally { if (cam.libre === L) cam.libre = null; vuelvePuesto?.(); FR.fin(); rot?.suelta(); M.suelta(); T.vivos.delete(P); P.manosA = null; P.goma = 0; P.sinManias = false; P.speed = 0; if (P.z < 2) P.z = 2.4; T.paso = null; o.listo?.(); }
+  }, { nombre: 'umbral' });
 }

@@ -48,7 +48,7 @@ import { templa, calorDe } from './lumbre.js';
 import { montarTelon, telon } from './telon.js';
 import { montarVestidor, reposo } from './viste.js';
 import { toma, rueda, saltaToma } from './tomas.js';
-import { despertar } from './historia.js';
+import { despertar, umbral } from './historia.js';
 import { cartaHTML } from './carta.js';
 import { tarda } from './ficha.js';
 import { anochece, apunta } from './anochecer.js';
@@ -2508,7 +2508,7 @@ function buildPercha() {
   const sg = canvasTex(256, 96, (c) => { c.fillStyle = '#fff3d8'; c.beginPath(); c.roundRect(4, 4, 248, 88, 20); c.fill(); c.strokeStyle = '#c98a5a'; c.lineWidth = 8; c.stroke(); c.fillStyle = '#e2664f'; c.font = '900 46px "Baloo 2", ui-rounded, sans-serif'; c.textAlign = 'center'; c.fillText('La Percha', 128, 64, 226); });
   gmesh(GG.box(1.3, 0.48, 0.05, 0.02), gmat(0xffffff, { map: sg, rough: 0.8 }), { parent: g, p: [0, 2.72, 0.5], r: [-0.12, 0, -0.03] });
   clothBooth(g);packProp(g);
-  g.position.set(x, groundY(x, z), z); scene.add(g); W.circles.push([x, z - 0.1, 1.25], [x + 1.75, z + 0.5, 0.35]); percha = g;
+  g.position.set(x, groundY(x, z), z); scene.add(g); W.circles.push([x, z - 0.1, 1.25], [x + 1.75, z + 0.5, 0.35]); W.percha = percha = g;
 }
 // En una postal no queremos medio toldo flotando sobre la cara. Comprueba
 // la línea de visión contra el volumen completo del puesto, incluido el espejo.
@@ -2821,6 +2821,8 @@ function primeraManana() {
   startDay(true); ui.show('#hud', false);
   despertar({ pan, listo() { ui.show('#hud', true); music('day'); sfx('day'); save(); setTimeout(() => { if (mode === 'play') RIN.dice('Barra u hogaza. <b>Tú eliges.</b>', { cara: 'happy' }); }, 900); } });
 }
+/** El primer paso fuera del obrador. */
+function asomaMigas() { S.umbral = 1; umbral({ pan, listo: save }); }
 let empieza = null;
 /** Viste a quien se asoma como en esa partida, sin empezarla. */
 function visteDe(s) { const a = S; S = { look: {}, ...s, hero: s.hero || 'pan' }; rebuildPan(); S = a; }
@@ -3065,6 +3067,7 @@ function updatePlay(dt) {
   if(S.tut>0 && !R.keysGone){$('#keys').classList.add('gone');R.keysGone=true;}
   // fiesta y cierre
   if(canNavigate()&&!tweens.length){
+    if(!S.umbral && TOMAS && S.day===1 && !R.zone && pan.z>1.3 && !R.carry && !toma.a && !ocupada())return asomaMigas();
     if(R.letterReady && !S.roscaLetter)return roscaLetter();
     if(readyFiesta()){
       if(!R.askedFiesta)return inviteFiesta();
@@ -3414,7 +3417,7 @@ function connectGame(){
   }
   // API de pruebas
   window.game = { scene, faena, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
-    ready: true, primeraManana, openMail, portada: () => { mode = 'title'; return portada(); }, get PORTADA() { return PORTADA; }, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
+    ready: true, primeraManana, openMail, asomaMigas, portada: () => { mode = 'title'; return portada(); }, get PORTADA() { return PORTADA; }, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { nav.cancel(); pan.goto = null; pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
     key(k) { if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return ui.onKey?.(k); if (k === 'e') pressE = true; else if (k === 'l') openBook(); },
