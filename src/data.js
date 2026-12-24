@@ -229,6 +229,19 @@ MUEBLES.baul = { n: 'Baúl de la abuela', p: 110, d: 'Huele a lavanda y a harina
 MUEBLES.libros = { n: 'Librería', p: 180, d: 'Novelas, atlas y un recetario que no es tuyo. Aún.' };
 export const MUE_ORDER = ['planta', 'alfombra', 'tetera', 'lampara', 'baul', 'cuadro', 'sillon', 'libros', 'gramola'];
 
+// Un ratito al día con uno de ellos. haz: el aviso; hoy: lo que cambia; cuelga: lo que pone en la estampa.
+export const RATOS = {
+  planta: { haz: 'Regar la costilla', hoy: 'Hoy lo que recojas viene <b>por dos</b>.', cuelga: 'por dos' },
+  alfombra: { haz: 'Tumbarse un rato', hoy: 'Pies descansados. Hoy <b>andas más deprisa</b>.', cuelga: 'pies ligeros' },
+  tetera: { haz: 'Servirse un té', hoy: 'Hoy la gente viene <b>sin prisa</b>.', cuelga: 'sin prisa' },
+  lampara: { haz: 'Leer sus notas', hoy: 'Hoy las <b>tres primeras masas</b> te salen casi solas.', cuelga: 'buena mano' },
+  baul: { haz: 'Revolver el baúl', hoy: 'Eso estaba ahí <b>para hoy</b>.', cuelga: 'hallazgo' },
+  cuadro: { haz: 'Enderezar el retrato', hoy: 'Hoy cada vecino te coge <b>el doble de cariño</b>.', cuelga: 'cariño doble' },
+  sillon: { haz: 'Echar una cabezada', hoy: 'Hoy el día <b>da más de sí</b>.', cuelga: 'día largo' },
+  libros: { haz: 'Leer un capítulo', hoy: 'Ahora sabes <b>algo más</b> de alguien.', cuelga: 'algo sabes' },
+  gramola: { haz: 'Poner un disco', hoy: 'Hoy vas tarareando y caen <b>más propinas</b>.', cuelga: 'tarareo' },
+};
+
 // Mejoras por niveles (coste = base · g^nivel) y equipo que automatiza (precio de alta + jornal diario).
 export const TRACKS = {
   horno: { n: 'Horno', base: 50, g: 1.6, max: 10, d: 'Cada nivel: el pan llega al dorado un 8 % antes.' },
@@ -279,7 +292,7 @@ export const LOGROS = [
   ['e500', 'La hucha suena', 'Gana 500 monedas', 25], ['e3000', 'Negocio redondo', 'Gana 3000 monedas', 80], ['e15000', 'Imperio de miga', 'Gana 15 000 monedas', 250],
   ['s10', 'Mano de oro', 'Vende 10 panes de tres estrellas', 30], ['s100', 'Tres estrellas Migas', 'Vende 100 panes de tres estrellas', 120],
   ['rec5', 'Cinco aromas', 'Reúne 5 recetas', 30], ['rec10', 'Diez especialidades', 'Reúne 10 recetas', 120], ['rec16','La libreta entera','Reúne las 16 recetas',220], ['h2', 'Querida por todos', 'Dos corazones con los siete vecinos', 80], ['h5', 'Uña y carne', 'Cinco corazones con un vecino', 100],
-  ['ob6', 'Manos a la obra', 'Termina 6 obras', 60], ['ob12', 'Migas reluce', 'Termina las 12 obras', 250], ['casa', 'Hogar, dulce horno', 'Ten todos los muebles', 100], ['lata', 'Hormiguita', 'Guarda 200 monedas en la lata', 40],
+  ['ob6', 'Manos a la obra', 'Termina 6 obras', 60], ['ob12', 'Migas reluce', 'Termina las 12 obras', 250], ['casa', 'Hogar, dulce horno', 'Ten todos los muebles', 100], ['ratos', 'Casa vivida', 'Pasa un ratito con cada uno de los nueve muebles', 90], ['lata', 'Hormiguita', 'Guarda 200 monedas en la lata', 40],
   ['racha', 'Da gusto venir', 'Diez clientes seguidos bien atendidos', 50], ['hacha', 'Leñadora fina', 'Cinco troncos limpios seguidos', 40], ['gato', 'Amiga del gato', 'Acaricia al gato 5 días', 30], ['brillo', 'Ojo de urraca', 'Recoge 20 hallazgos', 40],
   ['patos', 'La de los patos', 'Da 12 panes a los patos', 60], ['patitos', 'Familia numerosa', 'Que nazcan los seis patitos', 120],
   ['dial', 'El dial entero', 'Sintoniza todas las emisoras de la radio', 80],

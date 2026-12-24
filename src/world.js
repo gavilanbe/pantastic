@@ -565,7 +565,7 @@ function home() {
   const ob = (x0, z0, x1, z1) => W.home.obst.push([HX + x0, HZ + z0, HX + x1, HZ + z1]);
   ob(1.75, -3.1, 3.75, -0.4); ob(-3.9, -2.95, -2.5, -1.95); ob(-1.95, -3.1, 0.75, -2.5); ob(2.58, 0.88, 3.82, 2.12); ob(-4.05, -1.35, -3.15, 0.25);
   for (const s of [-1, 1]) ob(s < 0 ? -4.2 : 3.22, 2.62, s < 0 ? -3.22 : 4.2, 3.4);
-  for (const [id, x, z, r] of [['alfombra', 0, .4, 0], ['planta', 3.52, .24, 0], ['lampara', -3.42, 2.42, 0], ['cuadro', 1.2, -3.07, 0], ['sillon', -2.42, 1.86, 1.15], ['gramola', 1.15, -2.72, 0], ['baul', 1.3, -.2, 0], ['libros', -3.74, 1.18, Math.PI / 2], ['tetera', 1.2, 2.2, 0]]) { const g = W.home.fur[id] = group({ parent: H, p: [x, id === 'cuadro' ? 0 : .1, z], r: [0, r, 0] }); g.visible = false; g.userData.home = [x, z, r]; }
+  for (const [id, x, z, r] of [['alfombra', 0, .4, 0], ['planta', 3.52, .24, 0], ['lampara', -3.42, 2.42, 0], ['cuadro', 1.2, -3.07, 0], ['sillon', -2.42, 1.86, 1.15], ['gramola', 1.78, 2.55, -.2], ['baul', 1.3, -.2, 0], ['libros', -3.74, 1.18, Math.PI / 2], ['tetera', -1.12, 2.66, 0]]) { const g = W.home.fur[id] = group({ parent: H, p: [x, id === 'cuadro' ? 0 : .1, z], r: [0, r, 0] }); g.visible = false; g.userData.home = [x, z, r]; }
   for (const key of tours) { const t = new THREE.CanvasTexture(patchCanvas(key)); t.colorSpace = THREE.SRGBColorSpace; const b = W.home.badges[key] = mesh(G.plane(.36, .36), basic('#fff', { map: t, transparent: true }), { parent: H, cast: false }); b.visible = false; } W.home.mobile.visible = false;
   W.home.light = new THREE.PointLight(0xffe2bd, 0, 14, 1.2); W.home.light.position.set(HX, 2.6, HZ + 0.5); scene.add(W.home.light);
   W.zones.home = { b: [56.45, 63.55, -5.6, -0.15], obst: W.home.obst, cam: [58.6, 61.4, -4.2, -2.84], zoom: 0.715, enter: [60, -0.9, Math.PI], back: [12.2, -4.6, -1.2] };
@@ -819,7 +819,7 @@ export function updateWorld(dt, hour, o = {}) {
   if (W.up.farolillos.visible) W.farolillos.paso(dt, t, o.wind);
   W.gallo.rotation.y = Math.sin(t * .31) * .5 + (o.wind ? Math.sin(t * 1.9) * .5 : 0) + 2.2;
   updateRooms(W,o,t,n,dt);
-  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 5.2 : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 5.0 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='fonda')W.fondaOlla.paso(dt,t);if(o.zone==='rio'){
+  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 5.2 + (W.home.mas || 0) : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 5.0 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='fonda')W.fondaOlla.paso(dt,t);if(o.zone==='rio'){
     W.river.map.offset.x=t*.036;
     const wave=o.gentle?0:t;
     W.boat.position.y=.069+Math.sin(wave*1.74)*.029;

@@ -22,6 +22,7 @@ import {verbenaChecks,tombolaChecks,feriaDedo} from './verbena-checks.mjs';
 import {albaChecks} from './alba-checks.mjs';
 import {obrasChecks,veladaChecks,dormidosChecks} from './noche-checks.mjs';
 import {mostradorChecks,atiende} from './mostrador-checks.mjs';
+import {ratitoChecks} from './casa-checks.mjs';
 import {muestrasChecks,muestrasDedo} from './muestras-checks.mjs';
 import {pizarraChecks,pizarraDedo} from './pizarra-checks.mjs';
 import {truequeChecks,ollaChecks,cestasChecks,sacosChecks,zurronDedo} from './zurron-checks.mjs';
@@ -272,6 +273,7 @@ const pruebas={
  domingos:domingosChecks,
  obras:obrasChecks,
  velada:veladaChecks,
+ ratito:ratitoChecks,
  dormidos:dormidosChecks,
  agenda:agendaChecks,
  pueblo:villageChecks,

@@ -76,7 +76,7 @@ function mantel(H, m, tono) {
   mesh(new THREE.PlaneGeometry(40, 34, 1, 34).rotateX(-PI / 2), mat('#ffffff', { map: tela, rough: 1, rim: 0 }), { parent: H, p: [0, y0 - .38, 8.5], cast: false });
   // Por detrás, penumbra: la luz está en el pan.
   const pen = canvasTex(8, 256, c => { const g = c.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, tono[2]); g.addColorStop(.25, tono[3]); g.addColorStop(1, tono[3]); c.fillStyle = g; c.fillRect(0, 0, 8, 256); });
-  mesh(G.plane(60, 40), basic('#ffffff', { map: pen }), { parent: H, p: [0, 18, -8.4], cast: false });
+  const fondo = basic('#ffffff', { map: pen }); fondo.side = THREE.BackSide; mesh(new THREE.CylinderGeometry(17, 17, 46, 44, 1, true), fondo, { parent: H, p: [0, 20, 2], cast: false });
   // Lo que queda siempre alrededor de un pan recién abierto.
   const R = rnd(m.s * 17 + 3), migas = []; for (let i = 0; i < 40; i++) { const a = R() * PI * 2, q = 1 + R() * .15, x = cos(a) * (m.ax + .25) * q + (R() - .5) * .5, z = m.zc + sin(a) * (m.az + .22) * q; if (abs(z) > d - .2 || abs(x) > w - .2) continue; migas.push({ p: [x, y0 - .01, z], r: R() * 6, s: .16 + R() * R() * .55 }); }
   reparte(H, 'mendrugo', migas.filter((_, i) => i % 2), 'fresco'); reparte(H, 'mendrugo2', migas.filter((_, i) => !(i % 2)), 'fresco');
@@ -108,7 +108,7 @@ function halo(W, parent, x, y, z, s) {
 export function updateRooms(W, o, t, n, dt = 0) {
   tapaPaso(dt); if (!W.panes || o.zone !== 'home' && o.zone !== 'fonda') return;
   const v = paisajes(), sky = n > .33 ? v.night : o.rain ? v.rain : v.day, sol = (1 - paso(.05, .5, n)) * (o.rain ? .12 : 1);
-  for (const m of W.panes) if (m.map !== sky) m.map = sky; for (const g of W.glows) g.material.opacity = .10 + n * .62;
+  for (const m of W.panes) if (m.map !== sky) m.map = sky; for (const g of W.glows) g.material.opacity = .10 + n * .62 + (g.userData.mas || 0) * (1 - n * .6);
   for (const s of W.soles) { s.m.opacity = .46 * sol; if (sol > .5 && dt && s.H === (o.zone === 'home' ? W.home.g : W.fonda.g) && random() < dt * 2.4) { const u = random(), g = s.H.position; burst('dust', g.x + s.x + s.dx * u + (random() - .5) * .5, s.y * (1 - u) + .3, g.z + s.z + s.dz * u, 1, { tam: .28, spread: .2 }); } }
   if (o.zone === 'home' && W.home.mobile.visible) W.home.mobile.rotation.z = o.gentle ? 0 : .141 * sin(1.622 * t);
 }
@@ -161,10 +161,13 @@ function montaCasa(W) {
   p('felpudogofre', { p: [0, .102, 2.74] });
   // Los del catálogo, cada uno en su grupo.
   const f = (id, pz, o = {}) => pieza(pz, { parent: F[id], rol: 'fresco', ...o });
-  const al = new THREE.Mesh(espiral(), materia('fresco')); al.receiveShadow = true; al.position.y = .004; F.alfombra.add(al); f('planta', 'costilla'); f('lampara', 'lamparapie', { rol: 'casero' }); halo(W, F.lampara, 0, 1.60, .36, 1.7);
-  f('cuadro', 'marcoretrato', { p: [0, 2.12, .03] }); mesh(G.plane(.81, .96), basic('#ffffff', { map: familyPortrait() }), { parent: F.cuadro, p: [0, 2.12, .012], cast: false }); f('sillon', 'silloncruasan');
-  f('baul', 'baulpan'); h.baulTapa = group({ parent: F.baul, p: [0, .44, -.315] }); pieza('baultapa', { parent: h.baulTapa, rol: 'fresco' }); f('libros', 'libreriapan'); f('tetera', 'mesate'); h.tetera = group({ parent: F.tetera, p: [-.09, .622, -.05], r: [0, .5, 0] }); pieza('teterita', { parent: h.tetera, rol: 'fresco' }); f('tetera', 'tazate', { p: [.15, .618, .10], r: [0, -.6, 0] }); f('tetera', 'porcion', { p: [-.10, .618, .20], r: [0, .4, 0] });
-  f('gramola', 'gramolapan'); h.disco = pieza('disco', { parent: F.gramola, p: [0, .775, .02], rol: 'fresco' });
+  const al = new THREE.Mesh(espiral(), materia('fresco')); al.receiveShadow = true; al.position.y = .004; F.alfombra.add(al); f('planta', 'costilla'); f('lampara', 'lamparapie', { rol: 'casero' });
+  // El cordón de la lámpara, y lo que se queda encendida cuando se tira de él.
+  const luz = halo(W, F.lampara, 0, 1.60, .36, 1.7); h.cordon = group({ parent: F.lampara, p: [.20, 1.52, .24] }); mesh(G.cyl(.0065, .0065, .36, 5), mat('#fff0d2'), { parent: h.cordon, p: [0, -.18, 0], cast: false }); mesh(G.sph(.026, 12, 9), mat('#d8412f', { rough: .4 }), { parent: h.cordon, p: [0, -.37, 0] }); h.luz = (k) => { luz.userData.mas = k * .55; h.mas = k * .5; };
+  h.retrato = group({ parent: F.cuadro, p: [0, 2.68, 0] }); pieza('marcoretrato', { parent: h.retrato, p: [0, -.56, .03], rol: 'fresco' }); mesh(G.plane(.81, .96), basic('#ffffff', { map: familyPortrait() }), { parent: h.retrato, p: [0, -.56, .012], cast: false }); f('sillon', 'silloncruasan');
+  f('baul', 'baulpan'); h.baulTapa = group({ parent: F.baul, p: [0, .44, -.315] }); pieza('baultapa', { parent: h.baulTapa, rol: 'fresco' }); f('libros', 'libreriapan'); f('tetera', 'mesate'); h.tetera = group({ parent: F.tetera, p: [-.09, .622, -.05], r: [0, .5, 0] }); pieza('teterita', { parent: h.tetera, rol: 'fresco' }); h.taza = group({ parent: F.tetera, p: [.15, .618, .10] }); pieza('tazate', { parent: h.taza, r: [0, -.6, 0], rol: 'fresco' }); h.te = mesh(new THREE.CircleGeometry(.066, 24).rotateX(-PI / 2), mat('#a9581f', { rough: .12 }), { parent: h.taza, p: [0, .076, 0], cast: false }); f('tetera', 'porcion', { p: [-.10, .618, .20], r: [0, .4, 0] });
+  f('gramola', 'gramolapan'); h.disco = pieza('disco', { parent: F.gramola, p: [0, .775, .02], rol: 'fresco' }); h.manivela = pieza('manivela', { parent: F.gramola, p: [.385, .36, .02], rol: 'fresco' });
+  p('zapatillas', { p: [1.42, .102, -.98], r: .5 });
   // Móvil de latón y parches: los premios de pasear.
   pieza('sol', { parent: h.mobile, p: [0, -.42, 0], s: .40, rol: 'fresco' }); mesh(G.cyl(.010, .010, .30, 6), mat('#8a5230'), { parent: h.mobile, p: [0, -.10, 0], cast: false }); for (let j = 0; j < 3; j++) { const x = (j - 1) * .17, l = .16 + (j % 2) * .12; mesh(G.cyl(.007, .007, l, 5), mat('#8a5230'), { parent: h.mobile, p: [x, -.60 - l / 2, 0], cast: false }); pieza('gota', { parent: h.mobile, p: [x, -.64 - l, 0], s: .10, rol: 'fresco' }); } h.mobile.position.set(-2.02, 3.16, -2.70);
   for (const [i, key] of tours.entries()) { const b = h.badges[key]; H.add(b); b.position.set(1.02 + i * .60, 2.86 - .10 * sin((i + .5) / 5 * PI), -2.84); b.rotation.z = (i % 2 ? -1 : 1) * .07; }

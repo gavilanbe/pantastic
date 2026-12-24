@@ -5,6 +5,7 @@ import { escena, nace, muere, midiendo, tinta, viva, papel, cosa, tira, tarro, p
 import { bollo, chapa, masa, rotulo } from './masa.js';
 import { conPunto, makeBread } from './breads.js';
 import { ICON, XI, ui } from './ui.js';
+import { RATOS } from './data.js';
 import { reduced } from './feel.js';
 import { sfx, note } from './audio.js';
 import { BAKE, steamable, perfect } from './batches.js';
@@ -79,6 +80,9 @@ function cuerda() {
   const BW = 150, BH = 40, brb = new THREE.Group(), tb = viva(tinta(BW, BH, (c, w, h) => { recorte(c, 2, 2, w - 4, h - 4, 7, 1.3, 6); c.fillStyle = '#fff3d8'; c.fill(); granos(c, w, h, .06); letra(c, 'Vuelvo enseguida', w / 2, h / 2 + 1, 18.5, { c: '#b8372c', mano: 1, p: 400 }); }));
   brb.add(papel(BW, BH, tb, { comba: 4, y0: -BH / 2 - 3, s: 3 }), cosa('pinza', 19, { p: [-48, -1, 6] }), cosa('pinza', 19, { p: [48, -1, 6], r: [0, 0, -.1] })); const cBrb = cuelga(brb, 330, 50); let brbK = 0;
   const farol = new THREE.Group(), fl = cosa('farol', 50, { propia: 1, p: [0, -34, 0] }); farol.add(fl); const cFarol = cuelga(farol, 420, 60); let farK = 0;
+  // El ratito de hoy: una estampa con el mueble, para acordarse de que hoy algo cuenta distinto.
+  const est = new THREE.Group(), EW = 78, EH = 92; let deHoy = null, estK = 0; const te = viva(tinta(EW, EH, (c, w, h) => { c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 3); c.fill(); granos(c, w, h, .05); const gr = c.createLinearGradient(0, 8, 0, 62); gr.addColorStop(0, '#f6c98e'); gr.addColorStop(1, '#fbe6bd'); c.fillStyle = gr; c.fillRect(8, 8, w - 16, 54); if (!deHoy) return; const f = foto(XI.mue?.[deHoy], () => te.pinta()); if (f) c.drawImage(f, w / 2 - 27, 8, 54, 54); letra(c, RATOS[deHoy].cuelga, w / 2, 76, 16.5, { c: MARRON, mano: 1, p: 400, max: w - 8 }); }));
+  est.add(papel(EW, EH, te, { comba: 3, y0: -EH / 2 - 3, s: 5 }), cosa('pinza', 19, { p: [0, -1, 6] })); const cEst = cuelga(est, 270, 56);
 
   // Comandas: cada encargo cuelga del anterior.
   const tira2 = new THREE.Group(); let comandas = []; hoja.add(tira2);
@@ -118,9 +122,9 @@ function cuerda() {
     S.sag.step(dt); S.ov += (-S.onda * 190 - S.ov * 5) * dt; S.onda += S.ov * dt; g.position.set(0, 0, 0); soga.traza(en, K);
     const h = contexto().hora(), f = clamp((h - 7) / 12.5, 0, 1), x0 = 168 * K, x1 = (ancho < 700 ? S.B[0] + ancho / 2 - 34 * K : S.B[0] + ancho / 2 - 190 * K);
     cHoja.x = 66 * K; cReloj.x = lerp(cReloj.x, lerp(x0, x1, f), min(1, dt * 5) || 1); cSobre.x = ancho < 700 ? -999 : S.B[0] + ancho / 2 - 118 * K; sobre.visible = ancho >= 700 && !$('#air-day').classList.contains('hide');
-    { const m = ancho < 700, fin = S.B[0] + ancho / 2, b = R?.brb, f = !!$('#fiesta-ready'); if (b && brbK < .02) cBrb.p.toque(5); if (f && farK < .02) cFarol.p.toque(7); brbK = lerp(brbK, b ? 1 : 0, 1 - exp(-dt * 7)); farK = lerp(farK, f ? 1 : 0, 1 - exp(-dt * 7)); cBrb.x = m ? fin - 92 * K : min(fin - 250 * K, 330 * K + 60); cFarol.x = m ? fin - 24 * K : fin - 178 * K; brb.visible = brbK > .02; farol.visible = farK > .02; fl.userData.m.luz = .5 + .2 * sin(t * 6) * sin(t * 2.3); }
+    { const m = ancho < 700, fin = S.B[0] + ancho / 2, b = R?.brb, f = !!$('#fiesta-ready'); if (b && brbK < .02) cBrb.p.toque(5); if (f && farK < .02) cFarol.p.toque(7); brbK = lerp(brbK, b ? 1 : 0, 1 - exp(-dt * 7)); farK = lerp(farK, f ? 1 : 0, 1 - exp(-dt * 7)); cBrb.x = m ? fin - 92 * K : min(fin - 250 * K, 330 * K + 60); cFarol.x = m ? fin - 24 * K : fin - 178 * K; { const e = R?.rato || null; if (e && e !== deHoy) { deHoy = e; te.pinta(); cEst.p.toque(6); } estK = lerp(estK, e && !b ? 1 : 0, 1 - exp(-dt * 6)); est.visible = estK > .02; cEst.x = m ? fin - 128 * K : fin - (f ? 250 : 178) * K; } brb.visible = brbK > .02; farol.visible = farK > .02; fl.userData.m.luz = .5 + .2 * sin(t * 6) * sin(t * 2.3); }
     for (const c of cosas) { const u = aU(px(c.x)), [x, y] = en(u); c.o.position.set(x, y, c === cReloj ? 8 : 0); c.p.step(dt, 0, viento * (c === cReloj ? .5 : 1)); c.o.scale.multiplyScalar(K); }
-    brb.scale.multiplyScalar(max(.01, brbK)); farol.scale.multiplyScalar(max(.01, farK) * 1.25); if (farol.visible) { const e = enPagina(farol, 0, -34); tacto('#fiesta-ready', e.x, e.y, 74 * K, 92 * K); }
+    brb.scale.multiplyScalar(max(.01, brbK)); est.scale.multiplyScalar(max(.01, estK)); farol.scale.multiplyScalar(max(.01, farK) * 1.25); if (farol.visible) { const e = enPagina(farol, 0, -34); tacto('#fiesta-ready', e.x, e.y, 74 * K, 92 * K); }
     // Día y noche: media vuelta.
     cara = lerp(cara, h > 18.55 || h < 5.5 ? 1 : 0, 1 - exp(-dt * 4)); const ff = document.body.classList.contains('ff'); giro += ((ff ? 9 : 0) - giro) * min(1, dt * 6); astro.rotation.y = cara * PI; sol.visible = cara < .5; luna.visible = !sol.visible; sol.rotation.z += dt * (.10 + giro); luna.rotation.z = sin(t * .9) * .10; const s = 1 + sin(t * 1.7) * .012; sol.scale.setScalar(33 * s); sol.userData.m.luz = .34 + .08 * sin(t * 2);
     nubeK = lerp(nubeK, R?.weather === 'nubes' || R?.weather === 'lluvia' ? 1 : 0, 1 - exp(-dt * 3)); nube.visible = nubeK > .02; nube.scale.setScalar(30 * nubeK); nube.position.x = 20 + sin(t * .6) * 5; gotas.forEach((d, i) => { d.visible = R?.weather === 'lluvia' && nubeK > .5; const q = (t * 1.5 + i * .37) % 1; d.position.y = -48 - q * 22; d.scale.setScalar(12 * sin(PI * min(1, q * 1.15))); });

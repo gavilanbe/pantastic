@@ -81,7 +81,7 @@ function harvest(i) {
 }
 function harvested(i,extra) {
   if(extra)craftMark(c.S,'huerta');
-  const S = c.S, s = S.plots[i], C = CROPS[s.c], p = W.plots[i], bonus = Number(extra) + (s.f ? 1 : 0) + (ofLvl('huerta') >= 3 && Math.random() < 0.34 ? 1 : 0), n = C.y + bonus;
+  const S = c.S, s = S.plots[i], C = CROPS[s.c], p = W.plots[i], bonus = Number(extra) + (s.f ? 1 : 0) + (ofLvl('huerta') >= 3 && Math.random() < 0.34 ? 1 : 0), n = (C.y + bonus) * (c.R.rato === 'planta' ? 2 : 1);
   give(s.c, n); if (C.ing) S.ing[C.ing[0]] = (S.ing[C.ing[0]] || 0) + C.ing[1]; xp('huerta', 3 + (C.days > 3 ? 2 : 0)); c.cnt('harvest');
   if (s.f) s.f--; if (C.re) { s.r = false; s.d = 0; s.again = true; s.w = c.R.weather === 'lluvia' || !!S.rw.aspersor; } else S.plots[i] = null; drawPlot(i);
   ui.float(`+${n} ${ITEMS[s.c].n.toLowerCase()}${bonus ? ' <small>¡de más!</small>' : ''}`, p.x, 1.6, p.z, 'star'); if (C.ing) setTimeout(() => ui.float(`+${C.ing[1]} ${ING[C.ing[0]].n.toLowerCase()}`, p.x, 1.3, p.z, 'star'), 350);
@@ -130,10 +130,10 @@ function spawnForage(r) {
 function pickForage(f) {
   arranca({ x: f.x, z: f.z, y: 0, mata: f.m, item: f.id, cogido: bien => picked(f, bien) });
 }
-function picked(f,extra) {
+export function picked(f,extra) {
   if(!c.R.forage.includes(f))return;
   if(extra)craftMark(c.S,'monte');
-  const R = c.R, n = Number(extra)+(ofLvl('monte') >= 3 && Math.random() < 0.34 ? 2 : 1); R.forage.splice(R.forage.indexOf(f), 1); scene.remove(f.m); give(f.id, n); xp('monte', 4); c.cnt('forage');
+  const R = c.R, n = (Number(extra)+(ofLvl('monte') >= 3 && Math.random() < 0.34 ? 2 : 1)) * (c.R.rato === 'planta' ? 2 : 1); R.forage.splice(R.forage.indexOf(f), 1); scene.remove(f.m); give(f.id, n); xp('monte', 4); c.cnt('forage');
   ui.float(`+${n} ${ITEMS[f.id].n.toLowerCase()}`, f.x, 1.4, f.z, 'star');
   const a = toScreen(f.x, 0.6, f.z), b = $('#btn-lib').getBoundingClientRect(); ui.fly(XI.item[f.id], a, { x: b.left + 20, y: b.top + 20 }, 620); c.checkLogros(); c.save();
 }

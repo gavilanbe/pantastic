@@ -46,7 +46,7 @@ export function amasar(o) {
   const pos = new THREE.Vector3(MX, MY, MZ), H = [new THREE.Vector3(), new THREE.Vector3()]; let M = null, cuenta = [], muestra = null, bandeja = null, cartel = null, pista = null, etiqueta = null;
 
   const limite = () => { const f = n < 2 ? 1 : k.i / (n - 1); return tipo.da * (.66 + .34 * f) * (1 + (random() - .5) * 2 * tipo.capricho); };
-  const ventana = () => o.calma ? .72 : .83;
+  const ventana = () => o.calma ? .72 : o.mano ? .76 : .83;
   const rotura = () => !o.calma;
 
   // ---------- montar y desmontar ----------

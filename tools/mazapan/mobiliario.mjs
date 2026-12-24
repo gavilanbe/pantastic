@@ -183,11 +183,45 @@ function gramolapan(){
   const dir=[.04,.33,.94],cor=(x,y,z)=>(x-.08)*dir[0]+(y-1.46)*dir[1]+(z-.33)*dir[2]-.018*cos(atan2(y-1.46,x-.08)*9),boca=quita(corta(tro,forma((x,y,z)=>cor(x,y,z),[0,0,0],9),.012),forma((x,y,z)=>tro.f(x,y,z)+.030,[.05,1.1,0],.95),.006);
   const wa=(x,y,z)=>{const a=atan2(y-1.40,x-.07)*11/TAU*2,v=(z+y*.6)*13;return min(abs(mod(a+v,1)-.5),abs(mod(a-v,1)-.5));};
   return suelto([{id:'c',h:.028,error:.0024,wc:.5,rug:.85,col:(x,y)=>{const f=(y-.03)/.58,k=mod(f*3,1);return k>.74?HARINA:mez(f<.34?hx('#e79aa0'):f<.67?hx('#f1cf8c'):hx('#c88a58'),hx('#8a4a30'),.10+.12*ruido(x*14,y*14,3));},partes:[P(caja,0,0)],quita:[P(hueco,0,.02)]},{id:'g',h:.026,error:.0024,rug:.25,col:dorado(CHOCO,hx('#4a2117'),{b:.45}),partes:[cho,...pies]},{id:'r',h:.0165,error:.0018,rug:.55,col:dorado(hx('#f0b75f'),hx('#c0702f'),{b:.4}),partes:[...rej,marco]},{id:'p',h:.020,rug:.3,col:laton,partes:[plato]},
-    {id:'b',h:.0205,error:.0020,wc:.3,rug:.55,col:(x,y,z)=>{const g=paso(.05,.20,wa(x,y,z)),d=tro.f(x,y,z);return mez(mez(hx('#b0662a'),hx('#efb768'),g),hx('#8a3f22'),d<-.018?.35:0);},partes:[P(boca,0,0)]},{id:'m',h:.015,rug:.3,col:laton,partes:[P(churro([[.33,.36,.02,.016],[.43,.36,.02,.016],[.43,.24,.02,.016],[.50,.24,.02,.026]],.004,4),0,0),P(churro([[.16,.76,-.17,.017],[.155,.815,-.10,.015],[.10,.800,.02,.015]],.004,4),0,0)]}],[],{luz:.45});
+    {id:'b',h:.0205,error:.0020,wc:.3,rug:.55,col:(x,y,z)=>{const g=paso(.05,.20,wa(x,y,z)),d=tro.f(x,y,z);return mez(mez(hx('#b0662a'),hx('#efb768'),g),hx('#8a3f22'),d<-.018?.35:0);},partes:[P(boca,0,0)]},{id:'m',h:.015,rug:.3,col:laton,partes:[P(taco([.355,.36,.02],.040,.016,.008,[0,0,PI/2]),0,0),P(churro([[.16,.76,-.17,.017],[.155,.815,-.10,.015],[.10,.800,.02,.015]],.004,4),0,0)]}],[],{luz:.45});
 }
 /** El disco: una galleta de cacao con su etiqueta. */
 const disco=()=>{const f=forma((x,y,z)=>{const q=hypot(x,z);return max(smax(q-.228-.004*cos(atan2(z,x)*36),abs(y)-.0125-.0022*cos(q*150),.006),-(hypot(x,z)-.010));},[0,0,0],.24);return suelto([{id:'d',h:.0125,error:.0011,wc:.4,rug:.38,col:(x,y,z)=>{const q=hypot(x,z);return q<.078?(q>.066?HARINA:abs(atan2(z,x))<.5?ORO:ROJO):mez(hx('#35201d'),hx('#5b3830'),.5+.5*cos(q*150));},partes:[P(f,0,0)]}],[],{luz:.12});};
 /** Zapatillas de casa: dos bollos con pompón. */
+/** Manivela de la gramola: gira en X; el eje, en el origen. */
+const manivela=()=>suelto([{id:'m',h:.014,error:.0013,rug:.28,col:laton,partes:[P(churro([[-.03,0,0,.017],[.075,0,0,.016],[.080,-.125,0,.015],[.125,-.130,0,.014]],.004,4),0,0)]},{id:'b',h:.015,rug:.4,col:ROJO,partes:[P(dedo([.115,-.130,0],[.185,-.130,0],.026,.030),0,0)]}],[],{luz:.15});
+/** Una hoja nueva de costilla, con su tallo: nace del origen hacia arriba y se abre hacia +z. */
+function hojacosti(){
+  const cor=(u,v)=>{const d=smin(hypot(abs(u)-.105,v-.02)-.165,(()=>{const k=clamp((v+.02)/.36,0,1);return abs(u)-.255*(1-k*k)*.98;})(),.06);return max(d,-.17-v,v-.37);},h2=(u,v)=>{let d=cor(u,v);const s=abs(u);for(const [y0] of [[-.02],[.095],[.205]]){const w=v-y0-s*.38;d=max(d,-max(abs(w)-.017-.05*max(0,s-.10),.095-s));}return max(d,-(hypot(u*1.4,v+.17)-.045));};
+  const ho=movida(girada(galleta([0,0,0],(u,v)=>h2(u/.72,v/.72)*.58,.016,.010,.36),[PI/2-.62,0,0]),[0,.70,.17]);
+  return suelto([{id:'s',h:.018,error:.002,rug:.7,col:C.hoja,vaiven:.05,partes:[P(churro([[0,0,0,.018],[.02,.30,-.02,.016],[0,.62,.02,.014],[0,.72,.10,.012]],.004,5),0,0)]},{id:'h',h:.0185,error:.0019,wc:.2,rug:.42,vaiven:.08,col:(x,y,z,nx,ny)=>mez(hx('#5aa653'),hx('#a4d06a'),clamp(.42+abs(ny)*.32+.5*ruido(x*4,y*4,z*4),0,1)),partes:[P(ho,0,0)]}],[],{luz:.4});
+}
+// ---------- las galletas de los logros ----------
+const ESTR=(u,v,n,R,r)=>{const a=atan2(u,v),s=TAU/n,b=abs(mod(a+s/2,s)-s/2),q=hypot(u,v),x=q*sin(b),y=q*cos(b),px=r*sin(s/2),py=r*cos(s/2),ex=px,ey=py-R,k=clamp((x*ex+(y-R)*ey)/(ex*ex+ey*ey),0,1),d=hypot(x-ex*k,y-R-ey*k);return (x*ey-(y-R)*ex>0?-1:1)*d;};
+const POLI=(p,x,y)=>{let d=9,s=1;for(let i=0,j=p.length-1;i<p.length;j=i++){const [ax,ay]=p[i],[bx,by]=p[j],ex=bx-ax,ey=by-ay,wx=x-ax,wy=y-ay,k=clamp((wx*ex+wy*ey)/(ex*ex+ey*ey),0,1);d=min(d,hypot(wx-ex*k,wy-ey*k));const a=y>=ay,b=y<by,c=ex*wy>ey*wx;if(a&&b&&c||!a&&!b&&!c)s=-s;}return s*d;};
+const SIL={
+  redonda:(u,v)=>hypot(u,v)-.148-.006*cos(atan2(v,u)*18),
+  corazon:(u,v)=>{const s=.285,x=abs(u)/s,y=(v+.140)/s;return s*(y+x>1?hypot(x-.25,y-.75)-.35355:Math.sqrt(min(x*x+(y-1)*(y-1),(()=>{const k=.5*max(x+y,0);return (x-k)*(x-k)+(y-k)*(y-k);})()))*Math.sign(x-y))-.012;},
+  estrella:(u,v)=>ESTR(u,v,5,.178,.092),
+  casa:(u,v)=>POLI([[-.105,-.135],[.105,-.135],[.105,.005],[.158,.005],[0,.160],[-.158,.005],[-.105,.005]],u,v),
+  pan:(u,v)=>{const a=.5,x=u*cos(a)+v*sin(a),y=-u*sin(a)+v*cos(a),k=clamp(x/.115,-1,1);return hypot(x-k*.115,y)-.074+.016*k*k;},
+  hoja:(u,v)=>{const a=.7,x=u*cos(a)+v*sin(a),y=-u*sin(a)+v*cos(a);return max(hypot(x,abs(y)+.105)-.190,-1);},
+  pez:(u,v)=>min(hypot(u*.74+.020,v)-.094,max(abs(v)-(.030+.62*(u-.075)),.060-u,u-.165))*.85,
+  luna:(u,v)=>max(hypot(u,v)-.148,-(hypot(u-.082,v-.046)-.118)),
+};
+const galletita=(id)=>{const f=SIL[id];return suelto([{id:'g',h:.0165,error:.0015,wc:.25,rug:.75,col:(x,y,z,nx,ny,nz)=>mez(hx('#fff0d2'),hx('#e9cfa0'),clamp(paso(.75,.1,nz)*.8+.3*ruido(x*22,y*22,z*22),0,1)),partes:[P(rugoso(galleta([0,0,.026],f,.026,.018,.20),(x,y,z)=>.0022*ruido(x*26,y*26,z*26),.01),0,0)]}],[],{luz:.12});};
+/** El glaseado: el mismo contorno, más chico, y un cordón. */
+const glasita=(id)=>{const f=SIL[id],k=id==='luna'||id==='pez'?.020:.027;return suelto([{id:'g',h:.0130,error:.0012,wc:.2,rug:.35,col:hx('#ffffff'),partes:[P(galleta([0,0,.050],(u,v)=>max(f(u,v)+k,-(f(u,v)+k+.019)),.0085,.0075,.20),0,0,.001)]}],[],{luz:.10});};
+/** El tarro de la masa vieja: con su tela, su cordel y la masa asomando. */
+function tarrovieja(){
+  const v=P(rugoso(taco([0,.165,0],.150,.160,.045),(x,y,z)=>.0,.0),0,0),m=P(rugoso(huevo([0,.285,0],[.142,.090,.142]),(x,y,z)=>.014*ruido(x*16,y*16,z*16),.02),0,0),te=forma((x,y,z)=>{const q=hypot(x,z),a=atan2(z,x),r=.150+.070*paso(.36,.27,y)+.014*cos(a*13)*paso(.35,.26,y);return max(smax(q-r,abs(y-.350)-.030-.06*paso(.12,.20,q),.02),-(y-.262));},[0,.33,0],.26);
+  return suelto([{id:'v',h:.024,error:.0022,wc:.3,rug:.18,col:(x,y,z)=>mez(hx('#e9dcc0'),hx('#cfe0d2'),paso(.26,.31,y)*.6+.2*paso(.9,1,abs(cos(atan2(z,x)*2)))),partes:[v]},{id:'t',h:.024,error:.0023,rug:.95,col:(x,y,z)=>{const u=mod(floor(x/.036),2),w=mod(floor(z/.036),2);return u&&w?ROJO:u||w?mez(ROJO,HARINA,.55):HARINA;},partes:[P(te,0,0)]},{id:'c',h:.013,rug:.8,col:hx('#c99a56'),partes:[P(rosca([0,.312,0],.166,.011),0,0),P(rosca([-.03,.300,.172],.026,.007,[PI/2,.3,0]),0,0),P(rosca([.03,.300,.172],.026,.007,[PI/2,-.3,0]),0,0)]}],[],{luz:.2});
+}
+/** Bandeja de horno de latón para el cajón de los logros: 1,9 × .74 por dentro; la chapa a y=0. */
+function bandejalog(){
+  const f=quita(bloque([0,.030,0],[1.02,.050,.425],.045),bloque([0,.075,0],[.975,.075,.380],.035),.012);
+  return suelto([{id:'b',h:.024,error:.0024,rug:.34,col:(x,y,z,nx,ny)=>mez(mez(hx('#8f8fa0'),hx('#6b6677'),clamp(.5+.6*ruido(x*3,y*3,z*3),0,1)),hx('#c9c2c4'),paso(.045,.075,y)*.6),partes:[P(f,0,0)]}],[],{luz:.2});
+}
 function zapatillas(){
   const una=(x,g)=>{const s=girada(rugoso(quita(huevo([x,.050,0],[.088,.070,.150]),huevo([x,.105,-.055],[.058,.055,.085]),.012),(X,y,z)=>.004*ruido(X*20,y*20,z*20),.01),[0,g,0],[x,0,0]);return P(corta(s,forma((X,y)=>-y,[0,0,0],9),.01),0,0);};
   return suelto([{id:'z',h:.0145,error:.0013,rug:.9,col:(x,y,z,nx,ny)=>mez(hx('#ef8f86'),hx('#d86a63'),clamp(.4-ny*.4+.3*ruido(x*20,y*20,z*20),0,1)),partes:[una(-.11,.14),una(.12,-.22)]}],[-1,1].flatMap(s=>[0,1,2,3,4].map(k=>({p:[(s<0?-.11:.12)+s*-.012+cos(k*1.26)*.018,.126,.055+sin(k*1.26)*.018],r:[.020,.018,.020],col:HARINA,rug:1}))),{luz:.15});
@@ -209,7 +243,7 @@ function teterita(){
 /** Taza con plato y su té. */
 function tazate(){
   const R=y=>.048+.030*sqrt(clamp(y/.075,0,1)),t=forma((x,y,z)=>{const q=hypot(x,z)-R(y-.018);return max(smax(q,-max(q+.011,.032-y),.004),y-.095,.014-y)*.85;},[0,.055,0],.1),as=churro([[.070,.078,0,.0075],[.112,.076,0,.0080],[.108,.044,0,.0080],[.062,.038,0,.0075]],.004,4),pl=forma((x,y,z)=>{const q=hypot(x,z),s=.006+.55*max(0,q-.055)**1.5*2.2;return max(abs(y-s-.004)-.0065,q-.112)*.8;},[0,.012,0],.12);
-  return suelto([{id:'t',h:.0092,error:.0009,rug:.24,col:(x,y,z)=>abs(y-.080)<.006?hx('#5a7fc4'):HARINA,partes:[P(t,0,0),P(as,0,.006)]},{id:'p',h:.0098,error:.0009,rug:.24,col:(x,y,z)=>abs(hypot(x,z)-.098)<.006?hx('#5a7fc4'):HARINA,partes:[P(pl,0,0)]},{id:'q',h:.012,rug:.15,col:hx('#b4652a'),partes:[P(taco([0,.076,0],.066,.004,.003),0,0)]}],[],{luz:.15});
+  return suelto([{id:'t',h:.0092,error:.0009,rug:.24,col:(x,y,z)=>abs(y-.080)<.006?hx('#5a7fc4'):HARINA,partes:[P(t,0,0),P(as,0,.006)]},{id:'p',h:.0098,error:.0009,rug:.24,col:(x,y,z)=>abs(hypot(x,z)-.098)<.006?hx('#5a7fc4'):HARINA,partes:[P(pl,0,0)]}],[],{luz:.15});
 }
 /** Porción de tarta en su plato. */
 function porcion(){
@@ -272,4 +306,4 @@ function banasta(){
 
 export const MUEBLES={barrapan,mesamaria:()=>mesamaria(ROJO),mesamaria2:()=>mesamaria(hx('#eda22f')),mesamaria3:()=>mesamaria(MAR),sillalazo:()=>sillalazo(ROJO),sillalazo2:()=>sillalazo(hx('#eda22f')),sillalazo3:()=>sillalazo(MAR),repisafonda,sarten,cazo,ristraajos:()=>ristra(0),ristraguindillas:()=>ristra(1),candilcazo,banasta,
   camapan,peluche,mesalata,lataabuela,latatapa,vitrinapan,cajonvitrina,camillapan,armariochoco,puertachoco,maletas,apliquecono,marcotrenza,felpudogofre,
-  costilla,lamparapie,marcoretrato,silloncruasan,baulpan,baultapa,libreriapan,gramolapan,disco,zapatillas,blonda,mesate,teterita,tazate,porcion};
+  costilla,hojacosti,manivela,tarrovieja,bandejalog,...Object.fromEntries(Object.keys(SIL).flatMap(k=>[['g_'+k,()=>galletita(k)],['gl_'+k,()=>glasita(k)]])),lamparapie,marcoretrato,silloncruasan,baulpan,baultapa,libreriapan,gramolapan,disco,zapatillas,blonda,mesate,teterita,tazate,porcion};
