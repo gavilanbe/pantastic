@@ -3319,6 +3319,7 @@ function frame(dt) {
   }
   // En la Verbena nunca llueve: allí siempre es la misma noche.
   const alli=enFeria(),llueve=R?.weather==='lluvia'&&!alli;
+  cam.verbena=alli;
   setTimeOfDay(hour, alli?0:wd);
   if(fittingRoom){hemi.intensity+=.52;fill.intensity+=.65;}
   updateWorld(dt, hour, { rain:llueve,lluvia:llueve,gentle:reduced(),wind: R?.weather === 'viento'&&!alli, baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: PORTADA?.lumbre ?? R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });

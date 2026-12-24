@@ -451,6 +451,16 @@ export function tableView(next) { insert=next; }
 let shadowTime=1;
 const lastShadow=new THREE.Vector3(Infinity,0,0);
 function shadows(dt,active){
+  // La feria está en otro decorado. Durante el paseo, la cámara se aleja
+  // del mapa de sombras del pueblo. Conservarlo si tanto el mapa anterior
+  // como el actual quedan lejos, y renovarlo en la primera imagen de vuelta.
+  if(cam.verbena && !pendingResize && sun.shadow.map &&
+      camera.position.distanceToSquared(camTarget)>70*70 &&
+      camera.position.distanceToSquared(lastShadow)>70*70){
+    renderer.shadowMap.needsUpdate=false;
+    shadowTime=1;
+    return;
+  }
   // La iluminación directa y los personajes se actualizan siempre.
   // Al pararse la cámara basta con renovar el mapa de sombras a 30 Hz.
   shadowTime+=dt;

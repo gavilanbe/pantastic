@@ -6,7 +6,19 @@ const PILOTO=async()=>{
   const V=(await import('./src/verbena.js')).V,{toScreen}=await import('./src/gfx.js'),{enFeria}=await import('./src/feria.js'),{cercaArco}=await import('./src/arco.js');
   const da=(k,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{key:k,bubbles:true}));
   const a=()=>game.faena.a,E=()=>a()?.estado?.()||{};
+  const {renderer,render,sun}=await import('./src/gfx.js');
+  const solDelPueblo=()=>{
+    let n=0;
+    const original=renderer.renderBufferDirect;
+    renderer.renderBufferDirect=function(camera,...args){
+      if(camera===sun.shadow.camera)n++;
+      return original.call(this,camera,...args);
+    };
+    try{render(1,true);}finally{renderer.renderBufferDirect=original;}
+    return n;
+  };
   window.feria={
+    solDelPueblo,
     V,da,E,toScreen,enFeria,cercaArco,
     /** Lo que ofrecen las asas, tal como lo oye quien no las ve. */
     asas:()=>[...document.querySelectorAll('#hands button')].map(b=>b.getAttribute('aria-label')).join(' · '),
@@ -42,6 +54,7 @@ export async function verbenaChecks(o){
   await p.keyboard.down('d');
   await p.waitForFunction(()=>{game.step(.05);return game.faena.a.donde().en===1;},null,{timeout:9000});
   await p.keyboard.up('d');await step(.6);
+  await check('El paseo de la feria no vuelve a dibujar las sombras lejanas del pueblo',()=>feria.solDelPueblo()===0);
   await check('Con la tecla se llega a los patos, y Charca saluda',()=>game.faena.a.donde().en===1&&/roscas/.test(document.querySelector('#hands').textContent));
   await press('e');await step(1.6);
   await check('E abre el puesto sin ventana de por medio',()=>game.faena.a?.nombre==='patos'&&!game.ui.modalOpen);
@@ -56,6 +69,7 @@ export async function verbenaChecks(o){
   await press('q');
   await p.waitForFunction(()=>{game.step(.05);return !feria.enFeria();},null,{timeout:9000});await step(.6);
   await check('Se vuelve al mismo sitio, a la misma hora y con la bandeja en las manos',()=>!game.faena.a&&Math.hypot(game.pan.x-antes.x,game.pan.z-antes.z)<.3&&game.R.time-antes.t<2&&game.R.carry?.id==='hogaza'&&game.pan.carry&&game.pan.carryAnchor.visible&&game.W.ovenLight.position.toArray().every((v,i)=>Math.abs(v-antes.luz[i])<.01)||JSON.stringify([game.pan.x,game.pan.z,game.R.time-antes.t,game.R.carry?.id]));
+  await check('Al volver se actualiza de nuevo el mapa de sombras del pueblo',()=>feria.solDelPueblo()>0);
   await check('Y la feria se descuelga entera',()=>!feria.V.g.parent&&Object.values(feria.V.ch).every(c=>!c.root.parent));
   await p.evaluate(()=>{game.R.carry=null;game.pan.carry=null;game.vida.next();});await step(.2);
   await check('Al día siguiente vuelven a apagarse los farolillos y se guardan las papeletas',()=>!game.S.fairground.won.patos&&game.S.fairground.stars>0&&game.S.fairground.best.patos>=11);
