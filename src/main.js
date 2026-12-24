@@ -153,10 +153,12 @@ function save() {
     if (tweens.some(w=>w.dir<0)) return;
     snapshotDay();
   }
+  const anterior = S.last;
   S.last = Date.now();
   const guardado = saves.write(slot, S);
   if (!guardado && !save.avisado) ui.toast('No se pudo guardar. Comprueba el espacio disponible en el navegador.');
   if (guardado) lastSave = S.last;
+  else S.last = anterior;
   save.avisado = !guardado;
   return guardado;
 }
@@ -176,7 +178,12 @@ function partidaDePrueba(begin) {
   if (zona || once.length || donde === 'verbena') { const t = setInterval(() => { if (toma.a) return void saltaToma(); if (ui.dialogOpen) return void ui.dlgNext?.(); if (!canNavigate() || !R || tweens.length) return; clearInterval(t); if (once.length) { pan.x = 4.35; pan.z = 2.6; pan.yaw = pan.yawTo = Math.PI; frame.snap = true; } else zona ? travel(zona) : aLaVerbena(); }, 250); }
 }
 /** Recarga la página y entra directa en una libreta (tras rebobinar o cambiar de partida). */
-function jump(i) { frozen = true; if (i != null) sessionStorage.setItem('pantastic-go', String(i)); location.reload(); }
+function jump(i) {
+  frozen = true;
+  try { if (i != null) sessionStorage.setItem('pantastic-go', String(i)); }
+  catch { /* Sin almacenamiento de sesión se vuelve a la portada. */ }
+  location.reload();
+}
 const lvl = () => { let l = 0; REP.forEach((r, i) => { if (S.rep >= r.at) l = i; }); return l; };
 const hearts = (id) => { const p = S.pts[id] || 0; let h = 0; HEART_AT.forEach((a, i) => { if (p >= a) h = i; }); return h; };
 const trk = (id) => S.tr[id] || 0, trCost = (id) => Math.round(TRACKS[id].base * Math.pow(TRACKS[id].g, trk(id)) / 5) * 5;
@@ -2777,7 +2784,13 @@ function openPause() {
   sh.querySelector('#p-photo').onclick = () => { ui.closeModal(); takePhoto(); };
   sh.querySelector('#p-brb').onclick = () => { ui.closeModal(); toggleBrb(); };
   sh.querySelector('#p-radio').onclick = () => { ui.closeModal(); useRadio(); };
-  sh.querySelector('.x').onclick = sh.querySelector('#p-go').onclick = () => ui.closeModal(); sh.querySelector('#p-title').onclick = () => { saveMid(); jump(null); };
+  sh.querySelector('.x').onclick = sh.querySelector('#p-go').onclick = () => ui.closeModal(); sh.querySelector('#p-title').onclick = (e) => {
+    const b = e.currentTarget;
+    if (saveMid() === false && !b.dataset.sure) {
+      b.dataset.sure = 1; b.textContent = '¿Salir sin guardar?'; sfx('no'); return;
+    }
+    jump(null);
+  };
   sh.querySelector('#p-save').onclick = (e) => { if (saveMid() === false) { sfx('no'); ui.toast('No se pudo guardar. Comprueba el espacio disponible.'); return; } snap(); sfx('stamp'); ui.saved('Guardada'); const b = e.currentTarget; b.textContent = '¡Guardada!'; sh.querySelector('#p-when').textContent = 'Guardada ahora mismo, con foto nueva'; const im = sh.querySelector('.ph'); if(saves.getShot(slot))im.innerHTML = `<img src="${saves.getShot(slot)}" alt="">`; setTimeout(() => { if (b.isConnected) b.textContent = 'Guardar ahora'; }, 1400); };
   const redo = sh.querySelector('#p-redo'); redo.onclick = () => { if (!redo.dataset.sure) { redo.dataset.sure = 1; redo.textContent = '¿Seguro? Se pierde lo de hoy'; redo.classList.add('main'); sfx('tick'); return; } if (saves.rewind(slot, S.day)) { sfx('page'); ui.fade(1); setTimeout(() => jump(slot), 350); } else { sfx('no'); redo.textContent = 'No hay mañana guardada de hoy'; } };
   sh.querySelector('#v-m').oninput = (e) => { CFG.mus = Number(e.target.value); saveCfg(); }; sh.querySelector('#v-s').oninput = (e) => { CFG.sfx = Number(e.target.value); saveCfg(); sfx('pop'); };
@@ -3573,7 +3586,10 @@ function connectGame(){
   else if (Q.has('probar')) partidaDePrueba(begin);
   else {
     mode = 'title'; cam.zoom = cam.zoomTo = 1.0; frame.snap = true; music('title');
-    const go = sessionStorage.getItem('pantastic-go'); sessionStorage.removeItem('pantastic-go'); const rec = go != null ? saves.read(Number(go)) : null;
+    let go = null;
+    try { go = sessionStorage.getItem('pantastic-go'); sessionStorage.removeItem('pantastic-go'); }
+    catch { /* También se puede jugar sin almacenamiento persistente. */ }
+    const rec = go != null ? saves.read(Number(go)) : null;
     if (rec) { cam.zoom = cam.zoomTo = 0.72; begin(Number(go), rec.S); }
     else portada();
   }

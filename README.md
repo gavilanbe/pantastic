@@ -92,6 +92,8 @@ Los domingos pasa el correo con una saca. Dentro cabe un pan para Hogaza.
 | --- | --- | --- |
 | Andar | WASD o flechas · Mayús para correr | Toca el suelo, o arrastra el mando en el móvil |
 | Hacer lo que toca | E o espacio | Toca el globo de acción o la cosa misma |
+| Amasar | Mantén E y suelta antes de que se rompa | Mantén pulsado o arrastra y suelta |
+| Dar forma | Flechas para elegir el acabado y E para confirmar | Toca las flechas y luego «Dar forma» o el pan |
 | Adelantar el reloj | Mantén F | Mantén pulsado el sol |
 | Mirar dentro del horno · vapor | O · V | Toca el horno |
 | Agenda · libreta · mapa | I · L · G | Hoja del día · bolsillo del delantal |
@@ -132,7 +134,9 @@ npm start          # http://127.0.0.1:5183
 npm run build      # dist/Pantastic.html, todo en un archivo y sin conexión
 npx playwright install chromium
 npm test           # todos los recorridos; «npm test -- horno fiesta» para unos pocos
-npm run perf       # tiempo de imagen por escena
+npm test -- tirones firmadedo trigal tarros continuidad
+npm run perf       # tiempo por fotograma, llamadas de dibujo y triángulos por escena
+ROUNDS=9 QUALITY=media DPR=2 npm run perf
 node tools/audio.mjs  # mezcla, radio y sala de escucha
 node tools/saves.mjs   # las partidas publicadas se abren y se juegan
 node tools/sim.mjs 20  # veinte días de economía

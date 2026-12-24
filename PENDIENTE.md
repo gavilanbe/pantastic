@@ -12,7 +12,7 @@ molino los días de viento, la harina recién molida que trae gente y el plano d
 - [ ] **La partida de dominó.** La mesa de Tejo ya está puesta, con las dos sillas y sin fichas. Falta la ficha que se perdió (la tiene el ratón en el nido) y acabar la partida que la abuela dejó a medias.
 - [ ] Sin viento, Tejo tendría que decir que ese día se muele a mano.
 - [ ] Que Tejo reconozca su harina cuando le vendes pan hecho con ella.
-- [ ] Un recorrido propio en `tools/workshop.mjs`: segar, atar, moler con gavillas, el viento y volver a abrir la partida con el campo segado.
+- [x] `npm test -- trigal` recorre la siega, el atado, la molienda a mano y con viento y la reapertura del campo segado.
 - [ ] Tocar el trigo y el carro con el dedo para ir hasta allí (`src/walk.js`).
 - [ ] Contarlo en `DISENO.md` y cambiar el texto del paseo en `src/trails.js`.
 
@@ -48,10 +48,10 @@ polígonos, y la orilla de enfrente no cambia con las estaciones ni se nieva.
 - [x] Escuchadas las ocho piezas nuevas, las dos citas de Hogaza y las tomas de efectos nuevas. Comprobados los archivos, la sintonización y el silencio en el navegador.
 - [ ] Probar la mezcla en los altavoces de un teléfono real.
 
-## 7. Sin comprobar
+## 7. Comprobaciones
 
-- [ ] La batería entera (`tools/aparte.sh`) y la simulación de 20 días (`tools/sim.mjs 20`) desde que se rehicieron los interiores. Los recorridos sueltos sí se han ido pasando.
+- [x] Los 60 recorridos de `tools/workshop.mjs` y la simulación de 20 días de `tools/sim.mjs` tras rehacer los interiores.
 - [ ] Un móvil de verdad: solo se ha probado con el dedo simulado.
-- [ ] El molino nuevo en vertical, con Isart, con movimiento reducido y con «mantener pulsado» cambiado.
+- [x] Molino con Isart a 390 × 844, movimiento reducido y pulsaciones alternas.
 - [ ] El amanecer, el umbral, las cartas y el anochecer no tienen recorrido propio.
-- [ ] Un ordenador modesto: el molino mueve 1,25 millones de triángulos, como el paseo por el pueblo.
+- [ ] Probar en un ordenador modesto el molino y el paseo por el pueblo.

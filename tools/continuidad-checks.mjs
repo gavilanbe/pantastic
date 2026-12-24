@@ -126,6 +126,48 @@ export async function trigal({load,p,step,check}) {
     const {segadas}=await import('./src/trigal.js'),t=game.W.trigal,S=game.S;
     return game.W.molino.n===1 && S.gavillas===1 && segadas(t)>1;
   });
+  // Arrancar desde un tarro fuerza también la carga diferida de los modelos del molino.
+  const campo=await p.evaluate(async()=>{
+    const {saves}=await import('./src/saves.js'),{guardaTrigal}=await import('./src/trigal.js');
+    const c=guardaTrigal(game.W.trigal);
+    if(!c||!saves.write(0,{...game.S,hero:'isart',trigal:{d:game.S.day,c}}))throw Error('No se guardó el campo');
+    localStorage.setItem('pantastic-cfg',JSON.stringify({gentle:true,toggleHold:true}));
+    sessionStorage.setItem('pantastic-go','0');
+    return c;
+  });
+  await load('');
+  await p.waitForFunction(()=>game.mode==='play'&&game.W.campo);
+  await viaja('molino');
+  const recuperado=await p.evaluate(async()=>{
+    const {guardaTrigal}=await import('./src/trigal.js');
+    return guardaTrigal(game.W.trigal);
+  });
+  if(campo!==recuperado)throw Error('El campo cambió al recargar la partida');
+  await check('Isart reabre el tarro en vertical con la cosecha y los ajustes de accesibilidad',()=>{
+    return game.S.hero==='isart' && game.S.gavillas===1 && game.W.molino.n===1 &&
+      document.body.matches('.gentle.toggleHold');
+  });
+  await check('Sin viento, dejar la muela devuelve la carga y al moler se suma también la de Tejo',()=>{
+    const z=game.W.zones.molino.st.muela,a=game.S.ing.harina;
+    game.R.weather='sol';
+    const empieza=()=>{game.tp(...z);game.step(.2);game.key('e');game.step(2.2);return game.faena.a};
+    const primera=empieza();
+    if(primera?.nombre!=='moler')return 'No se llegó a la muela';
+    primera.deja();game.step(.7);
+    if(game.S.gavillas!==1||game.W.molino.n!==1||game.S.ing.harina!==a)return 'Se perdió trigo al salir';
+    const f=empieza();
+    if(f?.nombre!=='moler')return 'No se pudo repetir la molienda';
+    for(let i=0;i<320&&f.viva;i++){
+      const [w,b0,b1,n]=f.ritmo(),tira=n<1&&w<(b0+b1)/2;
+      if(tira!==!!f.fijo){f.pulsa();f.suelta();}
+      game.step(.05);
+    }
+    return !f.viva && game.R.milled && game.S.ing.harina===a+6 && game.S.gavillas===0;
+  });
+  await p.evaluate(async()=>{
+    const {carga}=await import('./src/molino.js');
+    game.S.gavillas=1;carga(game.W,1);
+  });
   await p.evaluate(()=>{const z=game.W.zones.molino.st.tolva;game.R.weather='viento';game.tp(z[0],z[1]+.65);game.step(.2);game.key('e');game.step(2);});
   await check('Una gavilla con viento da cuatro de harina una sola vez',()=>{
     const f=game.faena.a, antes=game.S.ing.harina;
@@ -139,7 +181,7 @@ export async function trigal({load,p,step,check}) {
   });
 }
 
-export async function tarros({load,check}) {
+export async function tarros({load,p,check}) {
   await load();
   await check('Un archivo truncado no ocupa un hueco', async()=>{
     const {saves}=await import('./src/saves.js');
@@ -164,6 +206,14 @@ export async function tarros({load,check}) {
     }finally{Storage.prototype.setItem=set;}
     return saves.undo()===0&&saves.read(0).S.day===game.S.day;
   });
+  await p.addInitScript(()=>{
+    for(const name of ['sessionStorage','localStorage'])Object.defineProperty(window,name,{
+      get(){throw new DOMException('Almacenamiento deshabilitado','SecurityError')}
+    });
+  });
+  await load('');
+  await check('Sin acceso al almacenamiento también se puede entrar',()=>game.mode==='title'&&!!game.PORTADA);
+
 }
 
 export async function continuidad({load,check}) {
