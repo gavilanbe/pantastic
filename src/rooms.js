@@ -1,7 +1,7 @@
 // Interiores del pueblo. La luz de las ventanas queda pintada sobre el entarimado.
 import {THREE,mesh,mat,basic,G,canvasTex,rnd} from './gfx.js';
 import {tours,patchCanvas} from './trails.js';
-import {granny} from './paper.js';
+import {retrato} from './fotos.js';
 import {PI,cream,honey,dark,cedar,oak,red,sea,sage,ink,place,block,ball,pot,rim,rod,panel,paint,dot,label,petals,plant,lantern,pennants,wellBasket,paintCloth,windowScene} from './still.js';
 
 const linen='#fff3d4', walnut='#78432b',clay='#c75b3c',turquoise='#478a80';
@@ -93,13 +93,13 @@ function wheelRug(){
   });
 }
 const portrait=new Image();
-portrait.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(granny.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="300" height="314" '));
+portrait.src=retrato('abuela-pan');
 export const portraitReady=portrait.decode().catch(()=>{});
 export function familyPortrait(){
   const tx=canvasTex(320,352,g=>paint(g,'#ffdea2',0,0,320,352));
   function draw(){
     if(!portrait.naturalWidth)return;
-    tx.userData.g.drawImage(portrait,4,9,312,327);tx.needsUpdate=true;
+    tx.userData.g.drawImage(portrait,40,0,440,484,0,0,320,352);tx.needsUpdate=true;
   }
   if(portrait.complete)draw();else portraitReady.then(draw);
   return tx;

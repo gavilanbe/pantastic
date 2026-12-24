@@ -10,7 +10,7 @@ import {packProp} from './scenery.js';
 import {portraitReady} from './rooms.js';
 import {places,tours,countPatches,patchURL,scrapbook} from './trails.js';
 import { productCard,shoppingPlan,itemPicker } from './shop.js';
-import {stationery,hills,grain,envelope,basket,seal,purse,medal} from './paper.js';
+import {hills,grain,envelope,basket,seal,purse,medal} from './paper.js';
 import {displayPin,schoolScene} from './keepsake.js';
 import {garnish,textureFor} from './acabados.js';
 import {deskArt} from './deskArt.js';
@@ -48,6 +48,8 @@ import { templa, calorDe } from './lumbre.js';
 import { montarTelon, telon } from './telon.js';
 import { montarVestidor, reposo } from './viste.js';
 import { toma, rueda, saltaToma } from './tomas.js';
+import { despertar } from './historia.js';
+import { cartaHTML } from './carta.js';
 import { tarda } from './ficha.js';
 import { anochece, apunta } from './anochecer.js';
 import { prueba, sirve, dura, probado, acordarse } from './bocado.js';
@@ -64,7 +66,7 @@ import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK
 import { sun, hemi, fill } from './gfx.js';
 import { makeTray as createTray, makeBread, releaseSprinkles, renderIcons, FIRMADOS } from './breads.js';
 import { ITEMS } from './data.js';
-import { ING, BREADS, BREAD_ORDER, PRICE_LV, REP, NEIGH, NEIGH_ORDER, HEART_AT, UPG, UPG_ORDER, CAPS, PIPA, DIAS, TIEMPO, CARTA, CARTA_ROSCA, VISIT_LINES, NO_STOCK, CARO, CORREO, HALLAZGO, PIPA_LOOK, SUP, SUP_ORDER, MUEBLES, MUE_ORDER, TRACKS, TRACK_ORDER, STAFF, STAFF_ORDER, SEASONS, BONDS, LOGROS, STORY, ESPINO } from './data.js';
+import { ING, BREADS, BREAD_ORDER, PRICE_LV, REP, NEIGH, NEIGH_ORDER, HEART_AT, UPG, UPG_ORDER, CAPS, PIPA, DIAS, TIEMPO, CARTA, CARTA_ROSCA, PROPIAS, RESPUESTAS, DOMINGOS, VISIT_LINES, NO_STOCK, CARO, CORREO, HALLAZGO, PIPA_LOOK, SUP, SUP_ORDER, MUEBLES, MUE_ORDER, TRACKS, TRACK_ORDER, STAFF, STAFF_ORDER, SEASONS, BONDS, LOGROS, STORY, ESPINO } from './data.js';
 import { renderExtras } from './icons.js';
 import { initLife, updateLife, cat } from './life.js';
 import { ui, img, coin, stars, ingChip, $, ICON, XI } from './ui.js';
@@ -230,7 +232,7 @@ function startDay(first = false) {
   W.brb.visible = false; $('#brb').classList.add('hide'); refreshWood(); refreshSpare(); refreshDirt();
   const spots = [...W.findSpots].sort(() => r() - 0.5).slice(0, bond('pua', 5) ? 5 : 4); W.findMesh.forEach((m, i) => { m.visible = i < spots.length; if (spots[i]) m.position.set(spots[i][0], 0.35, spots[i][1]); }); R.finds = spots.map((p, i) => ({ x: p[0], z: p[1], i }));
   const friends = NEIGH_ORDER.filter(id => S.met[id] && hearts(id) >= 1);
-  if (S.day > 1 && friends.length && (r() < 0.65 || bond('zarza', 3))) { const from = friends[Math.floor(r() * friends.length)], coins = r() < 0.4; R.mail = { from, text: CORREO[Math.floor(r() * CORREO.length)], gift: coins ? { coins: 4 + Math.floor(r() * 4) + hearts(from) * 2 } : { ing: ['levadura', 'harina', 'mantequilla', 'azucar', 'nueces'][Math.floor(r() * 5)], n: 2 + (hearts(from) > 2 ? 1 : 0) } }; setTimeout(() => ui.toast(`${face(from)} Hay carta en el buzón`, 'good'), 5200); }
+  if (S.day > 1 && friends.length && (r() < 0.65 || bond('zarza', 3))) { const from = friends[Math.floor(r() * friends.length)], coins = r() < 0.4; R.mail = { from, text: CORREO[from][Math.floor(r() * CORREO[from].length)], gift: coins ? { coins: 4 + Math.floor(r() * 4) + hearts(from) * 2 } : { ing: ['levadura', 'harina', 'mantequilla', 'azucar', 'nueces'][Math.floor(r() * 5)], n: 2 + (hearts(from) > 2 ? 1 : 0) } }; setTimeout(() => ui.toast(`${face(from)} Hay carta en el buzón`, 'good'), 5200); }
   const HANG = [[-12.6, 7.4], [-8, 9.4], [-7, 5], [2, 5.2], [5.6, 8.2], [10.5, 4.2], [13.8, 5.2], [-3, 4.2]];
   R.hang = HANG; R.routine = NEIGH_ORDER.filter(id => S.met[id] && NEIGH[id].lvl <= L).map(id => ({ nb: id, out: (8.2 + r() * 3.2) * 60, state: 'home' })); for (const b of W.benchSeats) b.used = null; for (const id of NEIGH_ORDER) if (nbChar[id]) { nbChar[id].root.position.y = 0; nbChar[id].sit = false; }
   if (!pipa) { pipa = makeChar(PIPA_LOOK); } pipa.x = W.pipaSpot[0]; pipa.z = W.pipaSpot[1]; pipa.yaw = pipa.yawTo = 0.3; R.pipa = S.day >= 2; if (R.pipa) scene.add(pipa.root); else scene.remove(pipa.root);
@@ -1367,13 +1369,18 @@ function roscaLetter() {
   R.letterReady=false; sfx('page'); motif();
   letter(CARTA_ROSCA, 'Detrás del horno había una carta', () => {S.roscaLetter=true;unlock('rosca');});
 }
-function letter(lines, title, done, archive=false) {
-  const personal=title==='Una carta dentro del horno'||title==='Detrás del horno había una carta';
-  const sh=ui.modal(stationery(lines,title,personal?'hogaza':'correo',archive?'Volver a la libreta':'Guardar la carta'),'lettersheet');
+function letter(lines, title, done, archive=false, o={}) {
+  const suya=title==='Una carta dentro del horno', rosca=title==='Detrás del horno había una carta', cara=o.hero||S?.hero||'pan';
+  const sh=ui.modal(cartaHTML(lines,{ papel:suya?'cuaderno':rosca?'rosca':'estraza', titulo:title, accion:archive?'Volver a la libreta':'Guardar la carta', ...(suya?{foto:'abuela-'+cara,pie:cara==='isart'?'Los tres':'Las tres'}:{}), ...o }),'lettersheet');
   ui.onClose=done;
   sh.querySelector('.btn').onclick=()=>ui.closeModal();
-  ui.onKey=k=>{if(k==='e'||k==='enter')ui.closeModal();};
+  const pasa=n=>{ui.onClose=null;ui.closeModal();sfx('page');o.pila(n);};
+  sh.querySelectorAll('.otra').forEach(b=>b.onclick=()=>pasa(+b.dataset.va));
+  ui.onKey=k=>{if(k==='e'||k==='enter')ui.closeModal();else if(o.pila&&['arrowleft','a'].includes(k))pasa(-1);else if(o.pila&&['arrowright','d'].includes(k))pasa(1);};
 }
+/** Todo lo que ha escrito Hogaza y ha llegado a tus manos, por orden. */
+const cartas=()=>[[CARTA,'Una carta dentro del horno'],...(S.roscaLetter?[[CARTA_ROSCA,'Detrás del horno había una carta']]:[]),...PROPIAS.slice(0,S.propias||0).map(l=>[l,'Una carta de Hogaza para Hogaza',{papel:'cuaderno'}]),...RESPUESTAS.slice(0,S.resp||0).map(l=>[l,'Ha contestado la abuela',{papel:'postal',corte:S.firma?.length?S.firma:null}])];
+function relee(i){const L=cartas(),n=L.length,k=(i+n)%n,[l,t,o]=L[k];letter(l,t,()=>openBook('recetas',true),true,{...o,...(n>1?{pila:d=>relee(k+d)}:{})});}
 
 // ---------- el colmado de Pipa ----------
 function openShop(disc = 1, recipe = null, resume = {}) {
@@ -1571,11 +1578,8 @@ function openBook(tab, keep) {
     const foot=sh.querySelector('.bfoot');
     foot.querySelector('.grow').title=foot.querySelector('.grow').textContent;
     foot.querySelector('.grow').textContent=shelfCount()+' en venta';
-    foot.insertAdjacentHTML('beforeend',`<button class="kept-mail">${envelope}${S.roscaLetter?'Hogaza':'Carta de Hogaza'}</button>${S.roscaLetter?`<button class="kept-mail rosca">${envelope}Rosca</button>`:''}`);
-    foot.querySelectorAll('.kept-mail').forEach((b,i)=>b.onclick=()=>{
-      ui.closeModal();sfx('page');
-      letter(i?CARTA_ROSCA:CARTA,i?'Detrás del horno había una carta':'Una carta dentro del horno',()=>openBook('recetas',true),true);
-    });
+    const n=cartas().length; foot.insertAdjacentHTML('beforeend',`<button class="kept-mail">${envelope}${n>1?`Cartas · ${n}`:'La carta'}</button>`);
+    foot.querySelector('.kept-mail').onclick=()=>{ui.closeModal();sfx('page');relee(0);};
   }
   const right = sh.querySelector('.bpage.r'), ths = [...sh.querySelectorAll('.th,.ofi')];
   if(bookTab==='vecinos'){
@@ -2781,8 +2785,10 @@ function find(f) {
   save();
 }
 function openMail() {
-  const m = R.mail, N = NEIGH[m.from]; R.mail = null; sfx('page');
-  letter([`Pan:`, m.text, m.gift.coins ? `(Dentro hay ${m.gift.coins} monedas envueltas en papel de periódico.)` : `(Dentro hay ${m.gift.n} de ${ING[m.gift.ing].n.toLowerCase()}.)`, `— ${N.n}`], 'Una carta en el buzón', () => { if (m.gift.coins) { S.money += m.gift.coins; ui.setMoney(S.money, true); sfx('coin'); } else { S.ing[m.gift.ing] = (S.ing[m.gift.ing] || 0) + m.gift.n; sfx('good'); ui.toast(`${iimg(m.gift.ing)}+${m.gift.n} ${ING[m.gift.ing].n.toLowerCase()}`, 'good'); } save(); });
+  const m = R.mail, N = NEIGH[m.from], g = m.gift; R.mail = null; sfx('page');
+  if (m.propia != null) { S.propias = m.propia + 1; save(); return letter(PROPIAS[m.propia], 'Una carta de Hogaza para Hogaza', () => RIN.dice(m.propia ? 'Esta también <b>era para ella</b>.' : 'Es su letra. <b>Y es para ella.</b>', { cara: 'huele' }), false, { papel: 'cuaderno' }); }
+  if (m.resp != null) { S.resp = m.resp + 1; save(); return letter(RESPUESTAS[m.resp], 'Ha contestado la abuela', () => { sfx('good'); pan.act('abraza'); }, false, { papel: 'postal', pliegues: 1, corte: S.firma?.length ? S.firma : null }); }
+  letter(['Pan:', m.text, g.coins ? `Dentro hay ${g.coins} monedas envueltas en papel de periódico.` : `Dentro hay ${g.n} de ${ING[g.ing].n.toLowerCase()}.`, { t: N.n, firma: 1 }], 'Una carta en el buzón', () => { if (g.coins) { S.money += g.coins; ui.setMoney(S.money, true); sfx('coin'); } else { S.ing[g.ing] = (S.ing[g.ing] || 0) + g.n; sfx('good'); ui.toast(`${iimg(g.ing)}+${g.n} ${ING[g.ing].n.toLowerCase()}`, 'good'); } save(); }, false, { papel: m.from, sello: XI.face[m.from]?.happy });
 }
 // ---------- la radio del obrador ----------
 const RADIO_AT = [1.62, 2.02, -5.42]; let radio = null;
@@ -2810,12 +2816,17 @@ function useRadio() {
 // ---------- quién lleva el obrador ----------
 const heroTx = (() => { const T = [[/Querida Pan/g, 'Querido Isart'], [/mi niña/g, 'mi niño'], [/(, |¡|>|^)Pan(?=[!.?,:»<]|$)/g, '$1Isart'], [/despacha Pan/g, 'despacha Isart'], [/la nieta/g, 'el nieto'], [/\bhija\b/g, 'hijo'], [/chiquilla/g, 'chiquillo'], [/de niña/g, 'de niño'], [/Querida por/g, 'Querido por'], [/Amiga del/g, 'Amigo del'], [/Leñadora fina/g, 'Leñador fino'], [/Maestra panadera/g, 'Maestro panadero'], [/Maestra de/g, 'Maestro de'], [/Buena jefa/g, 'Buen jefe'], [/Jefa\b/g, 'Jefe'], [/jefa\b/g, 'jefe'], [/panadera a la que/g, 'panadero al que'], [/señora panadera/g, 'señor panadero'], [/la panadera/g, 'el panadero'], [/panadera/g, 'panadero'], [/más ligera/g, 'más ligero'], [/precio de amiga/g, 'precio de amigo']]; return (s) => { for (const [a, b] of T) s = s.replace(a, b); return s; }; })();
 // ---------- la portada ----------
+/** El primer día empieza con el horno abriendo los ojos y Madre preguntando por alguien. */
+function primeraManana() {
+  startDay(true); ui.show('#hud', false);
+  despertar({ pan, listo() { ui.show('#hud', true); music('day'); sfx('day'); save(); setTimeout(() => { if (mode === 'play') RIN.dice('Barra u hogaza. <b>Tú eliges.</b>', { cara: 'happy' }); }, 900); } });
+}
 let empieza = null;
 /** Viste a quien se asoma como en esa partida, sin empezarla. */
 function visteDe(s) { const a = S; S = { look: {}, ...s, hero: s.hero || 'pan' }; rebuildPan(); S = a; }
 function portada() {
   return abrePortada({ ui, caras: XI.face, pan, viste: visteDe, otro: (hero) => hero === 'isart' ? ISART_LOOK : PAN_LOOK, calla: () => ui.toast(toggleMute() ? 'Sin sonido' : 'Con sonido'),
-    juega: (i, s) => empieza(i, s), carta: (hero, listo) => { ui.tx = hero === 'isart' ? heroTx : null; letter(CARTA, 'Una carta dentro del horno', listo); },
+    juega: (i, s) => empieza(i, s), carta: (hero, listo) => { ui.tx = hero === 'isart' ? heroTx : null; letter(CARTA, 'Una carta dentro del horno', listo, false, { hero }); },
     nuevo: (i, hero) => empieza(i, { ...fresh(), hero, intro: true }, true) });
 }
 
@@ -3267,7 +3278,7 @@ function connectGame(){
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if(ocupada()&&!ui.modalOpen&&!ui.dialogOpen&&!toma.a){if([' ','enter','tab','arrowup','arrowdown'].includes(k))e.preventDefault();initAudio();resumeAudio();if(!e.repeat&&['e',' ','enter'].includes(k))keys.add(k);return faena.a.tecla(k,true,e.repeat);}
-    if(toma.a&&!ui.modalOpen&&!ui.dialogOpen){if(['e',' ','enter','escape'].includes(k)){e.preventDefault();if(!e.repeat)saltaToma();}return;}
+    if(toma.a&&!ui.modalOpen&&!ui.dialogOpen){if(['e',' ','enter','escape'].includes(k)){e.preventDefault();if(!e.repeat)saltaToma(k==='escape');}return;}
     if(ui.modalOpen && panelInput(e,k))return;
     if (k === 'tab' || ((k === ' ' || k === 'enter') && mode !== 'title' && !e.target.matches?.('input,textarea'))) e.preventDefault(); if (e.repeat) return; initAudio(); resumeAudio();
     if(mode==='fiesta'&&['e','enter',' '].includes(k))return $('.fiesta-card button')?.click();
@@ -3391,7 +3402,7 @@ function connectGame(){
     mode = 'play';
     slot = i; saves.setCur(i); S = s || fresh(); S.name ||= saves.defName(i); S.look ||= {}; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; applyRadio(); S.hero ||= 'pan'; ui.tx = S.hero === 'isart' ? heroTx : null; W.homeSign?.(S.hero === 'isart' ? 'Isart' : 'Pan'); S.own ||= {}; for (const sl of WEAR_ORDER) if (S.look[sl] && WEAR[sl].items.some(x => x[0] === S.look[sl])) S.own[sl + ':' + S.look[sl]] = 1; if (Object.keys(S.look).length || S.hero === 'isart') rebuildPan(); S.build ||= []; S.baked ||= {}; S.wood ??= 6; S.lata ??= 0; S.home ||= {}; S.sup ||= {}; S.tr ||= {}; S.staff ||= {}; S.hornadas ??= 0; S.bond ||= {}; S.ach ||= {}; S.cnt ||= {}; S.look ||= {}; S.story ||= {}; S.homePos ||= {}; S.pm ??= 0; S.ayer ||= []; S.years ??= 0; S.style ||= 'miel'; vidaDefaults(S); applyUpgrades(); cam.yawTo = 0; cam.pitchTo = 0; cam.zoomTo = 0.72;
     if (!S.intro) { S.intro = true; mode = 'letter'; R = null; music('title'); pan.x = 1.6; pan.z = -2.6; letter(CARTA, 'Una carta dentro del horno', () => { startDay(true); morningPost(S,R,'opening'); sfx('day'); }); }
-    else if (nueva) { startDay(true); morningPost(S, R, 'opening'); sfx('day'); }
+    else if (nueva) primeraManana();
     else { const previous=S.last; startDay(); if(!R.ended&&mode!=='fiesta')awayReport(previous); }
   };
   if (TEST) { S = fresh(); vidaDefaults(S); S.intro = true; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; if (Q.has('rich')) { S.money = 3000; S.rep = 700; S.recipes = BREAD_ORDER.filter(x => x !== 'rosca'); NEIGH_ORDER.forEach(id => { S.met[id] = true; S.pts[id] = 20; S.gave[id] = true; }); S.tut = 7; S.roscaLetter = true; S.recipes.push('rosca'); for (const k in ING) S.ing[k] = 40; if (Q.has('up')) UPG_ORDER.forEach(id => S.up[id] = true); S.day = Number(Q.get('day') || 5); } if(Q.has('firma'))S.firma=FACIL.map(t=>t.map(p=>[...p])); applyUpgrades(); cam.zoom = cam.zoomTo = 0.72; startDay(true); frame.snap = true; }
@@ -3403,7 +3414,7 @@ function connectGame(){
   }
   // API de pruebas
   window.game = { scene, faena, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
-    ready: true, portada: () => { mode = 'title'; return portada(); }, get PORTADA() { return PORTADA; }, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
+    ready: true, primeraManana, openMail, portada: () => { mode = 'title'; return portada(); }, get PORTADA() { return PORTADA; }, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { nav.cancel(); pan.goto = null; pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
     key(k) { if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return ui.onKey?.(k); if (k === 'e') pressE = true; else if (k === 'l') openBook(); },

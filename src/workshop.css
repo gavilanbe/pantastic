@@ -175,9 +175,6 @@ body.small .rcards { padding:34px 14px; gap:32px 15px }
 
 @media (max-aspect-ratio:1/1) {
 
-
-
-
   .board .x { top:-22px; right:-8px }
 }
 @media(min-width:651px) {
@@ -229,6 +226,6 @@ body.shoot #modal { backdrop-filter:none; padding:0; background:none }
   .you { width:17px; height:17px }
   .atlas-foot { font-size:22px; line-height:1.15 }
   .atlas-foot .btn { font-size:23px }
-  body.small .sheet.lettersheet { width:127vw; zoom:.72; max-height:125dvh }
+
 }
 

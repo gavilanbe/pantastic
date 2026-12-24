@@ -694,6 +694,8 @@ export function burst(kind, x, y, z, n = 10, o = {}) {
     else if (kind === 'astilla') { p.vx = Math.cos(a) * (.6 + r * 2.2); p.vz = Math.sin(a) * (.4 + r * 1.6); p.vy = 1.6 + Math.random() * 2.4; p.max = 0.55 + Math.random() * 0.4; p.s = 0.026 + Math.random() * 0.03; p.g = -9; p.flat = .22; p.largo = 2.6 + Math.random() * 2; p.c = o.color ?? [0xffdf9f, 0xe0a058, 0xb5713f, 0xffe9bd][i % 4]; }
     else if (kind === 'snow') { p.x += (Math.random() - 0.5) * 2; p.vy = -1.1 - Math.random() * 0.5; p.vx = 0.3 + Math.random() * 0.3; p.max = 7; p.s = 0.035 + Math.random() * 0.03; p.c = 0xffffff; p.drag = 0; p.soft = true; }
     else if (kind === 'dust') { p.vx = Math.cos(a) * 0.5; p.vz = Math.sin(a) * 0.4; p.vy = 0.25 + Math.random() * 0.3; p.max = 0.45 + Math.random() * 0.2; p.s = 0.06 + Math.random() * 0.04; p.c = o.color ?? 0xf3e7d2; p.grow = 0.2; p.drag = 3; }
+    // Echado con la mano: cae hacia donde se tira en vez de levantarse.
+    if (o.cae) { p.vx = o.cae[0] + (Math.random() - .5) * .22; p.vy = o.cae[1] * (.8 + Math.random() * .4); p.vz = o.cae[2] + (Math.random() - .5) * .16; p.g = -3.2; p.drag = .35; p.max = o.dura ?? .55; }
     // De cerca, lo mismo pero en pequeño.
     if (o.tam) { p.s *= o.tam; p.grow *= o.tam; p.vx *= o.tam ** .5; p.vy *= o.tam ** .5; p.vz *= o.tam ** .5; }
     parts.push(p);

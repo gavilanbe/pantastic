@@ -20,60 +20,8 @@ export const hills=svg(200,62,`<g class="tiny-clouds" fill="#fffdf0"><path d="M-
  <path d="M0 53Q55 39 118 54T200 41V68H0" fill="#739050"/>`,'tiny-hills');
 
 // Hogaza, con las gafas de leer y el pan aún caliente.
-export const granny=svg(300,314,`<defs>
- <linearGradient id="hhair" x2=".2" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#c5a898"/></linearGradient>
- <radialGradient id="hskin" cx=".46" cy=".35" r=".66"><stop stop-color="#ffe2b7"/><stop offset=".81" stop-color="#f8b988"/><stop offset="1" stop-color="#ed966e"/></radialGradient>
- <linearGradient id="hloaf" x2=".14" y2="1"><stop stop-color="#ffe799"/><stop offset=".45" stop-color="#efac49"/><stop offset=".82" stop-color="#d0762c"/><stop offset="1" stop-color="#9d4321"/></linearGradient>
- </defs>
- <circle cx="150" cy="161" r="134" fill="#f9ce79" stroke="#fff5d8" stroke-width="8"/>
- <circle cx="150" cy="161" r="127" stroke="#fff9dc" stroke-width="2.4" stroke-dasharray="1 7"/>
- ${both(`<g transform="translate(53 81)">${spark}</g><g transform="translate(31 149) scale(.6)">${spark}</g>
- <path fill="#598567" d="M62 243Q14 236 9 199Q46 200 62 243M56 265Q13 272 4 245Q44 239 56 265"/>
- <g transform="translate(61 274) rotate(-23) scale(1.48)">${wheat}</g>`)}
- <g stroke="#673829" stroke-width="4">
- <path fill="#489285" d="M57 259Q57 205 116 188H184Q243 205 243 259Q157 334 57 259Z"/>
- <path fill="#fff6da" d="M107 202L121 191H182L201 205L190 242H112Z"/>
- <g transform="rotate(-6 150 140)">
- <ellipse cx="149" cy="48" rx="47" ry="40" fill="url(#hhair)"/>
- <path d="M110 33Q105 6 150 9C164 10 164 30 174 32M133 15Q138 36 168 41" stroke="#af9084" stroke-width="3"/>
- <path d="M105 54Q140 29 194 51L194 64H106Z" fill="#c64532"/>
- <path d="M62 174C17 133 50 58 106 51Q153 24 204 54Q285 74 238 174" fill="url(#hhair)"/>
- ${both(`<ellipse cx="66" cy="152" rx="18" ry="22" fill="#f6af83"/><circle cx="59" cy="176" r="7" fill="#ffcf63" stroke-width="2.7"/>`)}
- <path fill="url(#hskin)" d="M65 138Q62 67 150 67Q238 67 235 138Q239 173 213 193Q157 231 88 194Q60 178 65 138Z"/>
- <path fill="url(#hhair)" d="M56 144Q31 102 73 72Q119 28 184 54Q248 54 252 126Q248 140 237 143Q229 99 170 81Q161 107 109 111Q93 111 86 103Q70 109 66 137Z"/>
- <path d="M75 91Q98 67 133 64M145 64l5-1M177 66q46 6 57 31" stroke="#fffdf1" stroke-width="6"/>
- <path d="M112 98Q151 93 161 69M197 79Q221 86 232 110" stroke="#c2a395" stroke-width="3"/>
- ${both(`<path d="M90 123q12-9 23-5" stroke="#8c5944" stroke-width="4"/>
- <ellipse cx="91" cy="165" rx="19" ry="11" fill="#f38071" stroke="none"/>
- <path d="M93 149Q102 137 113 148" stroke-width="5"/>
- <path d="M62 135L76 141" stroke="#952e31" stroke-width="6"/>
- <ellipse cx="104" cy="147" rx="31" ry="26" fill="#fffdf0" fill-opacity=".08" stroke="#9c3534" stroke-width="6"/>
- <path d="M82 142q1-9 14-13" stroke="#fffdf1" stroke-width="4"/>`)}
- <path d="M135 145Q149 136 165 145" stroke="#9c3534" stroke-width="5"/>
- <ellipse cx="150" cy="158" rx="8" ry="5" fill="#ed9470" stroke="none"/>
- <path d="M136 172Q150 179 164 172Q162 193 150 193Q139 192 136 172Z" fill="#973733" stroke-width="3"/>
- <path d="M143 185q7-6 14 0q-6 9-14 0" fill="#ff9485" stroke="none"/>
- <g transform="translate(211 67) rotate(19) scale(1.45)" stroke="none">${daisy}</g></g>
- <path d="M60 269Q41 249 63 224L110 244L95 281Q70 284 60 269M239 269Q259 248 237 224L190 244L205 281Q235 284 239 269" fill="#55a395"/>
- <path d="M77 265Q73 212 144 211Q226 211 223 263Q222 293 153 294Q85 294 77 265Z" fill="url(#hloaf)"/>
- ${repeat(3,i=>`<path transform="translate(${110+i*34} ${i===1?216:221}) rotate(19)" d="M0 0Q24 10 23 32Q3 26 0 0" fill="#ffe4a0" stroke="#ce752d" stroke-width="2"/>`)}
- ${both(`<path d="M62 259Q77 242 86 253Q87 260 98 266Q108 281 93 286Q70 287 62 272Z" fill="#ffd1a0" stroke-width="3.6"/><path d="M70 264L76 270M79 260L86 268" stroke="#cb724f" stroke-width="2.4"/>
- <g transform="translate(48 265) scale(1.17)" stroke="none">${daisy}</g>`)}
- </g>
- <g stroke="#fffbeb" stroke-width="3"><path d="M24 113h10m-5-5v10M263 124h13m-7-7v14"/></g>`,'granny');
 
 
-export function stationery(lines,title,kind,action){
-  const family=kind==='hogaza', first=family||lines[0].endsWith(':'), signed=family||lines.at(-1).startsWith('—');
-  const from=family?'Abuela Hogaza':signed?lines.at(-1).replace(/^—\s*/,''):'El obrador';
-  const art=family?granny:`<div class="folded">${envelope}</div>`;
-  return `<div class="stationery">
-    <aside class="sender"><div class="flourish">${grain}<span>Desde Migas</span>${grain}</div>
-    ${art}<b>${from}</b><span class="thread-heart">♥</span></aside>
-    <div class="written"><div class="postmark">${envelope}<h2>${title}</h2></div>
-    <div class="letter" tabindex="0">${lines.map((l,i)=>`<p class="${first&&!i?'salutation':signed&&i===lines.length-1?'signoff':''}">${l}</p>`).join('')}</div>
-    <footer>${seal}<button class="btn main">${action}<span aria-hidden="true"> ›</span></button></footer></div></div>`;
-}
 
 export const basket=svg(180,116,`<ellipse cx="93" cy="99" rx="66" ry="7" fill="#bc733a" opacity=".17"/>
 <g stroke="#713925" stroke-width="3">

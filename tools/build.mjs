@@ -31,6 +31,7 @@ const html=read('index.html')
   .replace('<script type="module" src="src/main.js"></script>',()=>`<script>
 "use strict";
 const PANTASTIC_ART=${read('src/previews.json')};
+globalThis.__FOTOS__=${JSON.stringify(Object.fromEntries(readdirSync(resolve(root,'src/fotos')).filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),'data:image/webp;base64,'+read('src/fotos/'+f,'base64')])))};
 ${code}
 </script>${sounds.join('')}`)
   .replace('</head>',()=>'<\x21--\n'+read('node_modules/three/LICENSE')+'\n-->\n</head>');

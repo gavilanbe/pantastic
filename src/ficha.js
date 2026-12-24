@@ -16,7 +16,7 @@ const seco = (() => { const q = new URLSearchParams(location.search); return q.h
 const tramo = (t, a, b) => clamp((t - a) / (b - a), 0, 1), frena = (x) => 1 - (1 - x) ** 3, suave = (x) => x * x * (3 - 2 * x), bote = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - exp(-5.2 * x) * cos(9 * x);
 
 // ---------- el papel de cada cual ----------
-const PAPELES = {
+export const PAPELES = {
   lana: { a: '#fff6e6', b: '#f6d9d6', tinta: '#7a3f46', firma: 'de parte de Doña Lana' },
   tejo: { a: '#efe3cb', b: '#d9c39a', tinta: '#4d3a2a', firma: 'detrás de una factura' },
   brinco: { a: '#fdf4dc', b: '#efd9a8', tinta: '#3f5a3a', firma: 'de la riñonera de Brinco' },
@@ -29,7 +29,7 @@ const PAPELES = {
 };
 const lineas = (g, w, h, c, y0 = 40, d = 26) => { g.strokeStyle = c; g.lineWidth = 1; for (let y = y0; y < h - 14; y += d) { g.beginPath(); g.moveTo(8, y); g.lineTo(w - 8, y + 1); g.stroke(); } };
 /** Lo que hace distinto cada papel, por debajo de la letra. */
-const FONDO = {
+export const FONDO = {
   lana(g, w, h) { // Ribete de punto.
     const d = 15; for (const [n, f] of [[round(w / d), i => [[i * d + 4, 9], [i * d + 4, h - 9]]], [round(h / d), i => [[9, i * d + 4], [w - 9, i * d + 4]]]]) for (let i = 0; i <= n; i++) for (const [x, y] of f(i)) { g.strokeStyle = i % 2 ? '#d9717d' : '#f0a9ac'; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 4.5, y - 3); g.lineTo(x, y + 3); g.lineTo(x + 4.5, y - 3); g.stroke(); }
   },
@@ -73,7 +73,7 @@ function dibuja(g, w, h, de, pan, hasta = 1, otra) {
 }
 
 // ---------- una hoja que se dobla ----------
-class Hoja {
+export class Hoja {
   constructor(w, h, delante, detras) {
     this.w = w; this.h = h; this.g = new THREE.PlaneGeometry(w, h, 24, 30); this.b = this.g.attributes.position.array.slice(); const mat = (map, side) => new THREE.MeshStandardMaterial({ map, side, roughness: .94, transparent: true, premultipliedAlpha: true, alphaTest: .4 });
     this.a = new THREE.Mesh(this.g, mat(delante, THREE.FrontSide)); this.r = new THREE.Mesh(this.g, mat(detras, THREE.BackSide)); this.o = new THREE.Group(); this.o.add(this.a, this.r); this.forma();

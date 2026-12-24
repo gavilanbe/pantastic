@@ -19,8 +19,12 @@ export function montarRincon() {
     calla(); const w = ancho < 700 ? min(250, ancho / K - 175) : 300, p = parrafo(html, w, 17.5, { parejo: 1 }), W = p.w + 34, H = max(46, p.h + 24); let e; e = globo(W, H, { cola: [-W / 2 - 24, -H * .12], anchoCola: 13, tueste: .12, grosor: 14, dibuja: (c) => p.pinta(c, 17, (H - p.h) / 2, 'left', () => e?.t.pinta()) }); e.v.luz = .06; escena.add(e.g);
     const letras = html.replace(/<[^>]*>/g, '').length, dura = o.ms || clamp(1300 + letras * 46, 2100, 6200); voz = { e, t: 0, dura: dura / 1000, n: 0, letras }; M.charla(min(2.2, .3 + letras * .035)); M.pop(2.5); if (o.cara) M.di(o.cara, 1.6); return dura;
   };
-  RIN = nace({ g, sale: [-70, -300], fija: null, fijo: () => document.body.matches('.kneading:not(.arranging)'), dice, calla, M, paso(dt, t) {
+  let viene = null;
+  /** Llega de un salto desde un punto de la pantalla. */
+  const llega = (x, y) => { viene = { x, y, t: 0 }; M.act('salta'); sfx('whoosh', { v: .6 }); };
+  RIN = nace({ g, sale: [-70, -300], fija: null, fijo: () => !!viene || document.body.matches('.kneading:not(.arranging)'), dice, calla, llega, M, paso(dt, t) {
     const c = contexto(), movil = c.tactil(), y = alto - (movil ? (ancho < alto ? 236 : 150) : 16) * K; g.position.set(px((movil ? 62 : 82) * K), py(y), 10); g.scale.setScalar(K * (movil ? .72 : 1)); balda.visible = movil; balda.scale.set(40, 40, 40); base.position.y = movil ? -10 : -30; base.visible = !RIN?.fuera;
+    if (viene) { const v = viene; v.t = min(1, v.t + dt / .78); const q = v.t, x0 = px(v.x) - g.position.x, y0 = py(v.y) - g.position.y; base.position.x = x0 / g.scale.x * (1 - q); base.position.y += y0 / g.scale.y * (1 - q) + sin(PI * q) * 230; base.rotation.z = -PI * 2 * q * q * (3 - 2 * q); if (q >= 1) { viene = null; base.position.x = 0; base.rotation.z = 0; M.pop(-7); sfx('glass'); sfx('place'); } }
     const gu = c.ui.guia, R = c.R; quieto = c.pan?.speed > .2 ? 0 : quieto + dt;
     // Dónde mira: a lo que toca; si no, a quien amasa.
     const b = enPagina(M.g, 0, 1, 0), mirar = (x, y) => { const dx = (x - b.x) / (ancho * .5), dy = (b.y - y) / (alto * .8); M.mira = [clamp(dx * 1.3, -1, 1), clamp(dy, -.6, 1)]; };

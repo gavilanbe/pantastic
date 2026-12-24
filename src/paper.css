@@ -1,46 +1,9 @@
 /* Cartas. La ilustración y el texto se acomodan por separado. */
-#modal .sheet.lettersheet{zoom:1;width:min(922px,94vw);max-height:93dvh;display:block;position:relative;isolation:isolate;filter:drop-shadow(0 16px 21px #36150e50)}
-#modal .lettersheet:before{content:"";position:absolute;inset:0 -4px -4px;background:repeating-linear-gradient(45deg,#c75840 0 14px,#ffebc5 14px 28px,#35776d 28px 42px,#ffebc5 42px 56px);transform:rotate(-2deg);border:4px solid #fff4d8;border-radius:20px;z-index:-1;box-shadow:0 6px 0 #c8985e}
-.stationery{display:flex;padding:13px;border-radius:18px;background:var(--grain),linear-gradient(112deg,#fff1ce,#fff9eb 68%,#fdf1d1);box-shadow:0 3px #be8d5c,inset 0 0 0 2px #fff9ec;max-height:89dvh}
-.sender{flex:0 0 34%;position:relative;overflow:hidden;color:#723c2e;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:12px 4px 4px 12px;border:1px solid #dcb987;background:var(--grain),radial-gradient(circle,#fff6db 0,#f6d594 120%)}
-.sender:after{content:"";position:absolute;inset:7px;pointer-events:none;border:1.75px dashed #b9733e6e;border-radius:8px}
-.sender .flourish{display:flex;gap:6px;align-items:center;letter-spacing:1px;text-transform:uppercase;font:800 14px var(--font);line-height:1;color:#9e4c30;justify-content:center}
-.flourish svg{width:37px}.flourish svg:last-child{scale:-1 1}
-.granny,.folded{width:92%;max-height:55dvh;margin:4px 0}
-.granny{animation:print-in .55s both cubic-bezier(.27,.75,.32,1.3)}
-.folded{width:67%;transform:rotate(-9deg);margin:18px auto;filter:drop-shadow(0 7px 0 #b1733659)}
-.sender b{font:400 33px/1.1 var(--hand);rotate:-4deg}
-.thread-heart{color:#c84a36;display:flex;align-items:center;gap:9px;margin-top:8px}
-.thread-heart:before,.thread-heart:after{content:"";width:53px;height:2px;background:#cd854555}
-.written{padding:10px 24px 6px 34px;min-width:0;display:flex;flex-direction:column;flex:1}
-.postmark{display:flex;align-items:center;gap:11px;padding:0 0 10px;border-bottom:1.5px dashed #a7784859}
-.postmark svg{width:34px;flex:none;rotate:-7deg}
-#modal .postmark h2{text-shadow:none;font:800 21px/1.1 var(--font);text-align:left;color:#326459;margin:0}
-#modal .written .letter{background:none;box-shadow:none;padding:14px 7px 6px 1px;color:#522f24;transform:none;rotate:0;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ce9159 transparent;line-height:1.35;font-family:var(--hand);font-weight:400;font-size:clamp(19px,2.87vh,23px)}
-#modal .letter:before,#modal .letter:after{display:none}
-#modal .written p{font:inherit;margin:0 0 .58em;opacity:1;animation:none}
-#modal .written .salutation{font-size:1.31em;line-height:1.1;color:#a33d2b;font-weight:600;margin-bottom:.39em}
-#modal .written .signoff{color:#983523;margin:.23em 0;font-size:1.09em}
-.written footer{display:flex;border-top:1.5px dashed #a7784859;margin-top:auto;align-items:center;justify-content:space-between;padding:8px 0 2px;gap:10px}
-.written .wax{width:56px;rotate:-12deg;animation:print-in .36s .2s both}
-#modal .written footer button{font-size:18px;padding:9px 22px;border-radius:15px}
-@keyframes print-in{0%{scale:1.16;opacity:0}100%{scale:1;opacity:1}}
-@media(max-height:590px){.written{padding:2px 12px 4px 22px}.written .wax{width:36px}.postmark{padding-bottom:4px}#modal .written .letter{font-size:17px;padding-top:6px}.sender b{font-size:25px}.thread-heart{display:none}#modal .written footer button{font-size:16px;padding:6px 16px}.flourish svg{width:24px}.sender .flourish{font-size:11px}}
-@media(max-width:670px) and (orientation:portrait){
- #modal .sheet.lettersheet{width:92vw}
- .stationery{flex-direction:column;max-height:92dvh;padding:9px}
- .sender{flex:auto;min-height:0;flex-shrink:0;height:clamp(76px,15dvh,139px);border-radius:11px;align-items:flex-start;padding:0 0 0 39%}
- .sender .granny,.sender .folded{position:absolute;left:1.5%;width:36%;height:100%;margin:0}
- .sender .folded{width:25%;left:5%;top:10%}
- .sender b{font-size:clamp(22px,6.6vw,29px)}
- .sender .flourish{font-size:11px;gap:1px}.sender .flourish svg{width:24px}.thread-heart{display:none}
- .written{flex:1 1 auto;padding:10px 10px 5px;min-height:0}
- #modal .written .letter{font-size:clamp(17px,2.27vh,22px);padding-top:10px}
- #modal .postmark h2{font-size:16px}.postmark{padding-bottom:5px;gap:5px}.postmark svg{width:25px}
- .written footer{padding-top:4px}.written .wax{width:40px}#modal .written footer button{font-size:16px;padding:7px 16px}
-}
-body.gentle :is(.granny,.written .wax){animation:none}
 
+.flourish svg{width:37px}.flourish svg:last-child{scale:-1 1}
+
+@keyframes print-in{0%{scale:1.16;opacity:0}100%{scale:1;opacity:1}}
+@media(max-height:590px){.flourish svg{width:24px}}
 
 /* El colmado. Madera de castaño, rótulo pintado y papel de estraza. */
 #modal .sheet.shop{background:#83422a var(--grain);border:4px solid #783720;box-shadow:0 0 0 3px #ffd58a,0 8px 0 #572b22,0 24px 60px #2b110d70;color:#552a1a}
@@ -119,7 +82,6 @@ body.gentle :is(.granny,.written .wax){animation:none}
  #modal .sheet.shop .tk-empty{margin:auto}
 }
 @media(max-width:445px){.shop .awning:has(.back-table) svg{display:none}.shop .awning>span{max-width:66%;text-align:center;line-height:1}.market-plan button{width:23px}.market-plan output{font-size:12px}}
-
 
 #modal .sheet.shop .suprow b{color:#fff2cf;text-shadow:0 2px 1px #642e1c}
 #modal .sheet.shop .ksay{font-size:13.6px}
@@ -217,7 +179,6 @@ body.gentle :is(.granny,.written .wax){animation:none}
  #modal .book .bpage.r{scroll-padding-bottom:16px}
 }
 
-
 /* El calendario y el paisaje comparten un marco. */
 #hud #cal,#hud #topright{--edge-shadow:0 3px 0 #c78949,0 6px 0 #642e1f,0 8px 12px #511e0e40;top:17px}
 #hud #cal{left:18px;gap:0;filter:none;background:#fff2d6 var(--grain);border-radius:19px;border:3px solid #fff9db;box-shadow:var(--edge-shadow);align-items:stretch}
@@ -298,7 +259,6 @@ body.ff #hud #cal .clock:after{background:#c84a33;color:white}
 @media(prefers-reduced-motion:reduce){#hud .sky-wings,.shop-flight{animation:none}}
 body.gentle #hud .sky-wings{animation:none}
 
-
 /* Últimos ajustes de lectura para el papel en formatos estrechos. */
 #modal .sheet.shop .awning>span{position:relative;z-index:2}
 #modal .sheet.shop .prod .pi{transform:scale(1.05);filter:drop-shadow(0 4px 2px #803f152c)}
@@ -374,7 +334,6 @@ body.gentle #hud .sky-wings{animation:none}
 @media(max-height:547px) and (orientation:landscape){
  #ui:has(#batches:not(:empty)) #toasts{top:auto;bottom:119px}
 }
-
 
 /* El estante y el tique editan cantidades en la misma cesta. */
 #modal .shop .market-plan{display:block;padding:7px 9px 10px}
@@ -474,7 +433,6 @@ body.gentle #hud .sky-wings{animation:none}
  #modal .sheet.shop .prod .pick-piece .pn{font-size:11.5px;overflow-wrap:anywhere}
 }
 
-
 @media(max-height:400px) and (orientation:landscape){
  #modal .sheet.shop .awning{height:36px}
  #modal .sheet.shop .shop-in{padding-top:19px}
@@ -507,7 +465,6 @@ body.gentle #hud .sky-wings{animation:none}
  #modal .shop .prod:is([data-digits="3"],[data-digits="4"]) .shelf-step .qty{font-size:10px}
  #modal .shop .ticket .tk-l b{min-width:fit-content}
 }
-
 
 @media(max-height:359px) and (orientation:landscape){
  #modal .sheet.shop .ticket{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto auto}
@@ -639,3 +596,17 @@ body.arranging #ui .arrange-panel{pointer-events:auto;display:flex;align-items:c
  #modal .store-floor article>img{height:77px}
  #modal .store-floor button{padding:6px 2px}
 }
+
+/* Las cartas: la hoja la dibuja el motor; aquí solo su sitio y su texto para quien no la ve. */
+#modal .sheet.lettersheet{position:relative;width:auto;max-width:none;max-height:none;overflow:visible;padding:0;background:none;box-shadow:none;border:0;filter:none;display:flex;flex-direction:column;align-items:center;gap:18px;zoom:1}
+.pliego{position:relative;width:min(500px,86vw,66dvh);aspect-ratio:50/60;flex:none}
+.pliego.corta{width:min(480px,86vw,88dvh);aspect-ratio:50/39}
+.pliego.p-postal{width:min(540px,88vw,96dvh);aspect-ratio:3/2}
+.pliego .letter{position:absolute;inset:7% 8%;overflow:auto;font:400 18px/1.25 var(--hand);color:#2c4d80;outline-offset:8px;border-radius:6px}
+.pliego .letter p{margin:0 0 .5em}
+#modal .sheet.lettersheet:not(.vestido) .pliego{background:#fbf3df}
+#modal .vestido .pliego .letter{opacity:0;overflow:hidden}
+#modal .lettersheet .btn{font-size:19px;padding:12px 26px}
+.lettersheet .mando{display:flex;gap:14px;align-items:center;justify-content:center;flex:none}.lettersheet .otra{padding:12px 20px!important}.lettersheet .otra[data-va="-1"]{order:-1}
+@media(min-aspect-ratio:11/10){#modal .lettersheet:has(.con-foto){flex-direction:row;align-items:flex-end;gap:7vw}.con-foto{margin-left:0}}
+@media(max-aspect-ratio:11/10){.pliego{width:min(500px,88vw,56dvh);aspect-ratio:50/70}.con-foto{margin-top:17dvh}}

@@ -147,33 +147,67 @@ export const TIEMPO = {
   viento: { n: 'Viento', ic: '🍃', k: 1 },
 };
 
+// Las cartas de la abuela. `dib` es el dibujo que hizo al margen.
 export const CARTA = [
   'Querida Pan:',
-  'Si lees esto es que el horno lleva frío demasiado tiempo y que tú, cabezota como yo, has decidido encenderlo.',
-  'En Migas el pan nunca fue solo pan. Cada vecino tenía el suyo, y cada año, cuando todos habían comido del suyo, celebrábamos la Hornada en la plaza.',
-  'Mis recetas no están en ningún libro. Las fui dejando en sus manos. Gánate su cariño y te las irán devolviendo.',
-  'Empieza por lo sencillo: una barra, una hogaza y la puerta abierta.',
-  'Con harina en las manos, tu abuela Hogaza.',
+  { t: 'La llave está debajo de la maceta. Si ya has entrado, no hagas caso de esto.', dib: 'maceta' },
+  { t: 'Me voy unos días con mi hermana. He dejado el tarro en la mesa. Come a las siete, a las doce y a las siete. Si se queja, es que está bien.', dib: 'tarro' },
+  { t: 'Las recetas las tienen los vecinos. Se las di yo, una a cada uno, para no perderlas. Pídeselas tú.', dib: 'vecinos' },
+  { t: 'El horno se enciende soplando. Despacito.', dib: 'soplo' },
+  { t: 'Un abrazo. Y cierra la puerta al salir, que se escapa el calor.', dib: 'puerta' },
+  { t: 'Tu abuela Hogaza.', firma: 1, dib: 'pan' },
+  { t: 'P. D.: La llave está debajo de la maceta.', apreta: 1 },
 ];
 export const CARTA_ROSCA = [
-  'Pan, mi niña:',
-  'Si esta carta ha salido de su escondite detrás del horno es que ya te han devuelto todas mis recetas. Eso quiere decir que Migas te quiere.',
-  'Queda una. La Rosca de la Hornada no se vende en un día cualquiera: se hornea para todos y se parte en la plaza.',
-  'Aparta ocho roscas en la mesa de Migas. Si sobran al cerrar, te las guardo para el primer festejo.',
-  'Yo ya estaré oliéndola desde donde esté.',
+  'Querida Pan:',
+  'Si has encontrado esto es que has barrido detrás del horno. Buena chica.',
+  { t: 'Te habrán devuelto las recetas. Falta esta. No se la di a nadie porque es de todos.', dib: 'rosca' },
+  { t: 'Son ocho, para la mesa de la plaza. Se hacen por la mañana y se parten por la tarde. Ocho, que luego falta.', dib: 'ocho' },
+  { t: 'La última vez se me olvidó encender el horno. Estaban todos con el plato puesto y nadie me dijo nada.', dib: 'soplo' },
+  'Que no te pase a ti.',
+  { t: 'Tu abuela Hogaza.', firma: 1, dib: 'pan' },
+];
+/** Las que se mandaba a sí misma. Zarza las va dejando en el buzón, de una en una. */
+export const PROPIAS = [
+  ['Querida Hogaza:', { t: 'El azúcar está en el tarro de la sal. La sal, en el del azúcar. No lo cambies, que ya nos hemos acostumbrado.', dib: 'sal' }, 'Un abrazo.', { t: 'Hogaza', firma: 1 }],
+  ['Querida Hogaza:', 'Hoy es martes. Si lees esto y no es martes, no pasa nada.', { t: 'Has puesto agua a calentar.', dib: 'tetera' }, { t: 'Hogaza', firma: 1 }],
+  ['Querida Hogaza:', { t: 'La niña del lazo que viene los veranos es tu nieta. Se llama Pan, como el pan. Le gustan los picos.', dib: 'nieta' }, 'No le preguntes otra vez cuántos años tiene, que se ríe.', { t: 'Hogaza', firma: 1 }],
+  ['Querida Hogaza:', { t: 'Le has cobrado los huevos a Charca dos veces. Te los ha vuelto a pagar y no ha dicho nada.', dib: 'huevos' }, 'Devuélveselo en pan. No le digas por qué.', { t: 'Hogaza', firma: 1 }],
+  ['Querida Hogaza:', { t: 'Si el tarro se queja es que ya ha comido. Si no se queja, también.', dib: 'tarro' }, { t: 'Hogaza', firma: 1 }],
+  ['Querida Hogaza:', 'Se te ha olvidado una cosa y no sabes cuál. No la busques.', { t: 'Haz pan, que viene sola.', dib: 'pan' }, { t: 'Hogaza', firma: 1 }],
+];
+/** Lo que contesta desde el pueblo de su hermana cuando le llega un pan los domingos. */
+export const RESPUESTAS = [
+  ['Al obrador de Migas:', { t: 'El pan, muy rico. Díganle a quien lo haya hecho que le falta sal.', dib: 'sal' }, { t: 'Hogaza', firma: 1 }],
+  ['Al obrador de Migas:', { t: 'Ha llegado un pan con una raya muy bonita. No trae nombre. Si saben de quién es, denle las gracias.', dib: 'raya' }, { t: 'Hogaza', firma: 1 }],
+  ['Querida Pan:', { t: 'Mi hermana dice que el pan es tuyo. Le he dicho que no puede ser, que tú tienes cuatro años.', dib: 'nieta' }, { t: 'Hogaza', firma: 1 }],
+  ['Al obrador:', { t: 'Hoy he dormido la siesta con el pan en la falda. Calentaba.', dib: 'pan' }, { t: 'Hogaza', firma: 1 }],
+  ['Querida Pan:', { t: 'Soy la hermana. Esta semana no ha querido escribir. Ha cogido el pan, ha pasado el dedo por la raya y se ha reído.', dib: 'raya' }, 'Le digo que va a haber Hornada. Dice que habrá que ir encendiendo.', { t: 'Tía Molla', firma: 1 }],
+];
+/** Al día siguiente de volver, los domingos en la plaza. Unos días sí y otros no. */
+export const DOMINGOS = [
+  ['¿Tú eres de aquí? Pues qué bien huele aquí.', '¿Este pan de quién es? Dale las gracias.'],
+  ['Pan. Ven, que tienes harina en la nariz.', 'Siempre la tienes en el mismo sitio.'],
+  ['Mi nieta también hace pan. Es pequeña, pero le pone mucho empeño.', 'Se parece a ti. En las manos.'],
+  ['Hoy no me digas nada. Siéntate, que se está bien.'],
+  ['¿Has cerrado la puerta? Se escapa el calor.', 'Buena chica.'],
+  ['A mí me llaman Hogaza. ¿Y a ti?', 'Pan. Qué cosa. Pues no se me va a olvidar.'],
 ];
 
 export const VISIT_LINES = ['¡Gracias!', 'Qué bien huele aquí.', 'Me habían hablado de este sitio.', 'Mañana vuelvo.', 'Calentito, calentito.', 'Esto no llega entero a casa.', '¡Hasta luego, Pan!', 'Así da gusto madrugar.'];
 export const NO_STOCK = ['Vaya, hoy no queda…', 'Otro día será.', 'Volveré mañana, no te apures.'];
 export const CARO = ['Uy, se me va de precio hoy.', 'Hmm, mejor otro día.'];
 
-export const CORREO = [
-  'Te dejo esto en el buzón porque a la cara me da apuro. Gracias por el pan de ayer.',
-  'En casa ya no se desayuna otra cosa. Toma, para la próxima hornada.',
-  'Me sobraba de la compra y pensé en ti. No lo cuentes, que luego todos quieren.',
-  'Mi madre dice que el obrador huele como cuando era niña. Esto es de su parte.',
-  'Para que no te falte. Y para que no falte pan, que nos conocemos.',
-];
+// Lo que deja cada vecino en el buzón, en el papel que tenía a mano.
+export const CORREO = {
+  lana: ['He hecho dos manoplas y me ha sobrado media. Te la mando por si se te enfría un dedo.', 'Dormí la siesta con tu pan al lado, como con la bolsa de agua. No se lo digas a Tejo, que se ríe.', 'La vecina de enfrente me ha preguntado qué huele así. Le he dicho que yo. Perdóname.'],
+  tejo: ['Hmf. El molino hacía un ruido y era yo cantando. Culpa de tu pan.', 'Te mando esto porque me sobra. No es un regalo. Es que me sobra.', 'Factura 0413. Un pan muy bueno: cero monedas. Me he equivocado a tu favor. No lo repito.'],
+  brinco: ['¡Te escribo corriendo! ¡De verdad! ¡Mira la letra!', '¡He llegado al buzón en cuarenta segundos! ¡La carta iba conmigo!', '¡Me he comido una tostada en plena cuesta y he adelantado a una bici! ¡Estaba parada, pero cuenta!'],
+  charca: ['Ayer sobró potaje y faltó pan. Eso en mi casa es un escándalo. Hoy manda el doble. Croac.', 'Un cliente ha rebañado tanto que se ha llevado el dibujo del plato. Te lo debo.', 'He probado a hacer pan yo. No preguntes. Los patos tampoco lo han querido.'],
+  pua: ['Hola. Esto es una carta. Es la primera que escribo. Ya está.', 'Mi abuelo dice que las cartas llevan sello. No tengo. He dibujado uno. Es un pato.', 'Te mando mi moneda de la suerte. Solo te la presto. Bueno, quédatela, tengo otra.'],
+  zarza: ['Me la llevo yo misma, así que no te cobro el envío.', 'En el pueblo de al lado me han parado tres veces por el camino. Olía la saca. Venía un pan tuyo.', 'Llevo veinte años dejando cartas aquí y esta es la primera mía. Se hace raro.'],
+  ulular: ['Le adjunto su examen de corteza. No hay nada en rojo. Ya sé que no era un examen.', 'Anoche conté estrellas hasta que se apagó tu horno. Ciento doce. La próxima vez espera un poco.', 'He buscado una falta en tu pan y no la he encontrado. Seguiré buscando con mucho gusto.'],
+};
 export const HALLAZGO = ['Una moneda entre los adoquines.', 'Alguien perdió esto. Ahora es tuyo.', 'Mira qué había aquí.', 'El pueblo da cosas a quien pasea.'];
 
 export const SUP = {
@@ -252,15 +286,15 @@ export const LOGROS = [
   ['anio', 'Las cuatro estaciones', 'Hornea un año entero en Migas', 150], ['hornada', 'La Hornada', 'Celebra la Hornada', 150], ['hornada3', 'Tradición', 'Celebra tres Hornadas', 300], ['m3', 'Maestra de un pan', 'Tres estrellas de maestría en un pan', 80], ['equipo', 'Buena jefa', 'Ten a todo el equipo', 150],
 ];
 
-// Historias que cuentan con cuatro corazones.
+// Con cuatro corazones, cada cual cuenta lo que vio en la última Hornada. Nadie lo vio entero.
 export const STORY = {
-  lana: ['¿Sabes por qué llevo siempre estas gafas rojas? Me las regaló tu abuela el día que dejé de ver los puntos del revés.', 'Me dijo: «Lana, ahora ya no tienes excusa para tejerme una bufanda». Se la tejí. Nunca se la quitó.'],
-  tejo: ['El molino lo paré el día que se apagó tu horno. No lo he dicho nunca.', 'Un molino sin panadera a la que molerle es un ventilador muy caro. Hmf. Me alegra que vuelva a tener oficio.'],
-  brinco: ['¡Te cuento una cosa! La primera carrera de la Hornada la perdí. ¡Llegué el último!', 'Tu abuela me esperó en la meta con un integral caliente y me dijo: «El último es el que más ha corrido». Desde entonces no paro.'],
-  charca: ['La fonda era de mi madre. Las aceitunas, de la suya. El croar, eso ya es mío.', 'Tu abuela decía que un pueblo se mide por lo que rebaña. Mira los platos: estamos midiendo bien.'],
-  pua: ['¿Quieres saber un secreto? Me dan miedo las tormentas. Mucho.', 'Cuando truena vengo hasta tu puerta porque el horno suena más fuerte que los rayos. No se lo digas a mi abuelo.'],
-  zarza: ['He repartido cartas de amor, de pleitos y de herencias. La que más me pesó fue la de tu abuela para ti.', 'La llevé seis años en la saca. Cada mañana la miraba y pensaba: hoy tampoco. Hasta que un día, sí.'],
-  ulular: ['En cuarenta años de escuela solo suspendí a una alumna en paciencia. Era tu abuela.', 'Luego abrió un horno, que es el oficio más paciente del mundo. La vida corrige mejor que yo.'],
+  lana: ['La última Hornada estábamos todos en la plaza, con la masa en las manos, mirando tu chimenea.', 'No salía humo. Yo dije que qué buena tarde hacía. Eso fue lo que dije, hija.'],
+  tejo: ['Hmf. El horno no tiraba. Lo vi yo antes que nadie, que para eso miro el viento.', 'Podía haber ido a encenderlo. Me senté. A la mañana siguiente paré el molino.'],
+  brinco: ['¡La última carrera la gané yo! ¡Tu abuela me dio la enhorabuena!', 'Y luego otra vez. Y luego otra. Yo pensé: ¡qué contenta está!'],
+  charca: ['Aquel día cocí potaje para sesenta. Sin pan.', 'Dejaron todos el plato a medias y nadie protestó. En mi casa eso no había pasado nunca. Croac.'],
+  pua: ['Yo era muy pequeña y estaba en brazos de mi abuelo. Dice que dije «no hay pan».', 'Dice que fue lo único que se oyó en toda la plaza.'],
+  zarza: ['Cuando tu abuela se fue me dejó un montón de cartas para echar. Eran todas para ella.', 'Eché la primera y volvió. Las demás las guardo. No sé si eso es correo o es otra cosa.'],
+  ulular: ['Aquella semana le escribí los pasos en una pizarra: leña, cerilla, soplar. Se la colgué junto al horno.', 'Por la noche la había borrado y había puesto: «Ya lo sé». Tenía razón. Lo sabía.'],
 };
 
 export const ESPINO = {

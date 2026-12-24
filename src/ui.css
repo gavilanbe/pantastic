@@ -186,9 +186,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75
 .receipt .logo-s { display: block; width: 210px; margin: 0 auto 4px; } .receipt .rh { text-align: center; border-bottom: 2px dashed #cbb99a; padding-bottom: 10px; margin-bottom: 10px; font-size: 14px; color: var(--soft); letter-spacing: 1px; }
 .receipt .rl { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; opacity: 0; animation: ink .25s forwards; } .receipt .rl.tot { border-top: 2px dashed #cbb99a; margin-top: 8px; padding-top: 10px; font-size: 23px; } .receipt .rl.note { display: block; font: 700 17px var(--hand); color: var(--soft); line-height: 1.25; margin-top: 10px; }
 .receipt .btn { width: 100%; margin-top: 16px; opacity: 0; animation: ink .3s forwards; font-family: var(--font); } .receipt .stamp { top: 66px; left: 80%; font-size: 19px; rotate: 22deg; }
-.lettersheet { width: min(620px, 92vw); } .lettersheet h2 { color: #fff; font: 700 30px var(--hand); text-align: center; margin: 0 0 12px; text-shadow: 0 2px 0 rgba(60, 30, 10, .6); }
-.letter { background: #fffdf5 var(--grain); border-radius: 4px; padding: 36px 42px 30px; font: 600 20.5px var(--hand); line-height: 1.5; box-shadow: 0 8px 0 rgba(90, 50, 20, .3), 0 26px 40px rgba(50, 25, 10, .4), inset 0 0 70px rgba(240, 210, 150, .4); transform: rotate(-1deg); color: #5a3a28; background-image: var(--grain), linear-gradient(90deg, transparent 49.8%, rgba(190, 150, 100, .22) 50%, transparent 50.2%), linear-gradient(transparent 49.7%, rgba(190, 150, 100, .22) 50%, transparent 50.3%); } .letter p { margin: 0 0 11px; opacity: 0; animation: ink .7s forwards; }
-.lettersheet .row { display: flex; justify-content: center; margin-top: 20px; }
+
 .unlock { text-align: center; width: min(460px, 92vw); position: relative; } .unlock .rays { position: absolute; left: 50%; top: 46%; width: 760px; height: 760px; margin: -380px; background: repeating-conic-gradient(rgba(255, 225, 140, .55) 0 9deg, transparent 9deg 18deg); border-radius: 50%; animation: spin 16s linear infinite; mask: radial-gradient(circle, #000 20%, transparent 66%); -webkit-mask: radial-gradient(circle, #000 20%, transparent 66%); pointer-events: none; }
 .unlock .card { position: relative; background: #fffdf4 var(--grain); padding: 30px 30px 26px; border-radius: 8px; box-shadow: 0 8px 0 var(--line), 0 26px 40px rgba(50, 25, 10, .4); rotate: -2deg; animation: flip .6s cubic-bezier(.2, 1.4, .4, 1); background-image: var(--grain), linear-gradient(transparent 0 57px, #f2a69a 57px 59px, transparent 59px); } @keyframes flip { 0% { transform: perspective(900px) rotateY(90deg) scale(.6); } }
 .unlock .card::before { content: ''; position: absolute; left: 50%; top: -13px; width: 96px; height: 26px; margin-left: -48px; background: rgba(255, 215, 120, .88); rotate: 2deg; }
@@ -319,9 +317,7 @@ button.mue.gift:hover { transform: translateY(-3px) rotate(-1deg); background: #
 .rprog { width: 12px; border-radius: 8px; background: #ead9b6; position: relative; overflow: hidden; } .rprog i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#ffe27a, #f2a03a); border-radius: 8px; }
 .gauge.reel .tk { font-size: 12px; white-space: nowrap; }
 /* arreglos: la carta cabe en pantallas bajas, y la flecha del colmado no tapa el rótulo */
-.lettersheet { max-height: calc(96 * var(--vh, 1vh)); display: flex; flex-direction: column; }
-.lettersheet .letter { overflow-y: auto; min-height: 0; }
-@media (max-height: 560px) { .lettersheet h2 { font-size: 22px; margin-bottom: 6px; } .lettersheet .letter { padding: 18px 24px 14px; font-size: 16.5px; line-height: 1.32; } .lettersheet .letter p { margin-bottom: 6px; } .lettersheet .row { margin-top: 10px; } }
+
 .btab:nth-child(5) { background-color: #f2c9a0; } .btab:nth-child(6) { background-color: #f2a8b8; } .btab:nth-child(7) { background-color: #a8d8e8; }
 .btab { padding-left: 15px; padding-right: 15px; }
 .prod .cur { top: -8px; width: 22px; height: 22px; margin-left: -11px; }
@@ -329,7 +325,7 @@ button.mue.gift:hover { transform: translateY(-3px) rotate(-1deg); background: #
 /* ---------- pantallas pequeñas: se lee antes que caber de una vez ---------- */
 @media (pointer: coarse) { #keys { display: none !important; } }
 /* la hoja que no cabe entera se recorre con el dedo */
-body.small #modal { overflow-y: auto; align-items: safe center; padding: 8px 0; box-sizing: border-box; scrollbar-width: none; } body.small .sheet { max-height: none; } body.small .sheet.lettersheet { max-height: calc(96 * var(--vh, 1vh)); }
+body.small #modal { overflow-y: auto; align-items: safe center; padding: 8px 0; box-sizing: border-box; scrollbar-width: none; } body.small .sheet { max-height: none; }
 body.small .book { height: min(640px, calc(100 * var(--vh, 1vh) - 74px)); margin-top: 38px; }
 body.small .bpage { padding: 16px 20px 12px; } body.small .bpage.l { padding-right: 32px; } body.small .bpage.r { padding-left: 36px; overflow-y: auto; scrollbar-width: none; }
 body.small .bpage h2 { font-size: 28px; } body.small .bpage .sub { margin-bottom: 6px; font-size: 15px; } body.small .bfoot { padding-top: 6px; }
@@ -364,28 +360,13 @@ body.ff #ui::after { opacity: 1; animation: ffline .5s linear infinite; } @keyfr
 
 /* ---------- título: las libretas ---------- */
 
-
    @keyframes libin { from { transform: translateY(380px) rotate(14deg); opacity: 0; } }
-
-
-
-
-
-
-
 
 /* libreta vacía */
 
-
-
 /* libreta abierta: la tapa gira sobre las anillas y deja ver la hoja */
 
-
-
-
  @keyframes torn { to { transform: translateY(260px) rotate(24deg) scale(.7); opacity: 0; } }
-
-
 
 /* ---------- quién lleva el obrador ---------- */
 

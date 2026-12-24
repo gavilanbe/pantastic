@@ -34,6 +34,6 @@ export function rueda(guion, o = {}) {
   const cierra = () => { if (fin) return; fin = true; Object.assign(cam, o.queda ? {} : antes); if (toma.a === T) toma.a = null; document.body.classList.remove('en-toma'); T.corte = true; o.fin?.(); };
   const it = guion(T); toma.a = T; document.body.classList.add('en-toma'); T.tick(0); return T;
 }
-/** Quien está en una toma: la tecla de seguir la salta pasado un respiro. */
-export function saltaToma() { const T = toma.a; if (!T || !T.saltable || T.t < .35) return !!T; T.salta(); return true; }
+/** Quien está en una toma: la tecla de seguir la salta pasado un respiro. Si habla alguien, un toque pasa la frase; con `toda` se salta entera. */
+export function saltaToma(toda) { const T = toma.a; if (!T || !T.saltable || T.t < .35) return !!T; if (T.toque && !toda) { T.toque(); return true; } T.salta(); return true; }
 export { telon, conTelon, tapado };
