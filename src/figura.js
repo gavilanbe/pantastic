@@ -168,6 +168,8 @@ void cara(inout vec3 c){
     w=min(w,segm(a,vec2(uOjo.x+.155,.03),vec2(uOjo.x+.225,.055),.010,.003));w=min(w,segm(a,vec2(uOjo.x+.155,-.025),vec2(uOjo.x+.23,-.035),.010,.003));
     w=min(w,segm(a,vec2(uOjo.x-.10,-.185),vec2(uOjo.x+.055,-.205),.008,.003));w=min(w,segm(a,vec2(.205,-.20),vec2(.235,-.315),.011,.004));
     c=mix(c,c*vec3(.80,.62,.56),cubre(w)*uExt.z);}
+  // La harina de la nariz: siempre en el mismo sitio.
+  if(uExt.w>.01){vec2 h=(p-vec2(.040,-.075))*vec2(1.,1.18);float n=rz(vRest*24.),f=rz(vRest*70.),d=length(h)-(.108+.085*(n-.5)),hk=cubre(d)*uExt.w*(.80+.20*f);c=mix(c,vec3(1.,.975,.93),hk);gRug=mix(gRug,.98,hk);}
   // Lágrima.
   if(uExt.x>.01){vec2 l=vec2(abs(p.x)-uOjo.x-.03,p.y-uOjo.y+.12+uExt.x*.34);l.x*=1.+smoothstep(-.02,.1,l.y)*2.2;
     float d=length(l*vec2(1.,.72))-.055;c=mix(c,vec3(.72,.90,.98),cubre(d)*.85*smoothstep(.02,.2,uExt.x));gRug=mix(gRug,.1,cubre(d));}

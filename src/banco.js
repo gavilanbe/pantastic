@@ -57,6 +57,7 @@ export function sentarse(o) {
       yield (dt) => { const e = suave(dado.k = min(1, dado.k + dt / .85)); g.position.set(lerp(B.pan - .05, H.x, e), base + .84 + .16 * sin(e * PI), B.z + .02 + .40 + .05 * sin(e * PI)); g.rotation.set(.1, .1, -.12 * sin(e * PI)); cu.H[0].set(g.position.x - .15, g.position.y - .03, g.position.z); cu.H[1].set(g.position.x + .17, g.position.y - .03, g.position.z); if (e > .55) { mh[0].set(g.position.x - .17, g.position.y - .02, g.position.z + .02); mh[1].set(g.position.x + .17, g.position.y - .02, g.position.z + .02); H.manosA = mh; } return dado.k >= 1; };
       A.pan = g; dado = null; P.manosA = null; P.goma = 0; sfx('place', { g: .5 }); H.say('wow', .9); H.act('huele'); H.say('huele', 1.4); burst('steam', H.x, base + .98, B.z + .46, 3, { spread: .3, tam: .26 }); yield* FR.pausa(1.15);
     }
+    if (/harina en la nariz/.test(L[0])) P.nariz = 1;
     H.say('talk', 1.6); yield* FR.di(o.tx(L[0]), boca(H), { lado: 1 }); FR.calla(); P.act('nod'); P.say('happy', 1.5); yield* FR.pausa(.35);
     if (A.pan) { muerde = 1; yield () => mk > .97; H.say('muerde', .5); sfx('cut', { pitch: 1.3 }); burst('crumb', H.x, base + 1.22, B.z + .42, 9, { spread: .5 }); onda(H.x, H.z, .7); note(2, .12); yield .22; muerde = 0; H.say('masca', 1.6); yield* FR.pausa(1.2); H.act('gozo'); }
     if (L[1]) { H.mirada = [.42, .02, .8, 0]; H.say('talk', 1.6); yield* FR.di(o.tx(L[1]), boca(H), { lado: 1 }); FR.calla(); P.say('happy', 2); }

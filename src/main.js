@@ -16,7 +16,7 @@ import { abreCartel, pasoCartel, gira as giraCartel, ABIERTO, VUELVO, CERRADO } 
 import {places,tours,countPatches,patchURL,scrapbook} from './trails.js';
 import { productCard,shoppingPlan,itemPicker } from './shop.js';
 import {hills,grain,envelope,basket,seal,purse,medal} from './paper.js';
-import {displayPin,schoolScene} from './keepsake.js';
+import {displayPin,schoolScene,exportMemory} from './keepsake.js';
 import {garnish,textureFor} from './acabados.js';
 import {deskArt} from './deskArt.js';
 import {roscas,keepRings,beginTable,diner,offerFor,remember,memory,openTable,evening,textures,styleOf,desire} from './table.js';
@@ -49,6 +49,9 @@ import { muestras } from './muestras.js';
 import { sparkle, stamp, shower, pulse, reduced } from './feel.js';
 // Pantastic! — el obrador de Pan. Bucle principal, jornada, hornadas, clientes y economía.
 import { abreCamara } from './camara.js';
+import { abreAlbum, CABEN } from './album.js';
+import { ESQUINA, ponEsquina, pasoEsquina, enEsquina, hayAlbum, albumFuera, sinVer, contestaHogaza, porLeer } from './esquina.js';
+import { ESTAMPAS } from './estampas.js';
 import { startClub, earnStamp, openClub } from './club.js';
 import { walker, guidance, pickTarget } from './walk.js';
 import { tillTotal } from './atelier.js';
@@ -221,7 +224,7 @@ function startDay(first = false) {
   if (R) { for (const c of R.cust) removeCustomer(c); for (const c of R.stroll) scene.remove(c.ch.root); for(const f of R.forage||[]) scene.remove(f.m); }
   for (const s of W.cartSlots) s.holder.clear();
   R = { time: 7 * 60, shelf: {}, carry: null, ferm: [null, null, null], oven: [null, null], cart: [null, null, null], reveal: [], avisos: [], tAviso: .8, streak: 0, fire: 0.7, brb: false, stroll: [], chatted: {}, finds: [], mail: null, disc: 1, cust: [], spawns: [], slots: Array(4 + (trk('mostrador') >= 4 ? 1 : 0) + (trk('mostrador') >= 8 ? 1 : 0)).fill(null), zone: null, waits: [], weather: wk, antojo, market, wd, open: false, ended: false, today: { opening:S.money, sold: 0, income: 0, tips: 0, spent: 0, lost: 0, rep: 0, by: {} }, migaT: 0, leafT: 0, spare: 0, idleT: 0, dirt: [], clean: false, oferta: null, recado: null, lingered: {}, autoBrb: false };
-  R.mojado = wk === 'lluvia' || S.day > 1 && climaDe(S.day - 1) === 'lluvia'; R.olidos = {}; R.antojos = S.day > 1 ? suenan(S, R) : []; ponRepisa(S);
+  R.mojado = wk === 'lluvia' || S.day > 1 && climaDe(S.day - 1) === 'lluvia'; R.olidos = {}; R.antojos = S.day > 1 ? suenan(S, R) : []; ponRepisa(S); ponEsquina(S); pan.nariz = 0;
   postStart(S,R); platoDeAnoche(resuming); mantaBajoElBanco(!!S.hecho?.dormidos); startClub(S); syncProjects(S); showStars(S); setTimeout(ponArco, TEST ? 0 : 2600);
   templa(S,true); R.calor0=calorDe(S);
   W.slots = W.slotSets[R.slots.length].map(z => ({ x: -3.0, z }));
@@ -275,7 +278,7 @@ function startDay(first = false) {
   // mundo vivo: hallazgos, buzón, vecinos de paseo, Pipa en la plaza
   $('#brb').classList.add('hide'); refreshWood(); refreshSpare(); refreshDirt();
   const spots = [...W.findSpots].sort(() => r() - 0.5).slice(0, bond('pua', 5) ? 5 : 4); W.findMesh.forEach((m, i) => { m.visible = i < spots.length; if (spots[i]) m.position.set(spots[i][0], 0.35, spots[i][1]); }); R.finds = spots.map((p, i) => ({ x: p[0], z: p[1], i }));
-  const friends = NEIGH_ORDER.filter(id => S.met[id] && hearts(id) >= 1), suya = first ? null : cartaDeHoy(S); ponSaca(S, R); ponAbuela(S, R);
+  const friends = NEIGH_ORDER.filter(id => S.met[id] && hearts(id) >= 1), suya = first ? null : cartaDeHoy(S); ponSaca(S, R); ponAbuela(S, R); if (!resuming) avisaAlbum(first);
   if (suya) { R.mail = suya; if (!resuming) luego(4400, () => R.mail === suya ? { html: suya.resp != null ? 'Hay carta. <b>Ha contestado.</b>' : 'Hay carta. Y no es <b>para ti</b>.', cara: 'wow', senala: BUZON } : null); }
   else if (S.day > 1 && friends.length && (r() < 0.65 || bond('zarza', 3))) { const from = friends[Math.floor(r() * friends.length)], coins = r() < 0.4; R.mail = { from, text: CORREO[from][Math.floor(r() * CORREO[from].length)], gift: coins ? { coins: 4 + Math.floor(r() * 4) + hearts(from) * 2 } : { ing: ['levadura', 'harina', 'mantequilla', 'azucar', 'nueces'][Math.floor(r() * 5)], n: 2 + (hearts(from) > 2 ? 1 : 0) } }; luego(4600, () => R.mail?.from === from ? { html: `Hay carta de <b>${NEIGH[from].n}</b>.`, senala: BUZON } : null); }
   const HANG = [[-12.6, 7.4], [-8, 9.4], [-7, 5], [2, 5.2], [5.6, 8.2], [10.5, 4.2], [13.8, 5.2], [-3, 4.2]];
@@ -482,7 +485,7 @@ function endKnead(quality,finish) {
   if (q >= .7) earnStamp(S,R,'knead');
   if(mark>=96)earn(S,'hands');
   if(q>=.8)postal(S,R,'soft');
-  if (S.tut === 0) S.tut = 1; K = null; addDirt();
+  if (S.tut === 0) S.tut = 1; K = null; addDirt(); pan.nariz = 1;
 }
 function useFerm() {
   const c = R.carry;
@@ -1986,8 +1989,20 @@ const achica=(c,w,h)=>{const o=document.createElement('canvas');o.width=w;o.heig
 
 // ---------- interacción ----------
 const homeMark=new THREE.Vector3();
-function openScrapbook(){
-  openTable(S,R,{toggle:togglePin,outfit:panLook,save,back:()=>{},oven:()=>goHome(false),party:null,album:true});
+const retratos={},retratoDe=id=>{if(!retratos[id]){retratos[id]=new Image();retratos[id].src=portrait(id,'happy');}return retratos[id];};
+const guardaFotos=()=>{if(!TEST)saves.fotos(slot,albumFotos);};
+/** El álbum de Hogaza: lo que falta, lo que ha contestado, las fotos propias y las visitas. */
+function openAlbum(luego){
+  if(!canNavigate()||R.ended||ocupada()||tweens.some(w=>w.dir<0))return;
+  if(R.carry)return void(ui.toast('Con la bandeja en las manos, no.'),sfx('no'));
+  if(albumFuera(S)){sfx('no');return void RIN.dice(`Lo tiene Hogaza. <b>Vuelve el ${DIAS[(S.albumVa+1)%7].toLowerCase()}.</b>`,{cara:'idle'});}
+  nav.cancel();if(tweens.length)updateTweens(.34);pan.goto=null;ui.prompt(null);marker.visible=false;W.esquina.album.visible=false;
+  abreAlbum({
+    S,fotos:albumFotos,visitas:S.table?.pages,cara:retratoDe,est:d=>SEASONS[Math.floor(((d-1)%28)/7)].n,salva:save,
+    guardaVisita:p=>exportMemory(p,panLook(p.look)).catch(()=>ui.toast('No se pudo guardar la postal.')),
+    come(i){const[f]=S.mias.splice(i,1);if(f){delete albumFotos[f.k];guardaFotos();save();}},
+    destapa(){S.albumFin=S.day;checkLogros();save();},fin(ir){ponEsquina(S);save();if(ir==='camara')takePhoto();else luego?.();},
+  });
 }
 function shakeTree(){
   const o=W.pickTree;
@@ -2043,9 +2058,9 @@ function findAction(wanted, wantedPlot) {
       const g=W.home.fur.gramola;g.getWorldPosition(homeMark);
       if(Math.hypot(px-homeMark.x,pz-homeMark.z)<.98)return {text:'Escuchar la gramola',pos:[homeMark.x,2.16,homeMark.z],fn:useRadio};
     }
-    for(const id of ['tetera','libros','cuadro','baul'])if(!wantedPlot&&S.home[id]&&S.table?.pages.length){
+    for(const id of ['tetera','libros','cuadro','baul'])if(!wantedPlot&&S.home[id]&&hayAlbum(S)&&!albumFuera(S)){
       const o=W.home.fur[id];o.getWorldPosition(homeMark);
-      if(Math.hypot(px-homeMark.x,pz-homeMark.z)<1.02)return {text:'Releer los recuerdos de Migas',pos:[homeMark.x,1.8,homeMark.z],fn:()=>openScrapbook()};
+      if(Math.hypot(px-homeMark.x,pz-homeMark.z)<1.02)return {text:'Abrir el álbum',pos:[homeMark.x,1.8,homeMark.z],fn:()=>openAlbum()};
     }
     if (near('cama')) return R.time < 12 * 60 ? { text: 'Tu cama. Aún es pronto para acostarse', ok: false, pos: [62.4, 1.9, -4.7], fn: () => sfx('no') } : { text: 'Acostarse y cerrar el día', pos: [62.4, 1.9, -4.7], fn: endDay, hold: true };
     if (near('lata')) return { activity:'lata',text: 'La lata de la abuela', pos: [56.9, 2.0, -5.4], fn: openLata };
@@ -2119,6 +2134,7 @@ function findAction(wanted, wantedPlot) {
   if (Math.hypot(px + 2.2, pz - 2.4) < .95) return { activity: 'cartel', text: R.open || R.brb ? 'Girar el cartel' : 'Abrir antes de hora', pos: [-2.18, 2.42, 1.7], fn: () => alCartel() };
   if (cat.g.visible && (!R.petted||pz>3.5) && Math.hypot(px - cat.x, pz - cat.z) < 1.5 && !c) return { text: 'Acariciar al gato', pos: [cat.x, 1.4, cat.z], fn: acaricia };
   if(shore)return pondAction();
+  { const q = !c && enEsquina(S, px, pz); if (q) return q.album ? { activity: 'album', text: q.fuera ? 'El álbum lo tiene Hogaza' : porLeer(S) ? 'Leer lo que ha escrito Hogaza' : 'Abrir el álbum', pos: q.pos, fn: () => openAlbum() } : { activity: 'foto', text: 'Hacer una foto', pos: q.pos, fn: takePhoto }; }
   if (!c && Math.hypot(px - W.banco.pan, pz - W.banco.z - .7) < (estaAbuela() ? 1.5 : .85)) return { activity: 'banco', text: estaAbuela() ? 'Sentarse con Hogaza' : 'Sentarse un rato', pos: [W.banco.x, 2.2, W.banco.z], fn: banco };
   if(nearbyTree)return harvest();
   if (S.up.fuente && Math.hypot(px - W.fountainPos[0], pz - W.fountainPos[1]) < 2.6) return { text: 'Echar una miga a la fuente', pos: [W.fountainPos[0], 2.3, W.fountainPos[1]], fn: () => { pan.act('give'); sfx('pop'); burst('crumb', W.fountainPos[0], 1.2, W.fountainPos[1], 5); burst('spark', W.fountainPos[0], 1.5, W.fountainPos[1], 8); if (!R.wished) { R.wished = true; addRep(1); ui.toast('Dicen que da suerte.'); } } };
@@ -2603,11 +2619,11 @@ function openLata() {
 }
 function openVitrina() {
   if (R.carry) return void (ui.toast('Con la bandeja en las manos, no.'), sfx('no'));
-  nav.cancel(); ui.prompt(null); const album = !!S.table?.pages.length;
+  nav.cancel(); ui.prompt(null); const album = hayAlbum(S) && !albumFuera(S);
   abreVitrina({
     W, S, R, maestria: mastery, progreso: logroProg, traspaso: { puede: (S.hornadas || 0) > (S.runHornadas || 0), cuanto: pmGain() },
     datos: { cariño: hearts, renombre: '★'.repeat(renown()), obras: `${UPG_ORDER.filter(x => S.up[x]).length} de ${UPG_ORDER.length}`, comodo: comfort(), recuerdos: album },
-    fin(luego) { save(); if (luego === 'album') openScrapbook(); if (luego === 'traspaso') chooseWorkshop(); },
+    fin(luego) { save(); if (luego === 'album') openAlbum(); if (luego === 'traspaso') chooseWorkshop(); },
   });
 }
 const ANCHO_MUE={alfombra:1.04,sillon:.518,libros:.61,baul:.51,lampara:.298};
@@ -2643,7 +2659,7 @@ function openCatalog(sel) {
 function takePhoto() {
   if (!canNavigate() || R.ended || ocupada() || tweens.some(w => w.dir < 0)) return;
   nav.cancel(); if (tweens.length) updateTweens(.34); pan.goto = null; ui.prompt(null); marker.visible = false;
-  const lleva = pan.carry, z = R.zone, dentroOb = !z && pan.z < .8 && Math.abs(pan.x) < 6.6, casa = z === 'home' || z === 'fonda', calle = !z && !dentroOb, vistos = R.retratos ||= {};
+  W.esquina.tosta.visible = false; const lleva = pan.carry, z = R.zone, dentroOb = !z && pan.z < .8 && Math.abs(pan.x) < 6.6, casa = z === 'home' || z === 'fonda', calle = !z && !dentroOb, vistos = R.retratos ||= {};
   pan.carry = false; pan.carryAnchor.visible = false;
   const nombre = c => c === miga ? 'Miga' : c === brasa ? 'Brasa' : c === leva ? 'Leva' : c === pipa ? 'Pipa' : c === espino ? ESPINO.n || 'Espino' : c === buhonero() ? 'Don Trasto' : c === abuelaCh() ? 'Hogaza' : '';
   const gente = () => {
@@ -2659,8 +2675,10 @@ function takePhoto() {
     patos: () => z ? [] : W.ducks.map(d => { const p = d.g.getWorldPosition(new THREE.Vector3()); return [p.x, p.y + .22, p.z]; }), gorriones: () => z ? [] : alVuelo(),
     puntos: () => z ? {} : { horno: { p: [5.05, 1.35, -4.0, 1.5], lleno: R.oven.some(Boolean) }, banco: { p: [W.banco.x, .62, W.banco.z, .9] }, ...(pan.z > 3.2 ? { tejado: { p: [0, 4.35, -.6, 2.4] } } : {}) },
     retrato(l) { for (const id of l) { if (vistos[id] || !S.met[id]) continue; vistos[id] = 1; gainPts(id, 1); } },
-    cuenta() { cnt('fotos'); }, guarda(id, f) { (S.album ||= {})[id] = { p: f.p, d: f.d, t: f.t }; albumFotos[id] = f.u; if (!TEST) saves.fotos(slot, albumFotos); checkLogros(); save(); },
-    fin() { pan.carry = lleva; pan.carryAnchor.visible = true; save(); },
+    album: hayAlbum(S) && !albumFuera(S), completo: () => !S.albumFin && ESTAMPAS.every(e => S.album?.[e.id]),
+    cuenta() { cnt('fotos'); }, guarda(id, f) { (S.album ||= {})[id] = { p: f.p, d: f.d, t: f.t, n: 1 }; albumFotos[id] = f.u; guardaFotos(); checkLogros(); save(); },
+    guardaMia: hayAlbum(S) && !albumFuera(S) ? (f) => { if ((S.mias ||= []).length >= CABEN) return false; const k = 'm' + Date.now().toString(36); S.mias.push({ k, p: f.p, d: f.d, t: f.t, n: 1 }); albumFotos[k] = f.u; guardaFotos(); save(); return true; } : null,
+    fin() { pan.carry = lleva; pan.carryAnchor.visible = true; W.esquina.tosta.visible = true; save(); if (this.completo() && !R.zone) openAlbum(); },
   });
 }
 function openPause() {
@@ -2748,7 +2766,7 @@ function logroProg(id) {
     rec5: [S.recipes.length, 5], rec10: [S.recipes.length, 10], rec16:[S.recipes.length,BREAD_ORDER.length], h2: [H.filter(h => h >= 2).length, H.length], h5: [Math.max(...H), 5], ob6: [UPG_ORDER.filter(x => S.up[x]).length, 6], ob12: [UPG_ORDER.filter(x => S.up[x]).length, UPG_ORDER.length], casa: [comfort(), MUE_ORDER.length], ratos: [MUE_ORDER.filter(id=>S.ratos?.[id]).length, MUE_ORDER.length], lata: [S.lata || 0, 200],
     racha: [C.tillBest || 0, 10], hacha: [C.chop5 ? 5 : C.chopRun || 0, 5], gato: [C.pets || 0, 5], brillo: [C.finds || 0, 20], patos: [C.ducks || 0, 12], patitos: [S.ducklings || 0, 6], anio: [S.day - 1, 28], hornada: [S.hornadas || 0, 1], hornada3: [S.hornadas || 0, 3],
     m3: [Math.max(0, ...BREAD_ORDER.map(b => S.baked[b] || 0)), 120], equipo: [STAFF_ORDER.filter(x => S.staff[x]).length + (S.up.miga ? 1 : 0), STAFF_ORDER.length + 1],
-    aupa: [C.aupa || 0, 12], espalda: [C.sorpresas || 0, 5], cestas: [C.cestas || 0, 3], guisos: [sabidos(), GUISO_ORDER.length], toque: [C.toque || 0, 20], dial: [RADIO.filter(st => stOpen(st) && S.radio?.found[st.id]).length, RADIO.length],
+    album: [ESTAMPAS.filter(e => S.album?.[e.id]).length, ESTAMPAS.length], aupa: [C.aupa || 0, 12], espalda: [C.sorpresas || 0, 5], cestas: [C.cestas || 0, 3], guisos: [sabidos(), GUISO_ORDER.length], toque: [C.toque || 0, 20], dial: [RADIO.filter(st => stOpen(st) && S.radio?.found[st.id]).length, RADIO.length],
   };
   return M[id] || null;
 }
@@ -2758,6 +2776,7 @@ function checkLogros() {
     rec5: S.recipes.length >= 5, rec10: S.recipes.length >= 10, rec16:S.recipes.length===BREAD_ORDER.length, h2: H.every(h => h >= 2), h5: H.some(h => h >= 5), ob6: UPG_ORDER.filter(x => S.up[x]).length >= 6, ob12: UPG_ORDER.every(x => S.up[x]), casa: comfort() >= MUE_ORDER.length, ratos: MUE_ORDER.every(id=>S.ratos?.[id]), lata: (S.lata || 0) >= 200,
     racha: (C.tillBest || 0) >= 10, hacha: !!C.chop5, gato: (C.pets || 0) >= 5, brillo: (C.finds || 0) >= 20, patos: (C.ducks || 0) >= 12, patitos: (S.ducklings || 0) >= 6, anio: S.day > 28, hornada: (S.hornadas || 0) >= 1, hornada3: (S.hornadas || 0) >= 3, m3: BREAD_ORDER.some(b => mastery(b) >= 3), equipo: STAFF_ORDER.every(x => S.staff[x]) && S.up.miga,
   };
+  ok.foto1 = ESTAMPAS.some(e => S.album?.[e.id]); ok.album = !!S.albumFin;
   Object.assign(ok, vidaLogros()); ok.dial = RADIO.every(st => stOpen(st) && S.radio?.found[st.id]);
   let k = 0; for (const [id, name, , prize] of LOGROS) if (ok[id] && !S.ach[id]) { S.ach[id] = true; S.money += prize; if(R&&!R.ended) R.today.prizes=(R.today.prizes||0)+prize;
     if(id==='venta1'){ui.setMoney(S.money,true);k++;continue;}
@@ -2778,6 +2797,12 @@ function find(f) {
   else { const g = pick(['nueces', 'aceitunas', 'semillas', 'levadura']); S.ing[g] = (S.ing[g] || 0) + 1; ui.float(`+1 ${ING[g].n.toLowerCase()}`, f.x, 1.4, f.z, 'star'); ui.toast(`${iimg(g)}${pick(HALLAZGO)}`); }
   save();
 }
+/** Lo que hay de nuevo en el álbum esta mañana: que ha llegado o que viene escrito. */
+function avisaAlbum(first) {
+  const n = contestaHogaza(S, R.fair && S.fin < S.day); if (first || !hayAlbum(S)) return; ponEsquina(S);
+  if (!(S.hecho ||= {}).albumllega) { S.hecho.albumllega = 1; if (!Object.keys(S.album || {}).length) return luego(7600, { html: 'Zarza ha dejado algo <b>junto al banco.</b> Es de tu abuela.', cara: 'wow', senala: ESQUINA }); }
+  if (n) luego(7600, { html: S.fin ? 'Hogaza ha estado mirando el álbum. <b>Y escribiendo.</b>' : 'Ha vuelto el álbum. <b>Viene escrito.</b>', cara: 'wow', senala: ESQUINA });
+}
 /** Donde se para Madre a señalar el buzón. */
 const BUZON = { x: 7.7, z: 2.6, station: 'buzon', label: 'El buzón' };
 /** Los domingos: elegir un pan y mandárselo a Hogaza. */
@@ -2785,8 +2810,8 @@ function saca() {
   const panes = panesAMano();
   if (!panes.length) { sfx('no'); return RIN.dice('Primero hay que <b>hornear uno</b>.', { cara: 'sad' }); }
   R.senala = null; conBandeja((coge, suelta) =>
-  mandaPan({ pan, S, panes, coge(id) { coge(id); S.sacas = (S.sacas || 0) + 1; S.sacaDia = S.day; cnt('domingos'); save(); },
-    fin(ok) { suelta(); if (ok) setTimeout(() => RIN.dice(S.sacas === 1 ? 'Tarda <b>dos días</b> en llegar. A ver qué dice.' : 'Va calentito. <b>Llega duro.</b> Le gusta igual.', { cara: 'happy' }), 500); } }));
+  mandaPan({ pan, S, panes, coge(id) { coge(id); S.sacas = (S.sacas || 0) + 1; S.sacaDia = S.day; if (sinVer(S)) S.albumVa = S.day; cnt('domingos'); save(); },
+    fin(ok) { suelta(); if (!ok) return; ponEsquina(S); setTimeout(() => RIN.dice(S.albumVa === S.day ? 'Va con <b>el álbum.</b> Que las vea.' : S.sacas === 1 ? 'Tarda <b>dos días</b> en llegar. A ver qué dice.' : 'Va calentito. <b>Llega duro.</b> Le gusta igual.', { cara: 'happy' }), 500); } }));
 }
 /** El banco de la puerta: solo, o los domingos con ella. */
 function banco() {
@@ -3218,7 +3243,7 @@ function frame(dt) {
     if (radio && town && inside && !S.radio?.off && mode === 'play') { radio.t = (radio.t || 3) - dt; radio.g.rotation.z = Math.sin(tSec * 9) * 0.03; if (radio.t < 0) { radio.t = 5 + Math.random() * 5; ui.unanchor(radio.note);radio.note=emote([RADIO_AT[0], RADIO_AT[1] + 0.55, RADIO_AT[2]], pick(['♪', '♫', '♪'])); } } else if (radio) radio.g.rotation.z = 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
   updateLife(dt, tSec, pan, { follow:R?.petted&&!R?.zone,away:R?.zone,rain: R?.weather === 'lluvia', night: light.night > 0.6 || (R && season().n === 'invierno'), onFlush: () => sfx('whoosh') });
-  if (R && mode !== 'title') { hornoHuele(); humean(dt); pasoOlores(dt); if (!toma.a) pasoRepisa(dt, tSec); pasoResto(dt); pasoCampana(dt); pasoSaca(dt, tSec); pasoAbuela(dt, pan, !R.zone && mode !== 'fiesta'); if (mode === 'play') pasoAvisos(dt), pasoAntojos(dt), pasoFalta(dt), pasoSueno(dt); }
+  if (R && mode !== 'title') { hornoHuele(); humean(dt); pasoOlores(dt); if (!toma.a) pasoRepisa(dt, tSec); pasoResto(dt); pasoCampana(dt); pasoSaca(dt, tSec); pasoEsquina(dt, tSec, porLeer(S)); pasoAbuela(dt, pan, !R.zone && mode !== 'fiesta'); if (mode === 'play') pasoAvisos(dt), pasoAntojos(dt), pasoFalta(dt), pasoSueno(dt); }
   updateParticles(dt,!frame.sub);
   if(!frame.sub){
     if(speaking)ui.reaction?.(speaking.ch);
@@ -3456,7 +3481,7 @@ function connectGame(){
       fire() { R.fire = 1; }, info() { return { money: S.money, lvl: lvl(), day: S.day, time: R.time, n: batchN(), wages: wages(), rep: S.rep, recipes: S.recipes, shelf: Object.fromEntries(Object.entries(R.shelf).map(([k, a]) => [k, a.length])), ing: S.ing, today: R.today, tr: S.tr, up: Object.keys(S.up), staff: Object.keys(S.staff) }; },
       cost(kind, id) { return kind === 'track' ? (trk(id) >= TRACKS[id].max ? Infinity : trCost(id)) : kind === 'staff' ? (S.staff[id] || STAFF[id].lvl > lvl() ? Infinity : STAFF[id].p) : (S.up[id] || S.build.includes(id) || (UPG[id].lvl || 0) > lvl() ? Infinity : UPG[id].p); },
       price: (id) => priceOf(id), ingPrice: (id) => ingPrice(id), tracks: TRACK_ORDER, staffs: STAFF_ORDER, works: UPG_ORDER, breads: BREADS,
-    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z], hang: [[x, z]] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), coge: picked, obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: () => alCartel(CERRADO), cartel: alCartel, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: takePhoto }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, endDay, startFiesta, unlock, startKnead, serve, letter,
+    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z], hang: [[x, z]] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), coge: picked, obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: () => alCartel(CERRADO), cartel: alCartel, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: takePhoto }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, openAlbum, get fotos() { return albumFotos; }, endDay, startFiesta, unlock, startKnead, serve, letter,
   };
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:

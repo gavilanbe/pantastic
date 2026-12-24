@@ -147,6 +147,23 @@ bocanada más; si sales ahora o esperas al horno.
 fijos. Están en el mundo (puestos de la plaza, el globo en la ventana, el plano de
 la pared) y en el bolsillo del delantal.
 
+### La tostadora de fotos y el álbum
+
+En el rincón del banco, encima de un cajón, hay una tostadora que era de Hogaza. Se mira por
+ella y lo que salta es una tostada con la foto. Al lado está el álbum: tapas de pan, hojas de
+chocolate y las fotos pegadas, que son rebanadas.
+
+- **Se empezó lleno y ahora está crudo.** Hogaza dejó escrito debajo de cada hueco qué foto
+  iba. Son doce y no hay ninguna difícil de hacer: hay que estar allí cuando pasa. El cordel
+  de la cámara enseña tres, y solo de las que hoy se pueden encontrar.
+- **El álbum va y viene.** El domingo se manda con la saca, el lunes no está y el martes
+  vuelve con algo escrito debajo de cada foto. Contesta a lo que ve, no a lo que recuerda.
+- **La última no hay que hacerla.** Con las doce en su sitio se levanta el papel cebolla y
+  debajo está la única que no se borró. «Esta la tengo».
+- **Las tuyas.** Ocho huecos. La que no guste, se come.
+
+**Regla**: aquí tampoco se nombra la enfermedad. No es una prueba de memoria ni la cura.
+
 ## El mostrador
 
 Vender es enseñar pan de cerca a alguien que pone cara. Quien compra se sube a un

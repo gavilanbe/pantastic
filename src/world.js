@@ -17,6 +17,7 @@ import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
 import { pieza, siembra, cielo, moverCielo, tejado, casa, materia, hornoU, abreLibro } from './pueblo.js';
 import { montaCartel } from './cartel.js';
+import { montaEsquina } from './esquina.js';
 import { COSAS } from './colgadero.js';
 import { hazHorno, llamas } from './horno.js';
 import { butterfly } from './wildlife.js';
@@ -774,7 +775,7 @@ export async function buildWorld(checkpoint) {
   bakery();
   await checkpoint('bakery');
   const antes=scene.children.length;
-  outside();tejado(W);montaCartel(W);
+  outside();tejado(W);montaCartel(W);montaEsquina(W,scene);
   // Todo lo de fuera se cuece con el pueblo, menos lo que está vivo.
   crudo(gm);scene.children.slice(antes).forEach(r=>r.traverse(o=>{if(o.isMesh&&!vivo(o))crudo(o.material);}));
   home(); places();

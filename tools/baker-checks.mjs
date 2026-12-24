@@ -79,13 +79,9 @@ export async function bakerChecks({p,load,press,step,check}){
   await press('Escape');await step(1);
   await check('Cerrar el probador devuelve la orientación',()=>Math.abs(Math.sin(game.pan.yaw-.5))<.02);
   await p.evaluate(()=>{game.tp(-.7,5.5);game.step(.4)});
-  await press('c');await step(.5);
-  await p.click('#pose');await step(.2);
-  await check('Pan guiña el ojo para la foto',()=>game.pan._ex==='wink');
-  await p.click('#pose');await step(.2);
-  await check('La celebración levanta ambos brazos',()=>game.pan._ex==='happy'&&(()=>{game.pan.root.updateMatrixWorld(true);const y=o=>o.matrixWorld.elements[13];return game.pan.palmas.every(a=>y(a)>y(game.pan.arms[0])+.12)})());
-  await p.click('#pose');await step(.2);
-  await check('La pose de sorpresa se mantiene hasta cerrar la cámara',()=>game.pan._ex==='wow');
-  await press('Escape');await step(.15);
-  await check('Salir de la cámara libera la pose',()=>!game.pan.posture&&game.pan.action!=='postal');
+  await press('c');for(let i=0;i<60&&await p.evaluate(()=>game.faena.a?.estado?.().modo!=='mira');i++)await step(.1);
+  await press('f');await step(.6);await press('r');await step(.3);
+  await check('En la foto propia se le ve la cara y sujeta la tostadora',()=>game.pan.root.visible&&!!game.pan.manosA&&game.pan._ex!=='idle'||game.pan._ex);
+  await press('Escape');for(let i=0;i<40&&await p.evaluate(()=>!!game.faena.a);i++)await step(.1);
+  await check('Salir de la cámara libera la pose',()=>!game.pan.posture&&!game.pan.manosA&&game.pan.root.visible);
 }

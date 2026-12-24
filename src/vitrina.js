@@ -15,20 +15,21 @@ import { reduced } from './feel.js';
 
 const { sin, cos, abs, min, max, PI, exp, random, hypot, floor, round } = Math;
 const X0 = 59.4, HITOS = [16, 48, 120], ORO = new THREE.Color('#e6b273'), CRUDA = new THREE.Color('#fffdf6');
-const FORMA = { v50: 'pan', venta1: 'pan', v200: 'pan', v1000: 'pan', toque: 'pan', rec5: 'pan', rec10: 'pan', rec16: 'pan', s10: 'estrella', s100: 'estrella', m3: 'estrella', racha: 'estrella', hornada: 'estrella', hornada3: 'estrella', huerta1: 'hoja', zurron: 'hoja', brillo: 'hoja', hacha: 'hoja', alm3: 'hoja', alm: 'hoja', h2: 'corazon', h5: 'corazon', regalo: 'corazon', gustos: 'corazon', cumple: 'corazon', gato: 'corazon', aupa: 'corazon', espalda: 'corazon', ob6: 'casa', ob12: 'casa', casa: 'casa', ratos: 'casa', equipo: 'casa', guiso1: 'casa', guisos: 'casa', pesca5: 'pez', patos: 'pez', patitos: 'pez', anio: 'luna', dial: 'luna', cestas: 'luna' };
-const BLANCO = new THREE.Color('#ffffff'), TINTA = '#5a2f22', ROJA = '#c2452f';
+const FORMA = { v50: 'pan', venta1: 'pan', v200: 'pan', v1000: 'pan', toque: 'pan', rec5: 'pan', rec10: 'pan', rec16: 'pan', s10: 'estrella', s100: 'estrella', m3: 'estrella', racha: 'estrella', hornada: 'estrella', hornada3: 'estrella', huerta1: 'hoja', zurron: 'hoja', brillo: 'hoja', hacha: 'hoja', alm3: 'hoja', alm: 'hoja', h2: 'corazon', h5: 'corazon', regalo: 'corazon', gustos: 'corazon', cumple: 'corazon', gato: 'corazon', aupa: 'corazon', espalda: 'corazon', ob6: 'casa', ob12: 'casa', casa: 'casa', ratos: 'casa', equipo: 'casa', guiso1: 'casa', guisos: 'casa', foto1: 'pan', album: 'pan', pesca5: 'pez', patos: 'pez', patitos: 'pez', anio: 'luna', dial: 'luna', cestas: 'luna' };
+/** Cincuenta galletas: diez por cinco. */
+const COL = 10, FIL = 5, BLANCO = new THREE.Color('#ffffff'), TINTA = '#5a2f22', ROJA = '#c2452f';
 
 // ---------- la bandeja de galletas ----------
 function hazBandeja(S) {
   const g = group({ parent: scene }), d = new THREE.Object3D(), k = new THREE.Color(), por = {}, vistas = S.galletas ||= {}; pieza('bandejalog', { parent: g, s: [1, 1, 1.34], rol: 'fresco' });
-  const L = LOGROS.map(([id], i) => { const f = FORMA[id] || 'redonda', l = por[f] ||= [], on = !!S.ach[id], q = { id, i, f, j: l.length, x: (i % 8 - 3.5) * .230, z: (floor(i / 8) - 2.5) * .172, gi: ((i * 2.7) % 1 - .5) * .55, on, nueva: on && !vistas[id], s: new Spring(0, 230, 13), bota: new Spring(1, 260, 10) }; q.c = q.g = on && !q.nueva ? 1 : 0; l.push(q); return q; }), M = {};
+  const L = LOGROS.map(([id], i) => { const f = FORMA[id] || 'redonda', l = por[f] ||= [], on = !!S.ach[id], q = { id, i, f, j: l.length, x: (i % COL - (COL - 1) / 2) * .186, z: (floor(i / COL) - (FIL - 1) / 2) * .204, gi: ((i * 2.7) % 1 - .5) * .55, on, nueva: on && !vistas[id], s: new Spring(0, 230, 13), bota: new Spring(1, 260, 10) }; q.c = q.g = on && !q.nueva ? 1 : 0; l.push(q); return q; }), M = {};
   for (const f in por) M[f] = ['g_' + f, 'gl_' + f].map(id => { const m = new THREE.InstancedMesh(geometria(id), materia('fresco'), por[f].length); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.add(m); return m; });
   d.rotation.order = 'XYZ';
   return {
     g, L, hechas: L.filter(q => q.on).length, nuevas: L.filter(q => q.nueva),
     paso(dt, sel) {
       for (const q of L) {
-        q.s.t = q === sel ? 1 : 0; q.s.step(min(dt, .033)); q.bota.step(min(dt, .033)); const s = q.s.v, e = .56 * (1 + .55 * s) * clamp(q.bota.v, .5, 1.6), [a, b] = M[q.f]; if (q.hornea) { q.c = min(1, q.c + dt / .5); if (q.c > .7) { if (!q.g) { q.bota.kick(5); sfx('pop', { v: .3, pitch: 1.2 + (q.i % 5) * .06 }); } q.g = min(1, q.g + dt / .16); } }
+        q.s.t = q === sel ? 1 : 0; q.s.step(min(dt, .033)); q.bota.step(min(dt, .033)); const s = q.s.v, e = .50 * (1 + .62 * s) * clamp(q.bota.v, .5, 1.6), [a, b] = M[q.f]; if (q.hornea) { q.c = min(1, q.c + dt / .5); if (q.c > .7) { if (!q.g) { q.bota.kick(5); sfx('pop', { v: .3, pitch: 1.2 + (q.i % 5) * .06 }); } q.g = min(1, q.g + dt / .16); } }
         d.position.set(q.x, .024 + .13 * s, q.z + .03 * s); d.rotation.set(-PI / 2 + .52 * s, 0, q.gi * (1 - s * .8)); d.scale.setScalar(e); d.updateMatrix(); a.setMatrixAt(q.j, d.matrix); a.setColorAt(q.j, k.copy(CRUDA).lerp(ORO, q.c)); d.scale.setScalar(max(.0001, e * q.g)); d.updateMatrix(); b.setMatrixAt(q.j, d.matrix); b.setColorAt(q.j, BLANCO);
       }
       for (const f in M) for (const m of M[f]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
@@ -115,8 +116,8 @@ export function abreVitrina(o) {
   }
   const tiraCosa = () => { B?.tira(); L?.tira(); J?.removeFromParent(); B = L = J = C = null; for (const d of dentro) d.g.visible = true; };
   function vuelve() { modo = 'panes'; dicho1 = -1; cuenta(); asas([{ tx: 'Cerrar', te: 'Q', claro: 1, fn: () => F.deja() }], 'La vitrina de casa.'); }
-  function cuentaGal() { const q = gal, [id, n, d, p] = LOGROS[q.i], g = o.progreso(id), en = () => { const w = B.g.localToWorld(v3(q.x, .20, q.z - .02)); return toScreen(w.x, w.y + .05, w.z); }; di(`<b>${n}</b><br>${d}${q.on ? '' : g && g[1] > 1 ? `. <small>${min(g[0], g[1])} de ${g[1]}</small>` : ''}. <small>${p} monedas</small>`, en, q.i % 8 < 4 ? -1 : 1); }
-  const eligeGal = (q) => { if (!q || q === gal) return; gal = q; sfx('tick', { pitch: .9 + (q.i % 8) * .04 }); cuentaGal(); };
+  function cuentaGal() { const q = gal, [id, n, d, p] = LOGROS[q.i], g = o.progreso(id), en = () => { const w = B.g.localToWorld(v3(q.x, .20, q.z - .02)); return toScreen(w.x, w.y + .05, w.z); }; di(`<b>${n}</b><br>${d}${q.on ? '' : g && g[1] > 1 ? `. <small>${min(g[0], g[1])} de ${g[1]}</small>` : ''}. <small>${p} monedas</small>`, en, q.i % COL < COL / 2 ? -1 : 1); }
+  const eligeGal = (q) => { if (!q || q === gal) return; gal = q; sfx('tick', { pitch: .9 + (q.i % COL) * .035 }); cuentaGal(); };
   function cuentaTarro() {
     const T = o.traspaso, en = () => toScreen(X0 + .1, 1.50, -4.36), tengo = S.pm ? `<small>Con ${S.pm === 1 ? 'una cucharada' : S.pm + ' cucharadas'}, tu pan vale un ${S.pm * 6} % más y todo va un ${S.pm * 4} % más rápido.</small> ` : '';
     di(T.puede ? `Si traspasas el obrador, te llevas <b>${T.cuanto} ${T.cuanto === 1 ? 'cucharada' : 'cucharadas'}</b>. ${tactil ? 'Deja el dedo' : 'Mantén <b>E</b>'}.` : `${tengo}Cuando celebres la Hornada en este obrador, podrás llevarte la masa a otro.`, en, 1);
@@ -155,7 +156,7 @@ export function abreVitrina(o) {
     tecla(f, k) {
       const dx = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }[k] || 0, dy = { arrowup: -1, w: -1, arrowdown: 1, s: 1 }[k] || 0; if (!dx && !dy) return false;
       if (modo === 'panes') { calla(); if (sel >= 16) { if (dx) elige(clamp(sel + dx, 16, 18)); else if (dy < 0) elige([12, 13, 15][sel - 16]); } else { const c = sel % 4, r = floor(sel / 4); if (dx) elige(r * 4 + clamp(c + dx, 0, 3)); else if (r + dy > 3) elige(16 + [0, 1, 1, 2][c]); else if (r + dy >= 0) elige((r + dy) * 4 + c); } }
-      if (modo === 'bandeja') { const c = gal.i % 8, r = floor(gal.i / 8); eligeGal(B.L[clamp(r + dy, 0, 5) * 8 + clamp(c + dx, 0, 7)]); }
+      if (modo === 'bandeja') { const c = gal.i % COL, r = floor(gal.i / COL); eligeGal(B.L[clamp(r + dy, 0, FIL - 1) * COL + clamp(c + dx, 0, COL - 1)]); }
       if (modo === 'libro' && dx) L.pasa(dx);
       return true;
     },

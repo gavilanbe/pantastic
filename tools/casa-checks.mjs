@@ -199,3 +199,39 @@ export async function camaraChecks({p,load,press,step,check}){
   const y0=(await est()).yaw;await p.mouse.move(195,420);await p.mouse.down();await p.mouse.move(120,420,{steps:4});await step(.1);await p.mouse.up();assert.ok(Math.abs((await est()).yaw-y0)>.08,'El dedo apunta');
   const q=await p.evaluate(()=>game.faena.a.palanca());await p.mouse.move(q.x,q.y);await p.mouse.down();await step(.1);await p.mouse.up();assert.ok(await hasta('foto'),'La palanca dispara');await press('q');assert.ok(await fuera());await p.setViewportSize({width:1280,height:720});
 }
+/** El álbum de Hogaza: cómo llega, qué se hace con él, cuándo vuelve escrito y qué hay al final. */
+export async function albumChecks({p,load,press,step,check}){
+  const est=()=>p.evaluate(()=>game.faena.a?.estado?.()||null),hasta=async(m,s=9)=>{for(let i=0;i<s*10;i++){if((await est())?.modo===m)return true;await step(.1);}return false;},fuera=async()=>{for(let i=0;i<50&&await est();i++)await step(.1);return !(await est());},quieto=async()=>{for(let i=0;i<40&&(await est())?.pasando;i++)await step(.1);};
+  await load('?test&rich&up&day=3');await p.evaluate(()=>{const g=game;g.S.ordTip=1;g.S.total.sold=8;g.S.album={};g.S.mias=[];g.time(11);g.R.migaT=1e9;g.tp(3.75,1.95,Math.PI);g.R.routine=[];g.step(.6);});
+  await check('Antes del cuarto día solo está la tostadora',()=>!game.W.esquina.album.visible&&game.W.esquina.tosta.visible&&game.vida.accion()?.activity==='foto');
+  await press('c');assert.ok(await hasta('mira'));await check('Y del cordel aún no cuelga nada',()=>game.faena.a.estado().pide.length===0);await press('q');assert.ok(await fuera());
+  await p.evaluate(()=>{game.vida.next();});await step(1);await p.evaluate(()=>{const g=game;g.R.cust.length=0;g.R.spawns.length=0;g.R.routine=[];g.R.migaT=1e9;g.time(11);g.tp(4.4,1.95,Math.PI);g.step(.6);});
+  await check('El cuarto día llega el álbum',()=>game.S.day===4&&game.W.esquina.album.visible&&!!game.S.hecho.albumllega&&game.vida.accion()?.activity==='album'||JSON.stringify([game.S.day,game.vida.accion()?.text]));
+  await press('e');assert.ok(await hasta('mira'),'Se abre');await check('La primera vez, por la portada',()=>{const e=game.faena.a.estado();return e.s===0&&e.tipos[0]==='portada'&&e.paginas===12&&!game.W.esquina.album.visible||JSON.stringify(e);});
+  // Las hojas, con teclas y arrastrando.
+  await press('ArrowRight');await quieto();const a=await est();assert.equal(a.s,1,'La flecha pasa la hoja');await p.mouse.move(900,330);await p.mouse.down();await p.mouse.move(560,335,{steps:6});await step(.1);await p.mouse.move(380,335,{steps:4});await step(.1);await p.mouse.up();await step(.1);await quieto();assert.equal((await est()).s,2,'Arrastrando también');
+  await p.mouse.move(900,330);await p.mouse.down();await p.mouse.move(868,330,{steps:3});await step(.1);await p.mouse.up();await step(.1);await quieto();assert.equal((await est()).s,2,'Un tirón flojo la deja caer');
+  // Un hueco lleva a la cámara.
+  await press('e');assert.ok(await hasta('zoom'),'E la mira de cerca: '+JSON.stringify(await est()));await step(.9);await press('e');for(let i=0;i<60;i++){if(await p.evaluate(()=>game.faena.a?.nombre==='camara'&&game.faena.a.estado().modo==='mira'))break;await step(.1);}
+  await check('De un hueco se va a hacer la foto',()=>game.faena.a?.nombre==='camara');
+  await press('e');assert.ok(await hasta('foto'));await press('a');assert.ok(await hasta('mira'));await check('La que se quiere guardar va a las propias',()=>{const m=game.S.mias;return m.length===1&&game.fotos[m[0].k]?.startsWith('data:image/')||JSON.stringify(m);});
+  await press('e');assert.ok(await hasta('foto'));await press('e');assert.ok(await hasta('come',1));assert.ok(await hasta('mira'));await check('La que no, se come',()=>game.S.mias.length===1);
+  await p.evaluate(()=>{const g=game;while(g.S.mias.length<8){const k='x'+g.S.mias.length;g.S.mias.push({k,p:'Migas',d:4,t:1});g.fotos[k]=g.fotos[g.S.mias[0].k];}});await press('e');assert.ok(await hasta('foto'));await press('a');await step(.4);await check('A la novena hay que comerse una',()=>game.S.mias.length===8&&game.faena.a.estado().modo==='foto');await press('e');assert.ok(await hasta('mira'));
+  await press('f');await step(.6);await press('e');assert.ok(await hasta('foto'));await press('e');assert.ok(await hasta('mira'));await check('Y la primera para ella tiene su galleta',()=>game.S.album.yo?.d===4&&!!game.S.ach.foto1);await press('q');assert.ok(await fuera());await check('Todo vuelve a su sitio',LIMPIO);
+  // Comerse una del álbum.
+  await p.evaluate(()=>game.openAlbum());assert.ok(await hasta('mira'));for(let i=0;i<12&&(await est()).tipos[0]!=='mias';i++){await press('ArrowRight');await quieto();await step(.1);}await press('e');assert.ok(await hasta('zoom'));await step(.6);await press('x');assert.ok(await hasta('mira'));
+  await check('Del álbum también se comen, y dejan sitio',()=>game.S.mias.length===7&&Object.keys(game.fotos).filter(k=>k!=='yo').length===7||JSON.stringify([game.S.mias.length,Object.keys(game.fotos)]));await press('q');assert.ok(await fuera());await check('Cerrado, no queda nada suelto',LIMPIO);
+  // Se va el domingo con la saca y vuelve escrito el martes.
+  await p.evaluate(()=>{const g=game;g.S.day=7;g.S.albumVa=g.S.sacaDia=7;g.vida.next();});await step(.6);await p.evaluate(()=>{const g=game;g.R.cust.length=0;g.R.spawns.length=0;g.R.routine=[];g.time(11);g.step(.4);g.openAlbum();g.step(.4);});
+  await check('El lunes lo tiene Hogaza',()=>game.S.day===8&&!game.faena.a&&!game.W.esquina.album.visible&&game.W.esquina.nota.visible&&!game.S.album.yo.r);
+  await p.evaluate(()=>{game.vida.next();});await step(.6);await p.evaluate(()=>{const g=game;g.R.cust.length=0;g.R.spawns.length=0;g.R.routine=[];g.time(11);g.step(.4);});await check('El martes vuelve escrito',()=>game.S.album.yo.r===9&&!game.S.album.yo.v&&game.W.esquina.album.visible);
+  await p.evaluate(()=>game.openAlbum());assert.ok(await hasta('mira'));for(let i=0;i<60&&(await est())?.escribe;i++)await step(.1);await check('Y lo escribe delante de ti una sola vez',()=>game.S.album.yo.v===1&&game.faena.a.estado().escribe===0);await press('q');assert.ok(await fuera());
+  // La última.
+  await p.evaluate(async()=>{const {ESTAMPAS}=await import('./src/estampas.js');for(const e of ESTAMPAS)game.S.album[e.id]||={p:e.pie||'Pan',d:5,t:1,r:9,v:1};game.openAlbum();});assert.ok(await hasta('mira'));await check('Con las doce, se abre por la última',()=>game.faena.a.estado().tipos[1]==='ultima'&&!game.S.albumFin);
+  await press('e');assert.ok(await hasta('levanta',1));assert.ok(await hasta('mira',12));await check('Debajo está la que no se borró',()=>game.S.albumFin===9&&!!game.S.ach.album);await press('q');assert.ok(await fuera());await check('Y se cierra sin más',LIMPIO);
+  // En vertical.
+  await p.setViewportSize({width:390,height:844});await step(.4);await p.evaluate(()=>game.openAlbum());assert.ok(await hasta('mira'),'En el móvil');await step(.9);const v=await est();
+  await check('Los botones caben en vertical',()=>[...document.querySelectorAll('#hands button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=391&&r.bottom<=845;}));
+  await p.mouse.move(300,400);await p.mouse.down();await p.mouse.move(180,402,{steps:5});await step(.1);await p.mouse.up();await step(.7);await quieto();const w=await est();assert.ok(w.lado!==v.lado||w.s!==v.s,'Deslizando se cambia de página: '+JSON.stringify([v,w]));
+  await press('Escape');assert.ok(await fuera());await p.setViewportSize({width:1280,height:720});
+}

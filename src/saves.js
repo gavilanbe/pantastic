@@ -66,6 +66,6 @@ export const saves = {
     if (!o || o.pantastic !== 1 || !o.S || o.S.v !== 1 || typeof o.S.day !== 'number') return -2;
     const j = this.free(); if (j < 0) return -1; o.S.name ||= NAMES[j];
     if (!put(KEY(j), { v: 1, S: o.S, hist: Array.isArray(o.hist) ? o.hist.filter(h => h && h.S && typeof h.day === 'number').slice(-3) : [] })) return -1;
-    if (typeof o.shot === 'string' && o.shot.startsWith('data:image/')) this.shot(j, o.shot); if (o.fotos && typeof o.fotos === 'object') this.fotos(j, Object.fromEntries(Object.entries(o.fotos).filter(([k, u]) => /^[a-z]{2,12}$/.test(k) && typeof u === 'string' && u.startsWith('data:image/')))); return j;
+    if (typeof o.shot === 'string' && o.shot.startsWith('data:image/')) this.shot(j, o.shot); if (o.fotos && typeof o.fotos === 'object') this.fotos(j, Object.fromEntries(Object.entries(o.fotos).filter(([k, u]) => /^[a-z0-9]{2,16}$/.test(k) && typeof u === 'string' && u.startsWith('data:image/')))); return j;
   },
 };

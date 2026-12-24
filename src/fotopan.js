@@ -3,7 +3,7 @@
 // se guarda en el ordenador.
 import { THREE, clamp } from './gfx.js';
 import { bollo } from './masa.js';
-import { letra } from './colgadero.js';
+import { letra, px, py, K } from './colgadero.js';
 
 const { sin, cos, abs, min, max, PI, random, hypot, round } = Math;
 /** Contorno de una rebanada de molde: `N` puntos repartidos por igual, desde abajo a la izquierda. */
@@ -17,7 +17,7 @@ export function silueta(w, h, N = 132) {
 }
 const afuera = (B) => B.map((_, i) => { const p = B[(i + B.length - 1) % B.length], q = B[(i + 1) % B.length], dx = q[0] - p[0], dy = q[1] - p[1], l = hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
 /** La corteza: un cordón de pan tostado alrededor de la silueta. `g` es lo que mide de ancho. */
-export function corteza(w, h, g = 22) {
+export function corteza(w, h, g = 22, mor = null) {
   const B = silueta(w, h), N = B.length, n = afuera(B), M = 12, pos = [], col = [], dat = [], idx = [], mz = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1)), O = [240, 186, 112], T = [203, 124, 60], Q = [134, 70, 34];
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
     const f = j / M * PI * 2, u = i / N * PI * 2, gr = g * (.5 + .035 * sin(u * 7 + 1) + .03 * sin(u * 17)), c = -cos(f), e = c * gr + g * .30, z = sin(f) * gr * .92, m = .5 + .5 * sin(u * 5 + 2) * .5 + .25 * sin(u * 13 + j);
@@ -25,8 +25,17 @@ export function corteza(w, h, g = 22) {
   }
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = ((i + 1) % N) * M + (j + 1) % M, d = ((i + 1) % N) * M + j; idx.push(a, b, d, b, c, d); }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); G.setAttribute('aDat', new THREE.BufferAttribute(new Uint8Array(dat), 4, true)); G.setIndex(idx); G.computeVertexNormals();
-  G.userData.esc = 1.6 / h; const m = bollo(G, true); m.userData.suelta = 1; return m;
+  G.userData.esc = 1.6 / h; const m = bollo(G, true); m.userData.suelta = 1; if (!mor) return m;
+  const mt = m.material, antes = mt.onBeforeCompile, clave = mt.customProgramCacheKey;
+  mt.onBeforeCompile = function (sh) { antes.call(this, sh); sh.uniforms.uMor = mor; sh.vertexShader = 'varying vec2 vMor;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMor=position.xy;'); sh.fragmentShader = BOCADO + sh.fragmentShader.replace('diffuseColor.rgb*=k*(1.-.22*vHund);', 'float mo=bocado(vMor);if(mo<0.)discard;k=mix(vec3(.93,.77,.50),k,smoothstep(0.,2.4,mo));diffuseColor.rgb*=k*(1.-.22*vHund);'); };
+  mt.customProgramCacheKey = function () { return 'mordible' + clave.call(this); }; return m;
 }
+/** Tres bocados como mucho; el filo lleva la marca de los dientes. */
+const BOCADO = `uniform vec4 uMor[3]; varying vec2 vMor;
+  float bocado(vec2 p){float m=999.;for(int i=0;i<3;i++){vec4 b=uMor[i];if(b.w<.5)continue;vec2 d=p-b.xy;m=min(m,length(d)-b.z*(1.+.060*abs(sin(atan(d.y,d.x)*5.5+float(i)))));}return m;}\n`;
+const BOCAS = [[.42, .36, .34], [.36, -.20, .40], [-.02, .14, .46]];
+/** Le da el bocado `i` a una rebanada. Devuelve dónde ha sido. */
+export function muerde(o, i) { const [x, y, r] = BOCAS[i]; o.mor.value[i].set(x * o.w, y * o.h, r * o.h, 1); return [x * o.w * .7, y * o.h * .7]; }
 const planta = (w, h) => { const G = new THREE.ShapeGeometry(new THREE.Shape(silueta(w, h).map(p => new THREE.Vector2(...p)))), p = G.attributes.position, uv = G.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return G; };
 /** Un cristal con la forma de la rebanada, y lo de alrededor en penumbra con ese hueco. */
 export const cristal = (w, h) => new THREE.Mesh(planta(w, h), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
@@ -40,16 +49,25 @@ const RUIDO = `uniform float uCoc; uniform float uRaz;
     return .5+.8*mix(mix(gr(vec2(0.,0.)),gr(vec2(1.,0.)),u.x),mix(gr(vec2(0.,1.)),gr(vec2(1.,1.)),u.x),u.y);}
   float nube(vec2 p){mat2 r=mat2(.8,.6,-.6,.8);float s=gn(p)*.52;p=r*p*2.1+3.1;s+=gn(p)*.27;p=r*p*2.2+1.7;s+=gn(p)*.14;p=r*p*2.3;return s+gn(p)*.07;}
   float poro(vec2 p){vec2 i=floor(p),f=fract(p);float m=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),h=h22(i+o),d=o+h-f;d*=mix(vec2(1.,1.7),vec2(1.6,1.),h.x);m=min(m,length(d)-.30*h.y);}return m;}\n`;
-/** Una rebanada con su foto. `coc.value` va de 0, miga blanca, a 1, la foto hecha. */
-export function fotoPan(lienzo, w, h, g = 20) {
-  const o = new THREE.Group(), t = new THREE.CanvasTexture(lienzo); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const coc = { value: 0 }, m = new THREE.MeshBasicMaterial({ map: t });
-  m.onBeforeCompile = (sh) => { sh.uniforms.uCoc = coc; sh.uniforms.uRaz = { value: w / h }; sh.fragmentShader = RUIDO + sh.fragmentShader.replace('#include <map_fragment>', `
-    vec3 ph=texture2D(map,vMapUv).rgb; vec2 q=vMapUv*vec2(uRaz,1.); float n=nube(q*5.), bo=smoothstep(.12,.62,distance(vMapUv,vec2(.5)));
+/**
+ * Una rebanada con su foto. `coc.value` va de 0, miga blanca, a 1, la foto hecha.
+ * Con `dibujo`, el lienzo es un garabato a lápiz sobre la miga.
+ */
+export function fotoPan(lienzo, w, h, g = 20, { dibujo = false, hecha = 0 } = {}) {
+  const o = new THREE.Group(), t = new THREE.CanvasTexture(lienzo); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const coc = { value: hecha }, mor = { value: [0, 1, 2].map(() => new THREE.Vector4()) }, m = new THREE.MeshBasicMaterial({ map: t }); m.customProgramCacheKey = () => 'fotopan' + dibujo;
+  m.onBeforeCompile = (sh) => { sh.uniforms.uCoc = coc; sh.uniforms.uRaz = { value: w / h }; sh.uniforms.uMor = mor; sh.vertexShader = 'varying vec2 vMor;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMor=position.xy;'); sh.fragmentShader = RUIDO + BOCADO + sh.fragmentShader.replace('#include <map_fragment>', `
+    float mo=bocado(vMor);if(mo<0.)discard; vec4 tx=texture2D(map,vMapUv); vec3 ph=tx.rgb; vec2 q=vMapUv*vec2(uRaz,1.); float n=nube(q*5.), bo=smoothstep(.12,.62,distance(vMapUv,vec2(.5)));
     float a=uCoc*2.2-n*.62+bo*.42-.42, tos=smoothstep(0.,.42,a), sal=smoothstep(.55,1.12,a);
     float po=smoothstep(.10,-.06,poro(q*24.))+.6*smoothstep(.10,-.04,poro(q*51.+7.)); vec3 miga=vec3(.93,.77,.50)*(1.-.17*po)*(.96+.08*n), tue=mix(vec3(.74,.36,.10),vec3(.30,.11,.03),smoothstep(.40,.70,n))*(1.-.22*po);
-    diffuseColor.rgb=mix(mix(miga,tue,tos),ph,sal);`); };
+    diffuseColor.rgb=${dibujo ? 'mix(miga,ph,tx.a)' : 'mix(mix(miga,tue,tos),ph,sal)'};diffuseColor.rgb=mix(vec3(.97,.84,.60),diffuseColor.rgb,smoothstep(0.,3.4,mo));`); };
   const cara = new THREE.Mesh(planta(w, h), m); cara.userData.suelta = 1; const dorso = new THREE.Mesh(cara.geometry, new THREE.MeshBasicMaterial({ color: 0xe9c48a })); dorso.rotation.y = PI; dorso.position.z = -1;
-  o.add(cara, dorso, corteza(w, h, g)); o.coc = coc; o.w = w; o.h = h; return o;
+  o.add(cara, dorso, corteza(w, h, g, mor)); Object.assign(o, { coc, mor, w, h, tx: t, dorso }); return o;
+}
+export const sueltaFoto = (o) => { o.removeFromParent(); o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.map?.dispose?.(); m.material.dispose(); } }); };
+/** Migas que saltan de un punto de la página: al salir la tostada o al darle un bocado. */
+export function migajas(en, q, { n = 14, an = 150, f = 1, z = 40 } = {}) {
+  const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0xc98544, roughness: .9 }), n), l = Array.from({ length: n }, () => ({ x: px(q.x) + (random() - .5) * an * K, y: py(q.y), vx: (random() - .5) * 420 * K * f, vy: (300 + random() * 460) * K * f, r: (1.6 + random() * 3.6) * K, a: random() * 6 })), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), A = new THREE.Vector3(), B = new THREE.Vector3(); let t = 0; m.frustumCulled = false; en.add(m);
+  return { paso(dt) { t += dt; l.forEach((p, i) => { p.vy -= 1500 * K * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += dt * 7; M.compose(A.set(p.x, p.y, z), Q.setFromEuler(E.set(p.a, p.a * .7, 0)), B.set(p.r, p.r * .7, p.r)); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; return t > 1.6; }, tira() { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); m.dispose(); } };
 }
 /** Recorta la foto en la miga y la pasa por el mando del tueste: 0 pálida, 1 dorada, 2 tostada, 3 quemada. */
 export function tuesta(foto, nivel, W = 900) {
@@ -80,4 +98,4 @@ export function postal({ foto, pie, dia, est }) {
   letra(g, `${est}, día ${dia}`, 70, H - 74, 44, { mano: 1, p: 400, c: '#6d3a26', al: 'left' }); letra(g, 'Pantastic!', W - 70, H - 72, 46, { p: 900, c: '#b8382a', al: 'right' }); return c;
 }
 export function baja(c, nombre) { c.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.download = nombre; a.href = URL.createObjectURL(b); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }, 'image/jpeg', .94); }
-export const achica = (c, w) => { const o = document.createElement('canvas'); o.width = w; o.height = round(w * c.height / c.width); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', .74); };
+export const achica = (c, w) => { const o = document.createElement('canvas'); o.width = w; o.height = round(w * c.height / c.width); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); const u = o.toDataURL('image/webp', .74); return u.startsWith('data:image/webp') ? u : o.toDataURL('image/jpeg', .72); };

@@ -213,15 +213,15 @@ function visitSlip(S,R,options){
   </section>`;
 }
 
-export function openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRings,album=false}){
+export function openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRings}){
   const book=guestBook(S),v=R.today.visit,t=R.today,pin=t.pin;
   const count=roscas(S,R),held=S.platter||0;
-  const showRings=!album&&S.recipes.includes('rosca')&&!R.ended;
-  const a=book.pages.slice(album?0:-14).reverse();
+  const showRings=S.recipes.includes('rosca')&&!R.ended;
+  const a=book.pages.slice(-14).reverse();
   const options=Object.keys(R.shelf).filter(k=>k!=='rosca'&&R.shelf[k]?.some(b=>!b.burnt)).sort((x,y)=>+(y===v?.bread)-+(x===v?.bread));
-  const sh=ui.modal(`<button class="x" aria-label="Cerrar">✕</button><header class="folio-head">${deskArt(album?'lib':'letter')}<div><small>La mesa de Migas · Día ${S.day}</small><h2>${album?'Nuestro álbum':v?.title||'Tu obrador'}</h2></div></header>
-   <div class="table-scroll">${v&&!album?visitSlip(S,R,options):''}
-   ${!album&&S.day>1&&(R.weather==='lluvia'||t.quiet||t.warmed)?`<section class="thread-card"><b>Un rato sin truenos</b>
+  const sh=ui.modal(`<button class="x" aria-label="Cerrar">✕</button><header class="folio-head">${deskArt('letter')}<div><small>La mesa de Migas · Día ${S.day}</small><h2>${v?.title||'Tu obrador'}</h2></div></header>
+   <div class="table-scroll">${v?visitSlip(S,R,options):''}
+   ${S.day>1&&(R.weather==='lluvia'||t.quiet||t.warmed)?`<section class="thread-card"><b>Un rato sin truenos</b>
     <p>${t.warmed?'Púa escuchó la lluvia junto al horno.':t.shelter?'Púa tiene sitio junto al fuego después de comprar.':'¿Le haces sitio a Púa junto al fuego? Puede quedarse un rato después de comprar.'}</p>
     ${t.shelter?'':'<button class="btn sm" data-shelter>Invitar a Púa</button>'}</section>`:''}
    ${showRings?`<details class="thread-card cloth" ${count||held?'open':''}><summary>El mantel de la Hornada${held?' · '+held+'/8':''}</summary>
@@ -230,16 +230,16 @@ export function openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRin
     ${count>held?`<button class="btn sm" data-ring>Guardar ${count-held} del mostrador</button>`:count<8?'<button class="btn sm" data-ring-knead>Amasar roscas</button>':''}
    </details>`:''}
    ${party?'<button class="btn main" data-celebrate>Partir las ocho roscas</button>':''}
-   ${!album&&(S.up.miga||S.staff.chispa)?`<h3>Turno del equipo</h3><div class="two-tastes">${['Atender la cola','Guardar favoritos','Reservar para la fonda'].map((n,i)=>`<button data-shift="${i}" aria-pressed="${(book.shift||0)===i}">${n}</button>`).join('')}</div><p>${['Miga despacha pedidos exactos. Chispa recoge sobrantes.','Miga te deja a los vecinos. Chispa respeta las dos últimas piezas.','Chispa se ocupa del reparto. Miga conserva dos piezas por cesta.'][book.shift||0]}</p>`:''}
-   ${S.specialty==='viaje'?'<p>De ruta · Carro con dos barras al amanecer. +5 por cada entrega a domicilio.</p>':S.specialty==='barrio'?'<p>De barrio · Más paciencia y +5 por cada reserva entregada.</p>':''}${album||book.school||a.length?'<h3>Recuerdos del pueblo</h3>':''}${book.school?`<div class="school-pic"><img src="${pictureSrc(book.school)}" alt="Dibujo de la excursión">El dibujo del recreo está junto al cartel de la panadería.${S.home.cuadro?' También en el cuadro de casa.':''}</div>`:''}${a.map((page,i)=>`<div class="thread-ticket"><img src="${portrait(page.who,'happy')}" alt=""><span>${page.title}<small>Día ${page.day} · ${page.memory}</small></span>${page.bread?`<img src="${ICON[page.bread]}" alt="">`:''}<button class="btn sm" data-print="${i}">Postal</button></div>`).join('')||(album?'Aquí se guardan las postales de cada día.':'')}</div>
-   ${back&&!album?'<footer><button class="btn" data-back>‹ Agenda</button><button class="btn main" data-go>Seguir</button></footer>':''}`,'closing table-story');
+   ${S.up.miga||S.staff.chispa?`<h3>Turno del equipo</h3><div class="two-tastes">${['Atender la cola','Guardar favoritos','Reservar para la fonda'].map((n,i)=>`<button data-shift="${i}" aria-pressed="${(book.shift||0)===i}">${n}</button>`).join('')}</div><p>${['Miga despacha pedidos exactos. Chispa recoge sobrantes.','Miga te deja a los vecinos. Chispa respeta las dos últimas piezas.','Chispa se ocupa del reparto. Miga conserva dos piezas por cesta.'][book.shift||0]}</p>`:''}
+   ${S.specialty==='viaje'?'<p>De ruta · Carro con dos barras al amanecer. +5 por cada entrega a domicilio.</p>':S.specialty==='barrio'?'<p>De barrio · Más paciencia y +5 por cada reserva entregada.</p>':''}${book.school||a.length?'<h3>Recuerdos del pueblo</h3>':''}${book.school?`<div class="school-pic"><img src="${pictureSrc(book.school)}" alt="Dibujo de la excursión">El dibujo del recreo está junto al cartel de la panadería.${S.home.cuadro?' También en el cuadro de casa.':''}</div>`:''}${a.map((page,i)=>`<div class="thread-ticket"><img src="${portrait(page.who,'happy')}" alt=""><span>${page.title}<small>Día ${page.day} · ${page.memory}</small></span>${page.bread?`<img src="${ICON[page.bread]}" alt="">`:''}<button class="btn sm" data-print="${i}">Postal</button></div>`).join('')}</div>
+   ${back?'<footer><button class="btn" data-back>‹ Agenda</button><button class="btn main" data-go>Seguir</button></footer>':''}`,'closing table-story');
   const close=()=>ui.closeModal();
   sh.querySelectorAll('[data-pin]').forEach(el=>el.onclick=()=>{toggle(el.dataset.pin);draw();});
   const draw=()=>{
     const pos=sh.querySelector('.table-scroll').scrollTop;
     const active=document.activeElement, key=active?.hasAttribute('data-shift')?'[data-shift][aria-pressed=true]':
       active?.hasAttribute('data-ring')?'.cloth summary':'[data-pin]';
-    const panel=openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRings,album});
+    const panel=openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRings});
     panel.querySelector('.table-scroll').scrollTop=pos;
     panel.querySelector(key)?.focus({preventScroll:true});
   };
@@ -262,9 +262,9 @@ export function openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRin
   const knead=sh.querySelector('[data-ring-knead]');
   if(knead)knead.onclick=()=>{close();oven('rosca')};
   const f=sh.querySelector('[data-celebrate]');if(f)f.onclick=()=>{close();party()};
-  if(back&&!album)sh.querySelector('[data-go]').onclick=close;
+  if(back)sh.querySelector('[data-go]').onclick=close;
   sh.querySelector('.x').onclick=close;
-  if(back&&!album)sh.querySelector('[data-back]').onclick=()=>{close();back()};
+  if(back)sh.querySelector('[data-back]').onclick=()=>{close();back()};
   ui.onKey=k=>{if(k==='e'||k==='u')close()};
   return sh;
 }

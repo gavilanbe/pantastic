@@ -435,6 +435,6 @@ export function gesto(ch, dt, ojoX, ojoY, V, q) {
   const pa = ch.blinkT < .13 && !ch._abiertos ? 1 - sin(PI * clamp(ch.blinkT / .13, 0, 1)) ** .7 : 1;
   c.mx += (ojoX - c.mx) * (1 - exp(-dt * 30)); c.my += (ojoY - c.my) * (1 - exp(-dt * 30));
   u.uAb.value.set(c.ab * pa, c.ab2 * pa, c.ar, c.ar2); u.uPar.value.set(c.pa, c.pa, c.inc, c.inc); u.uMira.value.set(c.mx, c.my, 0, 0);
-  u.uCeja.value.set(c.ce, c.ce2, c.cg, c.cg); u.uBoca.value.set(c.ba, c.bw, c.bs, c.bk * .5); u.uBoca2.value.w = c.br; u.uMej.value.x = ch.mej0 + c.ru; u.uExt.value.x = c.la; u.uExt.value.y = c.ru * .5 + (ch.frio || 0);
+  u.uCeja.value.set(c.ce, c.ce2, c.cg, c.cg); u.uBoca.value.set(c.ba, c.bw, c.bs, c.bk * .5); u.uBoca2.value.w = c.br; u.uMej.value.x = ch.mej0 + c.ru; u.uExt.value.x = c.la; u.uExt.value.y = c.ru * .5 + (ch.frio || 0); u.uExt.value.w = ch.nariz || 0;
   u.uInfla.value.set(clamp(V.puf, -.25, 2.4) * ch.pufK, V.mof * .05, 0, 0); u.uHarina.value += ((ch.harina || 0) - u.uHarina.value) * k;
 }

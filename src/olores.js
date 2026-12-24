@@ -32,7 +32,7 @@ export const OLOR_DE = Object.fromEntries(Object.entries(OLORES).filter(([, o]) 
 // Dónde nace cada uno. turno: los de azahar se reparten los días.
 const FUENTES = [
   { id: 'azahar0', ol: 'azahar', x: -11.5, y: .1, z: 1.2, r: 1.7 }, { id: 'azahar1', ol: 'azahar', x: 15.3, y: 0, z: 3.2, turno: 0 }, { id: 'azahar2', ol: 'azahar', x: 8.7, y: 0, z: 12, turno: 1 },
-  { id: 'lavanda', ol: 'lavanda', x: -19.4, y: .35, z: .7 }, { id: 'lavanda2', ol: 'lavanda', x: 3.4, y: .6, z: 2.4, pide: 'jardin' },
+  { id: 'lavanda', ol: 'lavanda', x: -19.4, y: .35, z: .7 }, { id: 'lavanda2', ol: 'lavanda', x: 6.2, y: .6, z: 2.4, pide: 'jardin' },
   { id: 'lluvia', ol: 'lluvia', x: -21.2, y: 0, z: 5.6 }, { id: 'lluvia2', ol: 'lluvia', x: 4.6, y: 0, z: 6.6 },
   { id: 'monte', ol: 'monte', x: -9.0, y: 0, z: -2.4 }, { id: 'monte2', ol: 'monte', x: 18.4, y: 0, z: 1.5 },
   { id: 'guiso', ol: 'guiso', x: 22.8, y: .2, z: 2.7 },
