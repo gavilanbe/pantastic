@@ -20,6 +20,7 @@ import {oloresChecks} from './olores-checks.mjs';
 import {domingosChecks} from './domingos-checks.mjs';
 import {verbenaChecks,tombolaChecks,feriaDedo} from './verbena-checks.mjs';
 import {albaChecks} from './alba-checks.mjs';
+import {obrasChecks,veladaChecks,dormidosChecks} from './noche-checks.mjs';
 import {amasa,aMaquina,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -285,6 +286,9 @@ const pruebas={
  hilos:trailsChecks,
  olores:oloresChecks,
  domingos:domingosChecks,
+ obras:obrasChecks,
+ velada:veladaChecks,
+ dormidos:dormidosChecks,
  agenda:agendaChecks,
  pueblo:villageChecks,
  bandejas:trayChecks,

@@ -61,7 +61,7 @@ export function alba(o) {
   const R = rueda(function* (T) {
     T.vivos.add(P); for (const c of o.miran || []) T.vivos.add(c); T.hora = o.hora; T.titulo = o.titulo; T.escrito = 0; P.t0 = 0; P.di?.('focused', 6);
     T.paso = (dt) => {
-      P.t0 += dt; const q = 1 - exp(-dt * k); for (const n in va) if (typeof va[n] === 'number' && n !== 'luzK') L[n] += (va[n] - L[n]) * q; alza.t = aire * .085 + echando * .16; alza.step(dt);
+      if (lista) return; P.t0 += dt; const q = 1 - exp(-dt * k); for (const n in va) if (typeof va[n] === 'number' && n !== 'luzK') L[n] += (va[n] - L[n]) * q; alza.t = aire * .085 + echando * .16; alza.step(dt);
       aMesa(dedo, tx, ty, .012 + max(0, alza.v)); M[0].lerp(dedo, 1 - exp(-dt * 46)); aMesa(v, CW * .84, CH * .10, .03 + .03 * mirar); M[1].lerp(v, 1 - exp(-dt * 9)); P.mirada = mirar > .5 ? [-.10, -.02, -.2, .12] : [clamp((tx / CW - .5) * -.34, -.2, .2), .34, clamp((tx / CW - .5) * -1.2, -.8, .8), -.7];
     };
     aMesa(M[0], tx, ty, .2); aMesa(M[1], CW * .84, CH * .1, .03);

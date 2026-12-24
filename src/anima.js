@@ -42,7 +42,7 @@ const GESTO = {
   llora: { ab: .7, pa: .3, inc: -.5, ce: .03, cg: .46, bs: -1, ba: .10, bw: .95, ru: .5, la: 1 },
   talk: { ba: .1 }, focused: { ab: .9, pa: .30, inc: .16, ce: -.045, cg: -.16, bs: .25, bw: .66, bk: .25 },
   huele: { ab: 0, ar: -.45, ce: .07, cg: .12, bs: .65, bw: .8, ru: .35 },
-  cierra: { ab: 0, ar: -.4, ce: .0, bs: .3, bw: .7 },
+  cierra: { ab: 0, ar: -.4, ce: .0, bs: .3, bw: .7 }, duerme: { ab: 0, ar: -.55, ce: -.01, bs: .35, bw: .55 }, vela: { ab: 1.02, ab2: 0, ar2: -.5, bs: .05, bw: .6 }, ronca: { ab: 0, ar: -.55, ce: .02, ba: .17, bw: .62, br: .9, bs: 0 },
   pillo: { ab: .95, pa: .36, inc: .18, ce: .0, ce2: .07, bs: .9, bk: .7, bw: .9 },
   duda: { ab: .98, pa: .12, ce: -.02, ce2: .09, cg: -.05, bs: -.25, bk: .6, bw: .7 },
   enfado: { ab: .92, pa: .34, inc: .5, ce: -.06, cg: -.42, bs: -.7, bw: .85 },

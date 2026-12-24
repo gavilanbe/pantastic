@@ -28,8 +28,10 @@ export function initAudio() {
 export function toggleMute() { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; }
 export function resumeAudio() { if (ac && ac.state === 'suspended') ac.resume(); }
 
+// Lo que se pide al sonar (más bajo, más agudo) también vale para lo sintetizado.
+let fV = 1, fT = 1;
 function tone(o) {
-  if (!ac) return; const t = o.t ?? ac.currentTime, os = ac.createOscillator(), g = ac.createGain();
+  if (!ac) return; if (fT !== 1) { o.f *= fT; if (o.to) o.to *= fT; } if (fV !== 1) o.g = (o.g ?? .2) * fV; const t = o.t ?? ac.currentTime, os = ac.createOscillator(), g = ac.createGain();
   os.type = o.type || 'sine'; os.frequency.setValueAtTime(o.f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + (o.slide ?? o.d));
   if (o.vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.2; lg.gain.value = o.f * 0.006; l.connect(lg); lg.connect(os.frequency); l.start(t + 0.12); l.stop(t + o.d + 0.1); }
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.g ?? 0.2, t + (o.a ?? 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
@@ -38,7 +40,7 @@ function tone(o) {
 }
 let noiseBuf;
 function noise(o) {
-  if (!ac) return; const t = o.t ?? ac.currentTime;
+  if (!ac) return; if (fT !== 1) { o.f = (o.f || 2000) * fT; if (o.fTo) o.fTo *= fT; } if (fV !== 1) o.g = (o.g ?? .2) * fV; const t = o.t ?? ac.currentTime;
   if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ac.createBiquadFilter(); f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 2000, t); if (o.fTo) f.frequency.exponentialRampToValueAtTime(o.fTo, t + o.d); f.Q.value = o.q ?? 1;
   const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.g ?? 0.2, t + (o.a ?? 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t + o.d);
@@ -77,6 +79,11 @@ const FX = {
       noise({t,f:205,fTo:354,q:1.75,d:.115,g:.076});
     }
   },
+  // El aire entra a tirones, rascando, y sale en un silbido.
+  ronca: () => {
+    for (let i = 0; i < 12; i++) { const t = ac.currentTime + i * .052, k = Math.sin(Math.PI * (i + .5) / 12); noise({ t, f: 230 + i * 24, q: 2.1, d: .08, g: .060 * k }); tone({ t, f: 72 + i * 1.6, to: 60, d: .075, g: .060 * k, type: 'triangle', lp: 420 }); }
+    noise({ t: ac.currentTime + .84, f: 1450, fTo: 600, q: 5, d: .80, a: .24, g: .024 });
+  },
   split: () => {
     tone({f:172,to:51,d:.28,g:.25,type:'triangle'});
     noise({f:1320,fTo:310,d:.17,g:.45});
@@ -97,7 +104,7 @@ export function sfx(name, o = {}) {
   try {
     const L = real && SFX_LIST[name]; let b = null;
     if (L) { const v = L[2] ? 'abc'[Math.floor(Math.random() * L[1])] : picks[name] || PICK[name] || 'a'; b = bufs[name + '_' + v]; }
-    if (!b) return (FX[name] || FX[ALT[name]])?.();
+    if (!b) { fV = o.g ?? 1; fT = o.rate || 1; try { (FX[name] || FX[ALT[name]])?.(); } finally { fV = fT = 1; } return; }
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (L[2] ? 0.94 + Math.random() * 0.12 : 1); g.gain.value = (GAIN[name] ?? 0.6) * (o.g ?? 1) * (L[2] ? 0.8 + Math.random() * 0.4 : 1); s.connect(g); g.connect(sfxBus); s.start();
   } catch (e) { /* sin sonido */ }
 }
