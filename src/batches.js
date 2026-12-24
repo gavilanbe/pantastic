@@ -26,8 +26,9 @@ export const positions=[
   {name:'Centro',heat:1,label:'Normal'},
   {name:'Fondo',heat:1.65,label:'Vivo'}
 ];
-export const shelfOf=b=>b.depth===1?2:b.depth===-1?0:1;
-const factor=b=>positions[shelfOf(b)].heat;
+export const shelfOf=b=>Math.max(0,Math.min(2,Math.round(b.depth||0)+1));
+/** Calor según lo adentro que esté la bandeja: -1 en la boca, 1 al fondo. */
+const factor=b=>{const d=Math.max(-1,Math.min(1,b.depth||0));return d<0?1+d*.5:1+d*.65;};
 const timeToScorch=b=>(BAKE.gold1-b.t)/factor(b);
 export function bakeEta(S,R,b,end){
   const heat=heatOf(R.fire)*factor(b),rate=heat*speedOf(S);
@@ -159,7 +160,7 @@ export function timers(S,R,near,relax){
     if(btn.cue!==tip){btn.cue=tip;btn.ui.cue.textContent=tip;}
     const num=S.up.horno2?String(i+1):'';
     const key=symbol==='peek'&&pickup===i?'O':steam===i?'V':b.t>=BAKE.gold0&&pickup===i?'E':'';
-    draw(btn,b,num,shortName[b.id]+' ×'+b.n+(b.depth?' · '+positions[shelfOf(b)].name:''),label,time,action,cls,symbol,key,b.t/BAKE.gold0);
+    draw(btn,b,num,shortName[b.id]+' ×'+b.n+(shelfOf(b)!==1?' · '+positions[shelfOf(b)].name:''),label,time,action,cls,symbol,key,b.t/BAKE.gold0);
     if(btn.cueName!==tip||btn.descText!==btn.text){
       btn.cueName=tip;btn.descText=btn.text;
       btn.setAttribute('aria-description',tip.startsWith('V')?'Vapor en '+tip.split(' ').slice(-2).join(' '):tip?'Corteza crujiente':'');

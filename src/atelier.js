@@ -270,29 +270,6 @@ function equipment(W,F,H,D,K,print){
   }
   pole(door,[-1.223,1.025,.148],.044,.472,ink);
   for(let i=0;i<3;i++)block(F,[0,.41+i*.5,.414],[1.133,.044,.072,.012],wood);
-  // Solera, bandeja de cenizas y boquilla de la segunda cámara.
-  for(let s of [-1,1]){
-    block(H,[s*.716,.536,1.377],[.213,1.004,.074,.022],green);
-    block(H,[s*.716,.243,1.424],[.222,.083,.05,.009],gold);
-    block(H,[s*.716,.89,1.424],[.222,.067,.05,.009],honey);
-    for(let n=0;n<3;n++)bead(H,[s*.716,.43+n*.13,1.42],[.041,.042,.029],cream);
-    block(H,[s*.687,1.141,1.366],[.344,.097,.097,.019],green);
-    for(let i=1;i<=4;i++){
-      const a=i*PI/9;
-      bead(H,[s*.678*Math.sin(a),1.41+.678*Math.cos(a),1.381],[.032,.032,.019],honey);
-    }
-    block(H,[s*1.126,.529,.918],[.327,.784,.168,.034],maple);
-    print(H,15,[s*1.126,.529,1.006],.275,.72);
-    block(H,[s*.599,.419,1.205],[.055,.758,.088,.022],dark);
-  }
-  block(H,[0,.102,1.275],[1.543,.083,.235,.025],dark);
-  block(H,[0,1.041,1.445],[2.65,.116,.067,.025],green);
-  block(H,[0,1.104,1.454],[2.72,.035,.086,.014],honey);
-  pole(H,[0,2.102,1.401],.147,.075,ink,front);
-  ring(H,[0,2.102,1.444],.135,.018,gold);
-  bead(H,[0,2.102,1.447],[.104,.081,.052],maple);
-  for(const s of [-1,1])bead(H,[s*.031,2.103,1.499],[.009,.013,.008],dark);
-  for(const y of [2.26,2.44,2.91,3.8])pole(H,[0,y,-.55],.324,.07,y<2.4||y>3?green:wood);
   // Frascos llenos, precintos, cajas de especias y filetes de cada estante.
   for(let i=0;i<8;i++){
     const x=-.9+(i%4)*.6,y=.88+Math.floor(i/4)*.72;

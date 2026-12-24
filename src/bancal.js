@@ -24,7 +24,7 @@ export function riega(o) {
   const di = (f) => { fase = f; t = 0; };
   function llega() { di('llega'); g = 0; visto = false; pie.v = pie.t = -1; pie.vel = 0; if (charco) { charco.removeFromParent(); charco = null; } }
   function bien(q) {
-    p.bed.color.copy(mojado); o.regado(i, q); hecho++; pie.t = 0; if (q) { note(3 + min(6, hecho * 2), .13); sfx('good', { v: .5 }); P.di?.('happy', .9); burst('leaf', p.x, .8, p.z, 5, { color: 0x7ccf7f }); golpe('¡HOP!', alta() ? [0, .46] : [.50, .42], { alto: .22, dura: .42 }); madre('si', 'happy'); } const s = o.sigue(i); if (s == null) return di('fin'); i = s; p = o.sitio(i); D = encuadre(p); setTimeout(() => F.viva && llega(), 330); di('pasa');
+    p.bed.color.copy(mojado); o.regado(i, q); hecho++; pie.t = 0; if (q) { note(3 + min(6, hecho * 2), .13); sfx('good', { v: .5 }); P.di?.('happy', .9); burst('leaf', p.x, .8, p.z, 5, { color: 0x7ccf7f }); golpe('¡HOP!', alta() ? [0, .46] : [.50, .42], { alto: .22, dura: .42 }); madre('si', 'happy'); } const s = o.sigue(i); if (s == null) return di('fin'); i = s; p = o.sitio(i); D = encuadre(p); di('pasa');
   }
   const F = ponte({
     nombre: 'regar', vista: V, limpio: true, entra: .5,
@@ -33,6 +33,7 @@ export function riega(o) {
     suelta() { if (fase !== 'riega') return; vierte.t = 0; if (g > .86) bien(g < 1.42); else di('listo'); },
     paso(F, dt) {
       t += dt; vierte.step(min(dt, .03)); pie.step(min(dt, .03)); mezcla(V, D, 1 - exp(-dt * 5.5)); const en = acerca(P, p.x - .44, p.z - .84, .16, dt);
+      if (fase === 'pasa' && t > .33) llega();
       if (fase === 'llega' && (en && t > .35 || t > 1.1)) { cu.coge(); di('listo'); }
       P.mirada = [.16, .26, .3, -.6]; const T = (o.T || 1.25);
       // La mata mustia: tumbada y encogida, se levanta con el agua.
@@ -111,7 +112,7 @@ export function hunde(o) {
       const h = hoyos[min(2, k)], hx = h.g.position.x, hz = h.g.position.z, y = fase === 'hunde' ? .40 - .13 * min(1.4, g) : .56 + .03 * sin(F.t * 5), q = 1 - exp(-dt * (fase === 'hunde' ? 22 : 12)); dedo.x += (hx - dedo.x) * q; dedo.y += (y - dedo.y) * q; dedo.z += (hz - dedo.z) * q; const inc = .30 * (fase === 'hunde' ? .5 : 1); palo.position.set(dedo.x + sin(inc * .6) * .24, dedo.y + .06, dedo.z - sin(inc) * .24); palo.rotation.set(-inc, 0, -inc * .6); palo.visible = fase !== 'llega' || t > .3; H[1].set(dedo.x + .10, dedo.y + .30, dedo.z - .17); H[0].set(P.x + .24, .44, P.z + .30); P.mirada = [0, .18, clamp((dedo.x - P.x), -.5, .5), -.7];
       if (fase === 'sube' && k >= 3) { di('fin'); o.sembrado(buenas >= 2); o.dada = true; P.di?.('happy', 1); sfx('good', { v: .5 }); golpe('¡LISTO!', alta() ? [0, .46] : [0, .50], { alto: .24, dura: .5 }); } if (fase === 'fin' && t > .85) F.deja();
     },
-    acaba() { sinAsas(); calla(); cu.deja(); palo.removeFromParent(); for (const h of hoyos) { h.g.removeFromParent(); } tierra.dispose(); labio.dispose(); P.z = p.z - .8; if (!o.dada) o.sembrado(false); o.acaba?.(); },
+    acaba(F) { sinAsas(); calla(); cu.deja(); palo.removeFromParent(); for (const h of hoyos) { h.g.removeFromParent(); } tierra.dispose(); labio.dispose(); P.z = p.z - .8; if (!o.dada && !F.esc) o.sembrado(false); o.acaba?.(); },
   });
   F.punto = () => g; F.fase = () => fase; return F;
 }

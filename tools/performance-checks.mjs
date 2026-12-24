@@ -55,10 +55,10 @@ export async function performanceChecks({load,check}){
     const {W}=game;
     setUpgrade('horno2',true);W.regOpen=1;game.tp(1,-2);game.step(.1);
     const opened=W.regDrawer.position.z>.2&&W.regPressed>=0&&W.mouth2.visible&&!W.logs.visible&&
-      W.flames.every(f=>f.outer.instanceMatrix.version>0&&f.heart.count===f.outer.count);
+      W.llamas.length===2&&W.llamas.every(l=>l.m.isInstancedMesh&&l.m.count>=3&&l.f.value>0)&&W.brasas2.visible;
     setUpgrade('horno2',false);game.step(1);
     return opened&&W.regPressed===-1&&W.regDrawer.position.z===.02&&W.logs.visible&&!W.mouth2.visible&&
-      W.woodLogs.every(o=>o.count===Math.min(12,game.S.wood));
+      W.woodLogs.reduce((n,o)=>n+o.count,0)===Math.min(12,game.S.wood);
   });
   await check('Al irse los visitantes se liberan sus materiales y se conserva la vecina',()=>{
     game.spawn('lana');

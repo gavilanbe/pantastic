@@ -38,7 +38,7 @@ export async function oloresChecks({p,load,press,step,check}){
   await check('Con otro pan no hay recuerdo, hay pista',()=>!game.S.rec.lana&&/mollete/.test(document.querySelector('.bub.say')?.textContent||''));
   // Su pan con su olor.
   const sueno=await p.evaluate(()=>{const g=game;g.step(8);g.R.cust.length=0;g.S.rec={};g.R.antojos=[{id:'lana',quien:'lana',pan:'mollete',ol:'lavanda',rec:1}];g.R.spawns.push({t:g.R.time,nb:'lana',want:'mollete',olor:'lavanda',vuelo:1});});
-  assert.ok(await hasta(()=>game.R.cust[0]?.st==='wait',14));
+  assert.ok(await hasta(()=>game.R.cust[0]?.st==='wait',14),'Lana vuelve por su mollete: '+await p.evaluate(()=>{const g=game,c=g.R.cust[0];return JSON.stringify([c&&[c.st,c.ch.x,c.ch.z,c.t],g.R.spawns.length,g.R.time,g.mode,g.faena.a?.nombre,g.rodando?.nombre,g.ui.dialogOpen,g.ui.modalOpen,document.querySelector('#talk,.talk')?.innerText]);}));
   await p.evaluate(()=>{game.R.shelf.mollete=[{id:'mollete',q:3,ol:'lavanda',tone:0,s:1}];game.R.carry=null;game.serve(game.R.cust[0]);});
   assert.ok(await hasta(()=>game.rodando?.nombre==='recuerdo',6),'El vapor levanta el recuerdo');
   await check('El antojo queda cumplido',()=>game.R.antojos[0].hecho===1);

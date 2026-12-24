@@ -1,137 +1,187 @@
 import assert from 'node:assert/strict';
-export async function craftChecks({p,load,press,step,check}){
-  const fresh=()=>load('?test&rich&up&day=2&score');
-  const use=async(x,z)=>{
-    await p.evaluate(([x,z])=>{game.tp(x,z);game.step(.07);},[x,z]);
-    await press('e');
+
+// Las faenas se prueban como se juegan: con la tecla, mirando la cosa y soltando
+// en su punto. Cada piloto mira lo mismo que miraría quien juega.
+const PILOTO=()=>{
+  const da=(k,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{key:k,bubbles:true}));
+  let baja=false;
+  const E=b=>{if(b!==baja){baja=b;da('e',b);}};
+  window.piloto={
+    da,toca(k){da(k,true);da(k,false);},
+    get f(){const a=game.faena.a;return a?.viva?a:null;},
+    /** Avanza hasta `max` segundos; decide(F) dice si la tecla va apretada (o 'ya' para acabar). */
+    juega(decide,max=20,dt=1/50){
+      let t=0;for(;t<max&&this.f;t+=dt){const q=decide(this.f,t);if(q==='ya'){E(false);return t;}E(!!q);game.step(dt);}
+      E(false);return t;
+    },
+    /** Espera a que la faena esté en una de esas fases. */
+    hasta(...fases){return this.juega(F=>fases.includes(F.fase?.()??F.estado?.().fase)?'ya':false,9);},
+    /** Aprieta y suelta al llegar al punto. */
+    punto(n){return this.juega((F,t)=>t>.01&&F.punto()>=n||t>.4&&F.punto()<.05?'ya':true,6);},
+    lena(){this.hasta('gira');return this.juega((F,t)=>F.fase()==='abre'?'ya':t>.55&&F.desvio()<.10?false:F.fase()!=='baja',9);},
   };
-  const drag=async(points)=>{
-    const canvas=p.locator('.craft-stage canvas');
-    await canvas.waitFor();
-    await p.waitForTimeout(300);
-    const b=await canvas.boundingBox();
-    const w=await p.evaluate(async()=>(await import('./src/studio.js')).studio.w);
-    for(const [i,[x,y]] of points.entries()){
-      await p.mouse.move(b.x+b.width*(.5+x/w),b.y+b.height*y/500,{steps:i>0&&points.length===2?9:1});
-      if(!i)await p.mouse.down();
-    }
-    await p.mouse.up();
-  };
-  const zone=async(id)=>{
-    await p.evaluate(id=>game.travel(id),id);
-    await p.waitForFunction(id=>game.mode==='play'&&game.R.zone===id,id);
-    await p.waitForTimeout(210);
-  };
-  await fresh();
+};
+const montado=({p,load})=>async q=>{await load(q);await p.evaluate(PILOTO);await p.evaluate(()=>{game.S.tut=9;game.S.olu=1;game.S.ordTip=1;game.S.volaron=1;game.R.spawns.length=0;game.R.cust.length=0;game.R.weather='sol';game.time(10);game.step(.1);});};
+const util=({p,press})=>({
+  use:async(x,z)=>{await p.evaluate(([x,z])=>{game.tp(x,z);game.step(.07);},[x,z]);await press('e');},
+  zone:async id=>{await p.evaluate(id=>game.travel(id),id);await p.waitForFunction(id=>game.mode==='play'&&(game.R.zone||null)===id,id);await p.waitForTimeout(210);await p.evaluate(()=>game.step(.4));},
+});
+
+/** Leña, molino, escoba y gato: lo que se hace en casa y en la plaza. */
+export async function craftChecks(o){
+  const {p,press,step,check}=o,fresh=montado(o),{use,zone}=util(o);
+  await fresh('?test&rich&up&day=2');
   await use(9.6,-1.45);
-  await check('El tocón abre el primer plano sin mover el pueblo',async()=>{
-    const {renderer:r}=await import('./src/gfx.js');
-    // El fondo es una foto: se pinta un par de triángulos, no el pueblo.
-    game.step(.2);r.info.reset();game.step(.2);
-    return r.info.render.triangles<120000&&!!document.querySelector('[data-game=lena]');
+  await check('La leña se parte en su sitio, sin ventana y con el día parado',()=>{
+    const t=game.R.time;game.step(1.2);
+    return game.faena.a?.nombre==='lena'&&!game.ui.modalOpen&&game.R.time===t&&!game.W.axe.visible;
   });
-  const before=await p.evaluate(()=>game.S.wood);
-  await drag([[29,91],[-29,343]]);
-  await step(1.05);
-  assert.equal(await p.evaluate(()=>game.S.wood),before+3);
-  await check('La veta premia un corte limpio y cambia de tronco',()=>game.S.cnt.chopRun===1&&game.S.xp.lena===3&&document.querySelector('.craft-flag').textContent.includes('Abedul'));
-  await p.evaluate(()=>game.R.fire=.36);
-  await press('q');await step(6);
-  assert.equal(await p.evaluate(()=>game.S.wood),before+2);
-  await check('Del tocón al horno se lleva un solo tronco',()=>!game.R.carry&&game.R.fire>.68);
-  await p.evaluate(()=>game.openMolino());await p.click('#m-free');
-  await drag(Array.from({length:53},(_,i)=>[135*Math.cos(i*.251),217+135*Math.sin(i*.251)]));
-  await step(1);
-  await check('Dos vueltas de muela dan tres de harina una vez',()=>{
-    game.openMolino();
-    return game.R.milled&&game.S.ing.harina===43&&document.querySelector('#m-free').disabled;
+  const antes=await p.evaluate(()=>game.S.wood);
+  await p.evaluate(()=>{piloto.lena();game.step(.1);});
+  assert.equal(await p.evaluate(()=>game.S.wood),antes+3);
+  await check('Soltar con la raja derecha la abre de un golpe',()=>game.S.cnt.chopRun===1&&game.S.xp.lena===3);
+  await p.evaluate(()=>{piloto.hasta('gira');piloto.juega((F,t)=>F.fase()==='clavada'||F.fase()==='abre'?'ya':t>.55&&F.desvio()>1.3?false:F.fase()!=='baja',9);});
+  await check('De través el hacha se queda clavada y cuesta un golpe más',()=>{
+    const F=game.faena.a,f=F.fase();piloto.juega(F=>F.fase()==='abre'?'ya':false,3);
+    return f==='clavada'&&game.S.cnt.chopRun===0&&game.S.cnt.split===2;
   });
-  await press('Escape');
-  await p.evaluate(()=>{game.R.dirt=[0,1,2];game.R.clean=false;});
-  await use(.3,-3.8);await press('e');await press('e');await press('e');await step(1);
-  await check('La escoba limpia toda la harina y el tercer oficio paga una estrella',()=>!game.R.dirt.length&&game.R.clean&&game.S.fairground.won.oficios===1);
+  const lleva=await p.evaluate(()=>{game.R.fire=.36;return game.S.wood;});
+  await press('o');await p.waitForTimeout(560);await step(7);
+  assert.equal(await p.evaluate(()=>game.S.wood),lleva-1);
+  await check('Del tocón al horno se lleva un solo tronco',()=>!game.faena.a&&!game.R.carry&&game.R.fire>.55&&game.W.axe.visible);
+
+  await zone('molino');
+  await use(...await p.evaluate(()=>game.W.zones.molino.st.muela));
+  await check('La muela se empuja allí mismo',()=>game.faena.a?.nombre==='moler');
+  const seg=await p.evaluate(()=>piloto.juega(F=>{const[w,a,b,n]=F.ritmo();return n<1&&w<(a+b)/2;},30));
+  assert.ok(seg<17,'Moler no se eterniza: '+seg.toFixed(1)+' s');
+  await check('A buen paso salen tres de harina, una vez al día',()=>{
+    game.step(.2);game.openMolino();const ya=document.querySelector('#m-free').disabled&&document.querySelector('#m-rough').disabled;game.ui.closeModal();
+    return ya&&game.R.milled&&game.S.ing.harina===43&&game.S.fairground.work.includes('molino');
+  });
+  await zone(null);
+
+  await p.evaluate(async()=>{const H=await import('./src/harina.js');game.R.dirt=[0,1,2];game.R.clean=false;H.pon([[.3,-3.8,0],[1.5,-3.4,1],[-.2,-2.9,2]]);});
+  await use(1.2,-3);
+  await p.evaluate(()=>piloto.juega(F=>F.limpio()>.3?'ya':F.t>1,9));
+  await press('Escape');await step(.8);
+  await check('Barrer a medias cuenta lo barrido y deja el resto',()=>game.R.dirt.length>0&&game.R.dirt.length<=3&&!game.R.clean&&!game.faena.a||JSON.stringify(game.R.dirt));
+  await use(1.2,-3);
+  const barre=await p.evaluate(()=>piloto.juega(F=>F.t>1,25));
+  assert.ok(barre<15,'Barrer no se eterniza: '+barre.toFixed(1)+' s');
+  await check('Sale toda la harina y el tercer oficio paga una estrella',()=>!game.R.dirt.length&&game.R.clean&&game.S.fairground.won.oficios===1);
   await p.evaluate(()=>game.openBook('zurron'));
   await p.click('.ofi[data-id="@lena"]');
   await check('La libreta muestra los cuatro niveles por ganar y el premio del día',()=>document.querySelectorAll('.job-perk').length===4&&document.querySelector('.job-line').textContent.includes('3/3'));
   await press('Escape');
-  await p.evaluate(()=>{game.R.weather='sol';});
-  await use(-13.9,7);
-  await p.keyboard.down('e');await step(1.9);await p.keyboard.up('e');await step(1.5);
-  await check('El gato ronronea y cuenta una caricia',()=>game.R.petted&&game.S.cnt.pets===1);
+
+  await use(-12.9,7.6);
+  await check('El gato se acaricia sentándose a su lado',()=>{game.step(1.4);return game.faena.a?.nombre==='gato'&&game.pan.sit;});
+  await p.evaluate(()=>{piloto.punto(9);piloto.hasta('ofrece');});
+  await check('Pasarse cuesta un zarpazo, no la caricia',()=>!game.R.petted&&!!game.faena.a);
+  await p.evaluate(()=>{for(let i=0;i<3;i++){piloto.hasta('ofrece');piloto.punto(.82);}piloto.juega(()=>false,6);});
+  await check('Tres mimos en su punto lo hornean y cuentan una vez',()=>game.R.petted&&game.S.cnt.pets===1&&!game.pan.sit&&!piloto.f);
   await p.evaluate(()=>{game.vida.next();});
   await check('Al amanecer vuelve la tarjeta de oficios',()=>game.S.fairground.work.length===0&&!game.S.fairground.won.oficios);
-  await fresh();
-  await p.evaluate(()=>game.carry('hogaza','proofed'));await use(4.35,-3.3);
-  for(const [u,v,x,y] of [[-.48,-.38,.46,-.38],[-.48,.38,.46,.38],[-.39,-.56,-.39,.56],[.39,-.56,.39,.56]]){
-    await drag([[u*215,225+v*172],[x*215,225+y*172]]);
-    await step(.27);
-  }
-  await step(1.1);
-  await check('La rejilla de la hogaza pasa al horno con el greñado perfecto',()=>game.R.oven.some(b=>b?.score===1)&&game.S.cnt.grena===1);
-  await fresh();
-  const plot=async()=>use(...await p.evaluate(()=>[game.W.plots[0].x,game.W.plots[0].z]));
+}
+
+/** Huerta, colmena, río, monte y estanque. */
+export async function fieldChecks(o){
+  const {p,press,step,check}=o,fresh=montado(o),{use,zone}=util(o);
+  await fresh('?test&rich&up&day=2');
+  const plot=async()=>use(...await p.evaluate(()=>[game.W.plots[0].x,game.W.plots[0].z+.9]));
   await zone('huerta');
-  await p.evaluate(()=>{game.R.weather='sol';game.S.rw.aspersor=false;game.S.plots[0]=null;game.vida.apply();});
-  await plot();await p.click('[data-seed=fresa]');await press('1');await press('Escape');
-  await check('Cancelar la siembra deja intacto el bancal y el dinero',()=>!game.S.plots[0]&&game.S.money===3000);
+  await p.evaluate(()=>{game.S.rw.aspersor=false;for(let i=0;i<12;i++)game.S.plots[i]=null;game.vida.apply();});
+  await plot();await p.click('[data-seed=fresa]');await step(.9);await press('Escape');await step(.5);
+  await check('Dejar la siembra deja intacto el bancal y el dinero',()=>!game.S.plots[0]&&game.S.money===3000&&!piloto.f);
   await plot();await p.click('[data-seed=fresa]');
-  await press('1');await press('2');await press('3');await step(.4);
-  await drag([[-216,309],[216,309]]);await step(1.1);
-  await check('Las semillas se cobran una vez y el riego sigue el arrastre',()=>game.S.plots[0].w&&game.S.money===2990&&game.R.today.spent===10);
-  await p.evaluate(()=>{game.S.plots[0].r=true;game.vida.apply();});
-  await plot();for(let i=0;i<3;i++)await press('e');await step(1);
-  await check('Una cesta sin frutos verdes da una pieza extra',()=>game.S.bag.fresa===3&&!game.S.plots[0].r);
+  await p.evaluate(()=>{for(let i=0;i<3;i++){piloto.juega(F=>['listo','sube'].includes(F.fase())?'ya':false,4);piloto.punto(.95);}piloto.juega(()=>false,3);});
+  await check('Tres hoyos con el dedo: se paga una vez y queda regado',()=>game.S.plots[0]?.w&&game.S.money===2990&&game.R.today.spent===10||JSON.stringify([game.S.plots[0],game.S.money]));
+  await p.evaluate(()=>{game.S.plots[0]={c:'fresa',d:1,w:false,f:0};game.S.plots[4]={c:'romero',d:1,w:false,f:0};game.vida.apply();});
+  await plot();
+  await check('Se riega a pie de bancal',()=>game.faena.a?.nombre==='regar');
+  await p.evaluate(()=>{for(let i=0;i<2;i++){piloto.hasta('listo');piloto.punto(1.05);}piloto.juega(()=>false,3);});
+  await check('Al soltar a tiempo se sigue con el siguiente bancal seco',()=>game.S.plots[0].w&&game.S.plots[4].w&&!piloto.f);
+  await p.evaluate(()=>{game.S.plots[4]=null;game.S.plots[0].r=true;game.vida.apply();});
+  await plot();
+  await p.evaluate(()=>{piloto.hasta('listo');piloto.punto(.86);piloto.juega(()=>false,4);});
+  await check('Tirar hasta que cruje da una pieza extra',()=>game.S.bag.fresa===3&&!game.S.plots[0].r||JSON.stringify([game.S.bag.fresa,game.S.plots[0]]));
   await p.evaluate(()=>{game.S.rw.colmena=true;game.S.hive=3;game.vida.apply();});
   await use(...await p.evaluate(()=>game.W.zones.huerta.st.colmena));
-  await p.keyboard.down('e');await step(1.5);await p.keyboard.up('e');await step(1.2);
-  await check('Soltar en la marca gana miel una sola vez',()=>game.S.hive===0&&game.S.bag.miel===4);
+  await p.evaluate(()=>{piloto.hasta('listo');piloto.juega(F=>{const[l,r]=F.nivel();return F.fase()==='listo'||l<r-.155?true:'ya';},9);piloto.juega(()=>false,6);});
+  await check('El último hilo de miel llega a la cuerda y paga una vez',()=>game.S.hive===0&&game.S.bag.miel===4||JSON.stringify([game.S.hive,game.S.bag.miel]));
   await p.evaluate(()=>game.openFonda());await p.click('#f-fish');
   await p.setViewportSize({width:390,height:844});
   await p.click('#surplus');
   await check('Vender repetidos conserva uno de cada producto en vertical',()=>game.S.bag.fresa===1&&game.S.bag.miel===1&&game.R.today.zurron>0&&
     !document.querySelector('#surplus')&&document.querySelector('.sell-market').getBoundingClientRect().right<=390);
-  await press('Escape');
+  await press('Escape');await p.setViewportSize({width:1280,height:720});
+
   await zone('rio');
   await use(...await p.evaluate(()=>game.W.zones.rio.st.muelle));
-  await press('1');await step(1.94);
-  await check('El río avisa al picar',()=>document.querySelector('[data-stage=bite]'));
-  await p.keyboard.down('e');await step(.32);await p.keyboard.up('e');
-  for(let i=0;i<10;i++){
-    if(await p.evaluate(()=>!document.querySelector('[data-stage=reel]')))break;
-    await step(.242);await p.keyboard.down('e');await step(.18);await p.keyboard.up('e');
-  }
-  await step(1.6);
-  await check('Alternar tensión y holgura registra la captura y su talla',()=>game.S.cnt.fish===1&&Object.keys(game.S.fishRec).length===1&&!game.ui.modalOpen);
-  await p.setViewportSize({width:1280,height:720});await fresh();
+  await p.evaluate(()=>{piloto.hasta('apunta');game.faena.a.trampa('trucha');piloto.juega((F,t)=>F.estado().fase!=='apunta'?'ya':t<.8,4);});
+  const pica=await p.evaluate(()=>piloto.hasta('pica'));
+  assert.ok(pica<8,'El pez pica pronto: '+pica.toFixed(1)+' s');
+  await p.evaluate(()=>piloto.juega(F=>{const s=F.estado();return s.fase==='luce'?'ya':s.fase==='pica'||s.fase==='pelea'&&s.est!=='tira'&&s.est!=='avisa';},40));
+  await check('Recoger cuando descansa registra la captura y su talla',()=>game.S.cnt.fish===1&&game.S.fishRec.trucha>0&&game.S.bag.trucha>=1);
+  await p.evaluate(()=>piloto.hasta('apunta'));
+  await check('Se vuelve a echar sin soltar la caña',()=>game.faena.a?.estado().fase==='apunta'&&!game.ui.modalOpen);
+  await press('q');await step(.6);
+
+  await fresh('?test&rich&up&day=2');
   const f=await p.evaluate(()=>{const f=game.R.forage.find(f=>!f.zone);return [f.x,f.z,f.id,game.R.forage.length];});
-  await use(f[0],f[1]);await press('q');await step(.24);
+  await use(f[0],f[1]);await p.evaluate(()=>{piloto.hasta('listo');piloto.punto(.30);piloto.hasta('listo');});
+  await check('Soltar antes de tiempo no arranca nada',()=>game.S.cnt.forage!==1&&!!game.faena.a);
+  await p.evaluate(()=>{piloto.punto(9);piloto.juega(()=>false,4);});
   assert.deepEqual(await p.evaluate(id=>[game.S.bag[id],game.R.forage.length],f[2]),[1,f[3]-1]);
-  await check('El atajo del monte recoge sin bonificación',()=>game.S.cnt.forage===1&&!game.ui.modalOpen);
+  await check('Pasarse de fuerza se lo lleva igual, sin bonificación',()=>game.S.cnt.forage===1&&!piloto.f);
+
+  await p.evaluate(()=>{game.time(13);game.S.metEspino=true;game.S.duckBag=3;game.R.fedDucks=0;});
+  await use(15.3,6.45);
+  await check('Por la tarde Don Espino invita a dirigir a los patos',()=>game.R.espino&&game.faena.a?.nombre==='coro');
+  await step(.6);await press('Escape');await step(.6);
+  await check('Irse del coro conserva la bolsa de pan',()=>game.S.duckBag===3&&!game.faena.a);
+  await use(15.3,6.45);
+  await p.evaluate(()=>{piloto.hasta('toca');for(const n of game.faena.a.frase){piloto.toca(['ArrowLeft','ArrowUp','ArrowRight'][n]);game.step(.35);}piloto.juega(()=>false,6);});
+  await check('Repetir la frase reparte un pan y da suerte mañana',()=>game.S.duckBag===2&&game.R.fedDucks===1&&game.S.luck.day===game.S.day+1&&game.S.fairground.work.includes('patos')||JSON.stringify([game.S.duckBag,game.R.fedDucks,game.S.fairground.work]));
+  await use(15.3,6.45);await step(.6);await press('q');await step(.6);
+  await check('Con prisa se les echa el pan y ya está',()=>game.S.duckBag===1&&game.R.fedDucks===2&&!game.faena.a);
+}
+
+/** Lo mismo con el dedo: tocar el sitio lleva hasta él, y mantener vale por la tecla. */
+export async function fingerChecks(o){
+  const {p,press,step,check}=o,fresh=montado(o),{zone}=util(o);
   const point=async key=>{
     const v=await p.evaluate(async key=>{
       const {toScreen}=await import('./src/gfx.js'),w=game.W;
       const [x,z]=key==='plot'?[w.plots[4].x,w.plots[4].z]:w.zones[game.R.zone].st[key];
-      const p=toScreen(x,key==='muela'?.57:.3,z);return [p.x,p.y];
+      const q=toScreen(x,key==='muela'?.57:.3,z);return [q.x,q.y];
     },key);
     await p.mouse.click(...v);await step(5);
   };
-  await fresh();await zone('molino');await step(.7);await point('muela');
-  await check('Tocar la muela acerca al personaje y abre el molino',()=>game.ui.modalOpen&&!!document.querySelector('[data-game=molino]'));
-  await press('q');await step(.3);
-  await check('La molienda rápida conserva dos puñados',()=>game.S.ing.harina===42&&game.R.milled);
+  await fresh('?test&rich&up&day=2');await zone('molino');await step(.7);await point('muela');
+  await check('Tocar la muela lleva a empujarla',()=>game.faena.a?.nombre==='moler');
+  await p.mouse.move(640,400);await p.mouse.down();await step(1.2);
+  await check('Mantener el dedo empuja',()=>game.faena.a.ritmo()[0]>1.5);
+  await p.mouse.up();
+  await check('Levantarlo frena',()=>{const a=game.faena.a.ritmo()[0];game.step(1);return game.faena.a.ritmo()[0]<a-1;});
+  await p.click('#hands [data-q]');await step(.7);
+  await check('Dejarlo a medias no gasta el turno',()=>!game.faena.a&&!game.R.milled);
   await zone('huerta');await step(.7);await point('plot');
   await check('El toque en una parcela llega hasta el semillero',()=>game.ui.modalOpen&&!!document.querySelector('[data-seed]'));
   await press('Escape');await zone('rio');await step(.7);await point('muelle');
-  await check('Tocar el muelle lleva hasta el punto de pesca',()=>game.ui.modalOpen&&!!document.querySelector('[data-game=rio]'));
-  await press('Escape');
-  await fresh();
-  await p.evaluate(()=>{game.R.weather='sol';game.R.spawns=[];game.time(13);game.S.metEspino=true;game.S.duckBag=2;});
-  await use(15.3,6.45);
-  await check('Por la tarde Don Espino invita a dar de comer a los patos',()=>game.R.espino&&!!document.querySelector('[data-game=patos]'));
-  await press('Escape');
-  await check('Cancelar el coro conserva la bolsa de pan',()=>game.S.duckBag===2);
-  await press('e');await step(2.94);
-  for(const key of ['1','3','2'])await press(key);
-  await step(1.25);
-  await check('Repetir los cuacs reparte un pan y da suerte mañana',()=>game.S.duckBag===1&&game.R.fedDucks===1&&game.S.luck.day===game.S.day+1&&game.S.fairground.work.includes('patos'));
+  await check('Tocar el muelle lleva hasta el punto de pesca',()=>game.faena.a?.nombre==='pesca');
+  await p.evaluate(()=>piloto.hasta('apunta'));
+  const s=await p.evaluate(async()=>{const {toScreen}=await import('./src/gfx.js'),q=toScreen(game.W.zones.rio.st.muelle[0],.06,game.W.zones.rio.st.muelle[1]-2);return [q.x,q.y];});
+  await p.mouse.move(...s);await p.mouse.down();await step(.2);await p.mouse.up();await step(.3);
+  await check('Se lanza donde se suelta el dedo',()=>['lanza','espera'].includes(game.faena.a.estado().fase));
+  await press('Escape');await step(.6);await zone(null);
+  await p.evaluate(async()=>{const H=await import('./src/harina.js');game.R.dirt=[0,1];game.R.clean=false;H.pon([[.3,-3.8,0],[1.5,-3.4,1]]);game.tp(1.2,-3);game.step(.07);});
+  await press('e');await step(1.1);
+  await check('La escoba va al dedo y se lleva la harina',async()=>{
+    const {toScreen}=await import('./src/gfx.js'),ev=(t,x,z)=>{const q=toScreen(x,.11,z);document.querySelector('canvas').dispatchEvent(new PointerEvent(t,{clientX:q.x,clientY:q.y,pointerId:7,pointerType:'touch',bubbles:true,isPrimary:true}));};
+    const F=game.faena.a,a=F.limpio();
+    for(const x of [.3,1.5,.8,.1,1.2]){ev('pointerdown',x,-4.15);game.step(.5);for(let i=0;i<=24;i++){ev('pointermove',x*(1-i/24),-4.15+i/24*5.1);game.step(.04);}ev('pointerup',0,.95);game.step(.1);}
+    return F.limpio()>a+.35||'limpio '+F.limpio().toFixed(2);
+  });
 }

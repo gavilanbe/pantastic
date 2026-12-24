@@ -80,26 +80,41 @@ export async function hearthChecks({p,load,press,step,check}){
     const hot={t:5,depth:1};bakeStep(hot,4,1.2,2,false);
     return hot.t===9;
   });
+  // Dentro del horno, en vertical y con el dedo.
+  const boton=async txt=>{await p.locator('#hands button',{hasText:''}).first().waitFor();await p.evaluate(t=>[...document.querySelectorAll('#hands button')].find(b=>b.getAttribute('aria-label')===t).click(),txt);};
   await p.setViewportSize({width:390,height:844});
   await p.evaluate(()=>{game.tp(4.35,-3.3,2.55);game.step(1);game.carry('barra','proofed');});
   await press('e');await step(.8);
   await p.evaluate(()=>game.carry('hogaza','proofed'));await press('e');await step(.8);
-  await p.click('#batches [data-slot="0"]');await step(.48);
-  await check('La vista del horno reutiliza WebGL y la bandeja elegida',()=>document.querySelector('#hearth [data-tray="0"][aria-pressed=true]')&&document.querySelectorAll('canvas#c').length===1&&!document.querySelector('#hearth canvas'));
-  const grip=await p.locator('.hr-grip').boundingBox();
-  await p.mouse.move(190,grip.y+grip.height*.7);await p.mouse.down();
-  await p.mouse.move(190,grip.y+grip.height*.4,{steps:5});await p.mouse.up();await step(.2);
-  await check('Arrastrar al fondo cambia solo la primera hornada',()=>game.R.oven[0].depth===1&&!game.R.oven[1].depth);
-  const a=await p.locator('.hr-action').boundingBox();
-  await p.mouse.move(a.x+20,a.y+20);await p.mouse.down();await step(3.9);await p.mouse.up();
-  await check('El vapor preparado se suelta en el instante preciso una sola vez',()=>game.R.oven[0].steam===2&&!game.R.oven[1].steam);
-  await press('2');await press('ArrowDown');await press('Escape');
-  await check('Las posiciones se conservan al volver al obrador',()=>!document.querySelector('#hearth')&&!document.querySelector('#ui').inert&&game.R.oven[1].depth===-1&&game.R.oven[0].depth===1);
+  await p.click('#batches [data-slot="0"]');await step(1.6);
+  await check('Se mira desde dentro, con la bandeja elegida y el obrador en marcha',()=>{
+    const e=game.faena.a?.estado(),t=game.R.time,h=game.R.oven[1].t;game.step(1);
+    return e?.slot===0&&!game.ui.modalOpen&&game.R.time>t&&game.R.oven[1].t>h&&!game.W.hornoFuera.visible;
+  });
+  await check('El corte se abre mientras sube',()=>{
+    const a=game.W.ovenSlots[0].holder.children[0].userData.punto.abre;game.step(1.2);const b=game.W.ovenSlots[0].holder.children[0].userData.punto.abre;
+    return a>0&&b>a||'abre '+a+' → '+b;
+  });
+  await p.mouse.move(195,430);await p.mouse.down();await p.mouse.move(195,620,{steps:6});await p.mouse.up();await step(.3);
+  await check('Arrastrar hacia el fuego mueve solo esa hornada',()=>game.R.oven[0].depth>.5&&!game.R.oven[1].depth);
+  const f0=await p.evaluate(()=>game.R.oven[0].t=1.5);await step(.5);const v0=await p.evaluate(a=>game.R.oven[0].t-a,f0);
+  await p.keyboard.down('e');await step(.2);const f1=await p.evaluate(()=>game.R.oven[0].t);await step(.5);
+  const v1=await p.evaluate(a=>game.R.oven[0].t-a,f1);
+  assert.ok(v1>v0*1.6,'Soplar aviva la hornada: '+v0.toFixed(2)+' → '+v1.toFixed(2));
+  await step(1.6);await p.keyboard.up('e');
+  await check('Sin aire no se sopla',()=>game.faena.a.estado().soplo===0&&game.R.soplo<1.3);
+  await p.evaluate(()=>{game.R.oven[0].t=6.3;game.step(.2);});
+  await boton('¡Vapor!');await step(1.1);
+  await check('El vapor cae cuando la corteza suda, una vez y en esa bandeja',()=>game.R.oven[0].steam===2&&!game.R.oven[1].steam);
+  await press('Tab');await step(.8);await p.keyboard.down('ArrowUp');await step(.7);await p.keyboard.up('ArrowUp');
+  await check('Con otra hornada, la pala cambia de bandeja',()=>game.faena.a.estado().slot===1&&game.R.oven[1].depth<-.5&&game.R.oven[0].depth>.5);
+  await press('Escape');await step(1.2);
+  await check('Al volver todo está en su sitio',()=>!game.faena.a&&game.W.hornoFuera.visible&&game.R.oven[1].depth<-.5&&game.R.oven[0].depth>.5&&game.mode==='play');
   await p.evaluate(()=>{game.R.oven[0].t=15;game.R.oven[1].t=16;game.step(.04);});
-  await press('o');await step(.17);
-  await check('Al abrir se prioriza el pan con menos margen real',()=>!!document.querySelector('#hearth [data-tray="0"][aria-pressed=true]'));
-  await p.click('.hr-action');await step(.7);
-  await check('La pala devuelve la bandeja crujiente y el otro pan sigue en su sitio',()=>game.R.carry?.id==='barra'&&game.R.carry.crisp&&game.R.oven[1].depth===-1&&!game.R.oven[0]&&!document.querySelector('#hearth'));
+  await press('o');await step(1.6);
+  await check('Al asomarse se prioriza el pan con menos margen real',()=>game.faena.a?.estado().slot===0);
+  await boton('Sacar');await step(2.4);
+  await check('La pala saca la bandeja crujiente y la otra sigue dentro',()=>game.R.carry?.id==='barra'&&game.R.carry.crisp&&game.R.oven[1]?.depth<-.5&&!game.R.oven[0]&&!game.faena.a||JSON.stringify([game.R.carry,game.R.oven,game.faena.a?.estado()]));
   await p.setViewportSize({width:1280,height:720});
 }
 

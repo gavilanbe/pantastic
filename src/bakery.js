@@ -144,15 +144,9 @@ export function dressBakery(B, H, Tr = B) {
       mesh(G.tor(.19,.015,8,20),brass,{parent:rail,p:[x,-.59,.116]});
     }
   }
-  // Azulejos de la solera, dovelas y piedra central del horno.
+  // Azulejos al pie del horno.
   const az=mat('#fff',{map:tileBorder()});
   box(B,[4.87,.115,-3.39],[2.64,.028,.66,.01],az,null,false);
-  for(let i=-4;i<=4;i++) {
-    const a=i*Math.PI/9;
-    box(H,[.678*Math.sin(a),1.41+.678*Math.cos(a),1.309],[.195,.268,.127,.023],i===0?milk:i%2?mat('#e98d52'):mat('#cc6037'),[0,0,-a]);
-  }
-  for(const x of [-.68,.68]) box(H,[x,1.255,1.31],[.267,.275,.13,.02],mat('#ce6739'));
-  mesh(G.sph(.07,10,8),brass,{parent:H,p:[0,2.09,1.386],s:[1,1,.42]});
   // Lámparas de esmalte y una luz rebotada sobre el banco.
   const bulb=mat('#fff5cc',{emissive:'#ffbc4c',ei:1.6});
   for(const x of [-4.4,-.6,1.95,4]) {
@@ -161,14 +155,14 @@ export function dressBakery(B, H, Tr = B) {
     mesh(G.sph(.105,12,8),bulb,{parent:B,p:[x,3.125,-5.5],cast:false});
   }
   const bounce=new THREE.PointLight(0xffc57b,2.2,8,1.5);
-  bounce.position.set(.35,2.84,-4.75); scene.add(bounce);
+  bounce.position.set(.35,2.84,-4.75); scene.add(bounce); dressBakery.rebote=bounce;
   const motes = new THREE.InstancedMesh(G.ico(1,0),basic('#fff3bc',{transparent:true,depthWrite:false}),64);
   const m=new THREE.Matrix4();
-  motes.frustumCulled=false;B.add(motes);
+  motes.frustumCulled=false;B.add(motes);dressBakery.motas=motes;
   const update=(t,hr,fire)=>{
     const night=light.night;
     sky.opacity=night;
-    bounce.intensity=1.1 + night*5.7 + Math.max(0,9-hr)*.65;
+    bounce.intensity=bounce.k??1.1 + night*5.7 + Math.max(0,9-hr)*.65;
     bulb.emissiveIntensity=1.3+night*3;
     motes.material.opacity=.58+night*.22;
     for(let i=0;i<64;i++){

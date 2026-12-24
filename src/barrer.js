@@ -20,7 +20,7 @@ export function barrer(o) {
   const meta = { x: B.x, z: B.z }, dir = { x: sin(P.yaw), z: cos(P.yaw) }, migas = [], mM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.036, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), NM), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = v3(), _s = v3(), _c = new THREE.Color();
   mM.castShadow = true; mM.frustumCulled = false; scene.add(mM);
   for (let i = 0; i < NM; i++) { const r = random; let x, z; do { x = -.9 + r() * 4.2; z = -4 + r() * 3.3; } while (x > 3.3 && z < -3); migas.push({ x, z, y: 0, vx: 0, vz: 0, vy: 0, a: r() * 6, s: .55 + r() * .8, w: 0 }); mM.setColorAt(i, _c.set(['#e9b56c', '#c98544', '#f3d194', '#b06c35'][i % 4])); }
-  let auto = null, ras = 0, viejo = [0, 0], t = 0, fin = 0, fuera = 0, limpio = 0, salieron = 0, dicho = false, sueno = 0;
+  let auto = null, vuelve = false, ras = 0, viejo = [0, 0], t = 0, fin = 0, fuera = 0, limpio = 0, salieron = 0, dicho = false, sueno = 0;
   const V = { x: 1.0, y: 7.4, z: 5.2, mx: 1.0, my: .25, mz: -1.95, ancho: alta() ? 2.75 : 4.3, alto: alta() ? 3.7 : 2.85, curva: 0, sube: 0 };
   const quieto = () => { meta.x = B.x; meta.z = B.z; };
 
@@ -40,6 +40,8 @@ export function barrer(o) {
         else if (auto.f === 'va') { alza = .20; vmax = 13; meta.x = auto.x; meta.z = auto.z; dir.x = auto.dx; dir.z = auto.dz; if (hypot(B.x - auto.x, B.z - auto.z) < .10 || auto.t > .7) { auto.f = 'barre'; auto.t = 0; auto.ox = B.x; auto.oz = B.z; } }
         else { const du = .22 + auto.L * .13, e = suave(auto.t / du); vmax = 11; meta.x = auto.ox + auto.dx * auto.L * e; meta.z = auto.oz + auto.dz * auto.L * e; if (auto.t > du + .03) auto = { f: 'busca', t: 0 }; }
       }
+      // Al volver a por más, la escoba se levanta sola: solo empuja hacia la puerta.
+      if (!auto && !fin) { const hx = PUERTA[0] - B.x, hz = PUERTA[1] - B.z, qx = meta.x - B.x, qz = meta.z - B.z, hd = hypot(hx, hz), qd = hypot(qx, qz); if (vuelve ? qd > .14 : qd > .10 && hd > .5 && (qx * hx + qz * hz) / (qd * hd) < -.22) { vuelve = true; alza = .20; vmax = 11; } else vuelve = false; }
       if (fin) { alza = fin > .5 ? .02 : .1; meta.x = lerp(B.x, .35, .2); meta.z = lerp(B.z, .15, .2); }
       // La escoba va al dedo; no sale del suelo que se barre.
       meta.z = clamp(meta.z, Z0 + .28, 1.05); meta.x = clamp(meta.x, meta.z > .35 ? -1.45 : X0 + .2, meta.z > .35 ? 1.45 : X1 - .2); const ax = B.x, az = B.z, k = 1 - exp(-dt * 15); let mx = (meta.x - B.x) * k, mz = (meta.z - B.z) * k; const ml = hypot(mx, mz), tope = vmax * dt; if (ml > tope) { mx *= tope / ml; mz *= tope / ml; }

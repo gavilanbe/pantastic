@@ -1,0 +1,55 @@
+// El horno del obrador tiene cara: la boca es la boca y los tiros de latón, los
+// ojos. Se duerme si le falta leña, traga lo que le das y te mira cuando pasas.
+import { THREE, clamp, patch, burst, Spring } from './gfx.js';
+import { pieza } from './pueblo.js';
+import { reduced } from './feel.js';
+
+const { sin, cos, min, max, exp, PI, random, atan2, hypot, abs } = Math;
+export const fuegoU = { t: { value: 0 } };
+
+// ---------- llamas ----------
+let _llama, _mats = new Map();
+/** Material de llama: gotas que lamen hacia arriba, claras por dentro y rojas por el borde. */
+function lumbre(f) {
+  const m = patch(new THREE.MeshBasicMaterial({ color: 0xffffff }), { rim: 0 }), antes = m.onBeforeCompile;
+  m.onBeforeCompile = function (sh) {
+    antes.call(this, sh); sh.uniforms.uT = fuegoU.t; sh.uniforms.uF = f;
+    sh.vertexShader = 'attribute float aFase; uniform float uT; uniform float uF; varying float vAlt; varying vec3 vNo; varying vec3 vOjo; varying float vFa;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position); float fa=aFase, al=position.y; vAlt=al; vFa=fa;
+      float ho=uF*(.78+.22*sin(uT*7.3+fa*5.)+.14*sin(uT*17.+fa*9.)); transformed.y*=max(.06,ho);
+      float pe=1.-.22*al*sin(uT*9.+fa*3.+al*6.); transformed.xz*=pe*(.62+.38*min(1.,uF));
+      transformed.x+=(sin(uT*5.7+fa*4.-al*2.6)*.12+sin(uT*11.+fa*7.-al*4.6)*.045)*al*al; transformed.z+=cos(uT*6.4+fa*6.-al*2.8)*.08*al*al;`)
+      .replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition; vec3 no=normal; vNo=normalize(normalMatrix*mat3(instanceMatrix)*no); vOjo=normalize(-mvPosition.xyz);');
+    sh.fragmentShader = 'varying float vAlt; varying vec3 vNo; varying vec3 vOjo; varying float vFa; uniform float uT;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `float cen=pow(clamp(abs(dot(normalize(vNo),normalize(vOjo))),0.,1.),1.7), su=cen*(1.16-.50*vAlt)-.30*vAlt+.09*sin(uT*8.+vFa*6.+vAlt*9.);
+      outgoingLight=mix(vec3(.93,.17,.03),vec3(1.,.44,.05),smoothstep(.16,.42,su)); outgoingLight=mix(outgoingLight,vec3(1.02,.70,.14),smoothstep(.44,.62,su)); outgoingLight=mix(outgoingLight,vec3(1.12,.98,.56),smoothstep(.72,.92,su));
+      #include <opaque_fragment>`);
+  };
+  const k = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'llama' + k.call(this); }; return m;
+}
+/** n llamas en esos sitios [x,y,z,ancho,alto]. Devuelve { m, f } con f.value = brío. */
+export function llamas(sitios, parent) {
+  if (!_llama) { _llama = new THREE.LatheGeometry(new THREE.SplineCurve([[0, 0], [.10, .015], [.155, .09], [.168, .19], [.146, .33], [.104, .49], [.063, .67], [.030, .83], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(26).map(p => (p.x = max(0, p.x), p)), 16); _llama.computeVertexNormals(); }
+  const f = { value: .7 }, g = _llama.clone(), m = new THREE.InstancedMesh(g, lumbre(f), sitios.length), mt = new THREE.Matrix4(); g.setAttribute('aFase', new THREE.InstancedBufferAttribute(Float32Array.from(sitios, (_, i) => (i * 2.399) % 6.28), 1));
+  sitios.forEach(([x, y, z, a = 1, h = 1], i) => m.setMatrixAt(i, mt.makeScale(a, h, a).setPosition(x, y, z))); m.castShadow = m.receiveShadow = false; m.frustumCulled = false; parent.add(m); return { m, f, quita() { m.removeFromParent(); g.dispose(); m.material.dispose(); m.dispose(); } };
+}
+
+// ---------- la cara ----------
+/** Monta el horno en H (solera a y=1.11). Devuelve su cuerpo y lo que sabe hacer. */
+export function hazHorno(H) {
+  const g = new THREE.Group(); H.add(g); const cuerpo = pieza('horno', { parent: g, rol: 'horno' }), nariz = pieza('narizhorno', { parent: g, p: [0, 2.09, 1.36], rol: 'horno' }), ojos = [-1, 1].map(s => {
+    const e = new THREE.Group(); e.position.set(s * .43, 2.13, .46); e.rotation.set(-.62, s * .24, 0, 'YXZ'); g.add(e); pieza('tirohorno', { parent: e, rol: 'horno' }); const b = new THREE.Group(); e.add(b); pieza('ojohorno', { parent: b, rol: 'horno', sombra: false }); const p = pieza('parpado', { parent: e, rol: 'horno', sombra: false }), p2 = pieza('parpado', { parent: e, rol: 'horno', sombra: false }); return { e, b, p, p2, s };
+  });
+  const sq = new Spring(1, 210, 9), ab = new Spring(0, 120, 13), rie = new Spring(0, 110, 13), Q = { g, cuerpo, ojos, sq, fuego: [], mira: null, animo: '', at: 0, pest: 2, ceja: 0 };
+  Q.traga = () => { sq.kick(-3.2); Q.animo = 'traga'; Q.at = .42; }; Q.contento = (s = 1.6) => { sq.kick(2.4); Q.animo = 'contento'; Q.at = s; }; Q.susto = (s = 1.2) => { sq.kick(2); Q.animo = 'susto'; Q.at = s; }; Q.despierta = () => { Q.animo = 'despierta'; Q.at = 1.6; sq.kick(3); };
+  let gx = 0, gy = 0, t = 0;
+  Q.paso = (dt, o) => {
+    t += dt; fuegoU.t.value += dt * (reduced() ? .35 : 1); const d3 = min(dt, .03); sq.step(d3); ab.step(d3); rie.step(d3); if (Q.at > 0 && (Q.at -= dt) <= 0) Q.animo = ''; Q.pest -= dt; if (Q.pest < -.13) Q.pest = 1.8 + random() * 4.2;
+    const f = o.fire ?? .6, dor = o.crudo || f < .10, sueno = clamp((.34 - f) / .24, 0, 1); let a = dor ? 0 : 1 - .62 * sueno; if (Q.animo === 'traga') a = 0; if (Q.animo === 'susto' || Q.animo === 'despierta') a = 1.15; rie.t = Q.animo === 'contento' ? 1 : 0; ab.t = a; const cierra = Q.pest < 0 && Q.animo !== 'susto' ? 0 : 1, A = clamp(ab.v, 0, 1.2) * cierra;
+    // Arriba el párpado baja; al sonreír sube el de abajo.
+    const m = Q.mira || o.mira; let yx = .25 * sin(t * .37), yy = .12 * sin(t * .53); if (m) { const w = H.localToWorld(_a.set(0, 2.1, .5)); yx = clamp(atan2(m[0] - w.x, m[2] - w.z), -.62, .62); yy = clamp(atan2(m[1] - w.y, hypot(m[0] - w.x, m[2] - w.z)) + .62, -.45, .40); } const k = 1 - exp(-dt * 7); gx += (yx - gx) * k; gy += (yy - gy) * k;
+    for (const e of ojos) { e.b.rotation.set(-gy, gx - e.s * .24, 0, 'YXZ'); e.p.rotation.x = -PI / 2 - .18 - 1.18 * A + (1 - A) * .55 - .10; e.p.visible = true; e.p2.rotation.x = PI / 2 + 1.02 - .52 * rie.v; e.p2.visible = rie.v > .04; }
+    { const k = 1 + (1 - sq.v) * .5 + (Q.animo === 'contento' ? .05 * sin(t * 16) : 0); nariz.scale.set(k, 2 - k, k); }
+    const s = 1 + (sq.v - 1) * .55, res = dor ? .006 * sin(t * 1.5) : .0035 * sin(t * 2.6); g.scale.set(1 / Math.sqrt(s), s + res, 1 / Math.sqrt(s));
+  };
+  return Q;
+}
+const _a = new THREE.Vector3();

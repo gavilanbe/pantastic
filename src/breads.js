@@ -284,16 +284,16 @@ export function makeBread(id, tone = 0) {
  * 1 dorado y 2 pasado. Copia los materiales, así cada pieza va a su ritmo.
  */
 export function conPunto(g, v = 0, abre = 1) {
-  const u = { value: v }, le = { value: 0 }, ab = { value: abre }, vistos = new Map();
+  const u = { value: v }, le = { value: 0 }, ab = { value: abre }, va = { value: 0 }, vistos = new Map();
   g.traverse(o => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.madera) return; let c = vistos.get(o.material);
     if (!c) {
       const src = o.material; c = src.clone(); c.userData.abre = ab; c.onBeforeCompile = function (sh, r) {
-        src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u; sh.uniforms.uLeva = le;
+        src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u; sh.uniforms.uLeva = le; sh.uniforms.uVaho = va;
         sh.vertexShader = 'uniform float uLeva;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=objectNormal*uLeva*.052;');
-        sh.fragmentShader = 'uniform float uPunto;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
+        sh.fragmentShader = 'uniform float uPunto; uniform float uVaho;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
           float lq=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 cr=mix(vec3(.78,.59,.40),vec3(1.,.885,.69),smoothstep(-.02,.40,lq));
-          float dq=smoothstep(.12,.98,uPunto);diffuseColor.rgb=mix(cr,diffuseColor.rgb,dq);roughnessFactor=mix(.95,roughnessFactor,dq);
+          float dq=smoothstep(.12,.98,uPunto);diffuseColor.rgb=mix(cr,diffuseColor.rgb,dq);roughnessFactor=mix(mix(.95,roughnessFactor,dq),.16,uVaho*.92);diffuseColor.rgb*=1.-.10*uVaho;
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.30,.19,.15),smoothstep(1.05,2.,uPunto));}
           #include <lights_physical_fragment>`);
       };
@@ -303,7 +303,7 @@ export function conPunto(g, v = 0, abre = 1) {
     }
     o.material = c;
   });
-  return { get v() { return u.value; }, set v(x) { u.value = x; }, get leva() { return le.value; }, set leva(x) { le.value = x; }, get abre() { return ab.value; }, set abre(x) { ab.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
+  return { get v() { return u.value; }, set v(x) { u.value = x; }, get leva() { return le.value; }, set leva(x) { le.value = x; }, get abre() { return ab.value; }, set abre(x) { ab.value = x; }, get vaho() { return va.value; }, set vaho(x) { va.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
 }
 
 // Las semillas tienen matrices de instancia propias. Las cortezas, los
@@ -340,7 +340,7 @@ export function makeTray(id, n, stage, tone = 0, finish = null) {
   }
   g.userData.items = crudas ? [...crudas.children] : g.children.slice(2);
   // Una bandeja cruda comparte su punto de horno y lo que ha levado.
-  if (crudas) { g.userData.punto = conPunto(crudas, 0, CORTE.t && !(finish?.scored) ? -1 : .12); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
+  if (crudas) { g.userData.punto = conPunto(crudas, 0, CORTE.t ? -1 : .12); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
   return g;
 }
 

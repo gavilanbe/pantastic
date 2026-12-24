@@ -5,7 +5,7 @@ import * as T from 'three';
 const matrix=new T.Matrix4(),color=new T.Color(),local=new T.Matrix4();
 const cache=new WeakMap();
 
-export function fillDisplay(parent,loaves){
+export function fillDisplay(parent,loaves,mapa){
   const previous=cache.get(parent)||new Map();
   const next=new Map(),parts=new Map();
   for(const loaf of loaves){
@@ -14,12 +14,12 @@ export function fillDisplay(parent,loaves){
       if(!o.isMesh)return;
       const key=o.geometry.id+'/'+o.material.id+'/'+(+!!o.instanceColor)+'/'+(+o.castShadow)+'/'+(+o.receiveShadow);
       let part=parts.get(key);
-      if(!part)parts.set(key,part={objects:[],count:0});
+      if(!part)parts.set(key,part={objects:[],de:[],count:0});
       part.count+=o.isInstancedMesh?o.count:1;
-      part.objects.push(o);
+      part.objects.push(o);part.de.push(loaf);
     });
   }
-  for(const [key,{objects,count}] of parts){
+  for(const [key,{objects,de,count}] of parts){
     const src=objects[0];
     let im=previous.get(key);
     if(im&&im.instanceMatrix.count<count){im.removeFromParent();im.dispose();im=null;}
@@ -31,7 +31,8 @@ export function fillDisplay(parent,loaves){
       im.matrixAutoUpdate=false;parent.add(im);
     }
     let i=0;
-    for(const obj of objects){
+    for(const [k,obj] of objects.entries()){
+      mapa?.get(de[k]).push([im,i,obj.isInstancedMesh?obj.count:1]);
       if(!obj.isInstancedMesh){
         im.setMatrixAt(i++,obj.matrixWorld);
         continue;
@@ -102,10 +103,18 @@ const trays=new Set();
 export function batchTray(tray){
   const pieces=tray.userData.items;
   for(const piece of pieces)piece.removeFromParent();
-  fillDisplay(tray,pieces);
+  // Cada pieza recuerda sus instancias, para poder mover un pan suelto de la hornada.
+  const mapa=new Map(pieces.map(p=>[p,[]]));
+  fillDisplay(tray,pieces,mapa);
+  tray.userData.bollos=pieces.map(p=>({position:p.position.clone(),partes:mapa.get(p).flatMap(([im,i,n])=>Array.from({length:n},(_,k)=>{const m=new T.Matrix4();im.getMatrixAt(i+k,m);return {im,i:i+k,m};}))}));
   delete tray.userData.items;
   trays.add(tray);
   tray.addEventListener('removed',releaseTray);
+}
+/** Estira un pan de una bandeja desde su base. */
+export function estira(b,x,y,z){
+  const p=b.position;local.makeScale(x,y,z).setPosition(p.x*(1-x),p.y*(1-y),p.z*(1-z));
+  for(const q of b.partes){q.im.setMatrixAt(q.i,matrix.multiplyMatrices(local,q.m));q.im.instanceMatrix.needsUpdate=true;}
 }
 function releaseTray(){
   this.removeEventListener('removed',releaseTray);

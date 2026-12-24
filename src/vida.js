@@ -86,7 +86,7 @@ function cropCard(id, i, plant) {
 }
 export function openSeeds(i) {
   const S = c.S, list = CROP_ORDER.filter(id => i == null || plotSeason(id, i)); sfx('page');
-  const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.up.huerto}" alt=""><h2>${i == null ? 'El semillero de la abuela' : '¿Qué sembramos aquí?'}</h2><div class="sub">${i == null ? 'Cada cosa a su tiempo. Riega cada día (o que llueva) y crecerá una noche. Lo que no sea de la estación se pierde cuando cambia.' : `Es ${SE_N[seIdx()]}${S.rw.invernadero && i < 4 ? ', pero bajo el invernadero crece de todo' : ''}. Riega para que crezca esta noche. Tienes ${S.money} ${coin}.`}</div>
+  const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.up.huerto}" alt=""><h2>${i == null ? 'El semillero de la abuela' : '¿Qué sembramos aquí?'}</h2><div class="sub">${i == null ? 'Riégalo cada día. Lo que no sea de la estación se pierde cuando cambia.' : `${S.rw.invernadero && i < 4 ? 'Bajo el invernadero crece de todo' : 'Semillas de '+SE_N[seIdx()]} · ${S.money} ${coin}`}</div>
     <div class="grid scroll" style="grid-template-columns:repeat(${Math.min(4, list.length)},1fr)">${list.map(id => cropCard(id, i, i != null)).join('')}</div>`, 'paper market seed-market');
   sh.querySelector('.x').onclick = () => ui.closeModal();
   sh.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{

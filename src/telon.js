@@ -1,7 +1,7 @@
 // El telón de este obrador es harina: una nube que barre la pantalla. Mientras
 // lo tapa todo se cambia de sitio, y se va por donde venía el aire.
 import { THREE, clamp } from './gfx.js';
-import { escena, nace, COSAS, px, py, ancho, alto, K } from './colgadero.js';
+import { escena, nace, COSAS, px, py, ancho, alto, K, lente } from './colgadero.js';
 import { masa } from './masa.js';
 import { reduced } from './feel.js';
 import { sfx } from './audio.js';
@@ -26,6 +26,7 @@ export function telon(fn, o = {}) {
 }
 export const tapado = () => T.est === 2, conTelon = () => T.est > 0;
 export function montarTelon() {
+  montarFogata();
   const mt = masa(true); mt.userData.u.uTueste.value = 0; mt.userData.u.uLuz.value = .34; const im = T.im = new THREE.InstancedMesh(COSAS.geometria('bocanada'), mt, N); im.frustumCulled = false; im.visible = false; im.userData.sinSombra = true; escena.add(im);
   nace({ g: null, paso(dt, t) {
     if (!T.est) return; im.visible = true;
@@ -39,5 +40,31 @@ export function montarTelon() {
       im.setMatrixAt(n++, _m.compose(_p.set(px(X), py(Y), g.z), _q.setFromEuler(_e.set(sin(g.a) * .5, cos(g.a) * .5, g.a + t * .5 * g.d + (1 - s) * 1.4)), _s.setScalar(max(.001, s * g.s))));
     }
     im.count = n; im.instanceMatrix.needsUpdate = true;
+  } });
+}
+
+// ---------- el telón de fuego ----------
+const F0 = { k: 0, est: 0, fn: null, m: null, vel: 1, espera: 0 };
+/** La boca del horno se traga la pantalla: sube el fuego, cambia el sitio y se apaga. */
+export function fogata(fn, o = {}) {
+  if (!F0.m || reduced()) { fn?.(); return; } if (F0.est) { const a = F0.fn; F0.fn = () => { a?.(); fn?.(); }; return; }
+  F0.est = 1; F0.k = 0; F0.fn = fn; F0.vel = o.vel || 1; sfx('fire'); sfx('whoosh', { v: .8, pitch: .7 });
+}
+export const conFuego = () => F0.est > 0;
+function montarFogata() {
+  const m = F0.m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uT: { value: 0 }, uH: { value: -1 }, uA: { value: 1 } },
+    vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 vU;uniform float uT,uH,uA;
+      float h2(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+      void main(){ vec2 p=vec2(vU.x*uA,vU.y); float t=uT;
+        // Lenguas con punta que se empujan unas a otras, y rizos sueltos por dentro.
+        float w=p.x+.10*sin(p.y*5.-t*4.+p.x*3.)+.05*sin(p.y*11.-t*7.); float le=0.; for(int i=0;i<3;i++){float f=float(i),q=w*(2.1+f*1.35)+f*.37,c=fract(q)-.5,id=floor(q); le=max(le,(1.-smoothstep(0.,.5,abs(c)))*(.55+.45*h2(vec2(id,f)))*(.62+.38*sin(t*(5.+f*2.)+id*2.3))*(1.-f*.22));}
+        float n=vn(vec2(p.x*3.1,p.y*2.-t*2.4))*.65+vn(vec2(p.x*8.+3.,p.y*4.-t*4.6))*.35, bo=uH+le*.34+(n-.5)*.26, d=bo-p.y; if(d<0.)discard;
+        float r=vn(vec2(p.x*5.,p.y*2.6-t*3.4)), q=d+(r-.5)*.30; vec3 c=mix(vec3(.80,.10,.02),vec3(1.,.34,.03),smoothstep(.02,.10,q)); c=mix(c,vec3(1.,.64,.10),smoothstep(.20,.30,q)); c=mix(c,vec3(1.,.86,.36),smoothstep(.46,.56,q)); c=mix(c,vec3(1.,.96,.74),smoothstep(.80,.92,q));
+        gl_FragColor=vec4(c,smoothstep(0.,.010,d)); }` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 60; m.userData.sinSombra = true; escena.add(m);
+  nace({ g: null, paso(dt) {
+    if (!F0.est) return; m.visible = true; const u = m.material.uniforms; u.uT.value += dt; u.uA.value = ancho / alto; m.position.set(0, 0, 500); { const e = 1.02 * (lente.position.z - 500) / lente.position.z; m.scale.set(ancho * e, alto * e, 1); }
+    if (F0.est === 1) { F0.k += dt * 2.6 * F0.vel; if (F0.k >= 1) { F0.k = 1; F0.est = 2; F0.espera = .07; const f = F0.fn; F0.fn = null; f?.(); } } else if (F0.est === 2) { F0.espera -= dt; if (F0.espera <= 0) { F0.est = 3; F0.k = 1; } } else { F0.k -= dt * 2.0 * F0.vel; if (F0.k <= 0) { F0.est = 0; m.visible = false; return; } }
+    const e = F0.k; u.uH.value = -.42 + 1.72 * (F0.est === 1 ? e * e * (3 - 2 * e) : e * e);
   } });
 }

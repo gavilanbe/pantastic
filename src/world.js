@@ -12,7 +12,8 @@ import { fitWorkshop,tillTotal } from './atelier.js';
 import { parquet, dressBakery } from './bakery.js';
 import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
-import { pieza, siembra, cielo, moverCielo, tejado, casa, materia } from './pueblo.js';
+import { pieza, siembra, cielo, moverCielo, tejado, casa, materia, hornoU } from './pueblo.js';
+import { hazHorno, llamas } from './horno.js';
 import { butterfly } from './wildlife.js';
 import { makeItem } from './items.js';
 
@@ -387,65 +388,17 @@ function bakery() {
 
   // ---- horno de leña: bóveda, boca en túnel con solera y llamas, hueco de abajo ----
   const H = group({ parent: B, p: [5.1, 0.1, -5.1] });
-  const brickM = mat('#ffffff', { map: T.brick, rough: 0.95 }), stoneM = mat('#ffffff', { map: T.stone, rough: 1 }), soot = mat('#2a1a16', { rough: 1 });
-  mesh(G.box(2.45, 1.0, 1.75, 0.08), stoneM, { parent: H, p: [0, 0.5, 0] });
-  mesh(G.box(2.7, 0.14, 2.32, 0.05), mat('#cfc6b6', { rough: 0.9 }), { parent: H, p: [0, 1.04, 0.26] });
-  const dome = new THREE.SphereGeometry(1.18, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(1, 0.92, 0.74);
-  mesh(dome, brickM, { parent: H, p: [0, 1.1, -0.05] });
-  mesh(G.cyl(0.26, 0.3, 2.4, 14), mat('#cfc6b6', { rough: 0.9 }), { parent: H, p: [0, 3.2, -0.55] });
-  const archShape = (w, h) => { const sp = new THREE.Shape(); sp.moveTo(-w, 0); sp.lineTo(-w, h - w); sp.absarc(0, h - w, w, Math.PI, 0, true); sp.lineTo(w, 0); sp.lineTo(-w, 0); return sp; };
-  const archG = (w, h, d) => new THREE.ExtrudeGeometry(archShape(w, h), { depth: d, bevelEnabled: false, curveSegments: 14 });
-  const ring = archShape(0.8, 1.12); ring.holes.push(new THREE.Path(archShape(0.52, 0.8).getPoints(14)));
-  const ringG = new THREE.ExtrudeGeometry(ring, { depth: 0.78, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 14 }); { const pa = ringG.attributes.position, na = ringG.attributes.normal, ua = ringG.attributes.uv; for (let q = 0; q < pa.count; q++) { const fz = Math.abs(na.getZ(q)) > 0.6; ua.setXY(q, fz ? pa.getX(q) * 0.42 : pa.getZ(q) * 0.42 + Math.atan2(pa.getY(q) - 0.3, pa.getX(q)) * 0.3, fz ? pa.getY(q) * 0.84 : pa.getZ(q) * 0.84); } }
-  mesh(ringG, brickM, { parent: H, p: [0, 1.11, 0.5] });
-  mesh(G.box(0.3, 0.26, 0.1, 0.04), mat('#cfc6b6', { rough: 0.9 }), { parent: H, p: [0, 2.12, 1.26] });
-  mesh(archG(0.53, 0.81, 0.02), soot, { parent: H, p: [0, 1.11, 0.5] });
-  W.fire = [0,1].map(()=>mat('#421c22',{emissive:'#aa3415',ei:.68,nocache:true}));
-  mesh(archG(0.44, 0.5, 0.02), W.fire[0], { parent: H, p: [0, 1.11, 0.525], cast: false });
-  const flameM = mat('#ffab4a', { emissive: '#ff5c0d', ei: 1.65, rough: 0.6, nocache: true }), flameC = mat('#fff3c0', { emissive: '#ffd060', ei: 2.6, nocache: true });
-  W.flames = [];
-  // Silueta de llama curvada, con un corazón de luz independiente.
-  const flame = new THREE.LatheGeometry([[0,0],[.07,.008],[.088,.084],[.063,.17],[.03,.22],[0,.345]]
-    .map(([r,y])=>new THREE.Vector2(r,y)),10);
-  const pts=flame.attributes.position;
-  for(let i=0;i<pts.count;i++) {
-    const f=pts.getY(i)/.345;
-    pts.setX(i,pts.getX(i)+Math.sin(f*5)*f*.055);
-  }
-  flame.computeVertexNormals();
-  const fireSet = (parent, x0, y, z, n, sc) => {
-    const g=group({parent,p:[x0,y,z],s:sc});
-    const outer=new THREE.InstancedMesh(flame,flameM,n),heart=new THREE.InstancedMesh(flame,flameC,n);
-    const logs=new THREE.InstancedMesh(G.cyl(.05,.05,.36,7),mat('#5a3524',{rough:1}),4);
-    const embers=new THREE.InstancedMesh(G.sph(.04,6,5),mat('#ff7a2a',{emissive:'#ff5a1a',ei:2}),4);
-    for(const im of [outer,heart]){
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      im.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.27,.03),1);
-    }
-    const m=new THREE.Matrix4(),e=new THREE.Euler();
-    for(let i=0;i<4;i++){
-      logs.setMatrixAt(i,m.makeRotationFromEuler(e.set(Math.PI/2,0,.3-i*.2)).setPosition(-.24+i*.16,.04,.02));
-      embers.setMatrixAt(i,m.makeTranslation(-.2+i*.14,.06,.1));
-    }
-    logs.castShadow=true;
-    for(const im of [outer,heart,logs,embers]){im.receiveShadow=true;im.matrixAutoUpdate=false;g.add(im);}
-    const twists=Array.from({length:n},(_,i)=>new THREE.Matrix4().makeRotationY(i*2.7));
-    const core=new THREE.Matrix4().makeScale(.56,.56,.56).setPosition(0,0,.06);
-    W.flames.push({g,outer,heart,twists,core});
-  };
-  fireSet(H, 0, 1.12, 1.06, 5, 1);
-  // hueco bajo la repisa: leñera, o segunda boca cuando se abre
-  for (const sx of [-1, 1]) mesh(G.box(0.16, 0.92, 0.52, 0.04), stoneM, { parent: H, p: [sx * 0.68, 0.46, 1.13] });
-  mesh(G.box(1.24, 0.9, 0.03, 0.01), soot, { parent: H, p: [0, 0.46, 0.89] });
-  mesh(G.box(1.24, 0.05, 0.5, 0.01), mat('#b9ae9c', { rough: 1 }), { parent: H, p: [0, 0.025, 1.13], cast: false });
-  W.logs = group({ parent: H, p: [0, 0.14, 1.12] });
-  for (let i = 0; i < 5; i++) { const l = mesh(G.cyl(0.11, 0.11, 0.42, 8), mat('#b07a4c'), { parent: W.logs, p: [-0.28 + (i % 3) * 0.28 + (i > 2 ? 0.14 : 0), i > 2 ? 0.27 : 0.08, 0], r: [Math.PI / 2, 0, 0] }); mesh(G.cyl(0.085, 0.085, 0.43, 8), mat('#f0d2a0'), { parent: W.logs, p: l.position.toArray(), r: [Math.PI / 2, 0, 0] }); }
-  W.mouth2 = group({ parent: H }); mesh(G.box(1.0, 0.5, 0.02, 0.01), W.fire[1], { parent: W.mouth2, p: [0, 0.4, 0.91], cast: false }); fireSet(W.mouth2, 0, 0.06, 0.96, 4, 0.8); W.flames[1].lower = true; W.mouth2.visible = false;
+  const HF = W.hornoFuera = group({ parent: H }); W.horno = hazHorno(HF); W.hornoH = H;
+  // Lecho de brasas y llamas de la boca de arriba; abajo, leña o la segunda boca.
+  W.brasas = [pieza('brasas', { parent: HF, p: [-.27, 1.10, .34], s: .72, rol: 'horno' }), pieza('brasas', { parent: HF, p: [.28, 1.10, .30], r: 2.2, s: .72, rol: 'horno' })]; pieza('tizon', { parent: HF, p: [-.05, 1.22, .36], r: [.2, .5, .1], s: .8, rol: 'horno' });
+  W.llamas = [llamas([[-.34, 1.13, .36, .62, .46], [-.16, 1.14, .26, .74, .62], [.03, 1.14, .38, .66, .52], [.20, 1.14, .24, .78, .66], [.36, 1.13, .36, .60, .44]], HF)];
+  W.logs = group({ parent: HF, p: [0, .06, .98] }); for (const [x, y, a] of [[-.36, .13, .2], [-.05, .13, 1.7], [.27, .13, 2.9], [-.20, .36, 4.1], [.12, .36, .9]]) pieza(['lenop', 'lenoa', 'lenor'][Math.round(Math.abs(x) * 10) % 3], { parent: W.logs, p: [x, y, -.24], r: [Math.PI / 2, a, 0], s: .82, rol: 'horno' });
+  W.mouth2 = group({ parent: HF }); W.brasas2 = pieza('brasas', { parent: W.mouth2, p: [0, .05, .72], s: [1.05, .72, .72], rol: 'horno' }); W.llamas.push(llamas([[-.32, .09, .70, .56, .32], [-.10, .10, .62, .64, .42], [.13, .10, .68, .62, .38], [.34, .09, .66, .56, .34]], W.mouth2)); W.llamas[1].lower = true; W.mouth2.visible = false;
   // pala
   const peel = group({ parent: B, p: [6.35, 0.1, -3.35], r: [0, 0, 0.1] });
   mesh(G.cyl(0.03, 0.03, 1.9, 8), woodM, { parent: peel, p: [0, 1.0, 0] }); mesh(G.box(0.36, 0.5, 0.04, 0.03), woodM, { parent: peel, p: [0, 2.1, 0] });
   W.ovenLight = new THREE.PointLight(0xff9a3c, 0, 7, 1.6); W.ovenLight.position.set(5.1, 1.62, -4.27); scene.add(W.ovenLight);
-  W.ovenSlots.push({ p: [5.1, 1.24, -3.76], holder: group({ parent: B, p: [5.1, 1.24, -3.76], s: 0.81 }) }, { p: [5.1, 0.20, -3.76], holder: group({ parent: B, p: [5.1, 0.20, -3.76], s: 0.82 }) });
+  W.ovenSlots.push({ p: [5.1, 1.21, -4.06], holder: group({ parent: B, p: [5.1, 1.21, -4.06], s: 0.84 }) }, { p: [5.1, 0.16, -4.06], holder: group({ parent: B, p: [5.1, 0.16, -4.06], s: 0.86 }) });
   W.obstacles.push([3.85, -5.9, 6.4, -3.7]);
 
   W.dress = dressBakery(B, H, W.trasera);
@@ -1049,25 +1002,11 @@ export function updateWorld(dt, hour, o = {}) {
   if (o.zone === 'huerta') { W.bees.forEach((b, i) => { const a = t * (1.6 + i * 0.3) + i * 2; b.position.set(Math.cos(a) * (0.6 + (i % 2) * 0.25), 1.0 + Math.sin(a * 1.7) * 0.3, 0.3 + Math.sin(a) * 0.5); }); if (W.sprinkler.visible) W.sprHead.rotation.y = t * 5; for (const p of W.plots) if (p.star.visible) { const f = t * .9 + p.col * 1.7 + p.row, q = Math.max(0, Math.sin(f * .37)); p.star.position.set(Math.sin(f) * .34 * (1 - q), p.starY + Math.sin(t * 3 + p.col) * .07, Math.cos(f * 1.3) * .22 * (1 - q)); p.star.rotation.y = f * 1.2; const al = -.3 + Math.sin(t * (17 - 11 * q) + p.col) * .85; p.star.alas[0].rotation.z = al; p.star.alas[1].rotation.z = -al; } }
   W.fermGlow.emissiveIntensity = 0.3 + Math.sin(t * 2) * 0.05;
   W.fermDoor.rotation.y += ((o.fermOpen ? 1.75 : 0) - W.fermDoor.rotation.y) * (1 - Math.exp(-dt * 12)); W.fermDial.rotation.z = -0.9 + Math.sin(t * 0.7) * 0.08 - (o.fermBusy ? 0.7 : 0);
-  for (const fs of W.flames) {
-    if(fs.lower&&!W.mouth2.visible)continue;
-    const cooking = o.baking?.[fs.lower?1:0];
-    const pw=(o.fire??.6)*(cooking ? .58 : .9);
-    fs.g.position.z = fs.lower ? .96 : cooking ? .81 : 1.06;
-    const width=.7+pw*.5;
-    for(let i=0;i<fs.outer.count;i++){
-      const k=.25+pw*(.85+Math.sin(t*11+i*2.1)*.22+Math.sin(t*23+i)*.12);
-      fireMatrix.makeRotationZ(Math.sin(t*7+i)*.14).scale(fireScale.set(width,Math.max(.05,k*1.5),width));
-      fireMatrix.setPosition(-.3+i*.6/(fs.outer.count-1),0,(i%2)*.06);
-      fs.outer.setMatrixAt(i,firePiece.multiplyMatrices(fireMatrix,fs.twists[i]));
-      fs.heart.setMatrixAt(i,firePiece.multiplyMatrices(fireMatrix,fs.core));
-    }
-    fs.outer.instanceMatrix.needsUpdate=fs.heart.instanceMatrix.needsUpdate=true;
-  }
+  for (const l of W.llamas) { const co = o.baking?.[l.lower ? 1 : 0], br = (o.fire ?? .6); l.m.visible = br > .04; l.f.value = (.30 + .95 * br) * (co ? .74 : 1); }
   const f = 1.1 + Math.sin(t * 9) * 0.18 + Math.sin(t * 23) * 0.1;
   const fl = 0.04 + (o.fire ?? 0.6) * 1.54;
-  W.fire[0].emissiveIntensity = f * (o.baking?.[0] ? 1.5 : 0.9) * fl; W.fire[1].emissiveIntensity = f * (o.baking?.[1] ? 1.5 : 0.8) * fl;
-  W.ovenLight.intensity = (1.48 + n * 1.35) * f * .58 * fl;
+  hornoU.value = Math.min(1, .10 + (o.fire ?? .6) * 1.15) * (.92 + .10 * Math.sin(t * 9) + .06 * Math.sin(t * 23)); W.horno.paso(dt, { fire: o.fire, mira: o.panEn, crudo: o.crudo });
+  W.ovenLight.intensity = (1.48 + n * 1.35) * f * .58 * fl * (W.ovenLight.k ?? 1);
   if(W.regOpen>0){
     W.regOpen=Math.max(0,W.regOpen-dt*1.3);
     const ro=Math.sin(Math.min(1,W.regOpen*1.6)*Math.PI/2);

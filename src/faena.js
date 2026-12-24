@@ -15,7 +15,7 @@ const rayo = new THREE.Ray(), v = new THREE.Vector3(), v2 = new THREE.Vector3(),
 export function ponte(o) {
   faena.a?.deja(true);
   const F = {
-    t: 0, dt: 0, mano: false, ha: 0, px: innerWidth / 2, py: innerHeight / 2, dx: 0, dy: 0, dedo: null, tactil: false, teclas: new Set(), viva: true, suelto: o.suelto !== false, nombre: o.nombre || '', mezcla: 0, vista: o.vista ? { curva: .0092, luzK: .6, ...o.vista, mezcla: 0 } : null,
+    t: 0, dt: 0, mano: false, ha: 0, px: innerWidth / 2, py: innerHeight / 2, dx: 0, dy: 0, dedo: null, tactil: false, teclas: new Set(), viva: true, suelto: o.suelto !== false, nombre: o.nombre || '', vivo: !!o.vivo, mezcla: 0, vista: o.vista ? { curva: .0092, luzK: .6, ...o.vista, mezcla: 0 } : null,
     /** Punto del plano horizontal a esa altura bajo el dedo (la vista de faena apenas curva). */
     en(y = 0, x = F.px, z = F.py) { v.set(x / innerWidth * 2 - 1, 1 - z / innerHeight * 2, .5).unproject(camera); rayo.origin.copy(camera.position); rayo.direction.copy(v).sub(camera.position).normalize(); const t = (y - rayo.origin.y) / rayo.direction.y; return t > 0 ? v2.copy(rayo.origin).addScaledVector(rayo.direction, t).clone() : null; },
     /** Punto del plano que mira a la cámara y pasa por p. */
@@ -24,7 +24,9 @@ export function ponte(o) {
     pulsa() { if (!F.viva || F.mano) return; F.mano = true; F.ha = 0; o.pulsa?.(F); }, suelta() { if (!F.viva || !F.mano) return; F.mano = false; o.suelta?.(F, F.ha); },
     tecla(k, baja, rep) {
       if (!F.viva) return; if (!baja) { F.teclas.delete(k); if (ACCION.has(k)) F.suelta(); return; } if (rep) return; F.teclas.add(k); if (o.tecla?.(F, k)) return;
-      if (ACCION.has(k)) return F.pulsa(); if (F.suelto && (k === 'escape' || k === 'q')) F.deja();
+      if (ACCION.has(k)) return F.pulsa(); if (!F.suelto) return;
+      // Q hace lo que diga su botón (a veces, terminar deprisa); Escape se va sin más.
+      if (k === 'q') { const b = document.querySelector('#hands [data-q]'); return b ? b.click() : F.deja(); } if (k === 'escape') { F.esc = true; F.deja(); }
     },
     puntero(tipo, e) {
       if (!F.viva) return; if (tipo === 'down') { if (F.dedo != null) return; F.dedo = e.pointerId; F.tactil = e.pointerType === 'touch'; F.px = e.clientX; F.py = e.clientY; F.dx = F.dy = 0; F.pulsa(); return; }
@@ -39,3 +41,5 @@ export function ponte(o) {
 }
 /** ¿Hay manos ocupadas? (también mientras la cámara vuelve) */
 export const ocupada = () => !!faena.a?.viva;
+/** ¿Se para el día mientras tanto? El horno se vigila con el obrador en marcha. */
+export const parada = () => !!faena.a?.viva && !faena.a.vivo;

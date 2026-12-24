@@ -539,6 +539,8 @@ export function setTimeOfDay(hour, weatherDim = 0) {
   sun.position.set(camTarget.x + Math.sin(ang) * 14, 15 - Math.abs(ang) * 5, camTarget.z + 9 + Math.cos(ang) * 3);
   sun.target.position.set(camTarget.x, 0, camTarget.z - 1);
   fill.intensity = 0.48 + light.night * 0.23;
+  // Desde dentro del horno manda el fuego: el día se queda fuera.
+  if (cam.libre?.oscuro) { const k = cam.libre.oscuro * (cam.libre.mezcla ?? 1); sun.intensity *= 1 - k * .55; hemi.intensity *= 1 - k * .42; fill.intensity *= 1 - k; }
   // En un contraplano la luz de relleno viene de donde está la cámara.
   const Lb = cam.libre; if (Lb?.luz) { fill.position.set(...Lb.luz); fill.intensity += Lb.luzK ?? 1; fill.color.setHex(0xffe6c4); } else if (fill.position.x !== 8) { fill.position.set(8, 6, 12); fill.color.setHex(0xbcd0ff); }
   const key = light.skyTop.getHexString() + light.skyBot.getHexString();

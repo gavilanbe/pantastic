@@ -14,7 +14,7 @@ import {bakerChecks} from './baker-checks.mjs';
 import {interfaceChecks} from './interface-checks.mjs';
 import {neighborChecks} from './neighbor-checks.mjs';
 import {characterChecks} from './character-checks.mjs';
-import {craftChecks} from './craft-checks.mjs';
+import {craftChecks,fieldChecks,fingerChecks} from './craft-checks.mjs';
 import {postChecks} from './post-checks.mjs';
 import {oloresChecks} from './olores-checks.mjs';
 import {amasa,aMaquina,firma} from './amasa.mjs';
@@ -323,6 +323,8 @@ const pruebas={
  rendimiento:performanceChecks,
  correo:postChecks,
  oficio:craftChecks,
+ campo:fieldChecks,
+ dedo:fingerChecks,
  vecinos:neighborChecks,
  personajes:characterChecks,
  obrador:bakerChecks,

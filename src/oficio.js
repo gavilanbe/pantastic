@@ -6,10 +6,10 @@ import { escena, nace, muere, px, py, ancho, alto, K, enPagina } from './colgade
 import { hazMadre } from './madre.js';
 import { globo, parrafo } from './bocadillos.js';
 import { tacto } from './enseres.js';
-import { sfx, blip } from './audio.js';
+import { sfx, blip, note } from './audio.js';
 import { reduced } from './feel.js';
 
-const { sin, cos, abs, min, max, PI, random, hypot } = Math;
+const { sin, cos, abs, min, max, PI, random, hypot, exp } = Math;
 const tactil = matchMedia('(pointer:coarse)').matches;
 /** El juego, visto desde una faena: S, R, pan, ui, hit(s), relax, conmuta. */
 export let G = null; export const montarOficio = (ctx) => { G = ctx; };
@@ -21,24 +21,41 @@ export function novato(n, veces = 2) { const v = G.S.hecho ||= {}; const k = v[n
 
 // ---------- letras que saltan ----------
 const golpes = [], _a = v3(), _b = v3();
+/** El canto mojado en chocolate: con él, la palabra se lee sobre cualquier fondo. */
+const choco = new THREE.MeshBasicMaterial({ color: 0x47200f, side: THREE.BackSide }); choco.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=normal*.082;transformed.z-=.05;'); }; choco.userData.noPack = true;
+function moja(r) { for (const l of r.letras) { const m = new THREE.Mesh(l.m.geometry, choco); m.frustumCulled = false; m.renderOrder = -1; l.m.add(m); } return r; }
 /** Una palabra de masa que nace del golpe, aguanta un instante y se hace migas. */
 export function golpe(txt, p, o = {}) {
+  if (o.capa) return grito(txt, p, o);
   const r = rotulo(txt, { alto: o.alto || .34, aire: .02, plano: true }), cerca = o.cerca ?? .62; if (p.isVector3) p = [p.x, p.y, p.z];
   // Con dos números, el sitio se da en la pantalla (-1 a 1) y a la distancia de lo que se mira.
   if (p.length === 2) { const L = cam.libre, d = L ? hypot(L.x - L.mx, L.y - L.my, L.z - L.mz) : 9; _a.set(p[0], p[1], .5).unproject(camera).sub(camera.position).normalize(); const f = _b.set(0, 0, -1).applyQuaternion(camera.quaternion); _a.multiplyScalar(d / _a.dot(f)).add(camera.position); p = [_a.x, _a.y, _a.z]; }
-  _a.set(...p); _b.copy(camera.position); r.position.copy(_b).lerp(_a, cerca); const s = r.scale.x * cerca; r.scale.setScalar(s); r.quaternion.copy(camera.quaternion); r.rotateZ(o.giro ?? (random() - .5) * .22); scene.add(r); r.traverse(q => { q.castShadow = q.receiveShadow = false; });
+  _a.set(...p); _b.copy(camera.position); r.position.copy(_b).lerp(_a, cerca); const s = r.scale.x * cerca; r.scale.setScalar(s); r.quaternion.copy(camera.quaternion); r.rotateZ(o.giro ?? (random() - .5) * .22); scene.add(moja(r)); r.traverse(q => { q.castShadow = q.receiveShadow = false; }); cabe(r);
   for (const l of r.letras) { l.s.v = .01; l.s.t = 1; l.g = (random() - .5) * 5; l.vy = 0; l.dy = 0; l.gz = (random() - .5) * .16; if (l.v) { l.v.tueste = o.tueste ?? 1; l.v.luz = .1; } }
   golpes.push({ r, t: 0, dura: o.dura ?? .62, s, p }); return r;
 }
+/** Que la palabra entre entera, también en vertical y pegada al borde. */
+function cabe(r) {
+  const f = _b.set(0, 0, -1).applyQuaternion(camera.quaternion), d = _a.copy(r.position).sub(camera.position).dot(f), alto = d * Math.tan(camera.fov * PI / 360), an = alto * camera.aspect, w = r.userData.ancho * r.scale.x / r.alto / 2 + .001, k = min(1, an * .86 / w); r.scale.multiplyScalar(k);
+  const p = _a.copy(r.position).project(camera), m = max(0, .94 - w * k / an), x = clamp(p.x, -m, m); if (abs(x - p.x) > .002) { _a.set((x - p.x) * an, 0, 0).applyQuaternion(camera.quaternion); r.position.add(_a); }
+}
+/** La palabra sigue a lo que nombra aunque la cámara se esté moviendo, sin salirse. */
+function sitioGrito(p, m, s) { const q = p.length === 2 ? { x: p[0], y: p[1] } : toScreen(p[0], p[1], p[2]); return [px(clamp(q.x, m, max(m, ancho - m))), py(clamp(q.y, 70 * K + s * 1.4, alto - 90 * K))]; }
+/** Lo mismo, pero por delante del mundo y a tamaño de pantalla: para lo que se lee sí o sí. */
+function grito(txt, p, o) {
+  const r = rotulo(txt, { alto: 1.4, aire: .02, plano: true, inter: o.inter || 1.75 }), an = r.userData.ancho, s = min((o.alto || 62) * K / 1.4, ancho * .88 / an); r.position.set(...sitioGrito(p, an * s / 2 + 14, s), 90); r.scale.setScalar(s); r.rotation.z = o.giro ?? (random() - .5) * .10; escena.add(moja(r)); let es = 0;
+  for (const l of r.letras) { l.s.v = .01; l.s.t = 1; l.g = (random() - .5) * 5; l.vy = 0; l.dy = 0; l.gz = (random() - .5) * .16; if (l.v) { l.v.tueste = o.tueste ?? 1; l.v.luz = .08; } if (l.ch === '★') { l.menor = .82; l.tarda = .30 + es++ * .13; } }
+  golpes.push({ r, t: 0, dura: o.dura ?? .8, s, p, capa: 1 }); return r;
+}
 function pasoGolpes(dt) {
   for (let i = golpes.length - 1; i >= 0; i--) {
-    const q = golpes[i]; q.t += dt; let vivas = 0;
+    const q = golpes[i]; q.t += dt; let vivas = 0; if (q.capa && q.p.length === 3) { const [x, y] = sitioGrito(q.p, q.r.userData.ancho * q.s / 2 + 14, q.s), k = q.t < .12 ? 1 : 1 - exp(-dt * 12); q.r.position.x += (x - q.r.position.x) * k; q.r.position.y += (y - q.r.position.y) * k; }
     q.r.letras.forEach((l, k) => {
-      const t = q.t - k * .022; if (t > 0) l.s.step(min(dt, .03)); let e = max(.001, l.s.v);
+      const t = q.t - (l.tarda ?? k * .022); if (t > 0) { if (l.tarda && !l.suena) { l.suena = 1; note(3 + Math.round((l.tarda - .30) / .13) * 2, .12); } l.s.step(min(dt, .03)); } let e = max(.001, l.s.v);
       if (t > q.dura) { l.vy -= 14 * dt; l.dy += (l.vy + 2.6) * dt; l.gz += l.g * dt; e *= clamp(1 - (t - q.dura) / .34, 0, 1); }
-      if (t < q.dura + .34) vivas++; l.piv.position.set(l.x, l.y + l.dy, 0); l.piv.rotation.z = l.gz; l.piv.scale.set(e, e, e);
+      if (t < q.dura + .34) vivas++; l.piv.position.set(l.x, l.y + l.dy, 0); l.piv.rotation.z = l.gz; l.piv.scale.setScalar(e * (l.menor || 1));
     });
-    if (!q.migas && q.t > q.dura + .05) { q.migas = 1; burst('crumb', q.r.position.x, q.r.position.y, q.r.position.z, 9, { tam: .34 }); }
+    if (!q.migas && q.t > q.dura + .05) { q.migas = 1; if (!q.capa) burst('crumb', q.r.position.x, q.r.position.y, q.r.position.z, 9, { tam: .34 }); }
     if (!vivas) { for (const l of q.r.letras) l.m.material?.dispose?.(); q.r.removeFromParent(); golpes.splice(i, 1); }
   }
 }
@@ -67,9 +84,9 @@ export const madre = (g, cara) => { if (aso?.v) { if (g) aso.M.act(g); if (cara)
 let bots = [];
 /** Botones de masa abajo a la derecha: [{ tx, te, fn, claro }]. El primero es el principal. */
 export function asas(lista, dice = '') {
-  sinAsas(); const r = document.createElement('div'); r.id = 'hands'; r.className = 'oficio'; r.innerHTML = `<p role="status" class="so-lee">${dice}</p>` + lista.map((b, i) => `<button class="a${i}" aria-label="${b.tx}"></button>`).join(''); document.body.append(r);
+  sinAsas(); const r = document.createElement('div'); r.id = 'hands'; r.className = 'oficio'; r.innerHTML = `<p role="status" class="so-lee">${dice}</p>` + lista.map((b, i) => `<button class="a${i}"${b.te === 'Q' ? ' data-q' : ''} aria-label="${b.tx}"></button>`).join(''); document.body.append(r);
   let x = 0; lista.forEach((b, i) => {
-    r.querySelector('.a' + i).onclick = () => b.fn(); const p = parrafo(`<b>${b.tx}</b>` + (tactil ? '' : ` <kbd>${b.te}</kbd>`), 260, 17.5), w = p.w + 34, h = p.h + 18, e = globo(w, h, { tueste: b.claro ? .12 : .75, grosor: 12, k: 300, f: 13, dibuja: (g, w, h) => p.pinta(g, (w - p.w) / 2, (h - p.h) / 2 + 1) }), en = x + w / 2; x += w + 10;
+    const bt = r.querySelector('.a' + i); bt.onclick = () => b.fn(); if (b.baja) { bt.onpointerdown = (ev) => { ev.preventDefault(); bt.setPointerCapture?.(ev.pointerId); b.baja(); }; bt.onpointerup = bt.onpointercancel = () => b.sube(); } const p = parrafo(`<b>${b.tx}</b>` + (tactil ? '' : ` <kbd>${b.te}</kbd>`), 260, 17.5), w = p.w + 34, h = p.h + 18, e = globo(w, h, { tueste: b.claro ? .12 : .75, grosor: 12, k: 300, f: 13, dibuja: (g, w, h) => p.pinta(g, (w - p.w) / 2, (h - p.h) / 2 + 1) }), en = x + w / 2; x += w + 10;
     const bo = { e, y: new Spring(1.4, 120, 12), ok: b.ok }; const se = nace({ g: e.g, paso(dt, T) { bo.y.t = bo.fuera || bo.ok && !bo.ok() ? 1.4 : 0; bo.y.step(dt); const X = ancho - (22 + en) * K, Y = alto - 40 * K + bo.y.v * 110 * K; e.en(X, Y, 6); tacto('#hands .a' + i, X, Y, w * K, h * K); if (e.paso(dt, T) || bo.fuera && bo.y.v > 1.2) queueMicrotask(() => { e.suelta?.(); muere(se); }); } }); bots.push(bo);
   });
 }
