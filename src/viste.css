@@ -34,7 +34,7 @@ body.viste.panel-open #modal{background:none!important;backdrop-filter:none!impo
 .agenda.vestido .village-head svg{margin-right:26px}
 .air-panel.vestido .air-label{--tinta:#fff8e6;--tenue:#ffe9b8}
 .air-panel.vestido .air-hero{margin:10px 12px 0;border-radius:4px}
-.radio.vestido .rd-ticks i{background:var(--tinta)!important}
+
 .air-panel.vestido .air-controls>span{--tinta:#ffe9c4}
 .book.vestido .doily img{width:100%;height:100%;max-width:130px;max-height:130px;object-fit:contain}
 

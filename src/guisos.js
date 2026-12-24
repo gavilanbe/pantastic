@@ -15,7 +15,7 @@ export const GUISOS = {
 };
 export const GUISO_ORDER = Object.keys(GUISOS);
 /** Cómo pide lo que falta: sin decirlo del todo. */
-const PIDE = {
+export const PIDE = {
   ajo: 'algo que <b>espante visitas</b>', trucha: 'un pez <b>con prisa</b>', barbo: 'un pez <b>con bigote</b>', anguila: 'algo que <b>salga de noche</b>', cangrejo: 'algo que <b>ande de lado</b>', esparrago: 'algo que <b>nunca está donde miras</b>', menta: 'algo <b>con los pies en el agua</b>', naranja: 'algo que <b>perfume la masa</b>', fresa: 'algo que <b>no llega al cesto</b>',
   tomate: 'algo que <b>sepa a tomate</b>', romero: 'algo que <b>huela a domingo</b>', calabaza: 'algo que <b>pese como un saco</b>', castana: 'algo <b>con erizo</b>', seta: 'algo de <b>después de llover</b>', uva: 'algo que <b>de seco es pasa</b>', col: 'algo que <b>aguante la helada</b>', pinon: 'algo que <b>cueste una piña</b>',
 };

@@ -166,6 +166,16 @@ chocolate y las fotos pegadas, que son rebanadas.
 
 **Regla**: aquí tampoco se nombra la enfermedad. No es una prueba de memoria ni la cura.
 
+### La radio
+
+Es una rebanada de pan de molde sobre una banqueta, en el rincón de los clientes. La espiga calada es el altavoz, el huevo frito abre la yema cuando la emisora entra limpia, las varillas de batir son la antena y las siete galletas, las teclas. Una galleta sin emisora está cruda; al encontrarla, se hornea delante de quien juega.
+
+- **Detrás de cada emisora hay un vecino**, y dice una cosa al día que sirve: Brinco, el tiempo de mañana; Tejo, qué hay hoy en el monte y dónde; Pipa, la contraseña de su puesto; Charca, dos pistas de un guiso; Zarza, una carta sin firmar con un gusto por descubrir; Don Ulular, el tema del domingo. En los discos de la abuela no hay nadie al micrófono: habla Madre, que se acuerda.
+- **Cada cual tiene su música y no la dice: se le nota en los pies.** Quien la oye mientras espera la baila y no mira el reloj. Una vez al día alguien se atreve con el dial, pone la suya, la baila en la alfombra y lo deja como estaba. Si quien juega ya lo ha tocado hoy, nadie se lo cambia.
+- **Un disco al día para quien se quiera.** Se escribe el papelito, se echa por arriba como en una tostadora y lo lee quien esté al micrófono, aunque le toque leer su propio nombre. Si era su música, el cariño sube el triple. Al entrar en la tienda, lo cuenta.
+- **A Hogaza se le dedica uno solo**, y con sus discos. Contesta por carta: lo cantó entero, con el salto y todo.
+- En la fonda y en el molino suena lo que emiten desde allí. En casa, la gramola pasa de un disco a otro de los que ya se conocen.
+
 ## El mostrador
 
 Vender es enseñar pan de cerca a alguien que pone cara. Quien compra se sube a un

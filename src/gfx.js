@@ -284,7 +284,7 @@ const skyTex = canvasTex(4, 256, () => {});
 skyTex.anisotropy = 1;
 export const sun = new THREE.DirectionalLight(0xffffff, 2.4);
 export const hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb89a78, 1.0);
-export const fill = new THREE.DirectionalLight(0xbcd0ff, 0.35);
+export const fill = new THREE.DirectionalLight(0xbcd0ff, 0.35); const CERO = [0, 0, 0];
 
 const tiltKernel=`
     uniform sampler2D tDiffuse; uniform vec2 dir; uniform float focus; uniform float amount; uniform vec2 res; varying vec2 vUv;
@@ -543,6 +543,8 @@ export function setTimeOfDay(hour, weatherDim = 0) {
   if (cam.libre?.oscuro) { const k = cam.libre.oscuro * (cam.libre.mezcla ?? 1); sun.intensity *= 1 - k * .55; hemi.intensity *= 1 - k * .42; fill.intensity *= 1 - k; }
   // En un contraplano la luz de relleno viene de donde está la cámara.
   const Lb = cam.libre; if (Lb?.luz) { fill.position.set(...Lb.luz); fill.intensity += Lb.luzK ?? 1; fill.color.setHex(Lb.luzC ?? 0xffe6c4); } else if (fill.position.x !== 8) { fill.position.set(8, 6, 12); fill.color.setHex(0xbcd0ff); }
+  // `luzA`: a dónde apunta. Sin ella, la luz solo da una dirección contada desde el origen.
+  { const a = Lb?.luz && Lb.luzA || CERO, p = fill.target.position; if (p.x !== a[0] || p.y !== a[1] || p.z !== a[2]) { p.set(...a); fill.target.updateMatrixWorld(); } }
   const key = light.skyTop.getHexString() + light.skyBot.getHexString();
   if (key !== skyKey) {
     skyKey = key;

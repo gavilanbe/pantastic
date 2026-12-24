@@ -100,6 +100,7 @@ export function pickTarget(R,x,y) {
   }
   // El naranjo cargado manda sobre la flor que le sale de encima.
   if(!R.carry&&target?.activity!=='naranja')for(const f of FUENTES)if(f.on&&f.k>.5)check({fuente:f,activity:'olor'},f.x,f.y+1.35,f.z,.62,.95);
+  if(W.radio)check({x:W.radio.st[0],z:W.radio.st[1],activity:'radio'},W.radio.x,1.16,W.radio.z,.52,.72);
   const home={x:W.homeSpot[0],z:W.homeSpot[1],activity:'visita'};
   check(home,14.57,1.71,-4.42,2.014,1.961);
   check(home,13.086,1.124,-2.937,.56,.45);

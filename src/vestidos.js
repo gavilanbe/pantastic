@@ -3,7 +3,7 @@
 import { pinzas, clavos, chincheta, marco, anilla, colgado, celo, cordel, grupo, y } from './adornos.js';
 import { fichaVecina, tarda } from './ficha.js';
 import { cartaCuerpo } from './carta.js';
-import { caja, tarroLata, dial, aguja, altavoz, barra, bola, interruptor, palillo, flecha } from './muebles.js';
+import { caja, tarroLata, barra, interruptor, palillo, flecha } from './muebles.js';
 
 const si = (s) => (el) => el.matches(s) ? 1 : 0, dentro = (s, d) => (el) => el.closest(s)?.matches(d) ? 1 : 0;
 const ELEGIDO = '.sel,.on,.active,.main,.got,.hot,[aria-pressed=true],[aria-selected=true]';
@@ -65,13 +65,6 @@ export const VESTIDOS = [
     ['.challenge', { ...NOTA, z: -16, comba: 6, m: [0, 0], con: pinchada }], ['.rewards', { ...PIZARRA, z: -20, quieto: 1, con: (w, h) => marco(w, h, 11, M.clara) }], ['.rewards .special img', { t: 'pan', z: 4, k: 1.1, quieto: 1 }],
     ['.club-body section > p', { ...KRAFT, z: -20, quieto: 1, m: [6, 4] }],
     ['.club-seals i', { t: 'bollo', g: 6, claro: TOSTA, canto: CANTO, tueste: si('.on'), hincha: (el) => el.matches('.on') ? 1 : .4, z: -4, quieto: 1, tinta: '#5a2f22' }],
-  ] },
-  // La radio es una radio.
-  { de: '.radio', giro: 2, piezas: [
-    ['.rd-body', { t: 'esmalte', c1: '#ef7f66', c2: '#bf4836', r: 46, g: 46, bis: 13, z: -30, quieto: 1, m: [4, 4] }], ['.rd-handle', { t: 'haz', haz: (w, h) => cordel([[-w / 2 + 6, -h / 2 - 6, 0], [-w / 2 + 10, h / 2 - 12, 6], [0, h / 2, 8], [w / 2 - 10, h / 2 - 12, 6], [w / 2 - 6, -h / 2 - 6, 0]], 8), z: -40, quieto: 1 }],
-    ['.rd-grille', { t: 'haz', haz: altavoz, z: -26, quieto: 1 }], ['.rd-face', { t: 'esmalte', c1: '#fff6da', c2: '#f0d79c', r: 14, g: 8, bis: 3, z: -25, quieto: 1 }], ['.rd-needle', { t: 'haz', haz: aguja, z: -20, quieto: 1 }],
-    ['.rd-knob', { t: 'haz', haz: dial, z: -26 }], ['.rd-eye', { t: 'haz', haz: bola, z: -22, quieto: 1 }], ['.rd-pow', { t: 'haz', haz: interruptor, z: -26 }],
-    ['.rd-label', { ...NOTA, z: -18, quieto: 1, con: (w, h) => celo(w, h, .03) }], ['.rd-presets button,.rd-presets span', { ...BOTON, g: 8, tueste: (el) => el.matches('.on') ? 1 : el.disabled || el.matches('.lock') ? 0 : .3 }],
   ] },
   // Los oficios, sobre un tablón.
   { de: '.market', piezas: [

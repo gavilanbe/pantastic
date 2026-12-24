@@ -10,16 +10,22 @@ page.on('console', m => { if (m.type() === 'error') { bad++; console.log('[error
 page.on('response', r => { if (r.url().includes('/snd/') && r.status() >= 400) miss.push(r.url().split('/snd/')[1]); });
 const loaded = new Set(); page.on('requestfinished', r => { if (r.url().includes('/snd/')) loaded.add(r.url().split('/snd/')[1]); });
 const check = (ok, what) => { console.log((ok ? '  ok  ' : ' FALLO ') + what); if (!ok) bad++; };
-await page.goto(`http://127.0.0.1:${port}/`); await page.waitForFunction('window.game && window.game.ready'); await page.waitForTimeout(1000);
-await page.keyboard.press('e'); await page.waitForTimeout(3200); await page.keyboard.press('e'); await page.waitForTimeout(3400); await page.keyboard.press('e'); await page.waitForTimeout(5000);
+const pulsa = async (k, ms = 300) => { await page.keyboard.press(k); await page.waitForTimeout(ms); };
+// El título, con su música; un gesto cualquiera despierta el sonido.
+await page.goto(`http://127.0.0.1:${port}/`); await page.waitForFunction('window.game && window.game.ready'); await page.waitForTimeout(900); await pulsa('Shift', 1600);
+check(loaded.has('mus_title.mp3'), 'la música del título se pide');
+await page.goto(`http://127.0.0.1:${port}/?probar=obrador&dia=6`); await page.waitForFunction(() => window.game?.mode === 'play', null, { timeout: 20000 }).catch(() => {});
+for (let i = 0, q = 0; i < 60 && q < 4; i++) { await page.waitForTimeout(250); const lio = await page.evaluate(() => !!(window.game.rodando || window.game.ui.dialogOpen || window.game.faena.a || window.game.mode !== 'play')); q = lio ? 0 : q + 1; if (lio) await page.keyboard.press('e'); }
 check(await page.evaluate(() => window.game.mode) === 'play', 'se llega a jugar con el audio encendido');
-await page.keyboard.down('d'); await page.waitForTimeout(900); await page.keyboard.up('d'); await page.keyboard.down('s'); await page.waitForTimeout(2600); await page.keyboard.up('s'); await page.waitForTimeout(2500);
+await page.keyboard.down('a'); await page.waitForTimeout(900); await page.keyboard.up('a'); await page.waitForTimeout(2200);
 check([...loaded].filter(f => /_[abc]\.mp3/.test(f)).length >= 35, `efectos cargados: ${[...loaded].filter(f => /_[abc]\.mp3/.test(f)).length}`);
-check(loaded.has('mus_title.mp3') && loaded.has('mus_day.mp3'), 'la música del título y de la radio se piden');
-check(loaded.has('amb_day.mp3') && loaded.has('amb_fire.mp3'), 'ambiente de pueblo y fuego del horno se piden');
+check(loaded.has('mus_day.mp3'), 'la de la radio también'); check(loaded.has('amb_day.mp3') && loaded.has('amb_fire.mp3'), 'ambiente de pueblo y fuego del horno se piden');
 check(!miss.length, 'ningún sonido falta' + (miss.length ? ': ' + miss.join(', ') : ''));
-await page.keyboard.press('r'); await page.waitForTimeout(500); check(await page.evaluate(() => window.game.ui.modalOpen), 'R abre la radio'); await page.keyboard.press('e'); await page.waitForTimeout(400);
-await page.keyboard.press('Escape'); await page.waitForTimeout(600); await page.screenshot({ path: path.join(root, 'shots/audio-pausa.png') });
+await pulsa('r'); await page.waitForFunction(() => window.game.faena.a?.nombre === 'radio', null, { timeout: 9000 }).catch(() => {}); check(await page.evaluate(() => window.game.faena.a?.nombre) === 'radio', 'R lleva a la radio'); await page.waitForTimeout(1200);
+const late = () => page.evaluate(async () => { const { nivelRadio } = await import('./src/audio.js'); let a = 1, b = 0; for (let i = 0; i < 24; i++) { const v = nivelRadio() || 0; a = Math.min(a, v); b = Math.max(b, v); await new Promise(r => setTimeout(r, 50)); } return [a, b]; });
+{ const [a, b] = await late(); check(b > .05 && b - a > .01, `la radio late con lo que suena (${a.toFixed(2)} a ${b.toFixed(2)})`); }
+await pulsa('x', 1500); { const [, b] = await late(); check(b < .05, `apagada, no late (${b.toFixed(2)})`); } await pulsa('x'); await pulsa('q', 900);
+await page.evaluate(() => window.game.travel('fonda')); await page.waitForTimeout(3200); check(loaded.has('mus_fonda.mp3'), 'en la fonda suena lo que emite la fonda');
 await page.goto(`http://127.0.0.1:${port}/escucha.html`); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(root, 'shots/escucha.png') });
 check(await page.locator('.snd').count() >= 40, 'la sala de escucha lista los sonidos');
 console.log(bad ? `${bad} problema(s)` : 'todo bien'); await browser.close(); srv.kill(); process.exit(bad ? 1 : 0);

@@ -172,6 +172,51 @@ export async function orchardChecks(o){
   await zone(null);await check('Al salir, la huerta deja de dibujarse',()=>{game.step(.2);let n=0;game.scene.traverseVisible(q=>{if(q.isInstancedMesh&&q.count===8&&q.parent?.position.x===-92)n++;});return n===0||n;});
 }
 
+/** La radio: el dial, quién habla en cada emisora, los discos dedicados y los vecinos que bailan. */
+export async function radioChecks(o){
+  const {p,press,step,check}=o,fresh=montado(o),{zone}=util(o),E=()=>p.evaluate(()=>game.faena.a?.estado?.());
+  const pon=async(f,s=1.2)=>{await p.evaluate(f=>{game.S.radio.f=f;},f);await step(s);};
+  await fresh('?test&rich&up&day=6');await p.evaluate(()=>{game.S.radio={f:89.3,off:false,found:{migas:1},last:'migas'};delete game.S.ach.v50;game.step(.1);});
+  await press('r');await step(3.4);await check('R lleva hasta la radio y se pone a los mandos',()=>game.faena.a?.nombre==='radio'&&Math.hypot(game.pan.x+5.6,game.pan.z+3.5)<1.4||[game.faena.a?.nombre,game.pan.x,game.pan.z].join());
+  await p.keyboard.down('d');await step(.8);await p.keyboard.up('d');await step(.1);await check('El dial gira con la flecha',()=>game.S.radio.f>89.8||game.S.radio.f);
+  await pon(91.45,1.6);await check('Cerca de una emisora el dial encaja solo, y queda encontrada',()=>Math.abs(game.S.radio.f-91.6)<.03&&game.S.radio.found.abuela===1||JSON.stringify(game.S.radio));
+  await pon(94.1,1.4);await check('La que aún no llega no se encuentra',()=>!game.S.radio.found.molino);
+  await p.evaluate(()=>{game.S.ach.v50=1;});await pon(94.1,1.8);await check('Con su logro, entra',()=>game.S.radio.found.molino===1&&game.faena.a.estado().dicha==='molino'||JSON.stringify(game.faena.a?.estado()));
+  await press('1');await step(1.6);await check('Las teclas llevan a las que ya se conocen',()=>Math.abs(game.S.radio.f-89.3)<.05||game.S.radio.f);await press('7');await step(.6);await check('Y a las otras no',()=>Math.abs(game.S.radio.f-89.3)<.05);
+  await press('x');await step(.2);await check('Se apaga',()=>game.S.radio.off===true);await press('x');await step(.2);
+  await pon(96.1,.1);await press('q');await step(.8);await check('Si se deja a medias, vuelve a la última que sonaba',()=>!game.faena.a&&[89.3,94.2].some(f=>Math.abs(f-game.S.radio.f)<.01)||game.S.radio.f);
+  await check('Las siete tienen algo que contar, con sol o sin él',async()=>{const O=await import('./src/ondas.js'),D=await import('./src/data.js');for(const S of [{...game.S,guisos:{},taste:{}},{...game.S,met:{},guisos:Object.fromEntries((await import('./src/guisos.js')).GUISO_ORDER.map(k=>[k,1]))}])for(const R of [game.R,{...game.R,forage:[],pipa:false},{...game.R,today:{bailado:1}}])for(const s of D.RADIO)for(const c of ['sol','lluvia','nubes','viento']){const q=O.cuenta(s.id,{S,R,clima:()=>c});if(!q.html||/undefined|null|NaN/.test(q.html)||!q.quien)return s.id+': '+q.html;}return true;});
+  // Un disco para alguien.
+  await p.evaluate(()=>{game.S.radio.f=89.3;game.S.pts.pua=20;game.S.radio.cola=[];game.tp(-4.8,-2.8,2);game.step(.3);});await press('e');await step(1.6);await press('e');await step(.4);
+  await check('Con la emisora limpia se escribe el papelito',()=>game.faena.a?.estado().fase==='nota'||JSON.stringify(game.faena.a?.estado()));
+  for(let i=0;i<9&&(await E())?.quien!=='pua';i++){await press('ArrowRight');await step(.15);}
+  await check('Las flechas pasan de un vecino a otro',()=>game.faena.a?.estado().quien==='pua');await press('e');await step(7.5);
+  await check('Se lee en antena y se cierra solo',()=>!game.faena.a&&game.S.radio.pide===game.S.day&&game.S.radio.cola.length===1&&game.S.radio.cola[0].bien===true||JSON.stringify([game.faena.a?.estado(),game.S.radio]));
+  await check('Si es su música, se nota en los corazones',()=>game.S.pts.pua===23||game.S.pts.pua);
+  await p.evaluate(()=>{game.tp(-4.8,-2.8,2);game.step(.3);});await press('e');await step(1.4);await press('e');await step(.3);await check('Uno al día',()=>game.faena.a?.estado().fase==='dial');await press('Escape');await step(.8);
+  await p.evaluate(()=>{game.tp(-1,-3,-1.5);game.R.spawns.length=0;game.R.cust.length=0;game.R.stroll.length=0;game.spawn('pua');for(let i=0;i<200&&!game.R.cust[0]?.disco;i++)game.step(.1);});
+  await check('Cuando entra, lo cuenta, y no lo repite',()=>game.R.cust[0]?.nb==='pua'&&game.R.cust[0].disco===2&&!game.S.radio.cola.length||JSON.stringify([game.R.cust[0]?.st,game.S.radio.cola]));
+  await check('Quien oye su música mientras espera no se impacienta tanto',()=>{const c=game.R.cust[0];game.step(3);return c.ch.son===1&&c.extraPatience>1&&game.S.radio.sabe?.pua==='migas'||[c.st,c.ch.son,c.extraPatience].join();});
+  await check('Con otra, solo mueve un pie',()=>{const c=game.R.cust[0],a=c.extraPatience;game.S.radio.f=94.2;game.step(1);return c.ch.son<.5&&c.extraPatience===a||[c.ch.son,c.extraPatience-a].join();});
+  // Alguien se atreve con el dial.
+  await check('Un vecino pone la suya, la baila y lo deja como estaba',async()=>{const B=await import('./src/bailar.js'),c=game.R.cust[0];game.R.today.tocada=0;game.R.today.dial=null;if(!B.seAtreve(c,{S:game.S,R:game.R,suena:'molino'}))return 'no se atreve';c.bought=true;c.st='served';B.vaAlDial(c,game.R);let vio=0;for(let i=0;i<260&&c.st==='alDial';i++){game.step(.1);if(Math.abs(game.S.radio.f-89.3)<.02&&c.ch.action==='dance')vio=1;}return vio&&c.st!=='alDial'&&Math.abs(game.S.radio.f-94.2)<.01&&game.S.radio.prest==null&&!B.seAtreve(c,{S:game.S,R:game.R,suena:'molino'})||JSON.stringify([vio,c.st,c.son,game.S.radio]);});
+  // La contraseña de Pipa.
+  await p.evaluate(()=>{game.R.cust.length=0;game.S.ach.rec5=1;game.tp(8.9,9.2,3);game.step(.3);});await check('Sin haber oído la contraseña, Pipa solo vende',()=>/Comprar/.test(game.vida.accion()?.text)||game.vida.accion()?.text);
+  await p.evaluate(()=>{game.S.radio.f=89.3;game.tp(-4.8,-2.8,2);game.step(.3);});await press('e');await step(1.2);await pon(97,3.2);await check('En el Swing la dicen',()=>game.R.today.clave===true);await press('q');await step(.8);
+  await p.evaluate(()=>{window.ing={...game.S.ing};game.tp(8.9,9.2,3);game.step(.3);});await press('e');await step(7.5);await check('Quien llega bailando se lleva un puñado, una vez',()=>!game.faena.a&&Object.keys(game.S.ing).filter(k=>game.S.ing[k]>(ing[k]||0)).length===1&&/Comprar/.test(game.vida.accion()?.text)||JSON.stringify([game.faena.a?.nombre,game.S.ing,game.vida.accion()?.text]));
+  // Hogaza.
+  await check('Con sus discos se le puede dedicar uno a Hogaza, y contesta por carta',async()=>{const O=await import('./src/ondas.js'),S={day:9,met:{lana:1},rec:{lana:1,tejo:2},radio:{discos:2}},a=O.oyentes(S,'abuela').includes('hogaza')&&!O.oyentes(S,'migas').includes('hogaza');O.dedica(S,'abuela','hogaza');const b=!O.cartaDelDisco(S);S.day=10;const c=O.cartaDelDisco(S)&&!O.oyentes(S,'abuela').includes('hogaza');S.radio.carta=10;return a&&b&&c&&!O.cartaDelDisco(S);});
+  // Con el dedo o el ratón.
+  await p.evaluate(()=>{game.S.radio.f=89.3;game.S.radio.found.abuela=1;game.tp(-4.8,-2.8,2);game.step(.3);});await press('e');await step(1.8);
+  const sitio=(a,y,b)=>p.evaluate(async([a,y,b])=>{const {enRadio}=await import('./src/radio.js'),{toScreen}=await import('./src/gfx.js'),q=toScreen(...enRadio(a,y,b));return [q.x,q.y];},[a,y,b]);
+  await p.mouse.click(...await sitio(-.318+.106,.628,.26));await step(1.6);await check('Se toca una tecla',()=>Math.abs(game.S.radio.f-91.6)<.05||game.S.radio.f);
+  { const [x,y]=await sitio(0,.85,.24);await p.mouse.move(x,y);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(x+i*14,y);await step(.04);}await p.mouse.up();await step(.1); }
+  await check('Y se gira arrastrando',()=>game.S.radio.f>92.6||game.S.radio.f);
+  await p.mouse.click(...await sitio(-.314,.822,.28));await step(.3);await check('El mando de la izquierda la apaga',()=>game.S.radio.off===true);await press('x');await press('r');await step(.8);await check('R también la deja',()=>!game.faena.a);
+  // En casa.
+  await p.evaluate(()=>{game.S.home.gramola=1;game.S.radio.f=89.3;});await zone('home');await p.evaluate(()=>game.abre.radio());await p.waitForTimeout(420);await check('En casa, la gramola cambia de disco',()=>Math.abs(game.S.radio.f-91.6)<.01||game.S.radio.f);
+}
+
 /** Lo mismo con el dedo: tocar el sitio lleva hasta él, y mantener vale por la tecla. */
 export async function fingerChecks(o){
   const {p,press,step,check}=o,fresh=montado(o),{zone}=util(o);

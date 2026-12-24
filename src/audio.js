@@ -263,7 +263,7 @@ export function audioScene(o) {
   if (!ac) return; const t = ac.currentTime;
   // la radio: nítida dentro del obrador, apagada y lejana fuera; en otras zonas no llega
   const diegetic = !o.free && (mood === 'day' || mood === 'eve'), off = station === 'off';
-  let rg = 1, rf = 18000; if (diegetic) { if (o.zone) { rg = 0; rf = 600; } else if (!o.inside) { rg = 0.5 * cl(1 - (o.doorD || 0) / 17) + 0.04; rf = 700 + 2200 * cl(1 - (o.doorD || 0) / 9); } else { rg = 0.85; rf = 9000; } }
+  let rg = 1, rf = 18000; if (diegetic) { if (o.zone) { rg = 0; rf = 600; } else if (!o.inside) { rg = 0.5 * cl(1 - (o.doorD || 0) / 17) + 0.04; rf = 700 + 2200 * cl(1 - (o.doorD || 0) / 9); } else { rg = o.pegado ? 1.05 : 0.85; rf = o.pegado ? 16000 : 9000; } }
   // sintonía: con poca señal la música llega flaca y sorda, y entra el ruido
   const sig = diegetic ? tune.sig : 1; if (diegetic) rf = Math.min(rf, 500 + sig * sig * 9000);
   if (diegetic && off) rg = 0; level(radioG.gain,rg,t,.25);level(radioF.frequency,rf,t,.12);
@@ -279,5 +279,11 @@ export function audioScene(o) {
   loop('a_fire', ['amb_fire'], ambBus).set(play && o.ovenD != null ? Math.pow(cl(1 - o.ovenD / 7.5), 1.6) * (0.2 + (o.fire || 0) * 0.5) : 0, 0.25);
   loop('a_fountain', ['amb_fountain'], ambBus).set(play && o.fountainD != null ? Math.pow(cl(1 - o.fountainD / 7), 1.5) * 0.5 : 0, 0.25);
   loop('a_river', ['amb_river'], ambBus).set(play && o.riverD != null ? Math.pow(cl(1 - o.riverD / 9), 1.3) * 0.55 : 0, 0.3);
+}
+/** Cuánto pega ahora mismo lo que sale por la radio (graves, de 0 a 1). null si no hay nada que medir. */
+let oido = null, oidoD = null, oidoT = -1, oidoV = 0;
+export function nivelRadio() {
+  if (!ac || muted || ac.state !== 'running') return null; if (station === 'off') return 0; if (!oido) { oido = ac.createAnalyser(); oido.fftSize = 512; oido.smoothingTimeConstant = .35; radioF.connect(oido); oidoD = new Uint8Array(oido.frequencyBinCount); }
+  if (ac.currentTime !== oidoT) { oidoT = ac.currentTime; oido.getByteFrequencyData(oidoD); let s = 0; for (let i = 1; i < 9; i++) s += oidoD[i]; oidoV = s / 2040; } return oidoV;
 }
 export function setStyle(isReal) { real = isReal; if (ac && real) preload(); }

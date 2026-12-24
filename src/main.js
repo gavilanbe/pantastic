@@ -111,7 +111,9 @@ import { CORTE, vale as firmaVale } from './corte.js';
 import { DOUGH_TINT } from './breads.js';
 import { precalienta, camera, toScreen, setQuality, setSee, see, canvasTex, porEncima } from './gfx.js';
 import { setVolume, duck, ambient, audioScene, setStyle as setSound, setStation, setTune, setSurface } from './audio.js';
-import { openRadio, radioAt } from './radio.js';
+import { montaRadio, ponRadio, pasoRadio, abreRadio, radioAt, tararea } from './radio.js';
+import { GUSTO, acuse, punadoDe, cartaDelDisco, CARTA_DISCO } from './ondas.js';
+import { seAtreve, vaAlDial, alDial, comoEstaba, llegaBailando } from './bailar.js';
 import { RADIO } from './data.js';
 import { itemModels, addToque, makeItem } from './items.js';
 import { morral } from './morral.js';
@@ -283,15 +285,15 @@ function startDay(first = false) {
   // mundo vivo: hallazgos, buzón, vecinos de paseo, Pipa en la plaza
   $('#brb').classList.add('hide'); refreshWood(); refreshSpare(); refreshDirt();
   const spots = [...W.findSpots].sort(() => r() - 0.5).slice(0, bond('pua', 5) ? 5 : 4); W.findMesh.forEach((m, i) => { m.visible = i < spots.length; if (spots[i]) m.position.set(spots[i][0], 0.35, spots[i][1]); }); R.finds = spots.map((p, i) => ({ x: p[0], z: p[1], i }));
-  const friends = NEIGH_ORDER.filter(id => S.met[id] && hearts(id) >= 1), suya = first ? null : cartaDeHoy(S); ponSaca(S, R); ponAbuela(S, R); if (!resuming) avisaAlbum(first);
-  if (suya) { R.mail = suya; if (!resuming) luego(4400, () => R.mail === suya ? { html: suya.resp != null ? 'Hay carta. <b>Ha contestado.</b>' : 'Hay carta. Y no es <b>para ti</b>.', cara: 'wow', senala: BUZON } : null); }
+  const friends = NEIGH_ORDER.filter(id => S.met[id] && hearts(id) >= 1), suya = first ? null : cartaDelDisco(S) ? { disco: 1 } : cartaDeHoy(S); ponSaca(S, R); ponAbuela(S, R); if (!resuming) avisaAlbum(first);
+  if (suya) { R.mail = suya; if (!resuming) luego(4400, () => R.mail === suya ? { html: suya.disco ? 'Hay carta. <b>Alguien oyó la radio anoche.</b>' : suya.resp != null ? 'Hay carta. <b>Ha contestado.</b>' : 'Hay carta. Y no es <b>para ti</b>.', cara: 'wow', senala: BUZON } : null); }
   else if (S.day > 1 && friends.length && (r() < 0.65 || bond('zarza', 3))) { const from = friends[Math.floor(r() * friends.length)], coins = r() < 0.4; R.mail = { from, text: CORREO[from][Math.floor(r() * CORREO[from].length)], gift: coins ? { coins: 4 + Math.floor(r() * 4) + hearts(from) * 2 } : { ing: ['levadura', 'harina', 'mantequilla', 'azucar', 'nueces'][Math.floor(r() * 5)], n: 2 + (hearts(from) > 2 ? 1 : 0) } }; luego(4600, () => R.mail?.from === from ? { html: `Hay carta de <b>${NEIGH[from].n}</b>.`, senala: BUZON } : null); }
   const HANG = [[-12.6, 7.4], [-8, 9.4], [-7, 5], [2, 5.2], [5.6, 8.2], [10.5, 4.2], [13.8, 5.2], [-3, 4.2]];
   R.hang = HANG; R.routine = NEIGH_ORDER.filter(id => S.met[id] && NEIGH[id].lvl <= L).map(id => ({ nb: id, out: (8.2 + r() * 3.2) * 60, state: 'home' })); for (const b of W.benchSeats) b.used = null; for (const id of NEIGH_ORDER) if (nbChar[id]) { nbChar[id].root.position.y = 0; nbChar[id].sit = false; }
   if (!pipa) { pipa = makeChar(PIPA_LOOK); } pipa.x = W.pipaSpot[0]; pipa.z = W.pipaSpot[1]; pipa.yaw = pipa.yawTo = 0.3; R.pipa = S.day >= 2; if (R.pipa) scene.add(pipa.root); else scene.remove(pipa.root);
   ui.unanchor(R.fermG); R.fermG = ui.anchor('gauge fdots', '<div class="fb"><i></i></div><div class="fb"><i></i></div><div class="fb"><i></i></div>', [3.0, 2.34, -4.95]); tweens.length = 0; for (const sl of [...W.fermSlots, ...W.ovenSlots]) sl.holder.position.set(...sl.p);
   pan.x = 1.6; pan.z = -2.6; pan.yawTo = pan.yaw = 0; pan.goto = null;
-  $('#keys').classList.toggle('gone',S.day>1||S.tut>0);
+  $('#keys').classList.toggle('gone',S.day>1||S.tut>0); if (S.radio?.prest != null) comoEstaba(S.radio); ponRadio(S); applyRadio(); if (!resuming && S.day > 2 && !S.radio.avisada && !R.fair) { S.radio.avisada = S.day; luego(16000, { html: 'En esa radio hay <b>más vecinos</b> de los que parece.', cara: 'pillo', senala: { x: W.radio.st[0], z: W.radio.st[1], activity: 'radio', label: 'La radio' } }); }
   mode = R.reveal.length ? 'reveal' : 'play'; music('day'); $('#hud').classList.remove('away'); $('#goal').title='Agenda de hoy (I)';ui.show('#hud', true);
   if(S.recipes.length>=9 && !S.roscaLetter && NEIGH_ORDER.every(id=>S.gave[id])){
     const day=R; setTimeout(()=>{if(R===day) day.letterReady=true;},3400);
@@ -877,6 +879,7 @@ function gossip(dt){
   }
 }
 function updateCustomers(dt) {
+  const aire = R.zone ? null : suena();
   // llegadas
   if (R.brb && !miga) { for (const sp of R.spawns) if (sp.t <= R.time + 2) sp.t = R.time + 3; }
   while (R.spawns.length && R.spawns[0].t <= R.time) spawn(R.spawns.shift());
@@ -914,14 +917,14 @@ function updateCustomers(dt) {
       else if (!R.waits.includes(c)) { let w = R.waits.findIndex(x => !x); if (w < 0) w = R.waits.length; if (w < WAIT_SPOTS.length) { R.waits[w] = c; c.wspot = w; } else { c.wspot = Math.floor(Math.random() * WAIT_SPOTS.length); R.waits.push(c); } }
       if (c.st === 'find') { const p = WAIT_SPOTS[c.wspot % WAIT_SPOTS.length]; if (walk(c, p[0], p[1], dt, 2.6)) ch.yawTo = 0.6; }
     } else if (c.st === 'toSlot') {
-      const p = W.slots[c.slot]; if (walk(c, p.x, p.z, dt)) { c.st = 'wait'; ch.yawTo = Math.PI / 2 - 0.55; ch.lookAt = pan; showWant(c); ch.pop(3); sfx('pop'); if (!R.firstCust) { R.firstCust = true; } }
+      const p = W.slots[c.slot]; if (walk(c, p.x, p.z, dt)) { c.st = 'wait'; c.t = 0; ch.yawTo = Math.PI / 2 - 0.55; ch.lookAt = pan; showWant(c); ch.pop(3); sfx('pop'); if (!R.firstCust) { R.firstCust = true; } }
     } else if (c.st === 'wait') {
       if (!R.brb && mode !== 'knead' && !parada()) {
         c.wait += dt; // Sigue midiendo la rapidez de servicio y los turnos de Miga.
         if (CFG.relax||CFG.patient) c.extraPatience = (c.extraPatience || 0) + dt;
       }
       const impatient = c.wait - (c.extraPatience || 0);
-      ch.speed = 0;
+      ch.speed = 0; alSon(c, dt, aire); if (c.nb && c.t > 1.1 && !c.oido && !parada()) { c.oido = 1; alOir(c); }
       if(c.bub)patience(c.bub,1-impatient/c.max);
       if (impatient > c.max * 0.66 && !c.sighed) { c.sighed = true;ch.act('doubt'); emote(c.pos, '…'); ch.say('sad', 1.5); }
       if (impatient > c.max && !ui.dialogOpen) { recordDemand(c,!R.shelf[c.want]?.length); say(c, 'Uy, se me hace tarde. ¡Vuelvo otro día!'); R.today.lost++; leave(c); ch.act('sad'); }
@@ -931,7 +934,8 @@ function updateCustomers(dt) {
         const N=c.recipe;c.recipe=null;
         talk(c,N.receta,()=>{S.gave[c.nb]=true;unlock(N.gives,N.n);save();});
       }
-      if (!c.recipe && c.t > dura(c) && !ui.dialogOpen) { if (c.linger && !(c.nb==='pua'&&R.today.shelter)&& R.slots.filter(x => !x).length >= 1 && !R.brb) { c.linger = false; c.st = 'linger'; c.t = 0; ch.lookAt = pan; ch.act('wave'); showWant(c,true); sfx('pop'); } else leave(c); } }
+      if (!c.recipe && c.t > dura(c) && !ui.dialogOpen) { if (c.linger && !(c.nb==='pua'&&R.today.shelter)&& R.slots.filter(x => !x).length >= 1 && !R.brb) { c.linger = false; c.st = 'linger'; c.t = 0; ch.lookAt = pan; ch.act('wave'); showWant(c,true); sfx('pop'); } else if (pan.z < 1.2 && Math.abs(pan.x) < 6.6 && !c.seat && seAtreve(c, { S, R, suena: aire }) && Math.random() < .55) vaAlDial(c, R); else leave(c); } }
+    else if (c.st === 'alDial') alDial(c, dt, { S, walk, say, aplica: applyRadio, sale: leave, sabe(nb) { (S.radio.sabe ||= {})[nb] = GUSTO[nb]; save(); } });
     else if (c.st === 'linger') { ch.speed = 0; if (c.t > 15 && !ui.dialogOpen) { ui.unanchor(c.bub); c.bub = null; say(c, 'Bueno, te dejo, que tienes lío. ¡Hasta luego!', 1700); leave(c); } }
     else if (c.st === 'sit') { if (Math.sin(c.t * 2) > 0.95 && Math.random() < 0.1) burst('crumb', ch.x, 1.0, ch.z, 2); if (c.t > (c.seat.warm?38:16)) { ch.sit = false; c.seat.used = null; c.st = 'leave'; c.path = c.seat.warm?[[2.8,-1.05],[-.18,.14],[-4.6,1.3],[c.side * -20, 4.4]]:[[ch.x, ch.z + 1.2], [c.side * -20, 4.4]]; } }
     // Quien se ha subido al cajón del mostrador baja de un salto.
@@ -1035,7 +1039,7 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
   const match=!loaf.old&&!loaf.burnt&&loaf.finish&&offered.texture;
   const suyo = !!loaf.ol && !!c.nb && loaf.ol === OLOR_DE[c.nb] && !loaf.burnt && !loaf.old, deseo = suyo && !byMiga && cumplido(R, c.nb, id, loaf.ol), recordara = suyo && !byMiga && id === N.gives && !(S.rec ||= {})[c.nb];
   if (suyo) (S.sabe ||= {})[c.nb] ||= loaf.ol; if (deseo) deseo.hecho = 1;
-  let serviceTip=(deseo&&!deseo.rec?price:0)+(loaf.ol?1:0)+(service?.pin&&S.specialty==='barrio'?5:0)+(service?.extra||0)+(match?2:0)+(caliente?Math.max(1,Math.round(price*.25)):0)+(c.tiza?1:0)+postTip(R,c,id,loaf,service);
+  let serviceTip=(c.disco||0)+(deseo&&!deseo.rec?price:0)+(loaf.ol?1:0)+(service?.pin&&S.specialty==='barrio'?5:0)+(service?.extra||0)+(match?2:0)+(caliente?Math.max(1,Math.round(price*.25)):0)+(c.tiza?1:0)+postTip(R,c,id,loaf,service);
   if(!byMiga){
     R.hotRun=service?.perfect?(R.hotRun||0)+1:service?.quick&&!c.alt?(R.hotRun||0):0;
     if(R.hotRun&&service?.perfect){
@@ -1540,6 +1544,7 @@ function openBook(tab, keep) {
       else h = `<div class="det"><div class="big"><div class="polaroid"><img src="${XI.face[id].happy}" alt=""><div class="cap">${N.n}</div></div><div><div class="hearts">${'♥'.repeat(hh)}<i>${'♥'.repeat(5 - hh)}</i></div>${nx ? `<div class="minibar"><i style="width:${Math.round((p - HEART_AT[hh]) / (nx - HEART_AT[hh]) * 100)}%"></i></div>` : ''}<div class="quote"></div></div></div>
         <div class="lbl">Se le van los ojos con</div><div class="likes">${N.favs.map(f => `<span class="lk ${S.recipes.includes(f) ? '' : 'unk'}" title="${S.recipes.includes(f) ? BREADS[f].n : '???'}"><img src="${ICON[f]}" alt=""></span>`).join('')}</div>${tasteHTML(id)}
         <div class="from"><span class="pic"><img src="${ICON[N.gives]}" style="width:100%;height:100%;margin:0;${S.gave[id] ? '' : 'filter:brightness(0) opacity(.2)'}" alt=""></span><span>${S.gave[id] ? `Te devolvió la ficha de <b>${BREADS[N.gives].n.toLowerCase()}</b>` : 'Guarda una ficha de la abuela. Dos corazones y es tuya.'}</span></div>
+        ${S.radio?.sabe?.[id]?`<div class="from"><span class="pic"><i class="nota-son">♪</i></span><span>Se le van los pies con <b>${RADIO.find(s=>s.id===S.radio.sabe[id]).n}</b></span></div>`:''}
         <div class="from huele"><span class="pic"><img src="${remolinoURL(S.sabe?.[id]||'humo')}" alt=""></span><span>${S.sabe?.[id]?`Le puede el olor a <b>${OLORES[S.sabe[id]].n}</b>`:'Algún olor le puede. Aún no sé cuál.'}</span>${S.rec?.[id]?`<button class="cook-link" data-rec="${id}">${RECUERDO_N[id]}  ›</button>`:''}</div>
         <div class="from"><span class="pic"><img src="${ICON[plans[OFICIO[id][0]][2]]||''}" alt="" style="${S.velada?.n?.[id]?'':'filter:brightness(0) opacity(.2)'}"></span><span>${S.velada?.n?.[id]?`De noche, por un pan: <b>${plans[OFICIO[id][0]][1].replace(/\.$/,'').toLowerCase()}</b>`:'De noche no se le ha visto. <b>Que tú sepas.</b>'}</span></div></div>`;
     } else if (bookTab === 'logros') {
@@ -2061,7 +2066,7 @@ function findAction(wanted, wantedPlot) {
     if(!R.rato&&(!wantedPlot||wantedPlot==='rato')){const q=ratoCerca(px,pz);if(q)return q;}
     if(!wantedPlot&&S.home.gramola){
       const g=W.home.fur.gramola;g.getWorldPosition(homeMark);
-      if(Math.hypot(px-homeMark.x,pz-homeMark.z)<.98)return {text:'Escuchar la gramola',pos:[homeMark.x,2.16,homeMark.z],fn:useRadio};
+      if(Math.hypot(px-homeMark.x,pz-homeMark.z)<.98)return {text:'Cambiar el disco',pos:[homeMark.x,2.16,homeMark.z],fn:gramola};
     }
     for(const id of ['tetera','libros','cuadro','baul'])if(!wantedPlot&&S.home[id]&&hayAlbum(S)&&!albumFuera(S)){
       const o=W.home.fur[id];o.getWorldPosition(homeMark);
@@ -2082,6 +2087,7 @@ function findAction(wanted, wantedPlot) {
     if (S.tut >= 7 && !c) return { text: R.oferta ? 'Pintar en la pizarra' : 'Escribir la oferta del día', pos, fn: openOferta };
     if (open.length) { const o = open[0], have = ordHave(o); return { text: `Encargo de ${NEIGH[o.who].n}: llevas ${have} de ${o.n} ${BREADS[o.bread].pl}. Hornea lo que falta y vuelve`, ok: false, pos, fn: () => sfx('no') }; }
   }
+  if (!R.zone && (wantedPlot === 'radio' || !wantedPlot && !c) && Math.hypot(px - W.radio.st[0], pz - W.radio.st[1]) < 1.15) return { activity: 'radio', text: c ? 'La radio. Deja antes la bandeja' : 'Girar el dial', ok: !c, pos: [W.radio.x, 2.05, W.radio.z], fn: useRadio };
   const behind = px > -1.5 && px < -0.35 && pz > -5.4 && pz < -0.4;
   if (behind && c && c.stage === 'baked') return { text: 'Dejar en el mostrador', pos: [-1.9, 1.75, pz], fn: placeBread };
   if (behind && !c) {
@@ -2128,6 +2134,7 @@ function findAction(wanted, wantedPlot) {
   for (const st of R.stroll) if (S.pistas?.[st.nb] === 1 && Math.hypot(px - st.ch.x, pz - st.ch.z) < 1.7) return { activity: 'prenda', text: `Devolverle ${PRENDA[st.nb]}`, pos: [st.ch.x, 2.3, st.ch.z], fn: () => devuelvePrenda(st), cust: st };
   for (const st of R.stroll) if (!st.home && Math.hypot(px - st.ch.x, pz - st.ch.z) < 1.7) { const cg = canGift(st.nb), bd = R.bday === st.nb ? ' 🎂' : ''; if (!R.chatted[st.nb]) return { text: `Charlar con ${NEIGH[st.nb].n}${bd}${cg ? ' · Q regalar' : ''}`, pos: [st.ch.x, 2.3, st.ch.z], fn: () => chat(st), cust: st, gift: cg ? st : null }; if (cg) return { text: `Hacerle un regalo a ${NEIGH[st.nb].n}${bd}`, pos: [st.ch.x, 2.3, st.ch.z], fn: () => openGift(st), cust: st, gift: st }; }
   if (Math.hypot(px - PERCHA_AT[0], pz - PERCHA_AT[1] - 0.6) < 1.9) return { text: c ? 'La Percha: deja antes la bandeja' : 'Mirar en La Percha: ropa, peinados y gorros', ok: !c, pos: [PERCHA_AT[0], 2.9, PERCHA_AT[1]], fn: () => c ? sfx('no') : openWardrobe(false, true) };
+  if (R.pipa && R.today.clave && !R.today.bailado && !c && Math.hypot(px - pipa.x, pz - pipa.z) < 2.4) return { activity: 'baile', text: 'Llegar bailando', pos: [pipa.x, 2.2, pipa.z], fn: bailaPipa };
   if (R.pipa && Math.hypot(px - pipa.x, pz - pipa.z) < 1.9) return { text: 'Comprar a Pipa, precio de amiga', pos: [pipa.x, 2.2, pipa.z], fn: () => openShop(0.85) };
   for (const f of R.finds) if (Math.hypot(px - f.x, pz - f.z) < 1.2) return { text: 'Mirar qué brilla', pos: [f.x, 2.26, f.z], fn: () => find(f) };
   if (R.mail && Math.hypot(px - 7.9, pz - 1.5) < 1.6) return { text: 'Abrir el buzón', pos: [7.9, 1.9, 1.5], fn: openMail };
@@ -2832,30 +2839,41 @@ function banco() {
 function openMail() {
   const m = R.mail, N = NEIGH[m.from], g = m.gift; R.mail = null; sfx('page');
   if (m.propia != null) { S.propias = m.propia + 1; S.propiaDia = S.day; save(); return letter(PROPIAS[m.propia], 'Una carta de Hogaza para Hogaza', () => RIN.dice(m.propia ? 'Esta también <b>era para ella</b>.' : 'Es su letra. <b>Y es para ella.</b>', { cara: 'huele' }), false, { papel: 'cuaderno' }); }
+  if (m.disco) { S.radio.carta = S.day; save(); return letter(CARTA_DISCO, 'Hogaza ha oído la radio', () => { sfx('good'); pan.act('abraza'); RIN.dice('El salto <b>también es la canción.</b>', { cara: 'happy' }); }, false, { papel: 'postal', pliegues: 1, corte: S.firma?.length ? S.firma : null }); }
   if (m.resp != null) { (S.resp ||= []).push(m.resp); save(); return letter(RESPUESTAS[m.resp], 'Ha contestado la abuela', () => { sfx('good'); pan.act('abraza'); }, false, { papel: 'postal', pliegues: 1, corte: S.firma?.length ? S.firma : null }); }
   letter(['Pan:', m.text, g.coins ? `Dentro hay ${g.coins} monedas envueltas en papel de periódico.` : `Dentro hay ${g.n} de ${ING[g.ing].n.toLowerCase()}.`, { t: N.n, firma: 1 }], 'Una carta en el buzón', () => { if (g.coins) { S.money += g.coins; ui.setMoney(S.money, true); sfx('coin'); } else { S.ing[g.ing] = (S.ing[g.ing] || 0) + g.n; sfx('good'); ui.toast(`${iimg(g.ing)}+${g.n} ${ING[g.ing].n.toLowerCase()}`, 'good'); } save(); }, false, { papel: m.from, sello: XI.face[m.from]?.happy });
 }
 // ---------- la radio del obrador ----------
-const RADIO_AT = [1.62, 2.02, -5.42]; let radio = null;
-function buildRadio() {
-  const g = new THREE.Group(), wood = gmat('#b9794a', { rough: 0.8 }), cream = gmat('#f4e6c8', { rough: 0.7 }), red = gmat('#e2664f', { rough: 0.6 }), dark = gmat('#5a3a28', { rough: 0.9 });
-  gmesh(GG.box(1.0, 0.07, 0.42, 0.02), wood, { parent: g, p: [0, -0.2, 0] }); for (const sx of [-0.36, 0.36]) gmesh(GG.box(0.06, 0.24, 0.3, 0.015), wood, { parent: g, p: [sx, -0.34, -0.05] });
-  const b = new THREE.Group(); g.add(b); gmesh(GG.box(0.62, 0.36, 0.24, 0.07), red, { parent: b, p: [0, 0.02, 0] }); gmesh(GG.box(0.54, 0.28, 0.04, 0.04), cream, { parent: b, p: [0, 0.02, 0.115] });
-  gmesh(GG.cyl(0.105, 0.105, 0.03, 20), dark, { parent: b, p: [-0.13, 0.02, 0.135], r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 3; i++) gmesh(GG.box(0.16, 0.014, 0.012, 0.004), cream, { parent: b, p: [-0.13, -0.03 + i * 0.05, 0.152] });
-  gmesh(GG.cyl(0.045, 0.045, 0.04, 14), gmat('#f2b84b', { rough: 0.4, metal: 0.4 }), { parent: b, p: [0.15, 0.07, 0.14], r: [Math.PI / 2, 0, 0] }); gmesh(GG.cyl(0.03, 0.03, 0.04, 12), dark, { parent: b, p: [0.15, -0.05, 0.14], r: [Math.PI / 2, 0, 0] });
-  gmesh(GG.cyl(0.008, 0.008, 0.5, 6), gmat('#cfd6da', { rough: 0.3, metal: 0.7 }), { parent: b, p: [0.2, 0.4, -0.05], r: [0, 0, -0.35] }); gmesh(GG.sph(0.022, 8, 6), red, { parent: b, p: [0.285, 0.635, -0.05] });
-  g.position.set(...RADIO_AT); W.trasera.add(g); radio = { g: b };
-}
 const stOpen = (st) => !st.need || !!S.ach[st.need];
 /** Pone en el aire lo que marque el dial de la partida. */
-function applyRadio() { const r = S.radio; if (r.off) { setStation('off'); setTune(1, 0); return; } const a = radioAt(r.f, stOpen); if (a.st) { setStation(a.st.id, a.st.tracks); setTune(a.sig, 1 - a.sig); } else { setStation('none'); setTune(0, 1); } }
+function applyRadio() { const r = S.radio, aqui = RADIO.find(s => s.id === R?.zone); if (aqui) { setStation(aqui.id, aqui.tracks); setTune(1, 0); return; } if (r.off) { setStation('off'); setTune(1, 0); return; } const a = radioAt(r.f, stOpen); if (a.st) { setStation(a.st.id, a.st.tracks); setTune(a.sig, 1 - a.sig); } else { setStation('none'); setTune(0, 1); } }
+/** La contraseña de la radio: quien llega bailando al puesto de Pipa se lleva algo. */
+function bailaPipa() {
+  const [id, n] = punadoDe(S.day), day = R; nav.cancel(); pan.goto = null; ui.prompt(null); marker.visible = false; if (R.senala?.activity === 'baile') R.senala = null;
+  llegaBailando({ pipa, id, n, da() { if (R !== day || R.today.bailado) return; R.today.bailado = 1; S.ing[id] = (S.ing[id] || 0) + n; ui.float(`+${n} ${ING[id].n.toLowerCase()}`, pan.x, 2.2, pan.z, 'star'); sfx('good'); cnt('bailes'); save(); } });
+}
+/** Lo que suena de verdad en el obrador ahora mismo: su emisora, si entra limpia. */
+const suena = () => { const r = S?.radio; if (!r || r.off) return null; const a = radioAt(r.f, stOpen); return a.sig > .9 ? a.st.id : null; };
+/** Se va hasta la radio y se pone a los mandos. En casa, la gramola pasa de un disco a otro. */
 function useRadio() {
-  const gramophone=R.zone==='home'&&S.home.gramola;
-  if (!gramophone&&(R.zone || !(pan.z < 0.8 && Math.abs(pan.x) < 6.6))) return ui.toast('<kbd>R</kbd> La radio está en el obrador: desde aquí solo se la oye de lejos'), sfx('no');
-  if (R.carry) return ui.toast('Con las manos ocupadas no se gira un dial'), sfx('no');
-  const loc=gramophone?W.home.fur.gramola.getWorldPosition(homeMark).toArray():RADIO_AT;
-  pan.goto = null; pan.yawTo = Math.atan2(loc[0]-pan.x,loc[2]-pan.z); burst('spark',loc[0],gramophone?1.27:loc[1],loc[2],5);
-  openRadio({ R: S.radio, isOpen: stOpen, apply: applyRadio, sfx, eve: R.time > 17.5 * 60, onClose: () => { checkLogros(); save(); } });
+  if (mode !== 'play' || !R || R.ended || ocupada() || tweens.length) return; if (R.zone === 'home' && S.home.gramola) return gramola();
+  if (R.zone) return sfx('no', { v: .5 }), RIN.dice('La radio está <b>en el obrador.</b>', { cara: 'duda' }); if (R.carry) return sfx('no', { v: .5 }), RIN.dice('Con la bandeja en las manos <b>no se gira nada.</b>', { cara: 'enfado' });
+  const [x, z] = W.radio.st; if (Math.hypot(pan.x - x, pan.z - z) > 1.25) return nav.walk({ x, z, activity: 'radio' });
+  nav.cancel(); pan.goto = null; ui.prompt(null); marker.visible = false; R.today.tocada = 1; if (S.radio.prest != null) { comoEstaba(S.radio); for (const c of R.cust) if (c.st === 'alDial') { c.ch.action = null; leave(c); } } let foto = null; const day = R;
+  abreRadio({ S, R, abierta: stOpen, clima: climaDe, aplica: applyRadio, clave() { R.today.clave = true; }, encontrada() { cnt('emisoras'); save(); },
+    dedicado(nb, bien, st) { foto = { nb, bien }; if (nb !== 'hogaza') { gainPts(nb, bien ? 3 : 1); if (bien) (S.radio.sabe ||= {})[nb] = st; } cnt('discos'); sfx('heart'); save(); },
+    acaba() { checkLogros(); save(); if (R !== day || !foto) return; const c = R.cust.find(c => c.nb === foto.nb && ['wait', 'served', 'linger'].includes(c.st)); if (c) alOir(c); else if (foto.nb === 'hogaza') setTimeout(() => R === day && RIN.dice('Ese no se oye aquí. <b>Se oye allí.</b>', { cara: 'huele' }), 700); } });
+}
+/** Se entera de que en la radio ha sonado algo para ella o para él. */
+function alOir(c) { const a = acuse(S, c.nb); if (!a) return; c.disco = a.bien ? 2 : 1; say(c, a.tx.replace(/<[^>]*>/g, ''), 3600); c.ch.act(a.bien ? 'joy' : 'nod'); c.ch.say('happy', 2.6); sfx('heart'); save(); }
+/** La música de cada cual se nota: quien oye la suya mientras espera, la baila y no mira el reloj. */
+function alSon(c, dt, st) {
+  const ch = c.ch, su = !!st && !!c.nb && GUSTO[c.nb] === st; ch.son = su ? 1 : st ? .26 : 0; if (!su || ch.action || parada()) return;
+  c.extraPatience = (c.extraPatience || 0) + dt * .5; if ((c.nota = (c.nota ?? 1) - dt) > 0) return; c.nota = 1.3 + Math.random() * 1.1; tararea(ch.x + (Math.random() - .5) * .3, 1.55 * ch.scale, ch.z); if (Math.random() < .6) ch.say('canta', 1.1); (S.radio.sabe ||= {})[c.nb] ||= st;
+}
+function gramola() {
+  const r = S.radio, l = RADIO.filter(s => r.found[s.id] && stOpen(s)), s = l[(l.findIndex(s => s.id === suena()) + 1) % l.length], g = W.home.fur.gramola, p = g.getWorldPosition(homeMark).toArray(); nav.cancel(); pan.goto = null; pan.yawTo = Math.atan2(p[0] - pan.x, p[2] - pan.z); pan.act('give'); sfx('tiza', { pitch: .8, v: .5 });
+  setTimeout(() => { if (!R?.inHome) return; r.off = false; r.f = s.f; r.last = s.id; applyRadio(); sfx('place', { pitch: 1.4 }); ui.float(s.n, p[0], 2.0, p[2], 'star'); for (let i = 0; i < 2; i++) tararea(p[0] + (i - .5) * .3, 1.3, p[2]); if (l.length === 1) RIN.dice('Los demás discos se encuentran <b>en el dial del obrador.</b>', { cara: 'pillo' }); save(); }, 300);
 }
 
 // ---------- quién lleva el obrador ----------
@@ -3252,8 +3270,9 @@ function frame(dt) {
   if(ui.dialogOpen || K || cam.libre) marker.visible=false;
   if (ui.dialogOpen !== frame.dk) { frame.dk = ui.dialogOpen; duck(frame.dk); }
   { const z = R?.zone || null, town = R && !z, free = !R || ['title', 'fiesta', 'letter'].includes(mode);
-    audioScene({ free, inside: inside && !z, home: !!R?.inHome, zone: z, rain: llueve, wind: R?.weather === 'viento' && !alli, night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
-    if (radio && town && inside && !S.radio?.off && mode === 'play') { radio.t = (radio.t || 3) - dt; radio.g.rotation.z = Math.sin(tSec * 9) * 0.03; if (radio.t < 0) { radio.t = 5 + Math.random() * 5; ui.unanchor(radio.note);radio.note=emote([RADIO_AT[0], RADIO_AT[1] + 0.55, RADIO_AT[2]], pick(['♪', '♫', '♪'])); } } else if (radio) radio.g.rotation.z = 0; }
+    if (R && frame.zr !== z) { frame.zr = z; applyRadio(); } // En la fonda y en el molino suena lo que emiten desde allí.
+    const gr = z === 'home' ? !!S.home?.gramola : z === 'fonda' || z === 'molino'; audioScene({ free, inside: inside && !z || gr, home: !!R?.inHome, zone: gr ? null : z, pegado: faena.a?.nombre === 'radio', rain: llueve, wind: R?.weather === 'viento' && !alli, night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
+    pasoRadio(dt, tSec, { S, cerca: !z && (!R || inside || !!cam.libre || Math.hypot(pan.x + 5.6, pan.z + 3.5) < 6.8), quieto: reduced(), escena: faena.a?.nombre === 'radio' }); pan.son = town && inside && mode === 'play' && !pan.carry && !faena.a && suena() ? .22 : 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
   updateLife(dt, tSec, pan, { follow:R?.petted&&!R?.zone,away:R?.zone,rain: R?.weather === 'lluvia', night: light.night > 0.6 || (R && season().n === 'invierno'), onFlush: () => sfx('whoosh') });
   if (R && mode !== 'title') { hornoHuele(); humean(dt); pasoOlores(dt); if (!toma.a) pasoRepisa(dt, tSec); pasoResto(dt); pasoCampana(dt); pasoSaca(dt, tSec); pasoEsquina(dt, tSec, porLeer(S)); if (R.trasFoto && !faena.a && canNavigate()) { R.trasFoto = false; openAlbum(); } pasoAbuela(dt, pan, !R.zone && mode !== 'fiesta'); if (mode === 'play') pasoAvisos(dt), pasoAntojos(dt), pasoFalta(dt), pasoSueno(dt); }
@@ -3379,7 +3398,7 @@ function connectGame(){
   { const ck = document.querySelector('#cal .clock'); ck.addEventListener('pointerdown', (e) => { e.stopPropagation(); ffHold = true; }); addEventListener('pointerup', () => { ffHold = false; }); addEventListener('pointercancel', () => { ffHold = false; }); }
   setInterval(() => { if (!TEST && S && mode === 'play' && !ui.modalOpen) saveMid(); }, 5000); addEventListener('visibilitychange', () => { if (document.hidden && S && !TEST) saveMid(); }); addEventListener('pagehide', () => { if (S && !TEST) saveMid(); });
   addEventListener('pointerdown', () => { initAudio(); resumeAudio(); });
-  setVolume(CFG.mus, CFG.sfx); setSound(CFG.snd !== 'synth'); buildRadio(); buildPercha();
+  setVolume(CFG.mus, CFG.sfx); setSound(CFG.snd !== 'synth'); montaRadio(stOpen); buildPercha();
   const fit = () => { const st = document.documentElement.style, base = Math.min(innerWidth / 1280, innerHeight / 720), small = base < 0.8;
     // en pantallas pequeñas la interfaz no encoge con la ventana: se queda en un tamaño que se lee y las hojas se recolocan
     const z = small ? clamp(Math.min(0.8, innerWidth / 600), 0.5, 0.8) : Math.min(base, 1.3), zs = small ? clamp(Math.min(innerWidth / 900, innerHeight / 470), 0.5, 0.82) : Math.min(base, 1.3);
@@ -3494,7 +3513,7 @@ function connectGame(){
       fire() { R.fire = 1; }, info() { return { money: S.money, lvl: lvl(), day: S.day, time: R.time, n: batchN(), wages: wages(), rep: S.rep, recipes: S.recipes, shelf: Object.fromEntries(Object.entries(R.shelf).map(([k, a]) => [k, a.length])), ing: S.ing, today: R.today, tr: S.tr, up: Object.keys(S.up), staff: Object.keys(S.staff) }; },
       cost(kind, id) { return kind === 'track' ? (trk(id) >= TRACKS[id].max ? Infinity : trCost(id)) : kind === 'staff' ? (S.staff[id] || STAFF[id].lvl > lvl() ? Infinity : STAFF[id].p) : (S.up[id] || S.build.includes(id) || (UPG[id].lvl || 0) > lvl() ? Infinity : UPG[id].p); },
       price: (id) => priceOf(id), ingPrice: (id) => ingPrice(id), tracks: TRACK_ORDER, staffs: STAFF_ORDER, works: UPG_ORDER, breads: BREADS,
-    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z], hang: [[x, z]] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), coge: picked, obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: () => alCartel(CERRADO), cartel: alCartel, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: takePhoto }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, openAlbum, get fotos() { return albumFotos; }, endDay, startFiesta, unlock, startKnead, serve, letter,
+    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z], hang: [[x, z]] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), coge: picked, obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { radio: useRadio, baile: bailaPipa, caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: () => alCartel(CERRADO), cartel: alCartel, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: takePhoto }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, openAlbum, get fotos() { return albumFotos; }, endDay, startFiesta, unlock, startKnead, serve, letter,
   };
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:

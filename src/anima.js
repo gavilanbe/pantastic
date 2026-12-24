@@ -51,6 +51,8 @@ const GESTO = {
   sopla: { ab: 0, ar: -.3, ba: .06, bw: .34, br: 1, bs: 0 }, canta: { ab: 0, ar: .7, ce: .09, ba: .24, bw: .78, br: .6, bs: .5 },
   susto: { ab: 1.25, ce: .13, cg: .2, bs: -.5, ba: .16, bw: .8 }, lagrima: { ab: .88, pa: .2, inc: -.35, ce: .05, cg: .36, bs: .6, bw: .95, ru: .4, la: 1 },
 };
+/** El compás que se oye en el obrador: lo mueve la radio y lo llevan todos a la vez. */
+export const COMPAS = { f: 0 };
 export const CARA0 = { ab: 1, ar: 0, pa: 0, inc: 0, ce: 0, cg: 0, ba: 0, bw: 1, bs: null, bk: 0, br: 0, ru: 0, la: 0 };
 
 // ---------- pasos ----------
@@ -360,6 +362,13 @@ export function anima(ch, dt, quieto) {
   if (libre && ch.hola > 0) { ch.hola -= dt; GESTOS.wave(P, ch, 1.35 - ch.hola, q); ch.di('happy', .2); }
   else { ch.hola = 0; ch.maniaT -= dt; if (!libre) { ch.mania = null; ch.maniaT = max(ch.maniaT, 2.4); } else if (ch.maniaT < 0 && !ch.sinManias) { const l = MANIAS[quien(L)] || MANIAS.pan; ch.mania = l[ch.vez++ % l.length]; ch.maniaIn = 0; ch.maniaT = 6.5 + 5 * azar(ch.vez + ch.semilla); } }
   if (ch.mania) { const t = ch.maniaIn += dt; if (t > 1.9) ch.mania = null; else ch.mania(P, ch, t, K(t, 0, 0, .3, 1, 1.5, 1, 1.9, 0)); }
+  // La música en el cuerpo: con la suya, de pies a cabeza; con cualquier otra, la cabeza y un pie.
+  const so = ch.sonK = lerp(ch.sonK || 0, ch.son && !ch.action ? ch.son : 0, 1 - exp(-dt * 2.6));
+  if (so > .01 && !q && mv < .3) {
+    const f = COMPAS.f + (ch.semilla % 3) * .12, a = sin(f), b = abs(sin(f)), k = floor(f / (PI * 8)) % 2 && so > .6, s2 = so * so, z = ch.sit ? 0 : 1;
+    P.kz += .15 * a * so; P.kx += .05 * so - .10 * b * so; P.cz += .09 * a * s2; P.o0 += .05 * b * so; P.o1 += .05 * b * so; if (z) { P.y += .055 * b * s2; P.cr += .05 * (1 - b) * so; P.sq += .035 * cos(f * 2) * s2; P.hz -= .13 * a * s2; P.px += .045 * a * s2; P.ry += .10 * sin(f * .5) * s2; P.v0 -= .26 * max(0, a) * so; P.v1 -= .26 * max(0, -a) * so; }
+    if (so > .6 && !ch.carry && !ch.bag) { const w = (so - .6) / .4, y = k ? .9 : .35; P.f0 += (y + .35 * a) * w * .8; P.f1 += (y - .35 * a) * w * .8; P.e0 += .75 * w; P.e1 += .75 * w; P.o0 += .16 * w; P.o1 += .16 * w; }
+  }
   // Actuar.
   if (ch.action) { const g = GESTOS[ch.action]; if (!g || g(P, ch, ch.at, q) === false) { ch.action = null; } }
   if (ch.cruce > 0) { ch.cruce -= dt; if (!ch.action && !ch.carry && !q) { const k = sin(PI * clamp(1 - ch.cruce / 1.13, 0, 1)) ** 2; mezclaBr(P, ch.bag ? 0 : 1, k, .4, 1.9 + .3 * sin(ch.t * 14), .5); P.kz -= .12 * k; if (k > .6) ch.di('happy', .2); } }
