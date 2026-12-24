@@ -101,7 +101,6 @@ body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#
 
 .atlas-switch button.on{background:#246858;color:#fff4d8;box-shadow:0 3px #17473d}
 
-
 /* Las baldas se desplazan, el tique se queda a mano. */
 #modal .sheet.shop{width:min(1060px,100vw - 32px);background:#f3ddb6 var(--grain);height:min(800px,100dvh - 38px);border-color:#ffe8b6}
 #modal .shop .awning{height:51px;flex-shrink:0;margin:0;border-radius:20px 20px 0 0}
@@ -299,7 +298,6 @@ body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#
 @media(max-width:367px){.atlas .folio-head small{display:none}.atlas-switch button{padding:9px 6px}}
 
 /* Portada y libreta de anillas */
-body.shoot #modal{background:none;backdrop-filter:none}
 
 #modal .book{--soft:#815232}
 #modal .book .btab{transition:filter .15s,transform .15s}

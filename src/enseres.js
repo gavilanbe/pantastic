@@ -27,7 +27,7 @@ const fotos = new Map();
 export function foto(src, ya) { if (!src) return null; let f = fotos.get(src); if (!f) { f = new Image(); f.src = src; f.espera = []; f.onload = () => { f.lista = true; for (const g of f.espera) g(); f.espera.length = 0; }; fotos.set(src, f); } if (!f.lista && f.complete && f.naturalWidth) f.lista = true; if (!f.lista) { if (ya) f.espera.push(ya); return null; } return f; }
 
 /** Cordel entre dos puntos, con su seno y su temblor. */
-function cordel(n = 40, r = 2, mat = HILO) {
+export function cordel(n = 40, r = 2, mat = HILO) {
   const L = 7, g = new THREE.BufferGeometry(), p = new Float32Array((n + 1) * L * 3), no = new Float32Array((n + 1) * L * 3), idx = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < L; j++) { const a = i * L + j, b = i * L + (j + 1) % L, c = a + L, d = b + L; idx.push(a, b, c, b, d, c); }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 3)); g.setIndex(idx);

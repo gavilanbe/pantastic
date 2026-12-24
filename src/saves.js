@@ -1,7 +1,7 @@
 // Los tarros: tres partidas guardadas en el navegador, cada una con su foto, sus mañanas para rebobinar
 // y la posibilidad de llevársela en un archivo a otro ordenador.
 export const SLOTS = 3;
-const KEY = (i) => 'pantastic-s' + i, SHOT = (i) => 'pantastic-shot' + i, CUR = 'pantastic-cur', OLD = 'pantastic-v1', BIN = 'pantastic-bin';
+const KEY = (i) => 'pantastic-s' + i, SHOT = (i) => 'pantastic-shot' + i, FOTOS = (i) => 'pantastic-fotos' + i, CUR = 'pantastic-cur', OLD = 'pantastic-v1', BIN = 'pantastic-bin';
 const NAMES = ['El tarro rojo', 'El tarro verde', 'El tarro azul'], DE_ANTES = ['La libreta roja', 'La libreta verde', 'La libreta azul'];
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const valid = (r) => !!(r && r.S && r.S.v === 1);
@@ -42,19 +42,22 @@ export const saves = {
   },
   shot(i, url) { try { localStorage.setItem(SHOT(i), url); } catch { /* sin sitio: la foto es prescindible */ } },
   getShot(i) { return localStorage.getItem(SHOT(i)) || ''; },
+  /** Las rebanadas del álbum van aparte: pesan, y no hace falta copiarlas en cada mañana. */
+  fotos(i, l) { return put(FOTOS(i), l); },
+  getFotos(i) { return get(FOTOS(i)) || {}; },
   rename(i, name) { const r = this.read(i); if (!r) return; r.S.name = String(name).trim().slice(0, 26) || NAMES[i]; put(KEY(i), r); },
   free() { for (let i = 0; i < SLOTS; i++) if (!this.read(i)) return i; return -1; },
-  copy(i) { const j = this.free(), r = this.read(i); if (j < 0 || !r) return -1; const c = JSON.parse(JSON.stringify(r)); c.S.name = this.nameOf(c.S, i).slice(0, 18) + ' (copia)'; if (!put(KEY(j), c)) return -1; const s = this.getShot(i); if (s) this.shot(j, s); return j; },
+  copy(i) { const j = this.free(), r = this.read(i); if (j < 0 || !r) return -1; const c = JSON.parse(JSON.stringify(r)); c.S.name = this.nameOf(c.S, i).slice(0, 18) + ' (copia)'; if (!put(KEY(j), c)) return -1; const s = this.getShot(i); if (s) this.shot(j, s); this.fotos(j, this.getFotos(i)); return j; },
   /** Tirar un tarro lo deja un rato en la papelera, por si era sin querer. */
-  remove(i) { const r = this.read(i); if (!r) return; put(BIN, { i, r, shot: this.getShot(i) }); localStorage.removeItem(KEY(i)); localStorage.removeItem(SHOT(i)); },
-  undo() { const b = get(BIN); if (!b || !valid(b.r)) return -1; const i = this.read(b.i) ? this.free() : b.i; if (i < 0) return -1; put(KEY(i), b.r); if (b.shot) this.shot(i, b.shot); localStorage.removeItem(BIN); return i; },
+  remove(i) { const r = this.read(i); if (!r) return; put(BIN, { i, r, shot: this.getShot(i), fotos: this.getFotos(i) }); localStorage.removeItem(KEY(i)); localStorage.removeItem(SHOT(i)); localStorage.removeItem(FOTOS(i)); },
+  undo() { const b = get(BIN); if (!b || !valid(b.r)) return -1; const i = this.read(b.i) ? this.free() : b.i; if (i < 0) return -1; put(KEY(i), b.r); if (b.shot) this.shot(i, b.shot); if (b.fotos) this.fotos(i, b.fotos); localStorage.removeItem(BIN); return i; },
   clearBin() { localStorage.removeItem(BIN); },
   /** El hueco del que se tiró un tarro que aún se puede recuperar. */
   tirado() { const b = get(BIN); return b && valid(b.r) ? b.i : -1; },
   /** Descarga la partida como archivo para llevarla a otro navegador u ordenador. */
   export(i) {
     const r = this.read(i); if (!r) return; const slug = this.nameOf(r.S, i).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tarro';
-    const blob = new Blob([JSON.stringify({ pantastic: 1, S: r.S, hist: r.hist || [], shot: this.getShot(i) })], { type: 'application/json' }), a = document.createElement('a');
+    const blob = new Blob([JSON.stringify({ pantastic: 1, S: r.S, hist: r.hist || [], shot: this.getShot(i), fotos: this.getFotos(i) })], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `pantastic-${slug}-dia${r.S.day}.pan`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
   /** Trae una partida desde un archivo al primer hueco libre. Devuelve el hueco, -1 si no cabe o -2 si el archivo no vale. */
@@ -63,6 +66,6 @@ export const saves = {
     if (!o || o.pantastic !== 1 || !o.S || o.S.v !== 1 || typeof o.S.day !== 'number') return -2;
     const j = this.free(); if (j < 0) return -1; o.S.name ||= NAMES[j];
     if (!put(KEY(j), { v: 1, S: o.S, hist: Array.isArray(o.hist) ? o.hist.filter(h => h && h.S && typeof h.day === 'number').slice(-3) : [] })) return -1;
-    if (typeof o.shot === 'string' && o.shot.startsWith('data:image/')) this.shot(j, o.shot); return j;
+    if (typeof o.shot === 'string' && o.shot.startsWith('data:image/')) this.shot(j, o.shot); if (o.fotos && typeof o.fotos === 'object') this.fotos(j, Object.fromEntries(Object.entries(o.fotos).filter(([k, u]) => /^[a-z]{2,12}$/.test(k) && typeof u === 'string' && u.startsWith('data:image/')))); return j;
   },
 };

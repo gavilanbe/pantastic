@@ -19,7 +19,7 @@ import { reduced } from './feel.js';
 const { sin, cos, min, max, PI, exp, random, hypot } = Math;
 let A = null;
 /** Hogaza está los domingos, desde la mañana siguiente a volver. */
-export const estaAbuela = () => !!A;
+export const estaAbuela = () => !!A, abuelaCh = () => A?.ch || null;
 export function ponAbuela(S, R) {
   const toca = !!S.fin && S.fin < S.day && !!R.fair; if (!toca) { if (A) { A.pan?.removeFromParent(); releaseCharacter(A.ch); A = null; } return; }
   if (!A) { const ch = makeChar({ ...HOGAZA_LOOK }), B = W.banco; Object.assign(ch, { x: B.suyo, z: B.z + .02, yaw: 0, yawTo: 0, sit: true, seatHeight: B.y + .10, speed: 0 }); ch.root.position.y = walkingHeight(B.x, B.z); scene.add(ch.root); A = { ch, t: 4, pan: null, hola: false, manos: [v3(), v3()] }; }

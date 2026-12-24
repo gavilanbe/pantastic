@@ -654,6 +654,17 @@ function humo(max) {
 }
 /** Cuánto se apaga el vapor de noche. */
 const humoN = { value: 0 };
+/** El corro que abre cada gota al dar en el suelo. */
+const ondas = [], OMAX = 150; let pOnda;
+function hazOndas() {
+  const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); g.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(OMAX), 1).setUsage(THREE.DynamicDrawUsage));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uBendK: bend.k, uBendZ: bend.z, uN: humoN },
+    vertexShader: 'attribute float aT;varying vec2 vP;varying float vT;uniform float uBendK,uBendZ;void main(){vP=position.xz;vT=aT;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);float d=w.z-uBendZ;w.y-=d*d*uBendK;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `varying vec2 vP;varying float vT;uniform float uN;void main(){float r=length(vP),R=.18+.74*vT,e=mix(.16,.05,vT),a=smoothstep(e,0.,abs(r-R))*(1.-vT)+smoothstep(.20,.0,r)*smoothstep(.35,.0,vT);if(a<.01)discard;gl_FragColor=vec4(vec3(.90,.96,1.)*(1.-uN*.6),a*.72);
+    #include <colorspace_fragment>
+    }` });
+  pOnda = new THREE.InstancedMesh(g, m, OMAX); pOnda.frustumCulled = false; pOnda.count = 0; pOnda.visible = false; pOnda.renderOrder = 3; pOnda.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(pOnda);
+}
 export function initParticles() {
   const m = basic(0xffffff, { transparent: true, opacity: 0.95, depthWrite: false });
   pMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), m, PMAX);
@@ -663,9 +674,9 @@ export function initParticles() {
   // Una gota es una elipse muy fina de color e inclinación constantes.
   // El molde lleva la transformación y durante la lluvia solo varía su tamaño.
   const drop=new THREE.SphereGeometry(1,5,4).scale(1,34,1).rotateZ(-.13);
-  pRain=new THREE.InstancedMesh(drop,basic(0xa9c8e6,{transparent:true,opacity:.95,depthWrite:false}),PMAX);
+  pRain=new THREE.InstancedMesh(drop,basic(0xd2e6f8,{transparent:true,opacity:.86,depthWrite:false}),PMAX);
   pRain.count=0;pRain.frustumCulled=false;pRain.renderOrder=5;
-  scene.add(pRain);
+  scene.add(pRain); hazOndas();
   pSoft = humo(400); scene.add(pSoft);
   for(const im of [pSoft,pRain,pMesh]){
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -673,10 +684,10 @@ export function initParticles() {
     im.visible=false;
   }
 }
-export function drizzle(x,z){
+export function drizzle(x,z,s=.0082){
   if(parts.length>=PMAX)return;
-  const p=droplets.pop()||{nr:1,drag:1,g:0,s:.0065,grow:0,max:.6,vz:0};
-  p.x=x;p.y=9;p.z=z;p.vy=-16;p.vx=-2;p.life=0;
+  const p=droplets.pop()||{nr:1,drag:0,g:0,s:.0065,grow:0,max:1,vz:0};
+  p.x=x;p.y=9;p.z=z;p.vy=-15;p.vx=-2;p.life=0;p.s=s;
   parts.push(p);
 }
 /** kinds: 'flour','spark','steam','leaf','confetti','crumb','heartdust' */
@@ -709,11 +720,13 @@ export function updateParticles(dt,draw=true) {
     if (p.life >= p.max) { if(p.nr)droplets.push(p);parts[i]=parts[parts.length-1];parts.pop();continue; }
     const d=p.drag===1?decay:Math.exp(-p.drag*dt); p.vx *= d; p.vz *= d; if (p.g === 0 || p.drag > 2) p.vy *= d;
     p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-    if (p.nr && p.y < 0.1) { p.life = p.max; continue; }
+    if (p.nr && p.y < 0.1) { p.life = p.max; if (ondas.length < OMAX && Math.random() < .62) ondas.push({ x: p.x, z: p.z, t: 0, r: .07 + Math.random() * .09 }); continue; }
     if (p.drag === 0 && p.y < 0.05) { p.life = p.max; continue; }
     if (p.y < 0.03 && p.g < -1) { p.y = 0.03; p.vy *= -0.3; p.vx *= 0.6; p.vz *= 0.6; }
   }
+  for (let i = ondas.length - 1; i >= 0; i--) if ((ondas[i].t += dt / .42) >= 1) { ondas[i] = ondas[ondas.length - 1]; ondas.pop(); }
   if(!draw)return;
+  if (ondas.length || pOnda.count) { const at = pOnda.geometry.attributes.aT; ondas.forEach((o, i) => { pm.makeScale(o.r, 1, o.r).setPosition(o.x, .05, o.z); pOnda.setMatrixAt(i, pm); at.setX(i, o.t); }); at.needsUpdate = true; updateInstances(pOnda, ondas.length); }
   for (const p of parts) {
     const t = p.life / p.max, fade = t < 0.15 ? t / 0.15 : 1 - Math.pow(Math.max(0, (t - 0.5) / 0.5), 2);
     const s = (p.s + p.grow * t) * fade;

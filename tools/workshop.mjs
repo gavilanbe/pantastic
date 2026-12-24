@@ -22,7 +22,7 @@ import {verbenaChecks,tombolaChecks,feriaDedo} from './verbena-checks.mjs';
 import {albaChecks} from './alba-checks.mjs';
 import {obrasChecks,veladaChecks,dormidosChecks} from './noche-checks.mjs';
 import {mostradorChecks,atiende} from './mostrador-checks.mjs';
-import {ratitoChecks,lataChecks,vitrinaChecks,catalogoChecks,cartelChecks} from './casa-checks.mjs';
+import {ratitoChecks,lataChecks,vitrinaChecks,catalogoChecks,cartelChecks,camaraChecks} from './casa-checks.mjs';
 import {muestrasChecks,muestrasDedo} from './muestras-checks.mjs';
 import {pizarraChecks,pizarraDedo} from './pizarra-checks.mjs';
 import {truequeChecks,ollaChecks,cestasChecks,sacosChecks,zurronDedo} from './zurron-checks.mjs';
@@ -128,17 +128,6 @@ const pruebas={
   await p.waitForSelector('.rcard.sel[data-id="barra"]');
   await check('Vuelta a la receta con existencias',()=>game.S.ing.harina===2 && game.S.ing.levadura===4 && game.S.money===30-2*game.sim.ingPrice('harina'));
   await press('Escape');
-  await press('c');
-  const before=await p.evaluate(()=>game.R.time);
-  await p.click('[data-hour="18.2"]'); await step(2);
-  await p.click('#pose'); await step(.3);
-  const [shot]=await Promise.all([p.waitForEvent('download'),p.click('#capture')]);
-  assert.equal(shot.suggestedFilename(),'Migas-dia-1.jpg');
-  assert.ok(fs.statSync(await shot.path()).size>25000);
-  await check('Postal sin interfaz ni salto de hora',()=>document.body.classList.contains('shoot') && game.pan.action==='postal');
-  assert.equal(await p.evaluate(()=>game.R.time),before);
-  await press('Escape');
-  await check('Se recuperan la cámara y los controles',()=>!document.body.classList.contains('shoot') && game.cam.zoomTo===.72 && !game.ui.modalOpen);
   await p.setViewportSize({width:390,height:844});await step(.1);
   await p.click('#btn-lib');
   await check('Ocho pestañas accesibles en vertical',()=>{
@@ -273,7 +262,7 @@ const pruebas={
  domingos:domingosChecks,
  obras:obrasChecks,
  velada:veladaChecks,
- ratito:ratitoChecks,lata:lataChecks,vitrina:vitrinaChecks,catalogo:catalogoChecks,cartel:cartelChecks,
+ ratito:ratitoChecks,lata:lataChecks,vitrina:vitrinaChecks,catalogo:catalogoChecks,cartel:cartelChecks,camara:camaraChecks,
  dormidos:dormidosChecks,
  agenda:agendaChecks,
  pueblo:villageChecks,

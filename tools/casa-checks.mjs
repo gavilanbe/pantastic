@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 // Mi casa: el ratito del día, la lata, la vitrina y el catálogo.
 const SITIOS={planta:[2.7,.3],alfombra:[.2,.4],tetera:[-1.0,2.2],lampara:[-3.0,2.2],baul:[1.3,.35],cuadro:[1.2,-2.4],sillon:[-1.8,1.9],libros:[-3.0,1.2],gramola:[1.0,2.2]};
 const TODOS=Object.keys(SITIOS);
@@ -172,4 +173,29 @@ export async function cartelChecks({p,load,press,step,check}){
   // Cerrar el día.
   await alCartel();await press('ArrowLeft');assert.ok(await cara(2));await press('e');for(let i=0;i<40&&!(await p.evaluate(()=>game.R.ended));i++)await step(.1);
   await check('Cerrar desde el cartel acaba el día',()=>game.R.ended&&game.W.cartel.cara===2);
+}
+
+/** La cámara de la abuela: apuntar, tostar, posar y lo que pide Hogaza. */
+export async function camaraChecks({p,load,press,step,check}){
+  const est=()=>p.evaluate(()=>game.faena.a?.estado?.()||null),hasta=async(m,s=8)=>{for(let i=0;i<s*10;i++){if((await est())?.modo===m)return true;await step(.1);}return false;},fuera=async()=>{for(let i=0;i<40&&await est();i++)await step(.1);return !(await est());};
+  await load('?test&rich&up&day=6');await p.evaluate(()=>{const g=game;g.S.ordTip=1;g.S.total.sold=8;g.S.album={};g.time(11);g.R.migaT=1e9;g.tp(0,5,-1.57);g.step(1);});
+  const hora=await p.evaluate(()=>game.R.time);await press('c');assert.ok(await hasta('mira'),'Se mira por la tostadora');
+  await check('Se mira con los ojos de Pan y el día espera',()=>{const f=game.faena.a;return !game.pan.root.visible&&Math.abs(f.vista.y-1.3)<.35&&!game.ui.modalOpen;});assert.equal(await p.evaluate(()=>game.R.time),hora);
+  await check('Del cordel cuelgan tres cosas que se pueden encontrar ahora',()=>{const l=game.faena.a.estado().pide;return l.length===3&&l[0]==='yo'&&!l.includes('lluvia')||l.join();});
+  const a=await est();await p.keyboard.down('ArrowRight');await step(.5);await p.keyboard.up('ArrowRight');await p.keyboard.down('z');await step(.4);await p.keyboard.up('z');await press('t');const b=await est();assert.ok(b.yaw<a.yaw-.1,'Flecha derecha mira a la derecha');assert.ok(b.fov<a.fov-4,'Z acerca');assert.equal(b.tueste,2);
+  await press('e');assert.ok(await hasta('foto'),'Salta la tostada');await check('La foto está hecha y lleva su banderita',()=>{const e=game.faena.a.estado();return e.coc===1&&e.pie.length>2||JSON.stringify(e);});
+  const [shot]=await Promise.all([p.waitForEvent('download'),press('c')]);assert.equal(shot.suggestedFilename(),'Migas-dia-6.jpg');assert.ok(fs.statSync(await shot.path()).size>60000,'La postal pesa lo suyo');
+  await press('e');assert.ok(await hasta('mira'),'Otra');
+  // Salir una misma: es la primera que pide.
+  await press('f');await step(.6);await check('Al darle la vuelta sale Pan',()=>game.faena.a.estado().yo&&game.pan.root.visible&&!!game.pan.manosA);await press('r');await press('e');assert.ok(await hasta('foto'));
+  await check('La que pedía Hogaza va al álbum',()=>game.S.album.yo?.d===6&&game.faena.a.estado().pie==='Pan'||JSON.stringify([game.S.album,game.faena.a.estado().pie]));await press('e');assert.ok(await hasta('mira'));await step(3);
+  await check('Y en su pinza se cuelga la siguiente',()=>{const l=game.faena.a.estado().pide;return l.length===3&&!l.includes('yo')||l.join();});
+  await press('q');assert.ok(await fuera());await check('Al dejarla todo sigue en su sitio',LIMPIO.replace('()=>{','()=>{if(!game.pan.root.visible)return "Pan no se ve";'));
+  // Con una bandeja en las manos, dentro del obrador.
+  await p.evaluate(()=>{const g=game;g.tp(0,-1.6,0);g.carry('barra','cruda',1);g.step(.4);});await press('c');assert.ok(await hasta('mira'),'Dentro, con bandeja');await press('Escape');assert.ok(await fuera());await check('La bandeja vuelve a las manos',()=>!!game.R.carry&&game.pan.carry&&game.pan.carryAnchor.visible);await p.evaluate(()=>{game.R.carry=null;game.pan.carry=null;});
+  // En el móvil: la palanca se baja con el dedo y se apunta arrastrando.
+  await p.setViewportSize({width:390,height:844});await step(.4);await p.evaluate(()=>{game.tp(0,5,-1.57);game.step(.4);});await press('c');assert.ok(await hasta('mira'),'En el móvil');await step(.9);
+  await check('Los botones caben en vertical',()=>[...document.querySelectorAll('#hands button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=391&&r.bottom<=845;}));
+  const y0=(await est()).yaw;await p.mouse.move(195,420);await p.mouse.down();await p.mouse.move(120,420,{steps:4});await step(.1);await p.mouse.up();assert.ok(Math.abs((await est()).yaw-y0)>.08,'El dedo apunta');
+  const q=await p.evaluate(()=>game.faena.a.palanca());await p.mouse.move(q.x,q.y);await p.mouse.down();await step(.1);await p.mouse.up();assert.ok(await hasta('foto'),'La palanca dispara');await press('q');assert.ok(await fuera());await p.setViewportSize({width:1280,height:720});
 }

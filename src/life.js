@@ -7,6 +7,8 @@ const flies = [], birds = []; export const cat = { x: -13.9, z: 7.0, g: null, t:
 const SPOTS = [[-12.5, 4.6], [-6, 5.2], [2.5, 5.6], [8, 4.4], [-3, 8.2], [6.5, 9], [-15, 8.5], [13.5, 4.5], [-9, 2.4], [10.5, 1.2]];
 const PERCH = [[-11.5, 3.6, 1.2], [3.2, 3.4, 8.6], [15.3, 3.3, 3.2], [-14.5, 3.6, 9.4], [-4.5, 3.2, 9.6], [11.6, 3.4, 0.6]];
 
+/** Dónde anda cada gorrión que va por el aire. */
+export const alVuelo = () => birds.filter(b => b.g.visible && b.st !== 'ground' && b.wings[0].rotation.z).map(b => [b.g.position.x, b.g.position.y, b.g.position.z]);
 export function initLife() {
   for(let i=0;i<6;i++){
     const {g,wl,wr}=butterfly(i);

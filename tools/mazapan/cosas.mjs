@@ -3,6 +3,7 @@ import {smin,smax,clamp,paso,lerp,ruido,esfera,huevo,dedo,bloque,rosca,taco,chur
 import {P} from './capa.mjs';
 import {C,hx,mez,corteza,toca,siembra} from './obra.mjs';
 import {DESPENSA} from './despensa.mjs';
+import {TOSTADORA} from './tostadora.mjs';
 const {hypot,sin,cos,PI,abs,max,min,atan2,floor}=Math;
 const forma=(f,c,r)=>({f,c,r});
 const suelto=(capas,granos=[],o={})=>({aire:1,h:.03,luz:.4,capas,granos,...o});
@@ -19,6 +20,7 @@ const LAT=hx('#f2b63c'),LATO=hx('#b9731d'),LATC=hx('#ffe08a');
 
 export const PIEZAS={
   ...DESPENSA,
+  ...TOSTADORA,
   // Pinza de tender: dos palos y un muelle.
   pinza(){
     const p=s=>quita(junta(.02,bloque([s*.072,-.05,0],[.062,.52,.085],.03,[0,0,s*.055])),junta(.01,rosca([0,-.16,0],.07,.03,[PI/2,0,0]),bloque([0,-.60,0],[.05,.10,.2],.02,[0,0,.78])),.02);

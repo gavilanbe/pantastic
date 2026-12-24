@@ -173,26 +173,7 @@ body:has(#dialog:not(.hide)) #tools { visibility:hidden }
 }
 .pause .extra { flex-wrap:wrap }
 #ui:has(#dialog:not(.hide)) #toasts { opacity:0 }
-body.shoot #ui > :not(#modal),body.shoot #rain { visibility:hidden }
-body.shoot #modal { backdrop-filter:none; padding:0; background:none }
-.postcard { position:absolute; inset:0; max-height:none; zoom:1; animation:none }
-.postcard .x { right:16px; top:14px; width:40px; height:40px }
-.exposure,.lens { display:flex; align-items:center; justify-content:center; gap:9px; position:absolute; left:50%; translate:-50% 0; background:#fff6deed var(--grain); border-radius:21px; padding:10px 15px; color:var(--ink); font:800 16px var(--font); box-shadow:0 4px #995933,0 6px 12px #542e2244; white-space:nowrap }
-.exposure { top:16px; padding:6px; gap:4px }
-.exposure button { color:inherit; border:0; background:none; cursor:pointer; padding:6px 15px; border-radius:16px; font:inherit }
-.exposure button.on { background:#416f60; color:white }
-.lens { bottom:20px; padding:10px 20px 14px; gap:24px }
-.lens label { display:grid; line-height:1.25; text-align:center }
-.lens input { accent-color:#cc5738; cursor:grab; width:clamp(92px,12vw,200px); height:24px; touch-action:none }
-.lens .btn { font-size:17px }
-@media (max-width:850px) {
-  .postcard .x { width:32px; height:32px; font-size:16px; top:12px; right:10px }
-  .exposure { top:12px; left:calc(50% - 17px); font-size:13px }
-  .exposure button { padding:5px 7px }
-  .lens { max-width:94vw; width:max-content; flex-wrap:wrap; bottom:14px; font-size:14px; padding:10px 10px 12px; gap:6px 12px }
-  .lens input { width:min(24vw,105px) }
-  .lens .btn { padding:7px 12px; font-size:15px }
-}
+
 .sc-keys { align-items:center }
 .skip-cut { background:#76503e; color:white; border:2px solid #fff9e2; padding:6px 12px; font:inherit; border-radius:17px; cursor:pointer }
 @media (pointer:coarse) {
