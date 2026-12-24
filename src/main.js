@@ -103,8 +103,9 @@ import { RADIO } from './data.js';
 import { itemModels, addToque, makeItem } from './items.js';
 import { morral } from './morral.js';
 import { olla } from './olla.js';
+import { GUISO_ORDER } from './guisos.js';
 import { saves } from './saves.js';
-import { buhonero, openSeeds, openTrasto, openFeria, initVida, vidaDefaults, applyVida, vidaStartDay, vidaUpdate, vidaAction, vidaTomorrow, vidaAway, vidaLogros, vidaTab, VIDA_TABS, startFish, ofLvl, xp, take, bagIds, sellPrice, openGift, canGift, tasteHTML, toqueK, toqueName, toqueFits, toqueList, useToque, almReady, give as giveItem, bagN, ii, fishK } from './vida.js';
+import { buhonero, openSeeds, openTrasto, openFeria, initVida, vidaDefaults, applyVida, vidaStartDay, vidaUpdate, vidaAction, vidaTomorrow, vidaAway, vidaLogros, sabidos, vidaTab, VIDA_TABS, startFish, ofLvl, xp, take, bagIds, sellPrice, openGift, canGift, tasteHTML, toqueK, toqueName, toqueFits, toqueList, useToque, almReady, give as giveItem, bagN, ii, fishK } from './vida.js';
 
 const touchScreen = matchMedia('(pointer: coarse)').matches;
 const Q = new URLSearchParams(location.search), TEST = Q.has('test');
@@ -2841,7 +2842,8 @@ function logroProg(id) {
     venta1: [T.sold, 1], v50: [T.sold, 50], v200: [T.sold, 200], v1000: [T.sold, 1000], e500: [T.earned, 500], e3000: [T.earned, 3000], e15000: [T.earned, 15000], s10: [C.star3 || 0, 10], s100: [C.star3 || 0, 100],
     rec5: [S.recipes.length, 5], rec10: [S.recipes.length, 10], rec16:[S.recipes.length,BREAD_ORDER.length], h2: [H.filter(h => h >= 2).length, H.length], h5: [Math.max(...H), 5], ob6: [UPG_ORDER.filter(x => S.up[x]).length, 6], ob12: [UPG_ORDER.filter(x => S.up[x]).length, UPG_ORDER.length], casa: [comfort(), MUE_ORDER.length], lata: [S.lata || 0, 200],
     racha: [C.tillBest || 0, 10], hacha: [C.chop5 ? 5 : C.chopRun || 0, 5], gato: [C.pets || 0, 5], brillo: [C.finds || 0, 20], patos: [C.ducks || 0, 12], patitos: [S.ducklings || 0, 6], anio: [S.day - 1, 28], hornada: [S.hornadas || 0, 1], hornada3: [S.hornadas || 0, 3],
-    m3: [Math.max(0, ...BREAD_ORDER.map(b => S.baked[b] || 0)), 120], equipo: [STAFF_ORDER.filter(x => S.staff[x]).length + (S.up.miga ? 1 : 0), STAFF_ORDER.length + 1], dial: [RADIO.filter(st => stOpen(st) && S.radio?.found[st.id]).length, RADIO.length],
+    m3: [Math.max(0, ...BREAD_ORDER.map(b => S.baked[b] || 0)), 120], equipo: [STAFF_ORDER.filter(x => S.staff[x]).length + (S.up.miga ? 1 : 0), STAFF_ORDER.length + 1],
+    aupa: [C.aupa || 0, 12], espalda: [C.sorpresas || 0, 5], cestas: [C.cestas || 0, 3], guisos: [sabidos(), GUISO_ORDER.length], toque: [C.toque || 0, 20], dial: [RADIO.filter(st => stOpen(st) && S.radio?.found[st.id]).length, RADIO.length],
   };
   return M[id] || null;
 }

@@ -40,8 +40,8 @@ Con ocho roscas de aceite y la tarde cayendo, sal a la puerta y llama a todo el 
 | Dónde | Qué se hace |
 | --- | --- |
 | Tocón | Seguir la veta del tronco y dar el hachazo cuando toca. |
-| Molino | Dar vueltas a la muela, a mano y sin prisa. |
-| Huerta | Hoyo, semilla, tierra y agua. Se recoge lo que está maduro. |
+| Molino | Coger los sacos que lanza Tejo, o dar vueltas a la muela, a mano y sin prisa. |
+| Huerta | Se rasga un sobre, hoyo, semilla, tierra y agua. Se recoge lo que está maduro. |
 | Colmena | Meter la cuchara y sacar la miel antes de que las abejas se enteren. |
 | Río | Esperar a que se hunda la boya y pelearse con el pez. |
 | Estanque | Los patos cantan. Se les contesta. |
@@ -49,6 +49,15 @@ Con ocho roscas de aceite y la tarde cayendo, sal a la puerta y llama a todo el 
 | Puerta | Un gato, si no llueve. |
 
 Con tres oficios distintos en un día ganas una papeleta para la Verbena.
+
+### El zurrón
+
+Lo que recoges se regala, se cambia, se guisa o se presenta a concurso.
+
+- **Regalo.** Lo escondes a la espalda y lo das cuando mira por el otro lado.
+- **Don Trasto**, los miércoles. Una balanza: lo suyo, lo tuyo y monedas. Vigila el dedo.
+- **La olla de Charca**, en la fonda. Echa y se cobra al caer. Hay ocho guisos por descubrir.
+- **La mesa de las cestas**, los domingos. Seis cosas y un pan de tres estrellas contra la cesta de un vecino.
 
 ## La Verbena
 

@@ -16,14 +16,15 @@ export async function migasChecks({p,load,press,step,check}){
   await press('e');await step(.4);await atiende(p);await step(10);
   await check('Con lluvia Púa deja libre la cola y se sienta junto al horno',()=>game.R.today.warmed==='hogaza'&&game.R.cust.some(c=>c.nb==='pua'&&c.st==='sit'&&c.seat.warm&&c.slot===-1));
   await load('?test&rich&day=14');
-  await p.evaluate(()=>{game.time(14.5);game.travel('fonda');for(let i=0;i<30;i++)game.step(1/30);game.carry('barra');game.openFonda();for(let i=0;i<60;i++)game.step(1/30);});
-  await check('Las barcas y la fonda pujan por la misma bandeja',()=>/Para la fonda/.test(document.querySelector('#hands').textContent)&&/A la barca/.test(document.querySelector('#hands').textContent)||document.querySelector('#hands')?.textContent||'sin asas');
+  const ir=async z=>{await p.evaluate(z=>game.travel(z),z);await p.waitForFunction(z=>game.mode==='play'&&(game.R.zone||null)===z,z);await p.waitForTimeout(210);await step(.6);};
+  await ir('fonda');await p.evaluate(()=>{game.time(14.5);game.carry('barra');game.openFonda();for(let i=0;i<60;i++)game.step(1/30);});
+  await check('Las barcas y la fonda pujan por la misma bandeja',()=>['Para la fonda','A la barca'].every(t=>document.querySelector(`#hands [aria-label="${t}"]`))||document.querySelector('#hands')?.innerHTML||'sin asas');
   await press('b');await step(2.4);
   await check('Una sola entrega cambia la cena y la caja',()=>!game.R.carry&&game.R.today.dinner.includes('puerto')&&game.S.money===3000+game.R.today.reparto+(game.R.today.prizes||0));
   await press('q');await step(.6);await p.evaluate(()=>{game.stock('hogaza',1);game.R.shelf.hogaza[0].old=true;game.openFonda();for(let i=0;i<60;i++)game.step(1/30);});
   await press('e');await step(2.4);
   await check('El pan de ayer sale de la cesta y da una única sopa',()=>!game.R.shelf.hogaza.length&&!!game.R.today.soup||JSON.stringify([game.R.shelf.hogaza.length,game.R.today.soup,game.faena.a?.estado?.()]));
-  await press('Escape');await step(.6);await p.evaluate(()=>game.travel(null));await step(.8);
+  await press('Escape');await step(.6);await ir(null);
   await p.evaluate(()=>{game.S.hornadas=1;game.openVitrina()});
   await p.click('#v-pm');await p.click('#v-pm');
   await check('El traspaso permite elegir especialidad o quedarse',()=>document.querySelectorAll('[data-path]').length===3&&!!document.querySelector('[data-stay]'));

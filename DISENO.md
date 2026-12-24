@@ -128,6 +128,26 @@ cajón para ver, la tabla se tiende encima de las cestas y el reloj del día se 
 **Regla**: fallar no pierde la venta, solo la propina. «Tal cual» siempre está.
 Atender no pasa de nueve segundos.
 
+## El zurrón
+
+Lo que se recoge por ahí no es una lista: tiene peso, huele y siempre es para alguien.
+Fuera del obrador nadie abre una tienda; cada cual tiene su manera de quedárselo.
+
+- **Regalar.** Se esconde a la espalda. Quien lo va a recibir asoma por un lado, por el
+  otro, y hay que dárselo cuando mira al revés. Se acuerda de quién lo sorprendió, y al
+  día siguiente lo lleva puesto.
+- **Trocar.** Don Trasto pesa: lo suyo en un plato, lo tuyo en otro y lo que falte en
+  monedas. A veces pone el dedo. Se le puede decir.
+- **La olla de Charca.** Se vende echando. Cada cosa se cobra al caer y tiñe el caldo, y
+  con dos ya hay guiso. Ocho no los tiene escritos en ningún sitio: cuando falta una cosa
+  lo dice a su manera, y al dar con él pasa a la pizarra.
+- **El concurso.** Los domingos Ulular mira dos cestas con la lupa: la tuya y la de un
+  vecino. Cada semana se busca una cosa. Se cuenta en rosquillas en un palo.
+- **El molino.** Los sacos van por el aire. Al vuelo caben unos puños más; si no, te cae
+  encima y también vale.
+- **La huerta.** Los sobres se abren en abanico, se rasga uno y se siembra. Al acabar, el
+  siguiente bancal.
+
 ## De noche
 
 De noche el pueblo le devuelve los panes. De día no lo admite nadie.

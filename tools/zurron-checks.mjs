@@ -26,8 +26,8 @@ export async function truequeChecks(o){
   await p.evaluate(()=>{let n=0;while(Z.E().foco===0&&n++<20)Z.k('arrowright');});await press('e');await press('e');await step(.6);
   const pesa=await p.evaluate(()=>{const e=Z.E();return {...e,bolsa:game.R.trastoStock.map(s=>s.n)};});assert.ok(pesa.R>0,'Lo mío también');
   await press('h');await step(.6);await p.evaluate(()=>{for(let i=0;i<40&&!Z.E().dedo&&!Z.E().pillado;i++)Z.anda(.3);if(Z.E().dedo)Z.k('h');Z.anda(1.2);});
-  const cuenta=await p.evaluate(()=>{const e=Z.E();return {L:e.L,R:e.R,d:game.S.money};});await press('f');await p.evaluate(()=>Z.hasta(()=>Z.E().fase!=='elige'||!game.faena.a,2));await p.evaluate(()=>Z.hasta(()=>Z.E().fase==='elige'||!game.faena.a,12));
-  assert.equal(await p.evaluate(()=>game.S.money),cuenta.d+cuenta.R-cuenta.L,'La diferencia se paga justa: '+JSON.stringify(cuenta));
+  const cuenta=await p.evaluate(()=>{const e=Z.E();return {L:e.L,R:e.R,d:game.S.money,p:game.R.today.prizes||0};});await press('f');await p.evaluate(()=>Z.hasta(()=>Z.E().fase!=='elige'||!game.faena.a,2));await p.evaluate(()=>Z.hasta(()=>Z.E().fase==='elige'||!game.faena.a,12));
+  assert.equal(await p.evaluate((p)=>game.S.money-(game.R.today.prizes||0)+p,cuenta.p),cuenta.d+cuenta.R-cuenta.L,'La diferencia se paga justa: '+JSON.stringify(cuenta));
   await check('El trato cambia las cosas de sitio',()=>Object.values(game.S.trastoB.b).reduce((a,b)=>a+b,0)===1&&game.S.cnt.trueque===1||JSON.stringify([game.S.trastoB,game.S.bag]));
   await p.evaluate(()=>{if(game.faena.a)Z.k('q');Z.anda(1);});await check('Y la manta queda libre',LIMPIO);
 }

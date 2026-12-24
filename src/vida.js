@@ -7,6 +7,7 @@ import { trueque } from './trueque.js';
 import { semillas } from './semillas.js';
 import { concurso, cuelgaTema } from './concurso.js';
 import { temaDe, rival } from './temas.js';
+import { GUISOS, GUISO_ORDER } from './guisos.js';
 import { ocupada } from './faena.js';
 import { craftMark, craftLine } from './stars.js';
 import { scene, burst, toScreen, rnd } from './gfx.js';
@@ -261,6 +262,7 @@ export function vidaTab(tab, redraw) {
         return `<div class="det"><div class="big"><div class="doily">${ii(id)}</div><div><h3>${I.n}</h3><div class="ds">${I.d}</div></div></div>
           <div class="lbl">Cuándo y dónde</div><div>${whenHTML(id)}</div><div class="ds" style="font:700 16px var(--hand);color:var(--soft);margin-top:6px">${whereTxt(id)}</div>
           ${I.toque ? `<div class="lbl">Como toque en la masa</div><div class="ds" style="font:700 16px var(--hand);color:var(--soft)">Pan «${I.toque.n}»: vale un ${Math.round((toqueK(id) - 1) * 100)} % más. ${I.toque.sweet === 1 ? 'Solo en panes dulces.' : I.toque.sweet === 0 ? 'Solo en panes salados.' : 'Pega con todo.'}</div>` : ''}
+          ${enOlla(id) ? `<div class="lbl">En la olla · ${sabidos()} de ${GUISO_ORDER.length}</div><div class="ds" style="font:700 16px var(--hand);color:var(--soft)">${enOlla(id)}</div>` : ''}
           <div class="lbl">A quién le hace ilusión</div><div class="likes">${fans.length ? fans.map(nb => `<span class="lk" title="${NEIGH[nb].n}"><img src="${XI.face[nb].happy}" alt=""></span>`).join('') : '<span class="ds" style="font:700 16px var(--hand);color:var(--soft)">Aún no lo sabes. Regálalo y verás.</span>'}</div>
           <div class="from"><span>En el zurrón: <b>${bagN(id)}</b></span><span style="margin-left:auto">La fonda lo paga a <b>${sellPrice(id)}</b> ${coin}</span></div></div>`;
       } };
@@ -367,6 +369,10 @@ export function vidaTomorrow() {
 export function vidaAway(h) { const S = c.S; if (!S.rw.colmena) return null; const n = Math.min(6 - (S.hive || 0), Math.floor(h / 2)); if (n <= 0) return null; S.hive += n; applyVida(); return `Las abejas no han parado: ${n} ${n === 1 ? 'tarro' : 'tarros'} de miel esperando en la colmena.`; }
 export function vidaLogros() {
   const S = c.S, C = S.cnt;
-  return { huerta1: (C.harvest || 0) >= 1, zurron: bagIds().length >= 10, pesca5: Object.keys(FISH).every(id => S.seen[id]), regalo: (C.giftLove || 0) >= 1, gustos: Object.values(S.taste).reduce((a, t) => a + Object.keys(t).length, 0) >= 20, cinta: Object.values(S.ribbon).some(x => x >= 1), oro: Object.values(S.ribbon).some(x => x >= 3), alm3: pagesDone() >= 3, alm: almDone(), cumple: (C.bday || 0) >= 1, toque: (C.toque || 0) >= 20 };
+  return { huerta1: (C.harvest || 0) >= 1, zurron: bagIds().length >= 10, pesca5: Object.keys(FISH).every(id => S.seen[id]), regalo: (C.giftLove || 0) >= 1, gustos: Object.values(S.taste).reduce((a, t) => a + Object.keys(t).length, 0) >= 20, cinta: Object.values(S.ribbon).some(x => x >= 1), oro: Object.values(S.ribbon).some(x => x >= 3), alm3: pagesDone() >= 3, alm: almDone(), cumple: (C.bday || 0) >= 1, toque: (C.toque || 0) >= 20, aupa: (C.aupa || 0) >= 12, espalda: (C.sorpresas || 0) >= 5, dedo: (C.dedo || 0) >= 1, cestas: (C.cestas || 0) >= 3, guiso1: sabidos() >= 1, guisos: sabidos() >= GUISO_ORDER.length };
 }
+/** Cuántos guisos de Charca se saben ya. */
+export const sabidos = () => GUISO_ORDER.filter(k => c.S.guisos?.[k]).length;
+/** En qué guisos entra algo, por su nombre si ya se sabe. */
+const enOlla = (id) => { const l = GUISO_ORDER.filter(k => GUISOS[k].de.includes(id)), si = l.filter(k => c.S.guisos?.[k]).map(k => GUISOS[k].n), no = l.length - si.length; if (!l.length) return ''; return si.length ? si.join(' y ') + (no ? `. Y ${no > 1 ? 'otros ' + ['', '', 'dos', 'tres', 'cuatro'][no] : 'otro'} que aún no sabes.` : '.') : 'Algo hace Charca con esto. <b>Prueba.</b>'; };
 export const fishK = () => (id) => FISH[id] && (c.S.day - 1) % 7 === 4 ? 1.5 : 1;
