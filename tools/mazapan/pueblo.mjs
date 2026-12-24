@@ -2,6 +2,8 @@
 import {smin,smax,clamp,paso,lerp,ruido,esfera,huevo,dedo,bloque,rosca,taco,churro,galleta,junta,quita,corta,crece,rugoso,girada,movida,escalada} from './sdf.mjs';
 import {P} from './capa.mjs';
 import {C,hx,mez,corteza,copa,toca,siembra,suelo,puerta,ventana,maceta,chimenea,suma} from './obra.mjs';
+import {APEROS} from './aperos.mjs';
+import {PECES} from './peces.mjs';
 const {hypot,sin,cos,PI,abs,max,min,atan2,floor}=Math;
 const forma=(f,c,r)=>({f,c,r});
 /** Miga de un corte: se queda siempre por dentro de la corteza. */
@@ -296,4 +298,6 @@ export const PIEZAS={
   seto:()=>seto(3,0),seto2:()=>seto(4,1),mata:()=>seto(1,0),fuente,farola,banco,valla,buzon,
   nube1:()=>nube([[0,0,0,1.2],[1.25,-.1,.1,.9],[-1.2,-.15,0,.85],[.45,.55,0,.82],[-.5,.42,.1,.7]],1),nube2:()=>nube([[0,0,0,1,.8],[1.0,-.1,0,.75],[-.95,-.05,0,.8],[1.75,-.2,0,.5],[-1.7,-.2,0,.55]],2),nube3:()=>nube([[0,0,0,.9],[.8,-.05,0,.68],[-.75,-.1,0,.62],[.1,.45,0,.62]],3),
   sol,luna,loma:()=>loma(0),loma2:()=>loma(1),pico:()=>pico(0),pico2:()=>pico(2),
+  ...APEROS,
+  ...PECES,
 };

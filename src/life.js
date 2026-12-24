@@ -1,6 +1,7 @@
 // Vida ambiental: mariposas, gorriones que echan a volar y un gato de plaza.
 import {sparrow,butterfly} from './wildlife.js';
-import { THREE, mat, mesh, group, G, blob, scene } from './gfx.js';
+import { scene } from './gfx.js';
+import { hazGato } from './gato.js';
 
 const flies = [], birds = []; export const cat = { x: -13.9, z: 7.0, g: null, t: 0, purr: 0 };
 const SPOTS = [[-12.5, 4.6], [-6, 5.2], [2.5, 5.6], [8, 4.4], [-3, 8.2], [6.5, 9], [-15, 8.5], [13.5, 4.5], [-9, 2.4], [10.5, 1.2]];
@@ -17,20 +18,10 @@ export function initLife() {
     const s = SPOTS[(i * 3 + 1) % SPOTS.length]; g.position.set(s[0] + i * 0.35, 0, s[1] + (i % 2) * 0.4);
     birds.push({ g, wings, st: 'ground', t: Math.random() * 3, hop: 0, vy: 0, home: [s[0] + i * 0.35, s[1] + (i % 2) * 0.4], to: null });
   }
-  // gato
-  const c = cat.g = group({ parent: scene, p: [cat.x, 0.47, cat.z], r: [0, 1.2, 0] }), fur = mat('#f0a85a', { rough: 0.95, rim: 0.35 }), wh = mat('#fff6ea', { rough: 0.95 });
-  mesh(blob((x, y, z, v) => v.set(x * 0.2, y * 0.15 + 0.14, z * 0.3), { ws: 14, hs: 10 }), fur, { parent: c });
-  const hd = cat.head = group({ parent: c, p: [0, 0.27, 0.26] }); mesh(G.sph(0.15, 14, 10), fur, { parent: hd, s: [1.1, 0.95, 1] }); mesh(G.sph(0.07, 10, 8), wh, { parent: hd, p: [0, -0.04, 0.11], s: [1.3, 0.8, 0.8] }); mesh(G.sph(0.018, 6, 5), mat('#e88a96'), { parent: hd, p: [0, -0.02, 0.165] });
-  for (const sd of [-1, 1]) { mesh(G.cone(0.06, 0.1, 4), fur, { parent: hd, p: [sd * 0.1, 0.14, 0] }); cat['eye' + sd] = mesh(G.sph(0.022, 6, 5), mat('#2a1d1a'), { parent: hd, p: [sd * 0.06, 0.03, 0.135], s: [1, 0.25, 0.5] }); }
-  for(const s of [-1,1]){
-    mesh(G.cone(.034,.063,4),mat('#ec8667'),{parent:hd,p:[s*.1,.139,.032]});
-    for(let i=0;i<2;i++)mesh(G.cap(.003,.101,4),wh,{parent:hd,p:[s*.132,-.033+.028*i,.137],r:[0,0,Math.PI/2+s*(.1-i*.25)]});
-    mesh(G.sph(.025,8,6),mat('#ff9980'),{parent:hd,p:[s*.099,-.005,.117],s:[1,.57,.45]});
-  }
-  mesh(G.sph(.032,8,6),mat('#ffc846'),{parent:hd,p:[0,-.146,.089]});
-  cat.tail = group({ parent: c, p: [0, 0.14, -0.28] }); mesh(G.cap(0.035, 0.34, 6), fur, { parent: cat.tail, p: [0.16, 0.02, 0], r: [0, 0, Math.PI / 2 - 0.3] });
-  for (const sd of [-1, 1]) mesh(G.sph(0.06, 8, 6), wh, { parent: c, p: [sd * 0.09, 0.03, 0.27], s: [1, 0.6, 1.3] });
+  cat.C = hazGato(scene); cat.g = cat.C.g; cat.g.position.set(cat.x, .47, cat.z); cat.g.rotation.y = 1.2; cat.C.base = 'duerme'; cat.C.di('duerme'); cat.C.encoge = .6;
 }
+/** Alguien ha echado migas ahí: que bajen los gorriones. */
+export function pican(x, z) { const b = birds.filter(b => b.st !== 'land').sort((a, c) => Math.hypot(a.g.position.x - x, a.g.position.z - z) - Math.hypot(c.g.position.x - x, c.g.position.z - z))[0]; if (!b || Math.hypot(b.g.position.x - x, b.g.position.z - z) < 1.2) return; b.st = 'land'; b.to = [x, 0, z]; b.t = 1; }
 export function updateLife(dt, t, pan, o = {}) {
   const hide = !!o.rain||!!o.away;
   for (const f of flies) {
@@ -56,20 +47,20 @@ export function updateLife(dt, t, pan, o = {}) {
       else { b.st = 'ground'; p.y = 0; b.g.rotation.x = 0; b.t = 1; }
     }
   }
-  cat.g.visible = !hide; cat.t += dt; cat.purr = Math.max(0, cat.purr - dt);
-  // Acompaña por el paseo y se tumba en la plaza sin entrar en el obrador.
+  const C = cat.C; cat.g.visible = !hide || !!cat.ocupado; cat.t += dt; cat.purr = Math.max(0, cat.purr - dt);
+  if (cat.ocupado) { cat.x = cat.g.position.x; cat.z = cat.g.position.z; C.paso(dt); return; }
+  // Acompaña por el paseo a saltitos y se tumba en la plaza sin entrar en el obrador.
   const tx=o.follow?Math.max(-15,Math.min(15,pan.x-.64)):-13.9;
   const tz=o.follow?Math.max(3,Math.min(7.7,pan.z+.85)):7;
   const dx=tx-cat.x,dz=tz-cat.z,dist=Math.hypot(dx,dz);
   const moving=!o.away&&dist>(o.follow?.59:.12);
-  const stride=moving?Math.min(dist,dt*Math.min(4,1.3+dist)):0;
-  if(stride){
-    cat.x+=stride*dx/dist;cat.z+=stride*dz/dist;
-    const a=Math.atan2(dx,dz)-cat.g.rotation.y;
-    cat.g.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*9));
-  }
-  cat.g.position.set(cat.x,.05+.42*Math.max(0,1-Math.hypot(cat.x+13.9,cat.z-7)*2)+(moving?.045*Math.abs(Math.sin(t*11)):0),cat.z);
-  cat.tail.rotation.y = Math.sin(t * (cat.purr > 0 ? 6 : 1.4)) * 0.5; const close = Math.hypot(pan.x - cat.x, pan.z - cat.z) < 3;
-  cat.head.rotation.y += ((close ? Math.max(-0.9, Math.min(0.9, Math.atan2(pan.x - cat.x, pan.z - cat.z) - cat.g.rotation.y)) : 0) - cat.head.rotation.y) * (1 - Math.exp(-dt * 5));
-  for (const sd of [-1, 1]) cat['eye' + sd].scale.y = close && cat.purr <= 0 ? 1.2 : 0.25; cat.g.scale.y = 1 + Math.sin(t * 2) * 0.02 + (cat.purr > 0 ? Math.sin(t * 30) * 0.012 : 0);
+  let salto = 0;
+  if (moving) {
+    const antes = Math.sin(cat.bote || 0); cat.bote = (cat.bote || 0) + dt * 8.4; salto = Math.abs(Math.sin(cat.bote)); if (antes * Math.sin(cat.bote) < 0) { C.sq.v = .80; C.sq.t = 1; }
+    const stride = Math.min(dist, dt * Math.min(4, 1.3 + dist) * (.45 + 1.1 * salto)); cat.x += stride * dx / dist; cat.z += stride * dz / dist;
+  } else cat.bote = 0;
+  const cara = moving ? Math.atan2(dx, dz) : o.follow ? Math.atan2(pan.x - cat.x, pan.z - cat.z) : 1.2, da = cara - cat.g.rotation.y; cat.g.rotation.y += Math.atan2(Math.sin(da), Math.cos(da)) * (1 - Math.exp(-dt * (moving ? 9 : 2.5)));
+  cat.g.position.set(cat.x, .05 + .42 * Math.max(0, 1 - Math.hypot(cat.x + 13.9, cat.z - 7) * 2) + salto * .13, cat.z);
+  const close = Math.hypot(pan.x - cat.x, pan.z - cat.z) < 3, ve = close ? Math.atan2(Math.sin(Math.atan2(pan.x - cat.x, pan.z - cat.z) - cat.g.rotation.y), Math.cos(Math.atan2(pan.x - cat.x, pan.z - cat.z) - cat.g.rotation.y)) : 0;
+  C.mira += (Math.max(-.8, Math.min(.8, ve)) - C.mira) * (1 - Math.exp(-dt * 5)); C.base = close || moving ? 'mira' : 'duerme'; if (C.an <= 0) C.di(cat.purr > 0 ? 'gusto' : C.base); C.encoge += ((moving || close ? 0 : .8) - C.encoge) * (1 - Math.exp(-dt * 3)); C.rr += ((cat.purr > 0 ? .5 : 0) - C.rr) * (1 - Math.exp(-dt * 4)); C.paso(dt);
 }

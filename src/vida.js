@@ -1,6 +1,7 @@
-import { fishing } from './river.js';
+import { pesca } from './pesca.js';
 // La vida en Migas fuera del obrador: huerta, monte, río, zurrón, regalos, calendario, feria y almanaque.
-import { grow, gather, honey } from './garden.js';
+import { sangra } from './miel.js';
+import { riega, arranca, hunde } from './bancal.js';
 import { craftMark, craftLine } from './stars.js';
 import { scene, burst, toScreen, rnd } from './gfx.js';
 import { W, collide } from './world.js';
@@ -51,27 +52,29 @@ export function applyVida() {
   const S = c.S; W.plotRow3.visible = !!S.rw.bancales; W.plotLock.visible = !S.rw.bancales; W.greenhouse.visible = !!S.rw.invernadero; W.sprinkler.visible = !!S.rw.aspersor; W.hive.visible = !!S.rw.colmena;
   W.hiveJars.forEach((j, k) => j.visible = k < (S.hive || 0)); W.scarfMat.color.set(almDone() ? '#f2c14e' : '#e2664f'); for (let i = 0; i < 12; i++) drawPlot(i);
 }
+/** El bancal más cercano a este que cumpla. */
+const vecino = (i, ok) => { const p = W.plots[i]; let m = null, b = 99; W.plots.forEach((q, j) => { if (j === i || !plotOpen(j) || !ok(j)) return; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < b) { b = d; m = j; } }); return m; };
+/** Las mariposas se apartan mientras se trabaja. */
+const callan = () => { for (const p of W.plots) p.star.visible = false; };
 function water(i) {
-  const {S}=c;
-  grow({id:S.plots[i].c,season:seIdx(),level:ofLvl('huerta'),finish(manual){
-    if(manual){xp('huerta',1);craftMark(S,'huerta');}
-    wetPlot(i);
-  }});
+  const { S } = c, falta = j => S.plots[j] && !S.plots[j].w && !S.plots[j].r;
+  callan();
+  riega({ acaba: applyVida, uno: i, sitio: j => W.plots[j], todos: () => W.plots, sigue: j => vecino(j, falta), regado(j, bien) { if (bien) { xp('huerta', 1); craftMark(S, 'huerta'); } wetPlot(j); } });
 }
 function wetPlot(i) {
   const S = c.S, row = W.plots[i].row, ids = [i]; if (ofLvl('huerta') >= 2) for (const d of (ofLvl('huerta')>=3?[-3,-2,-1,1,2,3]:[-1,1])) { const j = i + d; if (j >= 0 && j < 12 && W.plots[j].row === row) ids.push(j); }
   let n = 0; for (const j of ids) { const s = S.plots[j]; if (!s || s.w || s.r) continue; s.w = true; n++; drawPlot(j); const p = W.plots[j]; burst('rain', p.x, 1.1, p.z, 10); setTimeout(() => burst('steam', p.x, 0.3, p.z, 4), 260); }
-  c.pan.act('give'); sfx('whoosh'); setTimeout(() => sfx('pop'), 200); if (n > 1) ui.float(`regados ${n}`, W.plots[i].x, 1.5, W.plots[i].z, 'star'); c.cnt('water', n); c.save();
+  if (n > 1) ui.float(`regados ${n}`, W.plots[i].x, 1.5, W.plots[i].z, 'star'); c.cnt('water', n); c.save();
 }
 function harvest(i) {
-  gather({id:c.S.plots[i].c,season:seIdx(),level:ofLvl('huerta'),day:c.S.day,field:true,finish:extra=>harvested(i,extra)});
+  const { S } = c, uno = j => { const p = W.plots[j], s = S.plots[j]; return { x: p.x, z: p.z, y: .19, mata: p.holder, item: s.c, queda: !!CROPS[s.c].re, cogido: bien => harvested(j, bien), sigue: () => { const n = vecino(j, k => S.plots[k]?.r); return n == null ? null : uno(n); } }; };
+  callan(); arranca({ ...uno(i), acaba: applyVida });
 }
 function harvested(i,extra) {
   if(extra)craftMark(c.S,'huerta');
   const S = c.S, s = S.plots[i], C = CROPS[s.c], p = W.plots[i], bonus = Number(extra) + (s.f ? 1 : 0) + (ofLvl('huerta') >= 3 && Math.random() < 0.34 ? 1 : 0), n = C.y + bonus;
   give(s.c, n); if (C.ing) S.ing[C.ing[0]] = (S.ing[C.ing[0]] || 0) + C.ing[1]; xp('huerta', 3 + (C.days > 3 ? 2 : 0)); c.cnt('harvest');
   if (s.f) s.f--; if (C.re) { s.r = false; s.d = 0; s.again = true; s.w = c.R.weather === 'lluvia' || !!S.rw.aspersor; } else S.plots[i] = null; drawPlot(i);
-  c.pan.act('joy'); c.pan.pop(3); sfx('perfect'); note(4 + n); burst('spark', p.x, 0.8, p.z, 14); burst('leaf', p.x, 0.9, p.z, 6, { color: 0x7ccf7f });
   ui.float(`+${n} ${ITEMS[s.c].n.toLowerCase()}${bonus ? ' <small>¡de más!</small>' : ''}`, p.x, 1.6, p.z, 'star'); if (C.ing) setTimeout(() => ui.float(`+${C.ing[1]} ${ING[C.ing[0]].n.toLowerCase()}`, p.x, 1.3, p.z, 'star'), 350);
   const a = toScreen(p.x, 1, p.z), b = $('#btn-lib').getBoundingClientRect(); ui.fly(XI.item[s.c], a, { x: b.left + 20, y: b.top + 20 }, 620);
   c.checkLogros(); c.save();
@@ -90,14 +93,15 @@ export function openSeeds(i) {
     const id=b.dataset.seed,price=seedPrice(id),wet=c.R.weather==='lluvia'||!!S.rw.aspersor;
     if(S.money<price)return sfx('no');
     ui.closeModal();
-    grow({id,season:seIdx(),level:ofLvl('huerta'),sow:true,wet,finish(manual){
+    callan();
+    hunde({acaba:applyVida,sitio:W.plots[i],item:id,sembrado(manual){
       if(S.plots[i]||S.money<price)return;
       S.money-=price;c.R.today.spent+=price;ui.setMoney(S.money,true);
       S.plots[i]={c:id,d:0,w:wet,f:0};
       if(manual){xp('huerta',1);craftMark(S,'huerta');}
       if(manual&&!wet)wetPlot(i);
       else drawPlot(i);
-      c.pan.act('give');sfx('place');burst('dust',W.plots[i].x,.4,W.plots[i].z,8,{color:0x9a6f4a});
+      burst('dust',W.plots[i].x,.4,W.plots[i].z,8,{color:0x9a6f4a});
       ui.float(ITEMS[id].n+(S.plots[i].w?' · regado':' · falta regar'),W.plots[i].x,1.4,W.plots[i].z,'star');c.save();
     }});
   });
@@ -122,13 +126,13 @@ function spawnForage(r) {
   }
 }
 function pickForage(f) {
-  gather({id:f.id,season:seIdx(),level:ofLvl('monte'),day:c.S.day,finish:extra=>picked(f,extra)});
+  arranca({ x: f.x, z: f.z, y: 0, mata: f.m, item: f.id, cogido: bien => picked(f, bien) });
 }
 function picked(f,extra) {
   if(!c.R.forage.includes(f))return;
   if(extra)craftMark(c.S,'monte');
   const R = c.R, n = Number(extra)+(ofLvl('monte') >= 3 && Math.random() < 0.34 ? 2 : 1); R.forage.splice(R.forage.indexOf(f), 1); scene.remove(f.m); give(f.id, n); xp('monte', 4); c.cnt('forage');
-  c.pan.act('give'); c.pan.pop(3); sfx('perfect'); burst('spark', f.x, 0.5, f.z, 12); burst('leaf', f.x, 0.5, f.z, 5, { color: 0x7ccf7f }); ui.float(`+${n} ${ITEMS[f.id].n.toLowerCase()}`, f.x, 1.4, f.z, 'star');
+  ui.float(`+${n} ${ITEMS[f.id].n.toLowerCase()}`, f.x, 1.4, f.z, 'star');
   const a = toScreen(f.x, 0.6, f.z), b = $('#btn-lib').getBoundingClientRect(); ui.fly(XI.item[f.id], a, { x: b.left + 20, y: b.top + 20 }, 620); c.checkLogros(); c.save();
 }
 
@@ -140,26 +144,24 @@ function pickFish() {
 }
 export function startFish() {
   const R=c.R,S=c.S,Z=W.zones.rio,pan=c.pan;
-  fishing({level:ofLvl('rio'),rod:!!S.rw.cana,late:R.time>17*60,relax:c.relax,pick:pickFish,seen:S.seen,
-    catchFish(sp){
-      const D=FISH[sp],n=ofLvl('rio')>=5&&Math.random()<.25?2:1;
-      const cm=Math.round(D.cm[0]+(D.cm[1]-D.cm[0])*Math.pow(Math.random(),1.6-ofLvl('rio')*.15));
-      const rec=cm>(S.fishRec[sp]||0),first=!S.seen[sp];
+  pesca({x:Z.st.muelle[0],z:Z.st.muelle[1],nivel:ofLvl('rio'),cana:!!S.rw.cana,
+    // Cada sombra ya trae su especie y su talla: se ve antes de lanzar.
+    banco(){const sp=pickFish(),D=FISH[sp],k=Math.pow(Math.random(),1.6-ofLvl('rio')*.15);return {sp,k,dif:D.dif,cm:Math.round(D.cm[0]+(D.cm[1]-D.cm[0])*k)};},
+    coge({sp,cm}){
+      const D=FISH[sp],n=ofLvl('rio')>=5&&Math.random()<.25?2:1,rec=cm>(S.fishRec[sp]||0),first=!S.seen[sp];
       give(sp,n);if(rec){S.fishRec[sp]=cm;R.today.catch={sp,cm};}
       xp('rio',Math.round(5*D.dif));c.cnt('fish');R.time+=8;craftMark(S,'rio');
-      pan.act('joy');pan.say('wow',1.6);burst('steam',Z.bob[0],.3,Z.bob[1],14);
       const luck=Math.random();
       if(luck<.06){
         const id=c.pick(['semillas','aceitunas']);S.ing[id]=(S.ing[id]||0)+1;
         ui.toast(`<img src="${XI.ing[id]}" alt="">¡Un tarro de ${ING[id].n.toLowerCase()} en el río!`,'gold');
       }else if(luck<.1){
         const money=10+Math.floor(Math.random()*12);S.money+=money;ui.setMoney(S.money,true);sfx('coin');
-        ui.toast(`${coin} ¡También has pescado una bota con ${money} monedas!`,'gold');
+        ui.toast(`${coin} ¡Dentro llevaba una bota con ${money} monedas!`,'gold');
       }
       c.checkLogros();c.save();
-      const msg=ITEMS[sp].n+(n>1?' ×2':'')+' · '+cm+' cm';
-      ui.toast(ii(sp)+msg+(first?' · Nueva ficha del almanaque':rec?' · ¡Tu récord!':''),first||rec?'gold':'good');
-      return msg;
+      if(first||rec||n>1)ui.toast(ii(sp)+ITEMS[sp].n+(n>1?' ×2':'')+' · '+cm+' cm'+(first?' · Nueva ficha del almanaque':rec?' · ¡Tu récord!':''),first||rec?'gold':'good');
+      return {n,rec:rec||first};
     }
   });
 }
@@ -388,9 +390,9 @@ export function vidaAction(px, pz, carry, wantedPlot) {
       if ((S.compost || 0) > 0 && !s.f) return mk({ text: `Echar abono (tienes ${S.compost})`, fn: () => fertilize(bi) });
       const left = needOf(s) - s.d; return { pos, ok: false, text: `${ITEMS[s.c].n}: regado. ${left === 1 ? 'Mañana estará' : `Faltan ${left} noches`}`, fn: () => sfx('no') };
     }
-    if ((!wantedPlot||wantedPlot==='colmena') && S.rw.colmena && near(Z.st.colmena, 1.5)) return S.hive > 0 ? { text: `Recoger la miel (${S.hive})`, pos: [Z.st.colmena[0], 2.1, Z.st.colmena[1] - 0.9], activity:'colmena',fn: () => honey({n:S.hive,season:seIdx(),relax:c.relax,finish(extra){
-      if(extra)craftMark(S,'miel');
-      const n = S.hive+Number(extra); S.hive = 0; give('miel', n); applyVida(); c.pan.act('joy'); sfx('perfect'); burst('spark', Z.st.colmena[0], 1.2, Z.st.colmena[1] - 0.6, 14, { color: 0xf2c14e }); ui.float(`+${n} miel`, Z.st.colmena[0], 2, Z.st.colmena[1], 'star'); c.checkLogros(); c.save(); }}) } : { text: 'Las abejas trabajan. Mañana habrá miel', ok: false, pos: [Z.st.colmena[0], 2.1, Z.st.colmena[1] - 0.9], fn: () => sfx('no') };
+    if ((!wantedPlot||wantedPlot==='colmena') && S.rw.colmena && near(Z.st.colmena, 1.5)) return S.hive > 0 ? { text: `Recoger la miel (${S.hive})`, pos: [Z.st.colmena[0], 2.1, Z.st.colmena[1] - 0.9], activity:'colmena',fn: () => sangra({ x: Z.st.colmena[0] - .95, z: Z.st.colmena[1] + .2, fin(extra) {
+      if (extra) craftMark(S, 'miel');
+      const n = S.hive + Number(extra); S.hive = 0; give('miel', n); applyVida(); ui.float(`+${n} miel`, Z.st.colmena[0], 2, Z.st.colmena[1], 'star'); c.checkLogros(); c.save(); } }) } : { text: 'Las abejas trabajan. Mañana habrá miel', ok: false, pos: [Z.st.colmena[0], 2.1, Z.st.colmena[1] - 0.9], fn: () => sfx('no') };
     if (near(Z.st.caseta, 1.5)) return { activity:'caseta',text: 'Mirar el semillero', pos: [Z.st.caseta[0], 2.3, Z.st.caseta[1] - 0.8], fn: () => openSeeds(null) };
     if (near(Z.st.salir, 1.2)) return { activity:'salir',text: 'Volver al pueblo', pos: [Z.st.salir[0], 2.88, Z.st.salir[1]-.59], fn: () => c.travel(null) };
     return null;

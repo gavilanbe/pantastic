@@ -687,7 +687,9 @@ export function burst(kind, x, y, z, n = 10, o = {}) {
     else if (kind === 'spark') { p.vx = Math.cos(a) * (1 + r * 2); p.vz = Math.sin(a) * (1 + r * 2) * 0.6; p.vy = 1.5 + Math.random() * 2.5; p.max = 0.5 + Math.random() * 0.5; p.s = 0.05 + Math.random() * 0.05; p.g = -6; p.c = o.color ?? [0xffe27a, 0xfff3c4, 0xffc94d][i % 3]; p.flat = 0.5; }
     else if (kind === 'confetti') { p.x += (Math.random() - 0.5) * (o.spread ?? 1); p.vx = Math.cos(a) * (1 + r * 2.5); p.vz = Math.sin(a) * (1 + r * 2); p.vy = 3 + Math.random() * 4; p.max = 1.6 + Math.random() * 1.2; p.s = 0.06 + Math.random() * 0.05; p.g = -5; p.drag = 1.4; p.c = [0xff7b8a, 0xffd166, 0x7bd3c4, 0x8fa8ff, 0xffa3d1, 0xfff1b8][i % 6]; p.flat = 0.25; }
     else if (kind === 'leaf') { p.x += (Math.random() - 0.5) * 1.6; p.z += (Math.random() - 0.5) * 1.6; p.vx = 0.6 + Math.random() * 0.8; p.vy = -0.4 - Math.random() * 0.4; p.vz = 0.3; p.max = 3 + Math.random() * 2; p.s = 0.07; p.c = o.color ?? 0xffb7c9; p.flat = 0.3; p.drag = 0.2; }
-    else if (kind === 'crumb') { p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.vy = 1 + Math.random() * 1.5; p.max = 0.5 + Math.random() * 0.3; p.s = 0.035 + Math.random() * 0.03; p.g = -7; p.c = [0xe7b872, 0xd49a52, 0xf6dcae][i % 3]; }
+    else if (kind === 'crumb') { p.vx = Math.cos(a) * r * 1.2; p.vz = Math.sin(a) * r * 1.2; p.vy = 1 + Math.random() * 1.5; p.max = 0.5 + Math.random() * 0.3; p.s = 0.035 + Math.random() * 0.03; p.g = -7; p.c = o.color ? Array.isArray(o.color) ? o.color[i % o.color.length] : o.color : [0xe7b872, 0xd49a52, 0xf6dcae][i % 3]; }
+    else if (kind === 'rain') { const v = o.v; p.vx = (v ? v[0] : 0) + Math.cos(a) * (v ? .12 : .3 + r * .9); p.vz = (v ? v[2] : 0) + Math.sin(a) * (v ? .12 : .3 + r * .9); p.vy = v ? v[1] : .8 + Math.random() * 1.7; p.max = 0.6 + Math.random() * 0.25; p.s = 0.015 + Math.random() * 0.012; p.g = -9; p.drag = .2; p.flat = 1.9; p.c = [0x9fdcf2, 0x6fc0e4, 0xd6f3ff][i % 3]; }
+    else if (kind === 'astilla') { p.vx = Math.cos(a) * (.6 + r * 2.2); p.vz = Math.sin(a) * (.4 + r * 1.6); p.vy = 1.6 + Math.random() * 2.4; p.max = 0.55 + Math.random() * 0.4; p.s = 0.026 + Math.random() * 0.03; p.g = -9; p.flat = .22; p.largo = 2.6 + Math.random() * 2; p.c = o.color ?? [0xffdf9f, 0xe0a058, 0xb5713f, 0xffe9bd][i % 4]; }
     else if (kind === 'snow') { p.x += (Math.random() - 0.5) * 2; p.vy = -1.1 - Math.random() * 0.5; p.vx = 0.3 + Math.random() * 0.3; p.max = 7; p.s = 0.035 + Math.random() * 0.03; p.c = 0xffffff; p.drag = 0; p.soft = true; }
     else if (kind === 'dust') { p.vx = Math.cos(a) * 0.5; p.vz = Math.sin(a) * 0.4; p.vy = 0.25 + Math.random() * 0.3; p.max = 0.45 + Math.random() * 0.2; p.s = 0.06 + Math.random() * 0.04; p.c = o.color ?? 0xf3e7d2; p.grow = 0.2; p.drag = 3; }
     // De cerca, lo mismo pero en pequeño.
@@ -722,7 +724,7 @@ export function updateParticles(dt,draw=true) {
       pSoft.setMatrixAt(m,pm);pSoft.geometry.attributes.aH.setXYZW(m,t,p.spin,p.humo,(p.spin%2-1)*(.6+p.life*.45));pSoft.setColorAt(m++,pc.setHex(p.c));
     }else{
       pq.setFromEuler(pe.set(p.spin+p.life*3,p.spin*2+p.life*2,0));
-      pm.compose(pp.set(p.x,p.y,p.z),pq,ps.set(s,s*p.flat,s));
+      pm.compose(pp.set(p.x,p.y,p.z),pq,ps.set(s*(p.largo||1),s*p.flat,s));
       pMesh.setMatrixAt(n,pm);pMesh.setColorAt(n++,pc.setHex(p.c));
     }
   }

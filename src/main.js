@@ -20,11 +20,11 @@ import { daybook } from './daybook.js';
 import { initDesk, panelInput, emblem } from './interface.js';
 import { requestBubble, patience } from './bubbles.js';
 import { tint, portrait } from './portraits.js';
-import {pond} from './pond.js';
+import { dirige } from './coro.js';
 import {ripeTree} from './grove.js';
 import {greetDucks} from './lagoon.js';
-import {pet} from './cat.js';
-import {grind,tidy} from './mill.js';
+import { mima } from './gato.js';
+import { muele } from './muela.js';
 import { morningPost, postStart, postStep, postBake, postSale, postTip, postal, openPost, preview } from './post.js';
 import { fillDisplay, batchTray, displayDetail } from './display.js';
 import { openFair } from './fair.js';
@@ -43,7 +43,7 @@ import { lookInside } from './hearth.js';
 import { BAKE, bakeStep, timers, heatOf, speedOf, steamable, perfect, steamStart, nextTray, ovenIntent } from './batches.js';
 import { mat as gmat, mesh as gmesh, G as GG } from './gfx.js';
 import { THREE, groundAt, initGfx, scene, renderer, render, present, trackFrame, setTimeOfDay, updateCamera, initParticles, updateParticles, drizzle, windU, cam, camTarget, burst, fx, Spring, clamp, lerp, rnd, light } from './gfx.js';
-import { moverTejado, moverCalor, ponCalor, onda, calor, firmarTejado } from './pueblo.js';
+import { moverTejado, moverCalor, ponCalor, onda, calor, firmarTejado, pieza } from './pueblo.js';
 import { templa, calorDe } from './lumbre.js';
 import { montarTelon, telon } from './telon.js';
 import { montarVestidor, reposo } from './viste.js';
@@ -71,7 +71,10 @@ import { logoURL } from './logo.js';
 import { ui, img, coin, stars, ingChip, $, ICON, XI } from './ui.js';
 import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './audio.js';
 import { studio } from './studio.js';
-import { chop } from './grain.js';
+import { partir } from './lena.js';
+import { barrer } from './barrer.js';
+import * as harina from './harina.js';
+import { montarOficio, pasoOficio } from './oficio.js';
 import { firmar, zas, FACIL, remate } from './firma.js';
 import { firma } from './breads.js';
 import { CORTE, vale as firmaVale } from './corte.js';
@@ -307,7 +310,7 @@ function makeTray(id,n,stage,tone,loaf){
 }
 function setCarry(b) {
   R.carry = b; pan.carryAnchor.clear(); pan.carry = !!b;
-  if (b && b.stage === 'wood') { for (let i = 0; i < 3; i++) { const l = new THREE.Group(); gmesh(GG.cyl(0.1, 0.1, 0.7, 9), gmat('#b07a4c', { rough: 0.95 }), { parent: l, r: [0, 0, Math.PI / 2] }); gmesh(GG.cyl(0.075, 0.075, 0.71, 9), gmat('#f0d2a0'), { parent: l, r: [0, 0, Math.PI / 2] }); l.position.set(0, i === 2 ? 0.19 : 0.04, i === 2 ? -0.08 : (i ? -0.18 : 0.03)); pan.carryAnchor.add(l); } }
+  if (b && b.stage === 'wood') { for (let i = 0; i < 3; i++) { const l = new THREE.Group(); pieza(['palop', 'paloa', 'palor'][i], { parent: l, p: [.28, 0, 0], r: [i * 1.9 + .5, 0, Math.PI / 2] }); l.position.set(0, i === 2 ? 0.19 : 0.04, i === 2 ? -0.08 : (i ? -0.20 : 0.05)); l.rotation.y = (i - 1) * .09; pan.carryAnchor.add(l); } }
   else if (b) { const t = makeTray(b.id, b.n, b.stage === 'order' ? 'baked' : b.stage, b.burnt ? 1 : b.tone || 0,b); t.scale.setScalar(0.82);pan.carryAnchor.add(t); }
 }
 const tweens = [];
@@ -626,14 +629,14 @@ function useOven(target) {
   ui.toast(`${img(b.id)}${word} <span class="st">${stars(q)}</span>${b.signature&&q===3?' · De autor +'+(b.signature===true?2:b.signature)+' '+coin:''}`, cls); if (S.tut === 3) S.tut = 4;
 }
 function refreshWood(){
-  for(const pile of W.woodLogs){
-    pile.count=Math.max(0,Math.min(pile.instanceMatrix.count,Math.ceil(S.wood)));
+  W.woodLogs.forEach((pile,k)=>{
+    pile.count=Math.max(0,Math.min(pile.instanceMatrix.count,Math.ceil((S.wood-k)/3)));
     pile.visible=pile.count>0;
-  }
+  });
 }
 function returnWood() { S.wood++; refreshWood(); setCarry(null); sfx('place'); pan.act('give'); ui.float('+1 leña', 8.0, 1.9, -2.9); }
 let spareLogs = null;
-function refreshSpare() { if (!spareLogs) { spareLogs = [0, 1].map(i => { const l = new THREE.Group(); gmesh(GG.cyl(0.11, 0.11, 0.72, 9), gmat('#b07a4c', { rough: 0.95 }), { parent: l, r: [0, 0, Math.PI / 2] }); gmesh(GG.cyl(0.085, 0.085, 0.73, 9), gmat('#f0d2a0'), { parent: l, r: [0, 0, Math.PI / 2] }); l.position.set(SPARE_AT[0], 0.13 + i * 0.2, SPARE_AT[1] + i * 0.04); l.rotation.y = 0.5 + i * 0.25; scene.add(l); return l; }); } spareLogs.forEach((l, i) => l.visible = !!R && i < (R.spare || 0)); }
+function refreshSpare() { if (!spareLogs) { spareLogs = [0, 1].map(i => { const l = new THREE.Group(); pieza(i ? 'paloa' : 'palop', { parent: l, p: [.28, 0, 0], r: [i ? 1.2 : -1.5, 0, Math.PI / 2] }); l.position.set(SPARE_AT[0], 0.13 + i * 0.2, SPARE_AT[1] + i * 0.04); l.rotation.y = 0.5 + i * 0.25; scene.add(l); return l; }); } spareLogs.forEach((l, i) => l.visible = !!R && i < (R.spare || 0)); }
 function takeWood() { if (R.carry) return ui.toast('Tienes las manos ocupadas'), sfx('no'); if (S.wood <= 0) return ui.toast('No queda leña. Parte troncos en el tocón de al lado.'), sfx('no'); S.wood--; refreshWood(); setCarry({ stage: 'wood' }); sfx('pick'); pan.pop(3); }
 function useCart() {
   const c = R.carry; if (c && c.stage === 'wood') return ui.toast('La leña va al horno. Si no hace falta, devuélvela a la leñera'), sfx('no'); if (c && c.stage === 'order') return ui.toast(`El encargo va a casa de ${NEIGH[R.orders[c.o].who].n}: sigue la flecha`), sfx('no');
@@ -818,6 +821,14 @@ function outStroll(rt, quiet) {
   const id = rt.nb, ch = nbChar[id] ||= makeChar(NEIGH[id].look), h = W.homes[id]; rt.state = 'out'; ch.x = h.out[0]; ch.z = h.out[1]; ch.sit = false; ch.action = null; ch.speed = 0; ch.root.position.y = 0; ch.lookAt=null; ch.talking=false; ch.bag=null; ch.arms[1].remove(...ch.arms[1].children.filter(o => o.userData.bag)); scene.add(ch.root);
   const st = { nb: id, ch, t: 0.5, to: null, hang: R.hang, pos: [0, 0, 0] }; R.stroll.push(st); if (!h.edge && !quiet) { ch.pop(4); burst('dust', ch.x, 0.3, ch.z, 4); } return st;
 }
+/** Con una faena en primer plano, los paseantes se apartan de delante. */
+function despeja(dt) {
+  const L = cam.libre, ax = L.x, az = L.z, bx = L.mx - ax, bz = L.mz - az, l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2);
+  for (const st of R.stroll) {
+    const c = st.ch; if (!c || st.seat || c.vuelo) continue; const t = Math.max(0, Math.min(1.15, ((c.x - ax) * bx + (c.z - az) * bz) / l2)), dx = c.x - ax - bx * t, dz = c.z - az - bz * t, d = Math.hypot(dx, dz), m = 1.1 + L.ancho * Math.min(1, t + .15) * .9; if (d > m) continue;
+    const s = dx * -bz + dz * bx >= 0 ? 1 : -1, nx = -bz / l * s, nz = bx / l * s; st.to = null; st.t = 2; c.x += nx * 2.6 * dt; c.z += nz * 2.6 * dt; c.speed = 2.4; c.yawTo = Math.atan2(nx, nz);
+  }
+}
 function standUp(st) { if (!st.seat) return; st.seat.used = null; const b = st.seat; st.seat = null; st.ch.sit = false; st.ch.root.position.y = 0; st.ch.z += Math.cos(b.yaw) * 0.55; st.ch.x += Math.sin(b.yaw) * 0.55; }
 function knock(id) {
   if (R.recado?.to === id) setTimeout(() => recadoDone(id), 1200);
@@ -937,6 +948,7 @@ function updateCustomers(dt) {
   // rutinas: salen de casa por la mañana y vuelven al caer la tarde
   for (const rt of R.routine) if (rt.state === 'home' && R.time >= rt.out && R.time < 17.5 * 60 && R.stroll.length < 4 && !R.cust.some(c => c.nb === rt.nb) && !ui.dialogOpen) outStroll(rt);
   for (let si = R.stroll.length - 1; si >= 0; si--) { const st = R.stroll[si]; if (R.time > 18 * 60 && !st.home && !ui.dialogOpen) { st.home = true; standUp(st); const h = W.homes[st.nb]; st.to = [h.out[0], h.out[1]]; st.lost = -30; } if (st.home && !st.to) { scene.remove(st.ch.root); burst('dust', st.ch.x, 0.4, st.ch.z, 5); R.stroll.splice(si, 1); const rt = R.routine.find(x => x.nb === st.nb); if (rt) rt.state = 'back'; } }
+  if (cam.libre && ocupada()) despeja(dt);
   for (const st of R.stroll) { st.t -= dt; if (st.seat && st.t < 0) standUp(st); st.pos[0] = st.ch.x; st.pos[1] = 2.1; st.pos[2] = st.ch.z; if (st.to) { const arrived = walk(st, st.to[0], st.to[1], dt, 1.3); const cp = collide(st.ch.x, st.ch.z, 0.35); st.ch.x = cp[0]; st.ch.z = cp[1]; st.lost = (st.lost || 0) + dt; if (arrived || st.lost > 9) { st.ch.speed=0; st.lost = 0; st.to = null; st.t = 7 + Math.random() * 9; st.ch.yawTo = Math.random() * 1.2 - 0.6; if (st.goSeat) { const b = st.goSeat; st.goSeat = null; st.seat = b; st.ch.x = b.x; st.ch.z = b.z; st.ch.yaw = st.ch.yawTo = b.yaw; st.ch.sit = true; st.ch.seatHeight=.49; st.ch.root.position.y=0; st.ch.speed = 0; st.t = 12 + Math.random() * 10; } } } else if (st.t < 0 && !ui.dialogOpen && !st.seat) { const free = W.benchSeats.filter(b => !b.used && Math.hypot(b.x + 13.9, b.z - 7) > 0.6); if (free.length && Math.random() < 0.4) { const b = pick(free); b.used = st; st.goSeat = b; st.to = [b.x, b.z + (b.yaw ? -0.5 : 0.5) * Math.cos(b.yaw)]; } else { const p = pick(st.hang); st.to = [p[0] + Math.random() - 0.5, p[1] + Math.random() - 0.5]; } } else if (Math.hypot(pan.x - st.ch.x, pan.z - st.ch.z) < 2.6) { st.ch.lookAt = pan; if (!st.hi && !R.chatted[st.nb]) { st.hi = true; emote(st.pos, '♪'); st.ch.act('wave'); } } else st.ch.lookAt = null; if(!st.seat)st.ch.root.position.y=walkingHeight(st.ch.x,st.ch.z); updateChar(st.ch, dt); }
   gossip(dt);
   if (R.pipa) { if (R.time > 14 * 60 && !ui.modalOpen) { R.pipa = false; scene.remove(pipa.root); burst('dust', pipa.x, 0.5, pipa.z, 8); } else { pipa.lookAt = Math.hypot(pan.x - pipa.x, pan.z - pipa.z) < 4 ? pan : null; updateChar(pipa, dt); } }
@@ -1224,12 +1236,12 @@ function espinoTalk() {
   if (!S.metEspino) { S.metEspino = true; save(); return say2(ESPINO.hola); }
   if (!(S.duckBag > 0)) return say2([pick(ESPINO.charla)]);
   if ((R.fedDucks || 0) >= 3) return say2(['Por hoy ya han comido bastante, que luego no nadan. Mañana más.']);
-  pond({day:S.day,fed:R.fedDucks||0,babies:S.ducklings||0,relax:CFG.relax,finish:feedDucks});
+  dirige({ semilla: S.day * 1297 + (R.fedDucks || 0) * 131, notas: 3 + Math.min(2, R.fedDucks || 0), espino, fin: feedDucks });
 }
 function feedDucks(extra){
   if(!S.duckBag||R.fedDucks>=3||!espino)return;
   if(extra)craftMark(S,'patos');
-  S.duckBag--; R.fedDucks = (R.fedDucks || 0) + 1; cnt('ducks'); espino.act('give'); pan.act('give'); W.duckFeedT = 9; sfx('quack'); setTimeout(() => sfx('quack'), 500);
+  S.duckBag--; R.fedDucks = (R.fedDucks || 0) + 1; cnt('ducks'); espino.act('clap'); W.duckFeedT = 9; sfx('quack'); setTimeout(() => sfx('quack'), 500);
   for (let i = 0; i < 4; i++) setTimeout(() => { const x = W.pondPos[0] + 1.0 + Math.random() * 1.1, z = W.pondPos[1] - 1.2 + Math.random() * 1.6; burst('crumb', x, 1.4, z, 5); setTimeout(() => { burst('steam', x, 0.2, z, 3); sfx('pop'); }, 420); }, i * 260);
   addRep(extra?2:1); if (S.met.pua) gainPts('pua', 1); S.luck = { day: S.day + 1, n: R.fedDucks }; ui.float('♥', espino.x, 2.3, espino.z, 'heart');
   const dk = Math.min(6, Math.floor((S.cnt.ducks || 0) / 4)); if (dk > (S.ducklings || 0)) { S.ducklings = dk; setTimeout(() => { setDucklings(dk); sfx('fanfare'); ui.toast(`Ha nacido un patito. Ya van ${dk}${dk === 6 ? ', la familia al completo' : ''}.`, 'gold'); }, 2200); }
@@ -1243,8 +1255,8 @@ function startChop() {
   if(R.time>=T_CLOSE)return ui.toast('Ha llegado la hora de cerrar.');
   nav.cancel();pan.goto=null;
   const level=ofLvl('lena'),before=S.wood;
-  chop({S,level,relax:CFG.relax,
-    award(strength){
+  partir({nivel:level,relax:CFG.relax,
+    premia(strength){
       const perfect=strength===3,lv=ofLvl('lena');
       cnt('split');if(perfect)craftMark(S,'lena');
       S.cnt.chopRun=perfect?(S.cnt.chopRun||0)+1:0;
@@ -1252,19 +1264,15 @@ function startChop() {
       const n=strength+Number(lv>=3&&perfect)*2+Number(bond('tejo',5))+Number(lv>=3&&perfect&&S.cnt.chopRun%3===0)+Number(lv>=5&&perfect);
       if(perfect&&lv>=4)R.fire=Math.min(1,R.fire+.02);
       S.wood+=n;R.time+=2;xp('lena',perfect?3:1);
-      refreshWood();checkLogros();save();
-      return {n,end:R.time>=T_CLOSE,level:ofLvl('lena')};
+      checkLogros();save();
+      return {n,fin:R.time>=T_CLOSE,nivel:ofLvl('lena')};
     },
-    deliver(){
+    apila:refreshWood,
+    alHorno(){
       if(R.fire>.92&&R.spare>=2)return false;
-      ui.closeModal();takeWood();save();
-      nav.walk({...W.st.horno,station:'horno'});
+      setTimeout(()=>{if(R.carry)return;takeWood();save();nav.walk({...W.st.horno,station:'horno'});},480);
     },
-    close(){
-      if(S.wood===before)return;
-      pan.act('give');burst('crumb',9.6,1,-2.3,12);
-      ui.float('+'+(S.wood-before)+' leña',9.6,1.8,-2.3,'star');
-    }
+    acaba(){refreshWood();if(S.wood!==before)checkLogros();}
   });
 }
 
@@ -2091,7 +2099,7 @@ function findAction(wanted, wantedPlot) {
   if (Math.hypot(px - W.travel.rio[0], pz - W.travel.rio[1]) < 1.6) return { text: c ? 'Al río, con las manos libres' : 'Bajar al río', ok: !c, pos: [W.travel.rio[0], 1.9, W.travel.rio[1]], fn: () => c ? sfx('no') : travel('rio') };
   for (const [zn, who, name] of [['fonda', 'charca', 'la fonda de Charca'], ['molino', 'tejo', 'el molino de Tejo']]) if (Math.hypot(px - W.travel[zn][0], pz - W.travel[zn][1]) < 1.7) { const okc = zn === 'fonda' || !c; return S.met[who] ? { text: okc ? `Ir a ${name}` : 'Al molino, con las manos libres', ok: okc, pos: [W.travel[zn][0], 1.9, W.travel[zn][1]], fn: () => okc ? travel(zn) : sfx('no') } : { text: `Por ahí se va a ${name.split(' de ')[0]}. Aún no conoces a ${NEIGH[who].n}`, ok: false, pos: [W.travel[zn][0], 1.9, W.travel[zn][1]], fn: () => sfx('no') }; }
   if (Math.hypot(px + 8.2, pz - 1.5) < 1.5) return { text: R.brb ? 'Quitar el «Vuelvo enseguida»' : 'Colgar el «Vuelvo enseguida»', pos: [-7.6, 2.6, 1.5], fn: toggleBrb };
-  if (cat.g.visible && (!R.petted||pz>3.5) && Math.hypot(px - cat.x, pz - cat.z) < 1.5 && !c) return { text: 'Acariciar al gato', pos: [cat.x, 1.4, cat.z], fn: () => pet(Math.floor((S.day-1)/7)%4,()=>{ cat.purr = 4; pan.act('give'); sfx('heart'); ui.float('♥', cat.x, 1.3, cat.z, 'heart'); if (!R.petted) { R.petted = true; addRep(1); cnt('pets'); checkLogros(); save(); } }) };
+  if (cat.g.visible && (!R.petted||pz>3.5) && Math.hypot(px - cat.x, pz - cat.z) < 1.5 && !c) return { text: 'Acariciar al gato', pos: [cat.x, 1.4, cat.z], fn: acaricia };
   if(shore)return pondAction();
   if(nearbyTree)return harvest();
   if (S.up.fuente && Math.hypot(px - W.fountainPos[0], pz - W.fountainPos[1]) < 2.6) return { text: 'Echar una miga a la fuente', pos: [W.fountainPos[0], 2.3, W.fountainPos[1]], fn: () => { pan.act('give'); sfx('pop'); burst('crumb', W.fountainPos[0], 1.2, W.fountainPos[1], 5); burst('spark', W.fountainPos[0], 1.5, W.fountainPos[1], 8); if (!R.wished) { R.wished = true; addRep(1); ui.toast('Dicen que da suerte.'); } } };
@@ -2159,26 +2167,29 @@ function finishOrder(o, inHand, atHome) {
 }
 
 // ---------- ratos libres: barrer, la oferta del día, charlas y recados ----------
-const DIRT_AT = [[0.3, -3.8], [1.5, -3.4], [-0.2, -2.9], [2.4, -3.9], [0.9, -2.5]];
-let dirtMesh = null;
-function refreshDirt() {
-  if (!dirtMesh) dirtMesh = DIRT_AT.map((p, i) => { const g = new THREE.Group(), m = gmat('#fffaf0', { rough: 1, transparent: true, opacity: 0.82 }), r = rnd(31 + i * 7); for (let k = 0; k < 6; k++) { const a = r() * 6.28, d = k ? 0.12 + r() * 0.3 : 0, b = gmesh(GG.cyl(1, 1, 0.012, 14), m, { parent: g, p: [Math.cos(a) * d, 0, Math.sin(a) * d], cast: false }); const sz = k ? 0.1 + r() * 0.16 : 0.3; b.scale.set(sz, 1, sz * (0.7 + r() * 0.5)); } g.position.set(p[0], 0.108, p[1]); g.rotation.y = r() * 6; scene.add(g); return g; });
-  dirtMesh.forEach((g, i) => g.visible = !!R && R.dirt.includes(i));
+function acaricia() {
+  // En su banco se sienta a su lado; si anda siguiendo a alguien, en el suelo.
+  const banco = Math.hypot(cat.x + 13.9, cat.z - 7) < .3, cara = banco ? Math.PI / 2 : 0, y = banco ? .47 : .05; cat.ocupado = true;
+  mima({ gato: cat.C, banco, sitio: { x: cat.x + Math.cos(cara) * .36, y, z: cat.z - Math.sin(cara) * .36, cara }, fin() { if (!R.petted) { R.petted = true; addRep(1); cnt('pets'); checkLogros(); save(); } }, acaba() { cat.ocupado = false; cat.purr = 4; } });
 }
-function addDirt() { const free = DIRT_AT.map((_, i) => i).filter(i => !R.dirt.includes(i)); if (!free.length || S.day < 2) return; const i = pick(free); R.dirt.push(i); R.clean = false; refreshDirt(); burst('flour', DIRT_AT[i][0], 0.4, DIRT_AT[i][1], 8); }
-function sweep(i) {
-  tidy(R.dirt.length,manual=>{
-    if(!R.dirt.includes(i))return;
-    if(manual){
-      craftMark(S,'barrer');
-      cnt('sweeps',R.dirt.length-1);R.dirt.length=0;
-    }else R.dirt.splice(R.dirt.indexOf(i),1);
-    swept(i);
+const DIRT_AT = [[0.3, -3.8], [1.5, -3.4], [-0.2, -2.9], [2.4, -3.9], [0.9, -2.5]];
+const refreshDirt = () => harina.pon(R ? R.dirt.map(i => [...DIRT_AT[i], i]) : []);
+function addDirt() { const free = DIRT_AT.map((_, i) => i).filter(i => !R.dirt.includes(i)); if (!free.length || S.day < 2) return; const i = pick(free); R.dirt.push(i); R.clean = false; harina.derrama(...DIRT_AT[i], i); harina.sube(); burst('flour', DIRT_AT[i][0], 0.4, DIRT_AT[i][1], 14); }
+function sweep() {
+  const n = R.dirt.length;
+  barrer({
+    fin() { craftMark(S, 'barrer'); cnt('sweeps', n); R.dirt.length = 0; swept(n); },
+    acaba(k) {
+      if (!R.dirt.length) return refreshDirt();
+      // A medias también cuenta: quedan las manchas que sigan ahí, y si solo se han movido, la más cercana.
+      const quedan = R.dirt.filter(i => harina.queda(...DIRT_AT[i]) > 9); if (!quedan.length) { const l = harina.calle(); if (l) quedan.push(DIRT_AT.map((p, i) => [Math.hypot(p[0] - l.x, p[1] - l.z), i]).sort((a, b) => a[0] - b[0])[0][1]); }
+      R.dirt = quedan; if (k > .3 && quedan.length < n) { cnt('sweeps', n - quedan.length); swept(n - quedan.length); } else save();
+    },
   });
 }
-function swept(i) {
-  refreshDirt(); const [x, z] = DIRT_AT[i]; pan.yawTo = Math.atan2(x - pan.x, z - pan.z); pan.act('give'); setTimeout(() => pan.act('give'), 260); sfx('sweep'); burst('flour', x, 0.3, z, 16); burst('dust', x, 0.2, z, 6); addRep(1); cnt('sweeps'); ui.float('♥ limpio', x, 1.2, z, 'heart');
-  if (!R.dirt.length && !R.clean) { R.clean = true; setTimeout(() => { sfx('good'); ui.toast('El obrador, como una patena: a la gente se le va la mano con las propinas', 'good'); }, 600); } save();
+function swept(n) {
+  addRep(n); ui.float('♥'.repeat(Math.min(3, n)), pan.x, 1.9, pan.z, 'heart');
+  if (!R.dirt.length && !R.clean) { R.clean = true; setTimeout(() => ui.toast('El obrador, como una patena: a la gente se le va la mano con las propinas', 'good'), 1500); } save();
 }
 
 function openOferta() {
@@ -2364,14 +2375,13 @@ function openMolino() {
 function useMill(type='harina'){
     if(type!=='integral')type='harina';
     if(R.milled)return;
-    grind(n=>{
+    muele({integral:type==='integral',centro:W.zones.molino.st.muela,fin(n){
       if(R.milled)return;
       if(n===3)craftMark(S,'molino');
       R.milled=true;S.ing[type]=(S.ing[type]||0)+n;cnt('milled');
       if(S.day===4&&R.today.visit?.choice===1){R.today.ribbon=true;ui.toast(face('tejo','happy')+' ¡Encontré el retal de Lana entre los sacos!','good');}
-      burst('flour',pan.x,.6,pan.z,16);pan.act('give');
       ui.toast(iimg(type)+' +'+n+' de '+ING[type].n.toLowerCase(),'good');save();
-    });
+    }});
 }
 // ---------- el aspecto: armario en casa y «La Percha» en la plaza ----------
 // Cada prenda: [id, nombre, color de la muestra, precio]. Lo de precio 0 viene de casa.
@@ -2822,6 +2832,7 @@ function montarCapa() {
   montar({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hora: () => R ? R.time / 60 : 9.5, tactil: () => veces.matches,
     sitio: (o) => toScreen(o.x, 1.1, o.z), pedido: orderState, joy: () => joy, teclas: keys,
     visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !studio && !fittingRoom && !toma.a && !document.body.classList.contains('faena-limpia') });
+  montarOficio({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hit, guarda: save, get relax() { return CFG.relax; }, get conmuta() { return CFG.toggleHold; } });
   montaOlores({ anda: (p) => nav.walk(p), andado: 0, get S() { return S; }, get R() { return R; }, pan, ui, hit, guarda: save, get relax() { return CFG.relax; }, get conmuta() { return CFG.toggleHold; }, get busca() { return S.tut >= 7 && canNavigate() && !R.carry && !R.zone; }, fin: finOler });
   montarEnseres(); montarBocadillos(); montarRincon(); montarAromas(() => S); montarVaho(); montarRepisa(); montarLetrero(); montarTelon(); montarVestidor(); pintarCapa.quieta=reposo; porEncima(pintarCapa);
   Object.assign(capa, { sube, sello, migas, monedas: (n, de) => EN.hucha.lluvia(n, de), dice: RIN.dice, madre: MADRE, charla: montarCharla() });
@@ -2901,7 +2912,7 @@ function updatePlay(dt) {
       const p = collide(pan.x + pan.vx * dt, pan.z + pan.vz * dt, 0.3, R.zone ? W.zones[R.zone] : null), moved = Math.hypot(p[0] - pan.x, p[1] - pan.z) / dt; pan.x = p[0]; pan.z = p[1];
       if (l) pan.yawTo = Math.atan2(mx, mz); pan.speed = moved > 0.4 ? moved : 0; pan.stuck = moved < v * 0.35 ? (pan.stuck || 0) + dt : 0; if (moved < v * 0.35) { pan.vx *= 0.7; pan.vz *= 0.7; }
       if (pan.action === 'wave') pan.action = null;
-      pan.stepT = (pan.stepT || 0) - dt * (moved / 3.4); if (pan.stepT < 0 && pan.speed) { pan.stepT = 0.27; setSurface(R.inHome || R.zone === 'fonda' || (!R.zone && pan.z < 0.8 && Math.abs(pan.x) < 6.6) ? 'wood' : R.zone ? 'grass' : pan.z > 0.8 && pan.z < 6.2 ? 'stone' : 'grass'); sfx('step'); if (Math.random() < 0.5) burst('dust', pan.x, 0.08, pan.z, 1, { color: pan.z > 0.7 ? 0xe9dcc0 : 0xf6ead6 }); }
+      pan.stepT = (pan.stepT || 0) - dt * (moved / 3.4); if (pan.stepT < 0 && pan.speed) { pan.stepT = 0.27; setSurface(R.inHome || R.zone === 'fonda' || (!R.zone && pan.z < 0.8 && Math.abs(pan.x) < 6.6) ? 'wood' : R.zone ? 'grass' : pan.z > 0.8 && pan.z < 6.2 ? 'stone' : 'grass'); sfx('step'); if (!R.zone && !R.inHome && harina.pisa(pan.x + Math.cos(pan.yaw) * (pan.pie = -(pan.pie || .09)), pan.z - Math.sin(pan.yaw) * pan.pie, pan.yaw)) burst('flour', pan.x, .14, pan.z, 1, { tam: .5 }); if (Math.random() < 0.5) burst('dust', pan.x, 0.08, pan.z, 1, { color: pan.z > 0.7 ? 0xe9dcc0 : 0xf6ead6 }); }
     } else { pan.speed = 0; pan.vx = pan.vz = 0; }
   }
   turnMill(dt);
@@ -3115,7 +3126,7 @@ function frame(dt) {
   }
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (S && (mode === 'play' || mode === 'knead') && !frame.sub && !ui.modalOpen) S.played = (S.played || 0) + dt;
-  toma.a?.tick(dt); faena.a?.tick(dt);
+  toma.a?.tick(dt); faena.a?.tick(dt); pasoOficio(dt); harina.pasoHarina();
   tSec += dt; windU.value = tSec * (R?.weather === 'viento' ? 2.2 : 1);
   if (mode === 'play' || mode === 'knead') updatePlay(dt);
   else if (mode === 'reveal') { updateReveal(dt); updateChar(pan, dt); if (miga) updateChar(miga, dt); if (leva) updateChar(leva, dt); ui.prompt(null); }
@@ -3170,7 +3181,9 @@ function frame(dt) {
     frame.see=frame.see==null?on:frame.see+(on-frame.see)*Math.min(1,dt*6);
     const subject=speaking?.ch||pan, portrait=fittingRoom||photo;
     const center=speaking?1.12:portrait?1.05+pan.root.position.y:.75;
-    setSee(subject.x,center,subject.z,portrait?1:frame.see,fittingRoom?6:photo?4.5:1.7);
+    const ver=cam.libre?.ver;
+    if(ver)setSee(ver[0],ver[1],ver[2],cam.libre.mezcla,ver[3]);
+    else setSee(subject.x,center,subject.z,cam.libre?0:portrait?1:frame.see,fittingRoom?6:photo?4.5:1.7);
   }
   setTimeOfDay(hour, wd);
   if(fittingRoom){hemi.intensity+=.52;fill.intensity+=.65;}

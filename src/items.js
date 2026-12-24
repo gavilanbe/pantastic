@@ -1,4 +1,5 @@
 // Productos de la huerta, el monte y el río: modelos para el mundo y para los iconos.
+import { pezQuieto } from './peces.js';
 import { THREE, mat, mesh, group, G, blob, rnd, smoothNoise } from './gfx.js';
 import { ITEMS } from './data.js';
 
@@ -10,19 +11,6 @@ function berry(c, s = 1) {
   for (let i = 0; i < 5; i++) leaf(g, [Math.cos(i * 1.26) * 0.05, 0.268, Math.sin(i * 1.26) * 0.05], [0.055, 0.012, 0.03], [0, -i * 1.26, 0.25]);
   for (let i = 0; i < 9; i++) mesh(G.sph(0.008, 4, 3), mat('#ffe9a8'), { parent: g, p: [Math.cos(i * 2.4) * (0.07 + (i % 3) * 0.012), 0.07 + (i % 4) * 0.045, Math.sin(i * 2.4) * (0.07 + (i % 3) * 0.012)], cast: false });
   g.scale.setScalar(s); return g;
-}
-function fish(o) {
-  const g = group(), body = mat(o.c, { rough: 0.35, rim: 0.6 }), fin = mat(o.fin, { rough: 0.5, side: THREE.DoubleSide });
-  mesh(blob((x, y, z, v) => { const k = 1 - Math.pow(Math.abs(x), 2.2) * 0.75; return v.set(x * 0.5 * o.len, y * 0.15 * k * o.tall, z * 0.085 * k); }, { ws: 18, hs: 10 }), body, { parent: g, p: [0, 0.16, 0] });
-  mesh(blob((x, y, z, v) => { const k = 1 - Math.pow(Math.abs(x), 2.2) * 0.75; return v.set(x * 0.46 * o.len, -Math.abs(y) * 0.12 * k * o.tall, z * 0.08 * k); }, { ws: 14, hs: 8 }), mat(o.belly, { rough: 0.4 }), { parent: g, p: [0, 0.15, 0] });
-  mesh(G.cone(0.12, 0.2, 3), fin, { parent: g, p: [-0.5 * o.len - 0.04, 0.16, 0], r: [0, 0, -Math.PI / 2], s: [1.2 * o.tall, 1, 0.12] });
-  mesh(G.cone(0.07, 0.13, 3), fin, { parent: g, p: [-0.05, 0.16 + 0.15 * o.tall, 0], r: [0, 0, -0.5], s: [1.4, 1, 0.12] });
-  mesh(G.cone(0.04, 0.09, 3), fin, { parent: g, p: [0.08, 0.06, 0.05], r: [0.5, 0, 2.6], s: [1, 1, 0.15] });
-  for (const sz of [-1, 1]) { mesh(G.sph(0.028, 8, 6), mat('#fffdf5', { rough: 0.2 }), { parent: g, p: [0.36 * o.len, 0.19, sz * 0.055] }); mesh(G.sph(0.014, 6, 5), mat('#2a2030', { rough: 0.2 }), { parent: g, p: [0.375 * o.len, 0.19, sz * 0.072] }); }
-  if (o.stripe) mesh(G.cap(0.012, 0.42 * o.len, 6), mat(o.stripe, { rough: 0.4 }), { parent: g, p: [0, 0.165, 0.074], r: [0, 0, Math.PI / 2] });
-  if (o.dots) for (let i = 0; i < 7; i++) mesh(G.sph(0.012, 5, 4), mat(o.dots), { parent: g, p: [-0.25 * o.len + i * 0.085 * o.len, 0.2 + (i % 2) * 0.03, 0.068 - Math.abs(i - 3) * 0.004], cast: false });
-  if (o.barb) for (const sz of [-1, 1]) mesh(G.cyl(0.005, 0.003, 0.09, 4), mat('#8a7a4a'), { parent: g, p: [0.47 * o.len, 0.1, sz * 0.03], r: [0, 0, 0.5] });
-  g.rotation.z = 0.08; return g;
 }
 const MODEL = {
   fresa() { const g = group(); [[0, 0, 0, 1, 0], [0.17, 0, 0.06, 0.85, 0.5], [-0.14, 0, 0.1, 0.8, -0.4]].forEach(([x, y, z, s, r]) => { const b = berry('#e2334a', s); b.position.set(x, y, z); b.rotation.z = r * 0.5; g.add(b); }); return g; },
@@ -108,23 +96,7 @@ const MODEL = {
     for (const [x, z, ry] of [[0.16, 0.1, 0.4], [0.22, 0.02, 1.2], [0.13, 0.17, 2]]) mesh(G.sph(1, 8, 6), mat('#f3e6c4', { rough: 0.5 }), { parent: g, p: [x, 0.02, z], s: [0.045, 0.02, 0.022], r: [0, ry, 0] });
     return g;
   },
-  trucha: () => fish({ c: '#8fa9a0', belly: '#f3efe6', fin: '#b9a58a', len: 1, tall: 1, stripe: '#e89aa8', dots: '#3a4a44' }),
-  barbo: () => fish({ c: '#a89a5a', belly: '#f0e6c0', fin: '#c98a4a', len: 1.15, tall: 0.9, barb: true }),
-  dorada: () => fish({ c: '#f2b23a', belly: '#ffe9a8', fin: '#f08a3a', len: 1.05, tall: 1.35, dots: '#ffd866' }),
-  anguila() {
-    const g = group(), pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push(new THREE.Vector3(-0.5 + t, 0.08 + Math.sin(t * 9) * 0.01, Math.sin(t * 7.5) * 0.13 * (1 - t * 0.3))); }
-    const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.05, 8), p = tg.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const t = (v.x + 0.5), k = 0.45 + Math.sin(Math.min(1, t * 1.15) * Math.PI) * 0.6 + t * 0.25; const c = pts[Math.round(clamp01(t) * 14)]; p.setXYZ(i, v.x, c.y + (v.y - c.y) * k, c.z + (v.z - c.z) * k); } tg.computeVertexNormals();
-    mesh(tg, mat('#4a5a4a', { rough: 0.25, rim: 0.7 }), { parent: g });
-    mesh(G.sph(0.062, 10, 8), mat('#4a5a4a', { rough: 0.25, rim: 0.7 }), { parent: g, p: [0.5, 0.085, pts[14].z], s: [1.5, 0.9, 1] });
-    for (const sz of [-1, 1]) mesh(G.sph(0.014, 6, 5), mat('#fffdf5'), { parent: g, p: [0.55, 0.11, pts[14].z + sz * 0.04] });
-    return g;
-  },
-  cangrejo() {
-    const g = group(), sh = mat('#c9553a', { rough: 0.4, rim: 0.6 }), dk = mat('#a8402a', { rough: 0.5 });
-    mesh(G.sph(0.17, 14, 10), sh, { parent: g, p: [0, 0.13, 0], s: [1.25, 0.6, 1] });
-    for (const sx of [-1, 1]) { for (let i = 0; i < 3; i++) mesh(G.cap(0.018, 0.14, 5), dk, { parent: g, p: [sx * 0.24, 0.08, -0.08 + i * 0.09], r: [0, 0, sx * 1.0] }); const arm = group({ parent: g, p: [sx * 0.2, 0.13, 0.15], r: [0, sx * 0.5, 0] }); mesh(G.cap(0.03, 0.1, 6), dk, { parent: arm, p: [sx * 0.05, 0, 0.05], r: [Math.PI / 2, 0, sx * -0.6] }); mesh(G.sph(0.07, 10, 8), sh, { parent: arm, p: [sx * 0.09, 0.02, 0.14], s: [0.9, 0.7, 1.3] }); mesh(G.cone(0.03, 0.09, 6), sh, { parent: arm, p: [sx * 0.06, 0.03, 0.24], r: [Math.PI / 2, 0, 0] }); mesh(G.cone(0.02, 0.07, 6), dk, { parent: arm, p: [sx * 0.12, 0.02, 0.23], r: [Math.PI / 2, 0, 0] }); mesh(G.cyl(0.008, 0.008, 0.07, 4), dk, { parent: g, p: [sx * 0.06, 0.24, 0.12] }); mesh(G.sph(0.022, 6, 5), mat('#2a2030'), { parent: g, p: [sx * 0.06, 0.285, 0.12] }); }
-    return g;
-  },
+  trucha: () => pezQuieto('trucha'), barbo: () => pezQuieto('barbo'), dorada: () => pezQuieto('dorada'), anguila: () => pezQuieto('anguila'), cangrejo: () => pezQuieto('cangrejo'),
   miel() {
     const g = group();
     mesh(G.lathe([[0.001, 0], [0.16, 0], [0.19, 0.06], [0.19, 0.3], [0.13, 0.36], [0.13, 0.4], [0.001, 0.4]], 18, false), mat('#f2a62e', { rough: 0.15, rim: 0.7, emissive: '#c97a10', ei: 0.25 }), { parent: g });

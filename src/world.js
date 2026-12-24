@@ -13,6 +13,7 @@ import { parquet, dressBakery } from './bakery.js';
 import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
 import { pieza, siembra, cielo, moverCielo, tejado, casa, materia } from './pueblo.js';
+import { butterfly } from './wildlife.js';
 import { makeItem } from './items.js';
 
 export const W = {
@@ -542,7 +543,7 @@ function outside() {
   trees.forEach((t, i) => tree(t[0], t[1], t[2], t[3], i + 1));
     makeRibbon(W);
   // arbustos y matas
-  for (const [x, z, s, r, id] of [[-7.95, -4.4, .82, 1.57], [-7.95, -2.2, .72, 1.57, 'mata'], [7.95, -5.6, .8, 1.57], [-18.6, 3.0 - 1.1, .85, .1], [6.4, 9.9, .72, .5, 'mata'], [18.4, 12.6, .85, .4], [-7.2, 11.9, .8, -.3], [-12.9, -.1, .7, 0, 'mata'], [18.2, 1.7, .8, .3], [10.4, -2.6, .85, .4, 'mata'], [-6.2, 12.3, .75, .1, 'mata'], [23.9, 6.6, .85, .1], [-24.2, 6.9, .85, 0]]) {
+  for (const [x, z, s, r, id] of [[-7.95, -4.4, .82, 1.57], [-7.95, -2.2, .72, 1.57, 'mata'], [7.95, -5.6, .8, 1.57], [-18.6, 3.0 - 1.1, .85, .1], [6.4, 9.9, .72, .5, 'mata'], [18.4, 12.6, .85, .4], [-7.2, 11.9, .8, -.3], [-12.9, -.1, .7, 0, 'mata'], [18.2, 1.7, .8, .3], [10.95, -4.25, .8, .4, 'mata'], [-6.2, 12.3, .75, .1, 'mata'], [23.9, 6.6, .85, .1], [-24.2, 6.9, .85, 0]]) {
     seto(x, z, s, r, id || (Math.round(x) % 2 ? 'seto' : 'seto2'));
     W.circles.push([x, z, (id === 'mata' ? .45 : .8) * s]);
   }
@@ -572,25 +573,20 @@ function outside() {
   const Le = group({ parent: scene, p: [8.0, 0, -3.3] });
   for (const sx of [-1, 1]) mesh(G.box(0.1, 1.3, 0.9, 0.03), mat('#8f6a4a'), { parent: Le, p: [sx * 0.75, 0.65, 0] });
   mesh(G.box(1.9, 0.08, 1.2, 0.03), mat('#d9714e', { rough: 0.9 }), { parent: Le, p: [0, 1.38, 0.05], r: [0.18, 0, 0] });
-  // Solo varía cuántos troncos hay. Los dos cilindros usan las mismas posiciones.
-  W.woodLogs=[
-    new THREE.InstancedMesh(G.cyl(.13,.13,.8,9),mat('#b07a4c',{rough:.95}),12),
-    new THREE.InstancedMesh(G.cyl(.1,.1,.81,9),mat('#f0d2a0'),12)
-  ];
-  for(const pile of W.woodLogs){
-    m4.makeRotationX(Math.PI/2);
-    for(let i=0;i<12;i++){
-      const row=Math.floor(i/4);
-      m4.setPosition(-.5+i%4*.33+(row%2)*.12,.14+row*.26,0);
-      pile.setMatrixAt(i,m4);
-    }
-    pile.computeBoundingSphere();
-    pile.castShadow=pile.receiveShadow=true;
-    pile.matrixAutoUpdate=false;Le.add(pile);
-  }
-  const St = group({ parent: scene, p: [9.6, 0, -2.3] });
-  mesh(G.cyl(0.36, 0.42, 0.45, 12), mat('#a9744b', { rough: 1 }), { parent: St, p: [0, 0.22, 0] }); mesh(G.cyl(0.33, 0.33, 0.02, 12), mat('#f0d2a0'), { parent: St, p: [0, 0.455, 0] });
-  W.axe = group({ parent: St, p: [0.05, 0.46, 0], r: [0, 0.5, 0.5] }); mesh(G.cyl(0.025, 0.03, 0.75, 6), mat('#c98a5a'), { parent: W.axe, p: [0, 0.36, 0] }); mesh(G.box(0.26, 0.2, 0.04, 0.02), mat('#b9c3cc', { metal: 0.6, rough: 0.3 }), { parent: W.axe, p: [0.1, 0.66, 0] });
+  // La pila: medias leñas de las tres maderas. Solo varía cuántas se ven.
+  W.woodLogs=['palop','paloa','palor'].map((id,k)=>{
+    const sitios=[];
+    for(let i=0;i<4;i++){const q=i*3+k,row=Math.floor(q/4);sitios.push([-.5+q%4*.33+(row%2)*.13,.13+row*.235,q]);}
+    const pile=siembra(id,sitios.map(()=>[0,0,0]));
+    sitios.forEach(([x,y,q],i)=>{const e=new THREE.Euler(Math.PI/2+.05*Math.sin(q*3),0,0),r=new THREE.Quaternion().setFromEuler(e).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.PI/2+.7*Math.sin(q*2.3),0)));pile.setMatrixAt(i,m4.compose(new THREE.Vector3(x,y,-.27+.05*Math.sin(q*5)),r,new THREE.Vector3(1,1,1)));});
+    pile.computeBoundingSphere();pile.matrixAutoUpdate=false;Le.add(pile);return pile;
+  });
+  W.pila=[8.0,-3.3];
+  const St = group({ parent: scene, p: [9.6, 0, -2.3] }); pieza('tajo',{parent:St});
+  // Los que esperan turno, sin partir.
+  [['lenop',11.35,.19,-2.62,.1],['lenor',11.72,.19,-2.66,-.05],['lenoa',12.08,.19,-2.60,.06],['lenoa',11.55,.51,-2.64,.04],['lenop',11.90,.51,-2.62,-.08]].forEach(([id,x,y,z,g],i)=>pieza(id,{p:[x,y,z-.27],r:[Math.PI/2,i*1.3,g]}));
+  W.obstacles.push([11.1,-3.0,12.35,-2.25]);
+  W.axe = group({ parent: St, p: [.02, .70, -.06], r: [2.55, .5, .12, 'YXZ'] }); W.axe.rotation.order='YXZ'; pieza('hacha',{parent:W.axe,p:[0,-.80,-.18]});
   // Tejas, postes, albura y astillas estáticas. Se agrupan junto a la fachada.
   const oak=mat('#774331',{rough:.9}),sap=mat('#fcce83',{rough:.9});
   for(let i=0;i<8;i++){
@@ -603,12 +599,7 @@ function outside() {
     mesh(G.box(.105,.57,.12,.02),oak,{parent:Le,p:[.6*d,1.05,.48],r:[0,0,.7*d]});
     mesh(G.sph(.047,7,5),sap,{parent:Le,p:[.77*d,.89,.553]});
   }
-  for(let j=1;j<=3;j++)mesh(G.tor(j*.081,.01,4,19),mat('#c78748',{rough:.9}),{parent:St,p:[-.01,.466,0],r:[Math.PI/2,0,0],cast:false});
-  for(let j=0;j<14;j++){
-    const phi=2.4*j,x=Math.cos(phi),z=Math.sin(phi),r=.49+.119*(j%3);
-    mesh(G.box(.047,.365,.039),oak,{parent:St,p:[x*.38,.213,z*.38],r:[0,-phi,0],cast:false});
-    mesh(G.box(.093,.026,.049),j%2?sap:oak,{parent:St,p:[x*r,.034,z*r],r:[0,2*phi,.19],cast:false});
-  }
+  for(let j=0;j<9;j++){const phi=2.4*j,r=.62+.13*(j%3);mesh(G.box(.093,.026,.049),j%2?sap:oak,{parent:St,p:[Math.cos(phi)*r,.034,Math.sin(phi)*r],r:[0,2*phi,.19],cast:false});}
   for(let i=0;i<5;i++){
     const x=i*.28-.6;
     mesh(G.box(.23,.05,.22,.025),sap,{parent:Le,p:[x,.035,.92+Math.cos(i)*.07],r:[0,i*.7,0],cast:false});
@@ -844,27 +835,21 @@ function places() {
     mesh(G.lathe([[2.5, 0], [2.3, 0.7], [1.75, 5.6], [1.7, 6.3], [0.001, 6.3]], 22, false), mat('#fff6ea', { rough: 0.95 }), { parent: H, p: [0, 0, -4.2] }); mesh(G.cone(2.05, 1.9, 22), mat('#d9714e', { rough: 0.9 }), { parent: H, p: [0, 7.2, -4.2] });
     mesh(G.box(1.0, 1.7, 0.16, 0.4), mat('#8f6a4a'), { parent: H, p: [0, 0.85, -1.78] }); for (const [wx, wy] of [[-1.1, 2.6], [1.0, 3.9]]) mesh(G.cyl(0.3, 0.3, 0.1, 14), mat('#bfe3ff', { rough: 0.3 }), { parent: H, p: [wx, wy, -2.3 - wy * 0.11 + 0.4], r: [Math.PI / 2, 0, 0] });
     // Muela de piedra junto al trigo y un sol de madera en la puerta.
-    mesh(G.cyl(.59,.65,.38,16),woodD,{parent:H,p:[-3,.21,.03]});
-    mesh(G.cyl(.62,.62,.22,20),mat('#bfb19c',{rough:.9}),{parent:H,p:[-3,.52,.03]});
-    for(let i=0;i<12;i++){
-      const v=i*Math.PI/6;
-      mesh(G.box(.29,.012,.024),mat('#79645b',{rough:.9}),{parent:H,p:[-3+.417*Math.cos(v),.638,.03+.417*Math.sin(v)],r:[0,-v+.42,0],cast:false});
-    }
-    mesh(G.box(.61,.07,.092,.017),woodD,{parent:H,p:[-2.79,.71,.03]});
-    mesh(G.cyl(.052,.04,.22,8),wood,{parent:H,p:[-2.53,.81,.03]});
-    mesh(G.cyl(.14,.14,.12,12),wood,{parent:H,p:[-3,.68,.03]});
+    // La muela de piedra en su artesa, con la viga para empujarla.
+    { const mo=W.muela=group({parent:H,p:[-3,0,.03]}); pieza('artesa',{parent:mo,s:.74}); const gi=mo.gira=group({parent:mo,p:[0,.296,0],r:[0,.7,0]}); pieza('muela',{parent:gi,s:.74});
+      const v=mo.viga=group({parent:gi,p:[0,.40,0],r:[0,0,.10]}); mesh(G.cyl(.038,.050,1.24,10),wood,{parent:v,p:[.58,0,0],r:[0,0,Math.PI/2]}); mesh(G.cyl(.060,.060,.20,10),woodD,{parent:v,p:[1.13,0,0],r:[0,0,Math.PI/2]}); mesh(G.cyl(.088,.095,.12,12),iron,{parent:v,p:[.02,0,0]}); }
     mesh(G.tor(.29,.043,5,16),woodD,{parent:H,p:[0,2.18,-1.92]});
     for(let j=0;j<8;j++){
       const t=j*Math.PI/4;
       mesh(G.sph(.11,7,5),mat('#ffc75a'),{parent:H,p:[Math.cos(t)*.18,2.18+Math.sin(t)*.18,-1.91],s:[1,.52,.45],r:[0,0,t]});
     }
     mesh(G.sph(.118,9,6),woodD,{parent:H,p:[0,2.18,-1.86]});
-    obst.push([HX-3.6,HZ-.68,HX-2.4,HZ+.66]);
+    obst.push([HX-3.56,HZ-.53,HX-2.44,HZ+.59]);
     W.sails2 = group({ parent: H, p: [0, 5.8, -2.2] }); mesh(G.cyl(0.18, 0.18, 0.6, 10), mat('#8f6a4a'), { parent: W.sails2, r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 4; i++) { const sg = group({ parent: W.sails2, r: [0, 0, i * Math.PI / 2] }); mesh(G.box(0.13, 4.4, 0.1, 0.04), mat('#8f6a4a'), { parent: sg, p: [0, 2.2, 0] }); mesh(G.box(1.05, 3.2, 0.05, 0.02), mat('#fff3d8', { rough: 1 }), { parent: sg, p: [0.56, 2.65, 0.03] }); }
     obst.push([HX - 2.6, HZ - 7, HX + 2.6, HZ - 1.5]);
-    for (const [x, z, s2, c] of [[2.6, -1.0, 1, '#fbf3e2'], [3.3, -1.3, 0.9, '#e2c79c'], [2.95, -0.4, 0.8, '#bfa68a'], [-3.0, -1.2, 1, '#fbf3e2']]) sack(H, x, 0, z, s2, c);
+    for (const [x, z, s2, c] of [[2.6, -1.0, 1, '#fbf3e2'], [3.3, -1.3, 0.9, '#e2c79c'], [2.95, -0.4, 0.8, '#bfa68a'], [-1.75, -1.25, 1, '#fbf3e2']]) sack(H, x, 0, z, s2, c);
     const tb = group({ parent: H, p: [3.4, 0, 0.9] }); mesh(G.box(1.5, 0.08, 0.8, 0.03), wood, { parent: tb, p: [0, 0.78, 0] }); for (const [lx, lz] of [[-0.65, -0.3], [0.65, -0.3], [-0.65, 0.3], [0.65, 0.3]]) mesh(G.box(0.08, 0.78, 0.08, 0.02), woodD, { parent: tb, p: [lx, 0.39, lz] }); mesh(G.box(0.34, 0.1, 0.26, 0.03), mat('#e2664f'), { parent: tb, p: [0.3, 0.87, 0] }); mesh(G.cone(0.16, 0.14, 12), cream, { parent: tb, p: [-0.3, 0.89, 0] });
-    obst.push([HX + 2.3, HZ - 1.7, HX + 4.3, HZ + 1.4], [HX - 3.5, HZ - 1.7, HX - 2.5, HZ - 0.7]);
+    obst.push([HX + 2.3, HZ - 1.7, HX + 4.3, HZ + 1.4], [HX - 2.2, HZ - 1.7, HX - 1.3, HZ - 0.8]);
     for (let k = 0; k < 2; k++) { const fx = k ? 5.6 : -5.6; for (let i = 0; i < 8; i++) { mesh(G.box(0.12, 0.8, 0.12, 0.04), cream, { parent: H, p: [fx, 0.4, -3 + i * 0.9] }); } mesh(G.zbox(0.05, 0.08, 6.4, 1, 8), cream, { parent: H, p: [fx, 0.5, 0.1] }); }
     const NW = 900, wh = new THREE.InstancedMesh(G.cone(0.05, 0.9, 5), mat('#f3cf63', { sway: 0.16, rough: 0.9 }), NW), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), rr = rnd(5);
     for (let i = 0; i < NW; i++) { const sd = i % 2 ? 1 : -1; e.set(0, rr() * 6, (rr() - 0.5) * 0.2); q.setFromEuler(e); m4.compose(new THREE.Vector3(HX + sd * (6.4 + rr() * 6), 0.42, HZ - 4 + rr() * 8), q, new THREE.Vector3(1.3, 0.8 + rr() * 0.5, 1.3)); wh.setMatrixAt(i, m4); } wh.computeBoundingSphere();wh.boundingSphere.radius+=.35; scene.add(wh);
@@ -881,7 +866,7 @@ function places() {
     for (const [x, z, sc] of [[-3.2, -3.6, 0.5], [3.8, -5.4, 0.7], [-5.5, -6.6, 0.45], [5.6, -2.9, 0.4]]) mesh(blob((bx, by, bz) => 1 + smoothNoise(bx * 2, by * 2, bz * 2) * 0.18, { ws: 12, hs: 8 }), mat('#b9b3a6', { rough: 1 }), { parent: H, p: [x, 0.05, z], s: [sc, sc * 0.6, sc * 0.8] });
     // Los nenúfares y las sombras quedan justo por encima del plano opaco del río.
     const lily=mat('#57a951',{rough:.9}),petals=mat('#ffc3cf',{rough:.9});
-    for(const [x,z,sc] of [[-2.2,-4.8,.45],[2.4,-3.4,.38],[1.2,-7.2,.5],[5,-5.7,.34],[-4.8,-2.36,.45]]){
+    for(const [x,z,sc] of [[-3.7,-7.3,.45],[2.4,-3.4,.38],[1.2,-7.2,.5],[5,-5.7,.34],[-4.8,-2.36,.45]]){
       for(let j=0;j<3;j++)mesh(G.cyl(sc,sc,.024,15),lily,{parent:H,p:[x+(j===2?-.49:j*.52),.079-j*.005,z+(j===2?-.48:j*.35)],s:[1-j*.16,1,1-j*.16],cast:false});
       for(let j=0;j<7;j++){
         const t=j*Math.PI*2/7;
@@ -934,7 +919,7 @@ function places() {
       mesh(G.box(1.2, 0.2, 1.1, 0.09), bed, { parent: g, p: [0, 0.1, 0] });
       for (const sz of [-1, 1]) mesh(G.box(1.34, 0.16, 0.07, 0.02), wood, { parent: g, p: [0, 0.08, sz * 0.58] }); for (const sx of [-1, 1]) mesh(G.box(0.07, 0.16, 1.1, 0.02), wood, { parent: g, p: [sx * 0.64, 0.08, 0] });
       const drops = group({ parent: g, p: [0, 0.21, 0] }); for (let i = 0; i < 5; i++) mesh(G.sph(0.035, 6, 5), mat('#8fd3f2', { rough: 0.1, emissive: '#8fd3f2', ei: 0.3 }), { parent: drops, p: [Math.cos(i * 1.26) * 0.36, 0, Math.sin(i * 1.26) * 0.3], s: [1, 0.5, 1], cast: false }); drops.visible = false;
-      const star = mesh(G.ico(0.07, 0), mat('#fff3a8', { emissive: '#ffd866', ei: 1.2, rough: 0.3 }), { parent: g, p: [0, 1.25, 0], cast: false }); star.visible = false;
+const mp = butterfly(r * 3 + c * 2), star = mp.g; star.alas = [mp.wl, mp.wr]; g.add(star); star.position.set(0, 1.25, 0); star.scale.setScalar(1.25); star.visible = false;
       const fert = mesh(G.box(1.0, 0.03, 0.9, 0.01), mat('#5a3a26', { rough: 1 }), { parent: g, p: [0, 0.2, 0], cast: false }); fert.visible = false;
       W.plots.push({ x: HX + x, z: HZ + z, row: r, col: c, g, bed, drops, star, fert, holder: group({ parent: g, p: [0, 0.19, 0] }) }); obst.push([HX + x - 0.62, HZ + z - 0.57, HX + x + 0.62, HZ + z + 0.57]);
     }
@@ -1061,7 +1046,7 @@ export function updateWorld(dt, hour, o = {}) {
     W.bobber.position.y=.107+Math.sin(t*4)*.022;
     for (const f of W.fishSh) { f.a += dt * 0.5; f.m.position.set(Math.sin(f.a) * f.r * 2.4, 0.067, f.z + Math.cos(f.a * 0.7) * 0.5); f.m.rotation.y=Math.atan2(.35*Math.sin(f.a*.7),1.2*f.r*Math.cos(f.a))+.1*Math.sin(t*6+f.r); }
   }
-  if (o.zone === 'huerta') { W.bees.forEach((b, i) => { const a = t * (1.6 + i * 0.3) + i * 2; b.position.set(Math.cos(a) * (0.6 + (i % 2) * 0.25), 1.0 + Math.sin(a * 1.7) * 0.3, 0.3 + Math.sin(a) * 0.5); }); if (W.sprinkler.visible) W.sprHead.rotation.y = t * 5; for (const p of W.plots) if (p.star.visible) { p.star.rotation.y = t * 2; p.star.position.y = p.starY + Math.sin(t * 3 + p.col) * 0.06; } }
+  if (o.zone === 'huerta') { W.bees.forEach((b, i) => { const a = t * (1.6 + i * 0.3) + i * 2; b.position.set(Math.cos(a) * (0.6 + (i % 2) * 0.25), 1.0 + Math.sin(a * 1.7) * 0.3, 0.3 + Math.sin(a) * 0.5); }); if (W.sprinkler.visible) W.sprHead.rotation.y = t * 5; for (const p of W.plots) if (p.star.visible) { const f = t * .9 + p.col * 1.7 + p.row, q = Math.max(0, Math.sin(f * .37)); p.star.position.set(Math.sin(f) * .34 * (1 - q), p.starY + Math.sin(t * 3 + p.col) * .07, Math.cos(f * 1.3) * .22 * (1 - q)); p.star.rotation.y = f * 1.2; const al = -.3 + Math.sin(t * (17 - 11 * q) + p.col) * .85; p.star.alas[0].rotation.z = al; p.star.alas[1].rotation.z = -al; } }
   W.fermGlow.emissiveIntensity = 0.3 + Math.sin(t * 2) * 0.05;
   W.fermDoor.rotation.y += ((o.fermOpen ? 1.75 : 0) - W.fermDoor.rotation.y) * (1 - Math.exp(-dt * 12)); W.fermDial.rotation.z = -0.9 + Math.sin(t * 0.7) * 0.08 - (o.fermBusy ? 0.7 : 0);
   for (const fs of W.flames) {

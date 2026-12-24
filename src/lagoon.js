@@ -320,6 +320,7 @@ export function updatePond(W,dt,o){
   s.foam.position.y=.069+.017*sin(t*5);s.foam.scale.x=1+.088*sin(t*4.3);
   W.duckFeedT=Math.max(0,W.duckFeedT-dt);
   s.wave=Math.max(0,s.wave-dt);
+  if(s.coro)return s.coro(dt,t,swim);
   const feeding=W.duckFeedT>0,visit=feeding||s.wave>0;
   for(let i=0;i<3;i++){
     const d=W.ducks[i];
