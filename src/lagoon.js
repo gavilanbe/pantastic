@@ -268,7 +268,7 @@ function ripples(){
     }
   });
 }
-function duck(p,kind,sc,i){
+export function duck(p,kind,sc,i){
   const [shape,mask,wing]=plumage(kind);
   const skin=mat('#fff',{vc:true,rough:.68,rim:.25});
   const g=group({parent:p,s:sc});
@@ -282,7 +282,7 @@ function duck(p,kind,sc,i){
   const a=1.1+i*tau/3;
   return {g,ring,body,neck,head,wings,kind,sc,a,x:cos(a),z:sin(a)*.69,yaw:0,dab:0,dabT:2.4+i*3};
 }
-function swim(d,t,i,speed,dip,flap){
+export function swim(d,t,i,speed,dip,flap){
   const {g,ring,sc}=d;
   g.position.set(d.x,.083+.013*sin(t*3+i),d.z);
   g.rotation.y=d.yaw;g.rotation.z=.049*sin(t*2.7+i*2);

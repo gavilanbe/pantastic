@@ -26,8 +26,12 @@ import { mima } from './gato.js';
 import { muele } from './muela.js';
 import { morningPost, postStart, postStep, postBake, postSale, postTip, postal, openPost, preview } from './post.js';
 import { fillDisplay, batchTray, displayDetail } from './display.js';
-import { openFair } from './fair.js';
-import { arcade } from './arcade.js';
+import { entraFeria, enFeria } from './feria.js';
+import { ponArco, mueveArco, cercaArco, ARCO } from './arco.js';
+import './patos.js';
+import './manteo.js';
+import './trile.js';
+import './tombola.js';
 import { turnMill, syncProjects } from './renovate.js';
 import { takeOrder as counterSale, counter, dealPrice } from './counter.js';
 import { craftMark, starBook, earn, showStars } from './stars.js';
@@ -178,7 +182,7 @@ function startDay(first = false) {
   for (const s of W.cartSlots) s.holder.clear();
   R = { time: 7 * 60, shelf: {}, carry: null, ferm: [null, null, null], oven: [null, null], cart: [null, null, null], reveal: [], streak: 0, fire: 0.7, brb: false, stroll: [], chatted: {}, finds: [], mail: null, disc: 1, cust: [], spawns: [], slots: Array(4 + (trk('mostrador') >= 4 ? 1 : 0) + (trk('mostrador') >= 8 ? 1 : 0)).fill(null), zone: null, waits: [], weather: wk, antojo, market, wd, open: false, ended: false, today: { opening:S.money, sold: 0, income: 0, tips: 0, spent: 0, lost: 0, rep: 0, by: {} }, migaT: 0, leafT: 0, spare: 0, idleT: 0, dirt: [], clean: false, oferta: null, recado: null, lingered: {}, autoBrb: false };
   R.mojado = wk === 'lluvia' || S.day > 1 && climaDe(S.day - 1) === 'lluvia'; R.olidos = {}; R.antojos = S.day > 1 ? suenan(S, R) : []; ponRepisa(S);
-  postStart(S,R); startClub(S); syncProjects(S); showStars(S);
+  postStart(S,R); startClub(S); syncProjects(S); showStars(S); setTimeout(ponArco, TEST ? 0 : 2600);
   templa(S,true); R.calor0=calorDe(S);
   W.slots = W.slotSets[R.slots.length].map(z => ({ x: -3.0, z }));
   for (const a of S.ayer || []) (R.shelf[a] ||= []).push({ q: 1, old: true }); if(!S.night) S.ayer = [];
@@ -1603,7 +1607,7 @@ function openBook(tab, keep) {
         const asked = S.asked?.[id] || 0, known = giver && S.met[giver], hh = giver ? hearts(giver) : 0, p = giver ? S.pts[giver] || 0 : 0, se = id === 'coca' ? 'verano' : id === 'calabaza' ? 'otoño' : null;
         const how = id === 'rosca' ? ['La última ficha', 'La abuela la escondió detrás del horno. Aparecerá cuando el pueblo te haya devuelto todas las demás.', `Fichas devueltas: <b>${NEIGH_ORDER.filter(n => S.gave[n]).length} de ${NEIGH_ORDER.length}</b>`]
           : se ? [`Llega con la feria de ${se}`, `Esta receta no la guarda nadie: se aprende el primer día de ${se}, cuando el pueblo monta la feria.`, `Estamos en <b>${season().n}</b>`]
-          : id==='estrella'? ['La Verbena', 'Abre la Verbena con P y completa las cuatro reformas del obrador.', 'Reformas · <b>'+Object.keys(starBook(S).built).length+' de 4</b>']
+          : id==='estrella'? ['La Verbena', 'Cruza el arco de la plaza y gana los cuatro premios gordos de la tómbola. Detrás hay un sobre.', 'Premios · <b>'+Object.keys(starBook(S).built).length+' de 4</b>']
           : b.stamps ? ['Club de la Espiga', 'Completa los retos de cada día para reunir '+b.stamps+' sellos. Abre Retos con J para verlos.', 'Sellos: <b>'+S.club.stamps+' de '+b.stamps+'</b>']
           : !giver ? ['Una ficha perdida', 'Nadie sabe quién la tiene.', '']
           : !known ? ['La guarda alguien que aún no conoces', NEIGH[giver].lvl > L ? `Vendrá al obrador cuando tengas más fama: nivel ${NEIGH[giver].lvl + 1}, «${REP[NEIGH[giver].lvl].n}». La fama sube vendiendo pan bien hecho.` : 'Ya ronda por el pueblo. Atiéndele tú en el mostrador para conoceros.', '']
@@ -1860,6 +1864,19 @@ function crew(role,count=1){
 // En las pruebas los cambios de sitio van en seco, salvo que se pidan las tomas.
 const TOMAS=!TEST||Q.has('tomas');
 function cambia(fn,o){ if(TOMAS)telon(fn,o);else setTimeout(fn,30); }
+/** Por el arco de la plaza, o de memoria: el farolillo del bolsillo lleva derecho. */
+function aLaVerbena(){
+  if(!canNavigate()||enFeria()||tweens.length)return;
+  ui.prompt(null);marker.visible=false;
+  entraFeria({
+    cambia,guarda:save,musica:()=>R.time>17.5*60?'eve':'day',
+    quiere:gainPts,gasta(n){R.today.spent+=n;},
+    alSalir(){
+      syncProjects(S);showStars(S);cam.zoom=cam.zoomTo;frame.snap=true;
+      if(starBook(S).sobre&&!S.recipes.includes('estrella'))setTimeout(()=>unlock('estrella','la Verbena'),700);
+    },
+  }).catch(e=>{console.warn('La Verbena no ha llegado',e);ui.toast('El arco aún está cerrado. Prueba en un momento.','bad');});
+}
 let noche=null;
 function presentClose(summary,yaVisto=false){
   const {today:t,net,other,wg,inter,stall,top,left,kept,gift,lostDough,tom,orders}=summary;
@@ -1885,7 +1902,7 @@ function presentClose(summary,yaVisto=false){
     const receipt = `<small class="rh">Día ${S.day}${top ? ` · más vendido, ${BREADS[top[0]].n.toLowerCase()}` : ''}</small><h2 class="neto">${net >= 0 ? '+' : '-'}${Math.abs(net)}</h2>
       ${line('Panes', t.sold)}${line('Entra', '+' + entra)}${line('Sale', '−' + sale)}${line('En la hucha', S.money + ' ' + coin, 'tot')}
       <div class="rl note" style="animation-delay:${(d += .09).toFixed(2)}s">${note}</div>
-      <details class="cuenta"><summary>Toda la cuenta</summary>${rows.map(r => `<div class="rl"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<div class="rl"><span>Cariño del pueblo</span><span>+${t.rep + gift} ♥</span></div>${starBook(S).earned||t.bestRun?`<div class="rl"><span>Verbena</span><span>+${starBook(S).earned} ★</span></div>`:''}${frases.slice(2).map(f => `<div class="rl note">${f}</div>`).join('')}</details>`;
+      <details class="cuenta"><summary>Toda la cuenta</summary>${rows.map(r => `<div class="rl"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('')}<div class="rl"><span>Cariño del pueblo</span><span>+${t.rep + gift} ♥</span></div>${starBook(S).earned||t.bestRun?`<div class="rl"><span>Verbena</span><span>+${starBook(S).earned} ${starBook(S).earned===1?'papeleta':'papeletas'}</span></div>`:''}${frases.slice(2).map(f => `<div class="rl note">${f}</div>`).join('')}</details>`;
     let gone = false; const go = () => { if (gone) return; gone = true; R.showSum = null; delete S.night; ui.closeModal(); sfx('whoosh',{g:.6}); cambia(() => { noche?.suelta(); noche=null; S.day++; startDay(); frame.snap=true; }, {dir:-1,vel:.8}); };
     const sh=preview(S,R,receipt,go,save,tom); bindEvening(sh);
     for(let i=0;i<Math.min(6,rows.length);i++)setTimeout(()=>{
@@ -1988,6 +2005,7 @@ let sinOlor = false;
 function findAction(wanted, wantedPlot) {
   const px = pan.x, pz = pan.z, c = R.carry;
   if(!R.zone&&!wantedPlot&&Math.hypot(px-PUERTA[0],pz-PUERTA[1])<1.7&&readyFiesta())return {text:'Llamar a la Hornada',pos:[PUERTA[0],2.35,PUERTA[1]],fn:convocar};
+  if(!R.zone&&!wantedPlot&&cercaArco(px,pz))return {activity:'verbena',text:'Cruzar a la Verbena',pos:[ARCO.x,3.9,ARCO.z+.3],fn:aLaVerbena};
   const tree=W.pickTree;
   const nearbyTree=!R.zone&&!c&&tree.g.visible&&Math.hypot(px-tree.x,pz-tree.z)<1.64;
   const harvest=()=>({activity:'naranja',text:'Sacudir el naranjo',pos:[tree.x,3.72,tree.z+.45],fn:shakeTree});
@@ -2923,7 +2941,7 @@ function updatePlay(dt) {
       pan.stepT = (pan.stepT || 0) - dt * (moved / 3.4); if (pan.stepT < 0 && pan.speed) { pan.stepT = 0.27; setSurface(R.inHome || R.zone === 'fonda' || (!R.zone && pan.z < 0.8 && Math.abs(pan.x) < 6.6) ? 'wood' : R.zone ? 'grass' : pan.z > 0.8 && pan.z < 6.2 ? 'stone' : 'grass'); sfx('step'); if (!R.zone && !R.inHome && harina.pisa(pan.x + Math.cos(pan.yaw) * (pan.pie = -(pan.pie || .09)), pan.z - Math.sin(pan.yaw) * pan.pie, pan.yaw)) burst('flour', pan.x, .14, pan.z, 1, { tam: .5 }); if (Math.random() < 0.5) burst('dust', pan.x, 0.08, pan.z, 1, { color: pan.z > 0.7 ? 0xe9dcc0 : 0xf6ead6 }); }
     } else { pan.speed = 0; pan.vx = pan.vz = 0; }
   }
-  turnMill(dt);
+  turnMill(dt);mueveArco(dt,R.zone||R.inHome?null:pan);
   updateChar(pan, dt); updateFlying(dt); if (!R.zone) { updateEspino(dt); vidaUpdate(dt); }
   if (R.zone && zoneCh[R.zone]) for (const zc2 of zoneCh[R.zone]) { zc2.lookAt = zc2.sit ? null : pan; updateChar(zc2, dt); }
   if (quieto && !ui.modalOpen && !ui.dialogOpen && !toma.a) { updateCustomers(dt); pressE = false; ui.prompt(null); marker.visible = false; return; }
@@ -3128,7 +3146,7 @@ function drawFrame(){
 function frame(dt) {
   drawTime+=dt;
   if(stillMenu()){
-    arcade?.tick(dt);pressE=false;ui.prompt(null);return;
+    pressE=false;ui.prompt(null);return;
   }
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (S && (mode === 'play' || mode === 'knead') && !frame.sub && !ui.modalOpen) S.played = (S.played || 0) + dt;
@@ -3302,7 +3320,7 @@ function connectGame(){
     if (k === 'b' && mode === 'play') toggleBrb();
     if (k === 'r' && mode === 'play' && !R.decor) useRadio();
     if (k === 'escape' && mode === 'play') openPause();
-    if (k === 'p' && canNavigate()) openFair(S,R,CFG.relax,save);
+    if (k === 'p') aLaVerbena();
     if(k==='y'&&canNavigate()&&readyFiesta())convocar();
     if (k === 'h') seePost();
     if(k==='i')return R.zone?openTrail():openAgenda();if(k==='u')openThread();
@@ -3348,7 +3366,7 @@ function connectGame(){
     else if(e.target.closest('.more-stock'))openAgenda('stock');
   };
   $('#bell').onclick=ringBell;
-  $('#btn-fair').onclick=()=>{if(canNavigate())openFair(S,R,CFG.relax,save);};
+  $('#btn-fair').onclick=aLaVerbena;
   $('#btn-club').onclick=()=>{if(canNavigate())openClub(S);};
   function seePost(){
     if(!canNavigate()||tweens.length)return;

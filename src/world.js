@@ -981,7 +981,7 @@ export function updateWorld(dt, hour, o = {}) {
   for (const m of W.windows) m.emissiveIntensity = n * 1.8;
   for (let i = 0; i < W.lanterns.length; i += 2) { W.lanterns[i].emissiveIntensity = 0.3 + n * 2.2 * (0.85 + Math.sin(t * 2 + i) * 0.15); W.lanterns[i + 1].rotation.z = Math.sin(t * 1.6 + i) * (o.wind ? 0.25 : 0.1); }
   updateRooms(W,o,t,n);
-  W.home.light.intensity = o.zone === 'home' ? 1.0 + n * 2.6 : 0; W.fondaLight.intensity = o.zone === 'fonda' ? 1.2 + n * 2.6 : 0; W.sails2.rotation.z -= dt * 0.6; if(o.zone==='rio'){
+  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 2.6 : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 2.6 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='rio'){
     W.river.map.offset.x=t*.036;
     const wave=o.gentle?0:t;
     W.boat.position.y=.069+Math.sin(wave*1.74)*.029;

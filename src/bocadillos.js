@@ -33,7 +33,7 @@ export function parrafo(html, maxW = 260, s = 17, o = {}) {
  * Crece desde la punta de la cola y respira.
  */
 export function globo(w, h, o = {}) {
-  const g = new THREE.Group(), t = o.dibuja ? tinta(w, h, o.dibuja) : null, geo = chapa(w, h, { cola: o.cola, semilla: o.semilla || random() * 9, grosor: o.grosor ?? min(16, h * .30), anchoCola: o.anchoCola, r: o.r, claro: o.claro, canto: o.canto }), m = bollo(geo, true, t); m.userData.suelta = 1; g.add(m); m.userData.m.tueste = o.tueste ?? .95;
+  const g = new THREE.Group(), t = o.dibuja ? tinta(w, h, o.dibuja) : null, geo = chapa(w, h, { cola: o.cola, semilla: o.semilla || random() * 9, grosor: o.grosor ?? min(16, h * .30), anchoCola: o.anchoCola, r: o.r, claro: o.claro, canto: o.canto }), m = bollo(geo, true, t); m.userData.suelta = 1; g.add(m); m.userData.m.tueste = o.tueste ?? .95; g.scale.setScalar(.001); // hasta el primer paso no tiene sitio
   const e = { g, m, t, w, h, s: new Spring(.05, o.k || 300, o.f || 15), b: new Spring(1, 210, 9), pivote: o.cola || [0, 0], muere: 0, v: m.userData.m,
     paso(dt, tt, S = K) { e.s.t = e.muere ? 0 : 1; if (e.muere) e.muere += dt; e.s.step(dt); e.b.step(dt); const s = max(.001, e.s.v), sx = s * (2 - e.b.v), sy = s * e.b.v * (1 + .008 * sin(tt * 2.2 + e.w)); g.scale.set(sx * S, sy * S, s * S); return e.muere > .22; },
     /** Coloca el globo dejando la punta quieta mientras crece. */

@@ -6,7 +6,10 @@ import { CORTE, TEX } from './corte.js';
 import { THREE, scene, camera, cam, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex, mat, mesh, G } from './gfx.js';
 
 const LIBRO = await libro('pueblo');
-export const PIEZAS = LIBRO.ids, geometria = LIBRO.geometria;
+const OTROS = [];
+/** Abre otro libro de piezas (la feria, por ejemplo) para que `pieza` también las encuentre. */
+export const abreLibro = (l) => { if (!OTROS.includes(l)) OTROS.push(l); };
+export const PIEZAS = LIBRO.ids, geometria = (id) => (LIBRO.hay(id) ? LIBRO : OTROS.find(l => l.hay(id)) || LIBRO).geometria(id);
 const mats = new Map();
 /** Brillo de brasa del horno: 0 apagado, 1 a pleno fuego. */
 export const hornoU = { value: .7 }, dentroU = { value: 1 };
@@ -154,7 +157,7 @@ export function cielo(W) {
   const nubes = []; for (let i = 0; i < 9; i++) { const m = pieza('nube' + (1 + i % 3), { parent: scene, rol: 'nube', sombra: false, recibe: false, s: 2.0 + (i * 7 % 5) * .42 }); m.frustumCulled = false; nubes.push({ m, u: -46 + i * 11.5 + (i * 5 % 4), h: 1.6 + (i * 13 % 7) * .95, v: .22 + (i % 4) * .08, d: 62 + (i * 11 % 6) * 4 }); }
   // Estrellas de azúcar: granos que titilan solo de noche.
   const g = new THREE.OctahedronGeometry(.16, 0), n = 70, em = new THREE.MeshBasicMaterial({ color: 0xfff3d0, transparent: true, opacity: 0, depthWrite: false }), est = new THREE.InstancedMesh(g, em, n); est.frustumCulled = false; est.renderOrder = -1; scene.add(est);
-  const sem = Array.from({ length: n }, (_, i) => [((i * 61.8) % 100) / 100 * 1.5 - .75, .012 + ((i * 38.2) % 100) / 100 * .30, i * 2.4, .6 + (i * 17 % 10) / 10]);
+  const sem = Array.from({ length: n }, (_, i) => [((i * .7549 + .13) % 1) * 1.5 - .75, .012 + ((i * .5698 + .41) % 1) * .30, i * 2.4, .6 + (i * 17 % 10) / 10]);
   W.cielo = { sol, luna, nubes, est, sem, m4: new THREE.Matrix4() };
 }
 /** Altura del horizonte tal como lo ve la cámara, contando la curva del mundo. */
