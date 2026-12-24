@@ -20,6 +20,7 @@ import { hazHorno, llamas } from './horno.js';
 import { butterfly } from './wildlife.js';
 import { makeItem } from './items.js';
 import { levantaObras, hazReforma, hazCarrete, hazRincon } from './obras.js';
+import { hazGradilla } from './gradilla.js';
 
 abreLibro(COSAS);
 export const W = {
@@ -324,24 +325,13 @@ function bakery() {
 
   // ---- mesa de amasar ----
   const M = group({ parent: B, p: [0.8, 0.1, -5.05] });
-  mesh(G.box(2.3, 0.12, 1.15, 0.05), mat('#f3ebe0', { rough: 0.5 }), { parent: M, p: [0, 0.86, 0] });
-  mesh(G.box(2.2, 0.16, 1.05, 0.04), woodM, { parent: M, p: [0, 0.73, 0] });
-  for (const [lx, lz] of [[-1, -0.42], [1, -0.42], [-1, 0.42], [1, 0.42]]) mesh(G.box(0.14, 0.7, 0.14, 0.04), woodD, { parent: M, p: [lx, 0.35, lz] });
-  mesh(G.box(2.0, 0.06, 0.9, 0.02), woodD, { parent: M, p: [0, 0.2, 0] });
-  mesh(G.cyl(0.4, 0.42, 0.012, 24), mat('#fffaf0', { rough: 1 }), { parent: M, p: [-0.62, 0.925, 0.1], s: [1.0, 1, 0.9], cast: false });
-  const pin = W.rodillo = group({ parent: M, p: [0.78, 0.975, -0.25], r: [0, 0.5, 0] });
-  mesh(G.cyl(0.055, 0.055, 0.45, 12), mat('#e2b47a'), { parent: pin, r: [0, 0, Math.PI / 2] });
-  for (const s of [-1, 1]) mesh(G.cyl(0.022, 0.022, 0.14, 8), woodD, { parent: pin, p: [s * 0.29, 0, 0], r: [0, 0, Math.PI / 2] });
-  mesh(G.lathe([[0.001, 0], [0.16, 0], [0.26, 0.16], [0.24, 0.16], [0.15, 0.03], [0.001, 0.03]], 18, false), mat('#9ad1c0', { rough: 0.4 }), { parent: M, p: [0.2, 0.92, -0.3] });
-  mesh(G.sph(0.2, 12, 8), mat('#fffaf0', { rough: 1 }), { parent: M, p: [0.2, 0.98, -0.3], s: [1, 0.4, 1] });
-  // báscula, rasqueta, montón de harina y bote de utensilios
-  const sc = W.bascula = group({ parent: M, p: [0.75, 0.92, 0.3], r: [0, -0.3, 0] }); mesh(G.box(0.34, 0.1, 0.26, 0.03), mat('#e2664f', { rough: 0.5 }), { parent: sc, p: [0, 0.05, 0] }); mesh(G.cyl(0.03, 0.03, 0.08, 8), iron, { parent: sc, p: [0, 0.13, 0] }); mesh(G.lathe([[0.001, 0], [0.1, 0], [0.19, 0.07], [0.18, 0.07], [0.09, 0.012], [0.001, 0.012]], 16, false), mat('#cfd8df', { metal: 0.5, rough: 0.3 }), { parent: sc, p: [0, 0.17, 0] }); mesh(G.cyl(0.07, 0.07, 0.02, 14), cream, { parent: sc, p: [0, 0.06, 0.135], r: [Math.PI / 2, 0, 0] });
-  mesh(G.cone(0.2, 0.16, 14), mat('#fffaf0', { rough: 1 }), { parent: M, p: [-0.05, 0.99, -0.34] });
-  mesh(G.box(0.22, 0.012, 0.14, 0.004), mat('#cfd8df', { metal: 0.5, rough: 0.3 }), { parent: M, p: [-0.2, 0.93, 0.42], r: [0, 0.4, 0] }); mesh(G.box(0.22, 0.03, 0.04, 0.012), woodD, { parent: M, p: [-0.23, 0.94, 0.48], r: [0, 0.4, 0] });
-  const ut = group({ parent: M, p: [1.0, 0.92, -0.38] }); mesh(G.cyl(0.1, 0.09, 0.22, 12), mat('#9ad1c0', { rough: 0.4 }), { parent: ut, p: [0, 0.11, 0] }); for (let i = 0; i < 3; i++) { mesh(G.cyl(0.012, 0.012, 0.34, 5), woodM, { parent: ut, p: [-0.04 + i * 0.04, 0.3, 0], r: [0, 0, -0.2 + i * 0.2] }); mesh(G.sph(0.04, 8, 6), woodM, { parent: ut, p: [-0.075 + i * 0.075, 0.47, 0], s: [1, 1.3, 0.5] }); }
-  W.mixer = group({ parent: M, p: [0.95, 0.92, 0.05], s: 0.85 }); { const rd = mat('#e2664f', { rough: 0.4 }), stl = mat('#cfd8df', { metal: 0.5, rough: 0.3 }); mesh(G.box(0.5, 0.1, 0.62, 0.04), rd, { parent: W.mixer, p: [0, 0.05, 0] }); mesh(G.box(0.2, 0.6, 0.2, 0.06), rd, { parent: W.mixer, p: [0, 0.38, -0.2] }); mesh(G.box(0.24, 0.2, 0.5, 0.08), rd, { parent: W.mixer, p: [0, 0.68, 0] }); mesh(G.lathe([[0.001, 0], [0.14, 0], [0.24, 0.2], [0.22, 0.2], [0.13, 0.03], [0.001, 0.03]], 16, false), stl, { parent: W.mixer, p: [0, 0.1, 0.12] }); W.mixerHook = mesh(G.box(0.14, 0.03, 0.03, 0.01), stl, { parent: W.mixer, p: [0, 0.3, 0.12] }); mesh(G.cyl(0.02, 0.02, 0.3, 6), stl, { parent: W.mixer, p: [0, 0.44, 0.12] }); } W.mixer.visible = false; W.mixerSpin = 0;
-  // saco y cajas bajo la mesa
-  sack(M, -0.6, 0.23, 0.05, 0.75); mesh(G.box(0.6, 0.36, 0.5, 0.04), woodM, { parent: M, p: [0.45, 0.41, 0.0] });
+  pieza('mesaobrador', { parent: M }); pieza('tablamasa', { parent: M, p: [-0.612, 0.9185, 0.076] });
+  const pin = W.rodillo = group({ parent: M, p: [-0.706, 0.983, -0.425], r: [0, 0.095, 0] }); pieza('rodillo', { parent: pin, s: 0.30 });
+  pieza('cuencoharina', { parent: M, p: [0.62, 0.92, -0.27], r: [0, -0.25, 0] }); pieza('boteutensilios', { parent: M, p: [1.0, 0.92, -0.40] }); pieza('rasqueta', { parent: M, p: [-0.02, 0.938, 0.46], r: [-Math.PI / 2, 0, 0.35], s: 0.17 });
+  const sc = W.bascula = group({ parent: M, p: [0.50, 0.92, 0.292], r: [0, -0.09, 0], s: 1.08 }); pieza('bascula', { parent: sc }); W.basculaPlato = group({ parent: sc, p: [0, 0.243, 0] }); pieza('basculaplato', { parent: W.basculaPlato }); W.basculaAguja = group({ parent: sc, p: [0, 0.12, 0.1405], r: [0, 0, 0.72] }); pieza('basculaaguja', { parent: W.basculaAguja });
+  W.mixer = group({ parent: M, p: [0.90, 0.92, 0.225], s: 1.02 }); pieza('amasadora', { parent: W.mixer }); W.mixerHook = group({ parent: W.mixer, p: [0, 0.44, 0.125] }); pieza('amasadoragancho', { parent: W.mixerHook }); W.mixer.visible = false; W.mixerSpin = 0;
+  // saco y cajón bajo la mesa
+  sack(M, -0.6, 0.23, 0.05, 0.75); pieza('cajon', { parent: M, p: [0.45, 0.237, 0.02], s: 0.72 });
   W.dough = mesh(blob((x, y, z, v) => v.set(x * 0.3, y > 0 ? y * 0.2 : y * 0.08, z * 0.28), { ws: 24, hs: 16 }), mat('#f6e8cb', { rough: 0.9, rim: 0.4, nocache: true }), { parent: M, p: [-0.62, 1.0, 0.1] });
   W.dough.visible = false; W.doughWorld = [0.18, 1.15, -4.95];
   W.obstacles.push([-0.5, -5.8, 2.1, -4.35]);
@@ -408,7 +398,8 @@ function bakery() {
   for (let i = 0; i < 3; i++) { for (const sx of [-1, 1]) mesh(G.box(0.04, 0.04, 1.0, 0.012), steel, { parent: K, p: [sx * 0.33, 0.42 + i * 0.5, 0] }); mesh(G.box(0.66, 0.015, 1.0, 0.005), mat('#cfd8df', { rough: 0.4, metal: 0.4 }), { parent: K, p: [0, 0.425 + i * 0.5, 0] }); W.cartSlots.push({ p: [5.9, 0.56 + i * 0.5, -0.45], holder: group({ parent: B, p: [5.9, 0.545 + i * 0.5, -0.45], r: [0, Math.PI / 2, 0], s: 0.98 }) }); }
   for (const sz of [-1, 1]) mesh(G.box(0.76, 0.04, 0.04, 0.012), steel, { parent: K, p: [0, 1.88, sz * 0.5] });
   W.obstacles.push([5.45, -1.0, 6.4, 0.12]);
-  fitWorkshop(B,W,{C,reg,M,pin,sc,F,H,D,K,sh,front,ck,deco});
+  fitWorkshop(B,W,{C,reg,M,F,H,D,K,sh,front,ck,deco});
+  W.muestras = hazGradilla(Tr);
   hazReforma(W, B); hazCarrete(W, B);
   // paredes
   W.obstacles.push([-6.95, -6.6, 6.95, -5.92], [-6.95, -6.6, -6.42, 0.62], [6.42, -6.6, 6.95, 0.62]);

@@ -61,7 +61,9 @@ function pasoGolpes(dt) {
 }
 
 // ---------- Madre asoma ----------
-let aso = null;
+let aso = null, balda = 0;
+/** Donde abajo no hay sitio, Madre se sienta en una repisa: a esa altura de la pantalla. Con 0 vuelve a su esquina. */
+export const madreEn = (y = 0) => { balda = y; };
 /** Un consejo desde la esquina. Se esconde sola cuando ya se ha leído. */
 export function consejo(html, seg, cara = 'happy') {
   if (!aso) {
@@ -69,7 +71,7 @@ export function consejo(html, seg, cara = 'happy') {
     nace({ g, paso(dt, t) {
       const movil = ancho < 700, e = K * (movil ? .82 : 1), h = 160 * e; aso.y.t = aso.v ? 0 : -1.25; aso.y.step(dt); g.visible = aso.y.v > -1.2; if (!g.visible && !aso.viejos.length) return;
       // En vertical, por encima de los botones.
-      g.position.set(px((movil ? 62 : 88) * K), py(alto - (movil && bots.length > 1 ? 92 : 12) * K) + aso.y.v * h, 10); g.scale.setScalar(e); M.g.position.y = -26; M.mira = [.7, .25]; M.paso(dt); const b = enPagina(M.g, 0, 1, 0), v = aso.v;
+      g.position.set(px((movil ? 62 : 88) * K), balda ? py(balda) : py(alto - (movil && alto > ancho && bots.length > 1 ? 92 : 12) * K) + aso.y.v * h, 10); g.scale.setScalar(balda ? e * clamp(1 + aso.y.v, .001, 1.1) : e); M.g.position.y = -26; M.mira = [.7, .25]; M.paso(dt); const b = enPagina(M.g, 0, 1, 0), v = aso.v;
       if (v) { v.t += dt; if (v.n < 5 && v.t > .12 + v.n * .11) { v.n++; blip(.82 + random() * .12); } v.e.en(min(ancho - v.e.w / 2 * K - 8, b.x + (M.g.scale.x * .6 * e / 1) + 26 * K + v.e.w / 2 * K), b.y - 8 * K, 60); v.e.paso(dt, t); if (v.t > v.seg) calla(); }
       for (const q of [...aso.viejos]) if (q.paso(dt, t)) { q.suelta(); aso.viejos.splice(aso.viejos.indexOf(q), 1); }
     } });

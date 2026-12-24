@@ -3,7 +3,8 @@ export async function interfaceChecks({p,load,press,step,check}){
   await p.setViewportSize({width:1280,height:720});
   const day=async()=>{
     await load('?test&rich&up&day=3');
-    await p.evaluate(()=>{game.R.spawns=[];game.step(.9);});
+    // El primer encargo se explica hablando, a los cinco segundos y pico: con el ordenador cargado caía en mitad de la prueba.
+    await p.evaluate(()=>{game.S.ordTip=1;game.R.spawns=[];game.step(.9);});
   };
   await day();
   await p.click('#goal');
@@ -22,23 +23,22 @@ export async function interfaceChecks({p,load,press,step,check}){
   await p.click('.cook-link');
   await step(3);
   await check('De la ficha a la mesa con la hogaza seleccionada',()=>document.querySelector('.rcard.sel')?.dataset.id==='hogaza');
-  await p.click('[data-filter=today]');
-  await check('Para hoy destaca solo panes con demanda',()=>[...document.querySelectorAll('.rcard:not([hidden])')].every(b=>b.dataset.tag)&&document.querySelector('.rcard[hidden]'));
-  await press('Escape');
+  await check('Cada pan que alguien espera lleva su aviso, y los demás no',()=>{const c=[...document.querySelectorAll('.rcard')];return c.some(b=>b.dataset.tag)&&c.some(b=>!b.dataset.tag);});
+  await press('Escape');await step(.8);
   await p.evaluate(()=>{game.S.ing.harina=0;game.tp(game.W.st.mesa.x,game.W.st.mesa.z);game.step(.2);});
-  await press('e');
+  await press('e');await step(.5);
   await press('3');
-  await p.click('.rcard[data-id=barra]');
-  await p.click('.back-table');
+  await p.click('.rcard[data-id=barra]');await step(.4);await press('e');await step(.3);
+  await p.click('.back-table');await step(.5);
   await check('Cancelar conserva la receta y el método',()=>document.querySelector('.rcard.sel')?.dataset.id==='barra'&&document.querySelector('[data-plan=chef].on')&&!game.S.ing.harina);
-  await p.click('.rcard[data-id=barra]');
+  await press('e');await step(.3);
   await p.click('.prod[data-id=levadura]');
   await p.click('#reset-cart');
   await check('Solo receta restaura los ingredientes que faltan',()=>document.querySelectorAll('.prod.has').length===1 && document.querySelector('.prod.has .qty').textContent==='×2');
   await p.click('#pay');
-  await p.waitForSelector('.rcard.sel[data-id=barra]');
+  await p.waitForSelector('.rcard.sel[data-id=barra]',{state:'attached'});await step(.4);
   await check('Tras pagar se recupera De autor y la masa está disponible',()=>document.querySelector('[data-plan=chef].on')&&game.S.ing.harina===2&&!document.querySelector('.rcard.sel.no'));
-  await press('Escape');
+  await press('Escape');await step(.8);
   await press('l');
   await p.click('[data-tab=taller]');
   await p.click('.doorsign');

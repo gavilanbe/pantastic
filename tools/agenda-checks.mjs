@@ -19,7 +19,7 @@ export async function agendaChecks({p,load,press,step,check}){
   await p.click('[data-make]');await step(3);
   await check('La invitación abre la receta correspondiente',()=>document.querySelector('.rcard.sel')?.dataset.id==='hogaza');
   await press('e');await step(.4);
-  await p.evaluate(()=>{for(let i=0;i<60&&!game.K?.chef.montado;i++)game.step(.03);});
+  await p.evaluate(()=>{for(let i=0;i<120&&!game.K?.chef.montado;i++)game.step(.03);});
   await check('El amasado propone el acabado de la visita',()=>game.K.chef.finish==='crunch');
   await day();
   await p.evaluate(()=>{

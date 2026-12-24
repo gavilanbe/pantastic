@@ -22,8 +22,9 @@ import {verbenaChecks,tombolaChecks,feriaDedo} from './verbena-checks.mjs';
 import {albaChecks} from './alba-checks.mjs';
 import {obrasChecks,veladaChecks,dormidosChecks} from './noche-checks.mjs';
 import {mostradorChecks,atiende} from './mostrador-checks.mjs';
+import {muestrasChecks,muestrasDedo} from './muestras-checks.mjs';
 import {truequeChecks,ollaChecks,cestasChecks,sacosChecks,zurronDedo} from './zurron-checks.mjs';
-import {amasa,aMaquina,firma} from './amasa.mjs';
+import {amasa,aMaquina,elige,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -37,7 +38,7 @@ const pruebas={
   await step(.5);
   await p.click('#next-stop');
   await step(1);
-  await check('La guía lleva a la mesa',()=>game.ui.modalOpen && document.querySelectorAll('.rcard').length===2);
+  await check('La guía lleva a la mesa',()=>game.faena.a?.nombre==='muestras' && document.querySelectorAll('.rcard').length===2);
   await press('e');
   await step(.5);
   const primera=await amasa(p);
@@ -108,16 +109,18 @@ const pruebas={
  async colmado({p,load,press,step,check}){
   await load();
   await p.evaluate(()=>{ game.S.ing.harina=0; game.S.money=0; game.step(.2); });
-  await p.click('#next-stop'); await step(1.2);
-  await p.click('.rcard[data-id="barra"]');
+  await p.click('#next-stop'); await step(1.6);
+  await p.click('.rcard[data-id="barra"]');await step(.4);
+  await press('e');await step(.3);
   await press('Enter');
   await check('El colmado impide pagar sin saldo',()=>document.querySelector('#pay').disabled && game.S.money===0 && !game.S.ing.harina);
-  await press('Escape');
+  await press('Escape');await step(.6);
   await check('Cancelar el pedido vuelve a la barra sin gastar',()=>document.querySelector('.rcard.sel')?.dataset.id==='barra' && game.S.money===0);
   await press('Escape');
   await p.evaluate(()=>{game.S.money=30;game.tp(-.4,-4.5);game.step(.05);});
-  await press('e');
-  await p.click('.rcard[data-id="barra"]');
+  await step(.6);await press('e');await step(.5);
+  if(!await p.evaluate(()=>document.querySelector('.rcard.sel')?.dataset.id==='barra'))await p.click('.rcard[data-id="barra"]');
+  await press('e');await step(.3);
   await check('La lista pide solo lo que falta',()=>document.querySelectorAll('.prod.has').length===1 && document.querySelector('.prod.has .qty').textContent==='×2');
   await p.click('#pay');
   await p.waitForSelector('.rcard.sel[data-id="barra"]');
@@ -181,6 +184,8 @@ const pruebas={
  cestas:cestasChecks,
  sacos:sacosChecks,
  zurrondedo:zurronDedo,
+ muestras:muestrasChecks,
+ muestrasdedo:muestrasDedo,
  alba:albaChecks,
  verbena:verbenaChecks,
  tombola:tombolaChecks,
@@ -188,13 +193,13 @@ const pruebas={
  async amasados({p,load,press,step,check}){
   await load('?test=1&rich&day=2');
   await p.evaluate(()=>{game.tp(-.4,-4.5);game.step(.05);});
-  await press('e');await press('1');await p.click('.rcard[data-id=barra]');
+  await press('e');await step(.4);await press('1');await elige(p,'barra');
   await aMaquina(p);
   await check('Exprés asistida a máquina',()=>game.R.carry.fast&&game.R.carry.n===3);
   await p.evaluate(()=>{game.tp(2.5,-4.2);game.step(.1);game.key('e');game.step(.7);});
   await check('Fermentación exprés',()=>game.R.ferm[0].need<5);
   await p.evaluate(()=>{game.tp(-.4,-4.5);game.step(.05);});
-  await press('e');await press('3');await p.click('.rcard[data-id=hogaza]');
+  await press('e');await step(.4);await press('3');await elige(p,'hogaza');
   const autor=await amasa(p,{acabado:'tender'});
   assert.equal(autor.valores.length,5,'La hornada de autor lleva cinco tirones');
   await check('Hogaza de autor a mano y con su acabado',()=>game.R.carry?.signature&&game.R.carry.n===4&&game.R.carry.finish==='tender'&&game.S.finishes.hogaza==='tender');

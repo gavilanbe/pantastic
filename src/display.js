@@ -58,9 +58,11 @@ export function fillDisplay(parent,loaves,mapa){
 // El pan de las cestas mide pocos píxeles desde la cámara de juego. Se comparte
 // la misma corteza (posición, normales, color y UV) con un índice más espaciado.
 // Los bordes de la costura, polos y extremos de cada espiral se conservan.
-const distanceMeshes=new WeakMap();
-function shelfMesh(source){
-  if(distanceMeshes.has(source))return distanceMeshes.get(source);
+const distanceMeshes=new WeakMap(),miniMeshes=new WeakMap();
+/** Con `mini`, para panes que en juego miden una uña, como los del tablero de muestras. */
+function shelfMesh(source,mini=false){
+  const cache=mini?miniMeshes:distanceMeshes,kw=mini?.28:.57,kh=mini?.30:.55;
+  if(cache.has(source))return cache.get(source);
   const p=source.parameters;
   let cols,rows;
   if(source.isSphereGeometry || source.type==='SphereGeometry'){
@@ -75,8 +77,8 @@ function shelfMesh(source){
   const coarse=new T.BufferGeometry();
   for(const key in source.attributes)coarse.setAttribute(key,source.attributes[key]);
   const sphere=source.type==='SphereGeometry';
-  const w=seed?5:Math.min(cols,Math.max(8,Math.ceil(cols*.57)));
-  const h=seed?3:Math.min(rows,Math.max(7,Math.ceil(rows*.55)));
+  const w=seed?(mini?4:5):Math.min(cols,Math.max(mini?6:8,Math.ceil(cols*kw)));
+  const h=seed?(mini?2:3):Math.min(rows,Math.max(mini?6:7,Math.ceil(rows*kh)));
   const indices=[];
   for(let j=0;j<h;j++){
     const start=Math.round(j*rows/h)*(cols+1),end=Math.round((j+1)*rows/h)*(cols+1);
@@ -93,9 +95,11 @@ function shelfMesh(source){
   coarse.setIndex(indices);
   if(!source.boundingSphere)source.computeBoundingSphere();
   coarse.boundingSphere=source.boundingSphere;
-  distanceMeshes.set(source,coarse);
+  cache.set(source,coarse);
   return coarse;
 }
+/** Los panes de ese grupo, con la malla más ligera. */
+export const aligera=(parent)=>{for(const im of parent.children)if(im.loafShape)im.geometry=shelfMesh(im.loafShape,true);};
 
 // La bandeja ya cocida se mueve como una unidad al llevarla, dejarla en el
 // carro o acercarla al horno. La masa cruda crece y sigue siendo independiente.

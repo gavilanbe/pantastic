@@ -192,47 +192,8 @@ function counter(W,C,reg,print){
   pole(jar,[0,.01,0],.158,.02,dark);
   bead(jar,[-.089,.168,.111],[.012,.069,.012],cream);
 }
-function bench(W,M,pin,sc,print){
-  // Encimera con tabla, enharinado, patas torneadas y paño de cuadros.
-  block(M,[-.612,.936,.076],[.947,.035,.87,.067],maple);
-  print(M,12,[-.612,.955,.076],.934,.84,up);
-  for(const x of [-1,1])for(const z of [-.42,.42]){
-    for(const y of [.088,.26,.568])pole(M,[x,y,z],.11,.056,y===.26?maple:wood);
-    bead(M,[x,.498,z],[.114,.112,.114],maple);
-  }
-  for(const s of [-1,1]){
-    block(M,[s*.516,.714,.535],[.972,.16,.069,.017],wood);
-    block(M,[s*.516,.714,.575],[.926,.127,.026,.012],maple);
-    bead(M,[s*.516,.714,.62],[.059,.047,.048],gold);
-  }
-  block(M,[.49,.424,.241],[.66,.35,.075,.022],dark);
-  for(let j=0;j<3;j++)block(M,[.49,.311+j*.117,.294],[.642,.094,.032,.009],maple);
-  block(M,[-.106,.717,.592],[.32,.414,.056,.025],cream);
-  print(M,2,[-.106,.713,.623],.304,.383);
-  block(M,[-.106,.542,.628],[.303,.028,.019,.007],rouge);
-  // Escala circular de la balanza analógica.
-  sc.position.set(.352,.926,.286);sc.scale.setScalar(1.19);sc.rotation.y=-.09;
-  pole(sc,[0,.116,.114],.108,.066,red,front);
-  pole(sc,[0,.116,.154],.079,.016,cream,front);
-  ring(sc,[0,.116,.164],.08,.009,gold);
-  for(let i=-3;i<=3;i++)bead(sc,[.058*Math.sin(i*.62),.116+.058*Math.cos(i*.62),.163],[.006,.007,.004],dark);
-  block(sc,[.016,.127,.17],[.007,.085,.007,.001],red,[0,0,-.75]);
-  ring(sc,[0,.224,0],.142,.012,honey,front);
-  pin.position.set(-.706,1.024,-.419);pin.scale.setScalar(1.27);pin.rotation.y=.095;
-  for(let s of [-1,1]){
-    pole(pin,[s*.198,0,0],.057,.023,red,side);
-    bead(pin,[s*.32,0,0],[.062,.039,.039],wood);
-  }
-  for(let i=0;i<2;i++)ring(M,[.2,1.01+i*.072,-.3],.221+i*.036,.013,i?honey:green,front);
-  const mixer=W.mixer;
-  mixer.position.set(.861,.925,.144);mixer.scale.setScalar(1.02);
-  block(mixer,[0,.704,.019],[.266,.071,.491,.024],cream);
-  block(mixer,[0,.716,.274],[.117,.049,.04,.019],green);
-  ring(mixer,[0,.29,.12],.237,.015,cream,front);
-  for(let i=0;i<2;i++)pole(mixer,[0,.61+i*.12,.252],.03,.026,i?gold:ink,front);
-  ring(mixer,[0,.107,.116],.144,.017,ink,front);
-}
-
+/** Lo enharinado de la tabla. */
+function bench(M,print){print(M,12,[-.612,.957,.076],.90,.80,up);}
 
 function equipment(W,F,H,D,K,print){
   // Puerta esmaltada, termómetro y tirador. Los pilotos son los de cada balda.
@@ -344,9 +305,9 @@ function shop(B,sh,bd,ck,print,deco){
     block(B,[x,1.089,-2.641],[.13,.052,6.592,.02],maple);
   }
 }
-export function fitWorkshop(B,W,{C,reg,M,pin,sc,F,H,D,K,sh,front,ck,deco}){
+export function fitWorkshop(B,W,{C,reg,M,F,H,D,K,sh,front,ck,deco}){
   const print=prints();
-  floorShade(B);counter(W,C,reg,print);bench(W,M,pin,sc,print);
+  floorShade(B);counter(W,C,reg,print);bench(M,print);
   equipment(W,F,H,D,K,print);shop(B,sh,front,ck,print,deco);
 }
 

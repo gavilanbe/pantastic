@@ -1,6 +1,8 @@
 // Amasa como lo haría quien juega: mantiene la tecla, suelta en su punto y da
 // forma. Corre dentro de la página. Devuelve lo que ha pasado en cada tirón.
 export const amasa=(p,o={})=>p.evaluate(async o=>{
+  // De la muestra elegida a la masa hay un telón de harina.
+  for(let i=0;i<120&&!game.K?.chef;i++){game.step(.02);if(i%20===19)await new Promise(r=>setTimeout(r));}
   const k=game.K?.chef;if(!k)return null;
   const tecla=(tipo,key)=>dispatchEvent(new KeyboardEvent(tipo,{key,bubbles:true}));
   // Cada tanto se suelta el hilo: lo que espere un temporizador también corre.
@@ -22,7 +24,9 @@ export const amasa=(p,o={})=>p.evaluate(async o=>{
   return sale;
 },o);
 /** Corta por lo sano con la amasadora (Esc) y acepta la forma. */
-export const aMaquina=async(p)=>{await p.evaluate(()=>game.step(.9));await p.keyboard.press('Escape');await p.evaluate(()=>game.step(.4));await p.keyboard.press('e');await p.evaluate(()=>{for(let i=0;i<200&&game.mode!=='play';i++)game.step(.02);game.step(.9);});};
+/** Delante del tablero: coge esa muestra y a la masa. */
+export const elige=async(p,id)=>{await p.evaluate(id=>{const b=()=>document.querySelector(`.rcard[data-id=${id}]`);if(!b().classList.contains('sel'))b().click();game.step(.3);},id);await p.keyboard.press('e');await p.evaluate(()=>game.step(.3));};
+export const aMaquina=async(p)=>{await p.evaluate(()=>{for(let i=0;i<120&&!game.K?.chef;i++)game.step(.02);game.step(.9);});await p.keyboard.press('Escape');await p.evaluate(()=>game.step(.4));await p.keyboard.press('e');await p.evaluate(()=>{for(let i=0;i<200&&game.mode!=='play';i++)game.step(.02);game.step(.9);});};
 
 /** Firma el pan con el teclado, a pulso: tantos cortes como se pidan, y al horno. */
 export const firma=(p,o={})=>p.evaluate(async o=>{

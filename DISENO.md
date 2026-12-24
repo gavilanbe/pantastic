@@ -90,13 +90,29 @@ abuela sabía a tormenta. Pan de esa persona + su olor = su recuerdo.
    obrador. Cualquier tecla lo pasa. Lo que hoy cambia lo dice Madre en una línea.
 1. Madre se despierta y come. En la cuerda cuelgan los antojos de hoy (tres como
    mucho).
-2. Se elige pan y, si hay, olor. Se amasa entre seis y diez segundos, se forma y se
-   corta.
+2. Se coge una muestra del tablero de la abuela y, si hay, un olor. Se amasa entre
+   seis y diez segundos, se forma y se corta.
 3. Mientras la masa duerme, se sale: olores, huerta, río, recados, charla.
 4. Horno. El pan se hincha, se abre por tu corte y canta.
 5. El olor llama. Llega quien tiene que llegar. Bocado, reacción, calor.
 6. Al cerrar, recuento corto y el pueblo desde arriba.
 7. Lo último es dejar un pan en el banco de la puerta. Después, mañana.
+
+### El tablero de muestras
+
+Encima de la mesa hay dieciséis huecos. La abuela guardaba ahí un pan de cada. Los que
+no han vuelto dejan la silueta en la madera, y así se ve lo que falta sin decirlo.
+
+- Elegir es coger. El pan baja a la mano y lo que lleva salta a la tabla, contado. Lo que
+  no hay sale en fantasma, con cuánto falta en la etiqueta.
+- Tostado, se puede hacer. Pálido, le falta algo.
+- La cara clavada en un pan es de quien lo espera: encargo, cola o visita. El corazón es
+  el antojo.
+- Baja solo lo más urgente. Si nadie espera nada, lo último que se amasó: E, E y a la masa.
+- Exprés, Clásica y De autor son dos, cuatro y cinco tirones. Lo dicen las bolas de la
+  ficha.
+- La amasadora tiene cara y sitio en la mesa. Si trabaja ella, los ingredientes saltan a
+  su cuenco y Pan no se mueve de allí.
 
 **Decisiones que importan**: qué pan, con qué olor, para quién; si aguantas una
 bocanada más; si sales ahora o esperas al horno.

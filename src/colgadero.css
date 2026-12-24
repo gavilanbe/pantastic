@@ -30,3 +30,5 @@
 #hands .assist,#hands .vale{left:var(--tx);top:var(--ty);width:var(--tw);height:var(--th)}
 #hands:not([data-forma]) :is(.cambia,.vale){display:none}
 #hands[data-forma] .assist{display:none}
+#muestras{position:fixed;inset:0;z-index:18;pointer-events:none}
+.colgado #muestras [data-tk]:focus-visible{opacity:1!important;color:transparent!important;outline:3px solid #fff9da!important;outline-offset:2px;border-radius:14px!important}

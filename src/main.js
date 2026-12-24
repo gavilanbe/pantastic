@@ -37,7 +37,8 @@ import { turnMill, syncProjects } from './renovate.js';
 import { takeOrder as counterSale, dealPrice, elegirPieza } from './counter.js';
 import { revisa } from './cesta.js';
 import { craftMark, starBook, earn, showStars } from './stars.js';
-import { amasar, caracter } from './amasar.js';
+import { amasar } from './amasar.js';
+import { muestras } from './muestras.js';
 import { sparkle, stamp, shower, pulse, reduced } from './feel.js';
 // Pantastic! — el obrador de Pan. Bucle principal, jornada, hornadas, clientes y economía.
 import { photo, openPhoto } from './postcard.js';
@@ -397,144 +398,37 @@ function hornoHuele() {
   if (boca.i < 0) R.oven.forEach((b, i) => { if (b?.ol) { const p = W.ovenSlots[i].p, k = clamp(b.t / BAKE.gold0, .25, 1); perenne('horno' + i, b.ol, p[0] - .55, p[1] + .42, p[2] + .62, { alto: 1.5 * k, r: .30, ancho: .10 * k }); } });
   for (const b of W.basketGroups) if (b.shown) { const l = R.shelf[b.shown]?.find(x => x.ol); if (l) { const p = b.g.getWorldPosition(homeMark); perenne('cesta' + W.basketGroups.indexOf(b), l.ol, p.x, p.y + .16, p.z, { alto: .55, r: .15, ancho: .05 }); } }
 }
+/** Quién espera ese pan, de lo más urgente a lo menos. */
+function esperan(id) {
+  const l = [], v = R.today.visit;
+  for (const o of R.orders) if (o.bread === id && !o.done && !o.out && ordHave(o) < o.n) l.push({ cara: o.who, n: o.n - ordHave(o), prisa: 1, por: 'Encargo' });
+  for (const c of R.slots) if (c?.st === 'wait' && c.want === id && !l.some(x => x.cara === c.nb && x.por === 'En cola')) l.push({ cara: c.nb || 'gente', prisa: 1, por: 'En cola' });
+  if (v?.bread === id && !v.done && !v.missed && !R.today.pin && S.day > 1 && !l.some(x => x.cara === v.who)) l.push({ cara: v.who, por: 'Visita' });
+  if (R.antojo === id) l.push({ cara: 'antojo', por: 'Antojo' }); if (R.oferta === id) l.push({ cara: 'oferta', por: 'Oferta' }); return l;
+}
+/** Delante del tablero de muestras: se elige qué se amasa, cómo y con qué. */
 function openRecipes(selected = null, resume = {}) {
   if (R.senala?.station === 'mesa') R.senala = null;
-  if(R.carry)return ui.toast('Deja la bandeja en el carro para tener las manos libres'),sfx('no');
-  const tqs=toqueList(), styles=S.day>=2;
-  const ols=[...new Set(tengo(S))]; let ol=ols.includes(resume.ol)?resume.ol:!S.olu&&ols.length?ols[0]:null;
-  let tq=tqs.includes(resume.tq)?resume.tq:null, style=styles?resume.style||'normal':'normal';
-  const need=id=>R.orders.some(o=>o.bread===id&&!o.done&&!o.out&&ordHave(o)<o.n)?'Encargo':
-    R.slots.some(c=>c?.st==='wait'&&c.want===id)?'En cola':
-    R.today.visit?.bread===id&&!R.today.visit.done&&!R.today.visit.missed&&!R.today.pin&&S.day>1?'Visita':R.antojo===id?'Antojo':R.oferta===id?'Oferta':'';
-  const plan=styles?`<div class="styles"><div><button data-plan="fast">1 · Exprés</button><button data-plan="normal">2 · Clásica</button><button data-plan="chef">3 · De autor</button></div><p></p>%AROMAS%</div>`:'';
-  const touches=tqs.length?`<div class="toques"><b>Toque del zurrón</b><button class="tq" data-tq="">Sin toque</button>${tqs.map(t=>`<button class="tq" data-tq="${t}">${ii(t)}${ITEMS[t].toque.n} <small>×${bagN(t)} · +${Math.round((toqueK(t)-1)*100)} %</small></button>`).join('')}</div>`:'';
-  const aromas=ols.length?`<div class="aromas" aria-label="Olores del tarro">${ols.map(o=>`<button class="ol" data-ol="${o}" aria-pressed="false"><img src="${remolinoURL(o)}" alt=""><span>${OLORES[o].n}</span>${tengo(S).filter(x=>x===o).length>1?`<small>×${tengo(S).filter(x=>x===o).length}</small>`:''}</button>`).join('')}</div>`:'';
-  const cards=S.recipes.map(id=>{
-    const b=BREADS[id],ok=canMake(id),cost=missingFor(id).reduce((sum,[k,n])=>sum+n*ingPrice(k),0);
-    return `<button class="rcard ${ok?'':'no'}" data-id="${id}" data-cost="${cost}" data-tag="${need(id)}">
-      <div class="nm">${b.n}</div><img class="b" src="${ICON[id]}" alt="">
-      ${need(id)?`<span class="tag">${need(id)}</span>`:''}
-      <small class="skills"></small>
-      <div class="need">${Object.entries(b.ing).map(([k,n])=>`<span title="${ING[k].n} · tienes ${S.ing[k]||0}" class="nd ${(S.ing[k]||0)<n?'miss':''}">${iimg(k)}<b>${n}</b></span>`).join('')}</div>
-      <div class="out">${ok?'':`Pedir por ${cost} ${coin}`}</div>${ok&&S.staff.amasadora&&mastery(id)>0?'<span class="mach" hidden></span>':''}</button>`;
-  }).join('');
-  const filters=S.recipes.length>3?`<nav class="categories" aria-label="Filtrar recetas"><button data-filter="all">Todas</button><button data-filter="ready">Con ingredientes</button><button data-filter="today">Para hoy</button></nav>`:'';
-  const sh=ui.modal(`<button class="x">✕</button><header class="folio-head">${emblem('wheat')}<div><small>Mesa de amasado</small><h2>¿Qué amasamos?</h2></div>${filters}</header>
-    ${plan?plan.replace('%AROMAS%',aromas):aromas}${touches}<div class="rcards scroll">${cards}</div><div class="empty-board" hidden></div>
-    <footer><div class="pantry"></div><button class="btn mixer" hidden>A máquina · Q</button><button class="btn main start-recipe"></button></footer>`,'board');
-  sh.classList.add('recipe-board');
-  const find=s=>sh.querySelector(s),all=[...sh.querySelectorAll('.rcard')];
-  if(all.length<4)sh.classList.add('few');
-  let picks=all,sel=0,filter='all';
-  const mark=()=>{
-    const active=picks[sel];
-    const mixer=find('.mixer'),goBtn=find('.start-recipe');
-    for(const p of picks)p.classList.toggle('sel',p===active);
-    mixer.hidden=R.mix!=null||!active?.querySelector('.mach');
-    if(!active){
-      find('.pantry').textContent='Puedes consultar las demás recetas.';
-      goBtn.textContent='Ver todas';return;
-    }
-    const id=active.dataset.id,stock=R.shelf[id]?.length||0;
-    find('.pantry').innerHTML=`<b>${BREADS[id].n} · ${stock} en la cesta${R.today.visit?.bread===id&&!R.today.visit.done&&!R.today.visit.missed&&!R.today.pin?' · '+textures[R.today.visit.need]:''}</b><div>${Object.entries(BREADS[id].ing).map(([k,n])=>`<span class="${(S.ing[k]||0)<n?'short':''}">${ING[k].n} <strong>${S.ing[k]||0}/${n}</strong></span>`).join('')}</div>`;
-    goBtn.textContent=(active.classList.contains('no')?'Pedir a Pipa':'Amasar')+(matchMedia('(pointer:coarse)').matches?'':' · E');
-    goBtn.classList.toggle('buy',active.classList.contains('no'));
-  };
-  function filterBy(key,preferred){
-    filter=key;
-    for(const b of sh.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===key));
-    picks=all.filter(p=>{
-      p.hidden=key==='ready'?p.classList.contains('no'):key==='today'?!p.dataset.tag:false;
-      return !p.hidden;
-    });
-    const empty=find('.empty-board');
-    empty.hidden=!!picks.length;
-    empty.textContent=key==='ready'?'Faltan ingredientes. Elige un pan en Todas y Pipa preparará la lista.':'Aún no hay encargos, antojos ni clientes esperando.';
-    find('.rcards').hidden=!picks.length;
-    sel=Math.max(0,picks.findIndex(p=>preferred?p.dataset.id===preferred:!p.classList.contains('no')));
-    mark();
-    find('.rcards').scrollTop=0;
-    if(preferred)picks[sel]?.scrollIntoView({block:'nearest'});
-  }
-  function setStyle(next){
-    style=next;
-    for(const b of sh.querySelectorAll('[data-plan]')){
-      b.classList.toggle('on',b.dataset.plan===style);
-      b.setAttribute('aria-pressed',String(b.dataset.plan===style));
-    }
-    if(styles)find('.styles p').textContent={
-      fast:'Dos gestos y fermentación en un cuarto de tiempo. Sale un pan menos.',
-      normal:'La receta de la abuela. Todas las piezas, sin riesgo.',
-      chef:'Con tres estrellas, +1 desde el 80 % y +2 desde el 96 %. Sin perder piezas.'
-    }[style];
-    for(const p of all){
-      const id=p.dataset.id;
-      p.querySelector('.skills').textContent=caracter(id).dice;
-      if(!p.classList.contains('no'))p.querySelector('.out').innerHTML=`${batchN()-(style==='fast'?1:0)} uds. · ${priceOf(id)}${style==='chef'?' (+2)':''} ${coin} / ud.`;
-    }
-  }
-  const setTq=t=>{
-    tq=t||null;
-    for(const b of sh.querySelectorAll('.tq')){
-      b.classList.toggle('on',(b.dataset.tq||null)===tq);
-      b.setAttribute('aria-pressed',String(b.classList.contains('on')));
-    }
-    for(const p of all)p.classList.toggle('incompatible',!!tq&&!toqueFits(tq,p.dataset.id));
-  };
-  const setOl=o=>{ol=ol===o?null:o;for(const b of sh.querySelectorAll('.ol')){const on=b.dataset.ol===ol;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}};
-  { const o=ol;ol=null;if(o)setOl(o); }
-  const go=p=>{
-    if(!p)return filterBy('all');
-    if(tq&&!toqueFits(tq,p.dataset.id)){sfx('no');return ui.toast(`${ii(tq)} Ese toque ${ITEMS[tq].toque.sweet?'solo pega con lo dulce':'no pega con lo dulce'}`);}
-    ui.closeModal();
-    if(p.classList.contains('no'))return openShop(1,p.dataset.id,{style,tq,ol,filter});
-    startKnead(p.dataset.id,tq,style,ol);
-  };
-  for(const p of all){
-    p.onclick=()=>go(p);
-    p.onpointermove=event=>{
-      if(event.pointerType!=='mouse'||p===picks[sel])return;
-      sel=picks.indexOf(p);mark();sfx('tick');
-    };
-  }
-  for(const b of sh.querySelectorAll('[data-plan]'))b.onclick=()=>{setStyle(b.dataset.plan);sfx('tick');};
-  for(const b of sh.querySelectorAll('.tq'))b.onclick=()=>{setTq(b.dataset.tq);sfx('tick');};
-  for(const b of sh.querySelectorAll('.ol'))b.onclick=()=>{setOl(b.dataset.ol);sfx(ol?'pop':'tick');};
-  for(const b of sh.querySelectorAll('[data-filter]'))b.onclick=()=>{filterBy(b.dataset.filter);sfx('page');};
-  find('.x').onclick=()=>ui.closeModal();
-  find('.start-recipe').onclick=()=>go(picks[sel]);
-  find('.mixer').onclick=()=>machine(picks[sel]);
-  setStyle(style);setTq(tq);filterBy(resume.filter||'all',selected);
-  ui.onKey=k=>{
-    if(styles&&['1','2','3'].includes(k))return setStyle(['fast','normal','chef'][k-1]);
-    if(['e','enter',' '].includes(k))return go(picks[sel]);
-    if(!picks.length)return;
-    if(k==='q')return machine(picks[sel]);
-    if(k==='h'&&ols.length){const l=[null,...ols],o=l[(l.indexOf(ol)+1)%l.length];if(o)setOl(o);else setOl(ol);return sfx('pop');}
-    if(k==='t'&&tqs.length)return setTq([null,...tqs][([null,...tqs].indexOf(tq)+1)%(tqs.length+1)]);
-    const cols=getComputedStyle(find('.rcards')).gridTemplateColumns.split(' ').length;
-    if(k==='arrowright'||k==='d')sel=(sel+1)%picks.length;
-    else if(k==='arrowleft'||k==='a')sel=(sel-1+picks.length)%picks.length;
-    else if(k==='arrowdown'||k==='s')sel=Math.min(picks.length-1,sel+cols);
-    else if(k==='arrowup'||k==='w')sel=Math.max(0,sel-cols);
-    else return;
-    sfx('tick');mark();picks[sel].scrollIntoView({block:'nearest'});
-  };
-  const machine = (p) => {
-    const id = p.dataset.id, mt = tq && toqueFits(tq, id) ? tq : null;
-    if (!p.querySelector('.mach') || R.mix) return sfx('no');
-    ui.closeModal();
-    if (mt) useToque(mt);
-    if (ol) gastaOlor(ol);
-    for (const [k, n] of Object.entries(BREADS[id].ing)) S.ing[k] -= n;
-    sfx('whoosh');
-    pan.goto = { x: W.st.mesa.x, z: W.st.mesa.z, yaw: Math.PI };
-    W.mixerSpin = 1.4;
-    R.mix = {id, finish:suggestedFinish(id)||textureFor(id,false),n:batchN(), stage:'dough', knead:.68, tq:mt, ol, left:1.4};
-    save();
-  };
-  sh.querySelectorAll('.mach').forEach(m => m.onclick = (e) => { e.stopPropagation(); machine(m.closest('.rcard')); });
-  sfx('page');
+  if (R.carry) return ui.toast('Deja la bandeja en el carro para tener las manos libres'), sfx('no');
+  if (mode !== 'play' || ocupada()) return; W.muestras.userData.pinta(S.recipes);
+  const lista = BREAD_ORDER.filter(id => S.recipes.includes(id)), tqs = toqueList(), ols = [...new Set(tengo(S))], estilos = S.day >= 2, v = R.today.visit;
+  // Sin decir cuál, la que alguien espera y se puede hacer; si no, la última.
+  const orden = ['Encargo', 'En cola', 'Visita', 'Antojo'], prisa = (id) => { const e = esperan(id)[0]; return e && orden.includes(e.por) ? orden.indexOf(e.por) : 9; }, hacen = lista.filter(canMake).sort((a, b) => prisa(a) - prisa(b));
+  const sel = lista.includes(selected) ? selected : hacen[0] && prisa(hacen[0]) < 9 ? hacen[0] : lista.includes(S.ultima) && canMake(S.ultima) ? S.ultima : hacen[0] || lista[0];
+  muestras({
+    lista, sel, estilos, estilo: estilos ? resume.style || 'normal' : 'normal', tqs: tqs.map(id => ({ id, n: bagN(id), k: toqueK(id) })), tq: tqs.includes(resume.tq) ? resume.tq : null,
+    ols: ols.map(id => ({ id, n: tengo(S).filter(x => x === id).length })), ol: ols.includes(resume.ol) ? resume.ol : !S.olu && ols.length ? ols[0] : null,
+    pide: esperan, aviso: id => esperan(id)[0]?.por || '', puede: canMake, tiene: k => S.ing[k] || 0, cesta: id => R.shelf[id]?.length || 0, pega: toqueFits,
+    precio: (id, e) => priceOf(id) + (e === 'chef' ? 2 : 0), salen: e => batchN() - (e === 'fast' ? 1 : 0), quiere: id => v?.bread === id && !v.done && !v.missed && !R.today.pin ? textures[v.need] : '',
+    maquina: id => !!S.staff.amasadora && !R.mix && mastery(id) > 0,
+    amasa: (id, e) => { S.ultima = id; startKnead(id, e.tq, e.estilo, e.ol); }, compra: (id, e) => openShop(1, id, { style: e.estilo, tq: e.tq, ol: e.ol }), aMaquina,
+  });
+}
+/** La amasadora se queda la masa: no hay que estirarla, pero tampoco sale de seda. */
+function aMaquina(id, { tq, ol }) {
+  if (tq) useToque(tq); if (ol) gastaOlor(ol); for (const [k, n] of Object.entries(BREADS[id].ing)) S.ing[k] -= n;
+  S.ultima = id; pan.goto = { x: W.st.mesa.x, z: W.st.mesa.z, yaw: Math.PI }; W.mixerSpin = 1.4;
+  R.mix = { id, finish: suggestedFinish(id) || textureFor(id, false), n: batchN(), stage: 'dough', knead: .68, tq, ol, left: 1.4 }; save();
 }
 function suggestedFinish(id){
   const v=R.today.visit;
@@ -1336,7 +1230,7 @@ function talk(c, lines, done, o = {}) {
   });
 }
 function unlock(id, from) {
-  if (S.recipes.includes(id)) return; if (mode !== 'play' || ui.modalOpen) { S.recipes.push(id); save(); ui.toast(`${img(id)}Ficha nueva en la libreta: ${BREADS[id].n}`, 'gold'); return; } S.recipes.push(id); pan.act('look'); pan.say('wow', 3); save();
+  if (S.recipes.includes(id)) return; setTimeout(() => W.muestras.userData.pinta(S.recipes)); if (mode !== 'play' || ui.modalOpen) { S.recipes.push(id); save(); ui.toast(`${img(id)}Ficha nueva en la libreta: ${BREADS[id].n}`, 'gold'); return; } S.recipes.push(id); pan.act('look'); pan.say('wow', 3); save();
   // De quién venía: cada cual guardó la suya a su manera.
   const de = NEIGH_ORDER.find(k => NEIGH[k].gives === id) || (id === 'rosca' ? 'rosca' : 'feria');
   const sh = ui.modal(`<div class="card" data-de="${de}" data-pan="${id}"><img class="b" src="${ICON[id]}" alt=""><h2>${BREADS[id].n}</h2><div class="letra"><div class="who">${from ? 'Una ficha de la abuela, de parte de ' + from : 'La última ficha de la abuela Hogaza'}</div><p>${BREADS[id].d}</p><div class="ings">${Object.entries(BREADS[id].ing).map(([k, n]) => ingChip(k, n, 99)).join('')}</div></div></div><button class="btn main">¡A hornearlo!</button>`, 'unlock');
@@ -1819,7 +1713,7 @@ function applyUpgrades() {
   if (S.up.reforma) setStyle(S.style);
   for (const id of S.build || []) monta(id, S.cena?.[id]);
   if (S.staff.brasa && !brasa) { brasa = makeChar(STAFF.brasa.look); brasa.x = 5.95; brasa.z = -3.2; brasa.root.position.y=walkingHeight(brasa.x,brasa.z); brasa.yaw = brasa.yawTo = -2.55; scene.add(brasa.root); }
-  W.mixer.visible = !!S.staff.amasadora;
+  W.mixer.visible = !!S.staff.amasadora; W.muestras.userData.pinta(S.recipes);
   if (S.staff.leva && !leva) { leva = makeChar(STAFF.leva.look); leva.x = 2.05; leva.z = -3.55; leva.root.position.y=walkingHeight(leva.x,leva.z); leva.yaw = leva.yawTo = Math.PI; scene.add(leva.root); }
   if (S.up.miga && !miga) { miga = makeChar(MIGA_LOOK); miga.x = -1.0; miga.z = -3.85; miga.yaw = miga.yawTo = -Math.PI / 2 + 0.4; miga.root.position.y = 0.48; scene.add(miga.root); }
 }
