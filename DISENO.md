@@ -85,6 +85,9 @@ abuela sabía a tormenta. Pan de esa persona + su olor = su recuerdo.
 
 ## El día
 
+0. Pan echa un puñado de harina en la tabla y escribe el día con el dedo: un dibujo
+   y un título, tres segundos. Levanta la vista, sopla, y la misma nube abre el
+   obrador. Cualquier tecla lo pasa. Lo que hoy cambia lo dice Madre en una línea.
 1. Madre se despierta y come. En la cuerda cuelgan los antojos de hoy (tres como
    mucho).
 2. Se elige pan y, si hay, olor. Se amasa entre seis y diez segundos, se forma y se

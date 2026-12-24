@@ -26,7 +26,7 @@ export const aMaquina=async(p)=>{await p.evaluate(()=>game.step(.9));await p.key
 
 /** Firma el pan con el teclado, a pulso: tantos cortes como se pidan, y al horno. */
 export const firma=(p,o={})=>p.evaluate(async o=>{
-  const k=game.K?.chef;if(!game.K?.firma)return {error:'no hay firma'};
+  const k=game.K?.chef;if(!game.K?.firma)return {error:'no hay firma',modo:game.mode,toma:game.rodando?.nombre,faena:game.faena.a?.nombre,hoja:!!game.ui.modalOpen,habla:!!game.ui.dialogOpen,lleva:game.R.carry&&[game.R.carry.id,game.R.carry.stage],hornos:game.R.oven.map(b=>b?.id),x:game.pan.x,z:game.pan.z};
   const tecla=(tipo,key)=>dispatchEvent(new KeyboardEvent(tipo,{key,bubbles:true})),fases=[];
   const hasta=async(f,n=400)=>{for(let i=0;i<n&&!f();i++){game.step(.02);if(fases.at(-1)!==k.fase)fases.push(k.fase);if(i%40===39)await new Promise(r=>setTimeout(r));}return f();};
   if(!await hasta(()=>k.fase==='dibuja'))return {error:'no llega a dibujar',fase:k.fase};

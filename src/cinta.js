@@ -27,15 +27,15 @@ vec3 punto(float u){
 void main(){
   float t=position.x, lado=position.y, u=mix(a1.x,a1.y,t), e=(a1.y-a1.x)/${VER}.+.0008;
   vec3 v=(viewMatrix*vec4(punto(u),1.)).xyz, q=(viewMatrix*vec4(punto(u+e),1.)).xyz, r=(viewMatrix*vec4(punto(u-e),1.)).xyz;
-  vec2 g=q.xy/-q.z-r.xy/-r.z; g=length(g)>1e-7?normalize(g):vec2(1.,0.);
+  vec2 g=q.xy/max(.04,-q.z)-r.xy/max(.04,-r.z); float lg=length(g); g=lg>1e-6?g/lg:vec2(1.,0.);
   vec2 n=vec2(-g.y,g.x);
   float fi=u*a1.z*6.2832+uT*a1.w+a0.w*6.2832, c=cos(fi), s=sin(fi);
-  float L=(a1.y-a1.x)*a2.y, punta=min(.42,a2.z/max(L,.001));
+  float L=(a1.y-a1.x)*a2.y, punta=clamp(a2.z/max(L,.001),.001,.42);
   float w=a0.z*smoothstep(0.,punta,t)*smoothstep(1.,1.-punta,t);
   if(a0.x>4.5&&a0.x<5.5) w*=.40+.75*abs(g.x*.62-g.y*.78);
   if(a1.z<.001&&a1.w<.001){c=1.;s=0.;}
   v.xy+=n*lado*w*(abs(c)*.80+.20); v.z+=s*lado*w*.6;
-  vL=vec2(u*a2.y/a0.z,lado*(c<0.?-1.:1.)); vN2=n; vC=c; vS=s*lado; vF=a2.w; vK=vec4(a0.x,a0.y*smoothstep(0.,.02,t)*smoothstep(1.,.98,t),a0.w,t);
+  vL=vec2(u*a2.y/max(a0.z,.001),lado*(c<0.?-1.:1.)); vN2=n; vC=c; vS=s*lado; vF=a2.w; vK=vec4(a0.x,a0.y*smoothstep(0.,.02,t)*smoothstep(1.,.98,t),a0.w,t);
   gl_Position=projectionMatrix*vec4(v,1.);
 }`;
 const FRAG = `
@@ -98,7 +98,7 @@ export class Cintas {
   pinta(dt) {
     this.t += dt; const { a0, a1, a2, fila } = this.at; let n = 0;
     for (const c of this.vivas) {
-      if (!c.pts || c.alfa * this.k <= .004 || c.punta - c.cabo < .002) continue; const o = n * this.W * 4, p = c.pts; for (let i = 0; i <= c.n; i++) { this.d[o + i * 4] = p[i * 3]; this.d[o + i * 4 + 1] = p[i * 3 + 1]; this.d[o + i * 4 + 2] = p[i * 3 + 2]; }
+      if (!c.pts || !(c.alfa * this.k > .004) || c.punta - c.cabo < .002) continue; const o = n * this.W * 4, p = c.pts; for (let i = 0; i <= c.n; i++) { this.d[o + i * 4] = p[i * 3]; this.d[o + i * 4 + 1] = p[i * 3 + 1]; this.d[o + i * 4 + 2] = p[i * 3 + 2]; }
       a0.setXYZW(n, c.tipo, c.alfa * this.k, c.ancho, c.semilla); a1.setXYZW(n, c.cabo, c.punta, c.giros, c.vel); a2.setXYZW(n, c.n, c.largo, c.afila, c.filo || 0); fila.setX(n, n); n++;
     }
     this.g.instanceCount = n; this.malla.visible = n > 0; if (!n) return; this.m.uniforms.uT.value = this.t; this.m.uniforms.uNoche.value = light.night; this.tex.needsUpdate = true; for (const a of [a0, a1, a2, fila]) a.needsUpdate = true;

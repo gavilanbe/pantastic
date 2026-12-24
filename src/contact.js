@@ -47,7 +47,8 @@ export class DioramaPass extends Pass {
             dir = mat2(.362,.932,-.932,.362) * dir;
           }
           c *= 1. - vec3(.092,.112,.128) * contact;
-          gl_FragColor = vec4(c,1.);
+          // Un solo punto sin valor se comería la pantalla entera al difuminar el halo.
+          gl_FragColor = vec4(clamp(c,0.,64.),1.);
         }`,
     });
     this.screen = new FullScreenQuad(this.shader);

@@ -292,7 +292,7 @@ export function prepara(ch) {
     const tope = nm === 'delantal' ? 1 : nm === 'lazada' || nm === 'pelo1' || nm === 'pelo2' ? -1 : 0;
     // Las puntas de una cadena larga amplifican lo que hace la base: más freno.
     const punta = /^oreja\dc$/.test(nm) ? 2.4 : /^oreja\db$/.test(nm) ? 1.5 : 1;
-    return { tope, b: x, dir, l, k: u.m[0] * (punta > 2 ? 1.35 : 1), d: u.m[1] * punta, g: u.m[2], cola: /^cola/.test(nm) ? +nm[4] : 0, oreja: /^oreja/.test(nm) ? (+nm[5] ? 1 : -1) : 0, p: new THREE.Vector3(), v: new THREE.Vector3(), hay: false };
+    return { tope, copa: nm === 'tope', b: x, dir, l, k: u.m[0] * (punta > 2 ? 1.35 : 1), d: u.m[1] * punta, g: u.m[2], cola: /^cola/.test(nm) ? +nm[4] : 0, oreja: /^oreja/.test(nm) ? (+nm[5] ? 1 : -1) : 0, p: new THREE.Vector3(), v: new THREE.Vector3(), hay: false };
   });
   ch.car = { ...CARA0, bs: F.C.sonrisa ?? .55, ab2: 1, ar2: 0, ce2: 0, mx: 0, my: 0 };
 }
@@ -313,6 +313,8 @@ function soltar(ch, dt, q) {
     for (let i = 0; i < pasos; i++) { m.v.x += ((_t.x - m.p.x) * m.k * 1.7 - m.v.x * m.d) * h; m.v.y += ((_t.y - m.p.y) * m.k * 1.7 - m.v.y * m.d - m.g * .8) * h; m.v.z += ((_t.z - m.p.z) * m.k * 1.7 - m.v.z * m.d) * h; m.p.addScaledVector(m.v, h); }
     _u.copy(m.p).sub(_w).normalize().applyQuaternion(_iq.copy(_pq).invert()); if (m.tope > 0) _u.z = max(_u.z, .02 + .62 * max(0, ch.P.p0, ch.P.p1) + ch.P.cr * 1.4 - (ch.sit ? .3 : 0)); else if (m.tope < 0) _u.z = min(_u.z, m.b.name === 'pelo1' ? .16 : .02);
     _u.normalize(); const c = _u.dot(m.dir), li = m.tope ? .80 : .45; if (c < li) _u.lerp(m.dir, m.tope ? .62 : .5).normalize();
+    // La copa de un gorro baila, pero no se despega de la banda.
+    if (m.copa) { const a = Math.acos(clamp(_u.dot(m.dir), -1, 1)); if (a > .11) _u.lerp(m.dir, 1 - (.11 + (a - .11) * .05) / a).normalize(); }
     b.quaternion.setFromUnitVectors(m.dir, _u); b.updateMatrixWorld(true);
   }
 }

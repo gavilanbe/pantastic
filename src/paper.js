@@ -1,10 +1,7 @@
 // Ilustraciones en tinta, impresas en el propio papel. Sin texturas externas.
 const svg=(w,h,paths,cls='')=>`<svg aria-hidden="true" focusable="false" class="${cls}" viewBox="0 0 ${w} ${h}" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
-const both=paths=>paths+`<g transform="translate(300 0) scale(-1 1)">${paths}</g>`;
 const wheat=`<path stroke="#b97633" stroke-width="2.8" d="M0 0Q-4-26 1-59"/>${repeat(4,i=>`<g transform="translate(${-2+i*.33} ${-11-i*11})"><path d="M1 0Q-10-1-11-14Q1-11 1 0M2-4Q2-16 13-16Q12-7 2-4" fill="${i%2?'#f7b347':'#ffd36a'}" stroke="#b46b30" stroke-width="1.3"/></g>`)}<path d="M0-51Q-4-60 2-68Q9-58 0-51" fill="#ffce55" stroke="#bf6e39" stroke-width="1.2"/>`;
-const daisy=`<g>${repeat(8,i=>`<ellipse cy="-7" rx="3.6" ry="6.8" fill="#fffcda" transform="rotate(${45*i})"/>`)}<circle r="5.6" fill="#efa631"/></g>`;
-const spark='<path d="M0-11Q1-1 8 0Q1 1 0 11Q-2 2-8 0Q-1-1 0-11" fill="#fffbd0"/>';
 export const grain=svg(38,42,`<g transform="translate(9 40) rotate(29) scale(.61)">${wheat}</g>`);
 export const envelope=svg(52,42,`<g stroke="#713928" stroke-width="2.3"><rect x="3" y="6" width="46" height="32" fill="#f3cf95" rx="5"/><path d="M4 35L20 20H32L48 35" fill="#ffedd1"/><path d="M5 8L22 23Q26 26 30 23L47 8" fill="#fff7df"/><path fill="#de5640" d="M26 30Q12 21 21 17Q24 16 26 19Q29 15 33 18Q38 22 26 30Z"/></g>`);
 export const seal=svg(80,90,`<path fill="#922e24" d="M16 56L9 87 27 81 37 89 43 63 58 87 64 76 77 78 62 47Z"/>
@@ -18,10 +15,6 @@ export const hills=svg(200,62,`<g class="tiny-clouds" fill="#fffdf0"><path d="M-
  <g transform="translate(144 27)"><path d="M-9 14L-5-1H5L9 14Z" fill="#fff2c4"/><path d="M-7 0L0-7 7 0Z" fill="#ad4835"/><path d="M-2 14v-5q2-4 4 0v5" fill="#6a4330"/>
  <g class="sky-wings">${repeat(4,i=>`<path d="M0 0V-16H3L2-3Z" fill="#fff6cd" stroke="#925634" stroke-width=".8" transform="rotate(${i*90+18})"/>`)}</g><circle r="2" fill="#793628"/></g>
  <path d="M0 53Q55 39 118 54T200 41V68H0" fill="#739050"/>`,'tiny-hills');
-
-// Hogaza, con las gafas de leer y el pan aún caliente.
-
-
 
 export const basket=svg(180,116,`<ellipse cx="93" cy="99" rx="66" ry="7" fill="#bc733a" opacity=".17"/>
 <g stroke="#713925" stroke-width="3">
@@ -53,51 +46,3 @@ export const medal=svg(66,78,`<path d="M16 42L7 73L22 68L29 76L34 50L39 76L45 67
 
 // El rótulo del obrador lleva la misma espiga y las margaritas de la carta.
 // El pan va sobre una escarapela dorada que en los envíos sostiene el globo.
-const roll=`<defs>
-  <radialGradient id="bun-honey" cx=".43" cy=".2" r=".8">
-    <stop stop-color="#ffe599"/><stop offset=".54" stop-color="#ffb747"/>
-    <stop offset=".85" stop-color="#e57b22"/><stop offset="1" stop-color="#a7471d"/>
-  </radialGradient>
-  <radialGradient id="bun-blush"><stop stop-color="#ff7a56"/><stop offset="1" stop-color="#f06149" stop-opacity="0"/></radialGradient>
- </defs>
- <g transform="rotate(-7 90 89)">
-   <path d="M37 99C37 65 62 47 91 47C124 47 144 68 144 99Q144 125 90 126Q36 125 37 99Z" fill="#803619" stroke="#74331e" stroke-width="4"/>
-   <path d="M37 95C37 64 62 44 91 44C124 44 144 66 144 96Q144 122 90 122Q36 121 37 95Z" fill="url(#bun-honey)" stroke="#77321e" stroke-width="3.8"/>
-   <path d="M44 82Q47 64 67 55M73 53l5-1" stroke="#fff4bc" stroke-width="4"/>
-   ${[[-20,4],[0,0],[20,4]].map(([x,y])=>`<g transform="translate(${89+x} ${51+y}) rotate(-32)">
-     <path d="M0 0Q-10 10-1 23Q8 10 0 0Z" fill="#9a451c" stroke="#b65c24" stroke-width="3"/>
-     <path d="M-1 2Q-8 12-1 23Q3 10-1 2Z" fill="#fff5c3"/>
-   </g>`).join('')}
-   ${[64,117].map(x=>`<g transform="translate(${x} 88)">
-     <ellipse cy="12" rx="14" ry="9" fill="url(#bun-blush)"/>
-     <ellipse rx="5" ry="6.8" fill="#50271d"/><circle cx="-1" cy="-2.5" r="1.85" fill="#fffde1"/>
-     <path d="M-5 10l-2 3M1 10l-2 3" stroke="#ffdaa3" stroke-width="2.1"/>
-   </g>`).join('')}
-   <path d="M81 93Q91 96 100 93Q91 113 81 93Z" stroke="#642c1a" fill="#773523" stroke-width="3"/>
-   <path d="M86 99Q91 96 96 99Q91 104 86 99" fill="#ff9781"/>
-   <path stroke="#fff2b0" stroke-width="2.7" d="M49 89l1-2m4-8 2-1m77 6-1-2m-5-8-2-2"/>
- </g>
- <g class="bread-steam" stroke="#fffbe1" stroke-width="4">
-   <path d="M74 39C62 29 81 29 70 17"/><path d="M91 34C80 23 99 24 90 10"/><path d="M107 38C100 30 115 25 107 20"/>
- </g>`;
-const sprout=`<path d="M27 89Q8 71 9 98Q9 116 40 127Q9 117 12 128Q24 149 64 144L86 143Z" fill="#32715c" stroke="#603722" stroke-width="3"/>
- <path d="M42 126Q18 119 11 91M65 139Q31 139 18 128" stroke="#a3bf6d" stroke-width="3.5"/>
- <g transform="translate(59 139) rotate(-23) scale(1.05)">${wheat}</g>
- <g transform="translate(74 143) rotate(-52) scale(1.03)">${wheat}</g>
- <g transform="translate(45 137) scale(.93)">${daisy}</g>`;
-export function dayMedallion(balloon=''){
-  return svg(180,164,`<defs>
-   <linearGradient id="dawn-sky" x2=".14" y2="1"><stop stop-color="${balloon?'#60c4ce':'#ffb32f'}"/><stop offset="1" stop-color="#fff3ba"/></linearGradient>
-  </defs>
-  <circle cx="90" cy="85" r="69" fill="#bb5e29" stroke="#6b331b" stroke-width="4"/>
-  <circle cx="90" cy="81" r="68" fill="url(#dawn-sky)" stroke="#fff5d2" stroke-width="5"/>
-  ${repeat(18,i=>`<path transform="rotate(${i*20} 90 81)" fill="#fff6c1" opacity=".36" d="M90 81L83 17H97Z"/>`)}
-  <circle cx="90" cy="81" r="63" stroke="#fffbde" stroke-dasharray="3 5" stroke-width="2"/>
-  ${balloon?`<g class="day-flight" transform="translate(46 16)"><g>${balloon}</g></g>`:roll}
-  ${sprout}<g transform="translate(180 0) scale(-1 1)">${sprout}</g>
-  <path d="M90 141Q53 112 57 133L53 150Q60 160 90 145Q119 160 126 150L122 133Q124 113 90 141Z" fill="#d34937" stroke="#7d321d" stroke-width="3"/>
-  <path d="M61 132Q73 129 83 139M98 139Q112 130 118 132" stroke="#ff9371" stroke-width="4"/>
-  <circle cx="90" cy="143" r="11" fill="#ffbf3e" stroke="#783521" stroke-width="3.2"/>
-  <circle cx="87" cy="139" r="3" fill="#fff8b4"/>
-  ${[[20,42,1.1],[39,19,.65],[151,31,1.15],[166,61,.65]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})"><g class="day-glint" stroke="#d77a2d" stroke-width="1.6">${spark}</g></g>`).join('')}`,'day-emblem');
-}

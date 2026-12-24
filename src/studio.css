@@ -1,6 +1,6 @@
 /* Oficios de Migas */
 body.at-work #modal{background:radial-gradient(ellipse at 50% 30%,#3a463d49,#352139bd);backdrop-filter:blur(7px)}
-body.at-work :is(#world,#hud,#touch,#prompt,#daybreak,.air-won){visibility:hidden}
+body.at-work :is(#world,#hud,#touch,#prompt,.air-won){visibility:hidden}
 .craft-head{display:flex;align-items:center;gap:14px;padding:13px 22px;flex-shrink:0;line-height:1.15}
 .craft-head{background:var(--pine);color:#fffce6;box-shadow:inset 0 -4px #172f2c38}
 .craft-head>img{width:63px;height:63px;object-fit:contain;filter:drop-shadow(0 3px 0 #572d2730);transform:rotate(-8deg)}

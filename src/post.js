@@ -1,6 +1,5 @@
 import { portrait } from './portraits.js';
-import { dayMedallion } from './paper.js';
-import { BREADS, NEIGH, DIAS, ING, SEASONS, TIEMPO } from './data.js';
+import { BREADS, NEIGH, DIAS, ING } from './data.js';
 import { $, ui, coin, ICON, XI } from './ui.js';
 import { sfx } from './audio.js';
 import { pulse, chime, sparkle, reduced, stamp, shower } from './feel.js';
@@ -78,7 +77,6 @@ export function postal(S,R,key,n=1){
   setTimeout(()=>{chime(6);sparkle(innerWidth*.52,innerHeight*.28,'fiesta',32);},180);
 }
 export function postStart(S,R){
-  clearSign?.();
   R.air=beginPost(S);
   dressSky(S,R);
   display(S,R);
@@ -387,50 +385,22 @@ function guestPanel(p,d){
     </div>`;
 }
 
-// Un único rótulo para el primer encendido, las mañanas del correo y la vuelta al obrador.
-let clearSign;
-export function morningPost(S,R,occasion='post'){
-  clearSign?.();
-  const day=S.day, d=R.air, bulletin=occasion==='post';
-  const date=DIAS[R.wd]+' de '+SEASONS[d.season].n;
-  const title=bulletin?d.title:'Día '+day;
-  const caption=bulletin?'Día '+day+' · '+date:date;
-  const message=occasion==='opening'?'El horno vuelve a encenderse':
-    occasion==='reopen'?'Un horno nuevo que encender':
-    occasion==='resume'?$('#dc-time').textContent+' · '+TIEMPO[R.weather].n:
-    d.rule==='tide'?'Desde las 14 h, +3 por venta. Lleva pan a la fonda antes de las 18 h.':rules[d.rule];
-  const el=document.createElement('div');
-  el.id='daybreak';
-  el.dataset.occasion=occasion;
-  el.setAttribute('role','status');
-  el.setAttribute('aria-atomic','true');
-  el.innerHTML=`<div class="day-board">
-    <i class="cord" aria-hidden="true"></i><i class="cord" aria-hidden="true"></i>
-    ${dayMedallion(bulletin?airIcon(d.season,S.post.count>=28):'')}
-    <div class="day-print"><small>${caption}</small>
-      <strong>${title}</strong></div>
-    <div class="day-scroll"><span>${message}</span>${bulletin&&d.active.length?
-      `<div>${d.active.map(k=>`<b>${pic(plans[k][2])}${plans[k][0]}</b>`).join('')}</div>`:''}</div>
-  </div>`;
-  $('#ui').append(el);
-  // Se retira con la primera acción sin consumirla y sin dejar escuchas al cambiar de día.
-  const lifetime=bulletin?4150:occasion==='resume'?2400:3250;
-  const input=new AbortController();
-  const finish=()=>{
-    input.abort();
-    clearTimeout(timer);
-    el.remove();
-    clearSign=null;
-  };
-  const leave=e=>{
-    if(e?.repeat)return;
-    input.abort();
-    clearTimeout(timer);
-    if(reduced())return finish();
-    el.classList.add('depart');
-    timer=setTimeout(finish,230);
-  };
-  clearSign=finish;
-  let timer=setTimeout(leave,lifetime-230);
-  for(const key of ['pointerdown','keydown'])window.addEventListener(key,leave,{capture:true,passive:true,signal:input.signal});
+// Lo que hoy cambia en el obrador, dicho por Madre y en una línea.
+const HOY={
+  start:'Vende un pan y el correo <b>echa a volar</b>.',
+  light:'Hoy las masas suben <b>en la mitad</b>.',
+  steam:'Hoy el vapor espera <b>el doble</b>.',
+  speed:'Hoy corres más, y te esperan <b>el doble</b>.',
+  party:'Hoy puedes llamar a <b>tres visitas</b>. Suena la campana del globo.',
+  pair:'Cada pan distinto de hoy devuelve <b>una levadura</b>.',
+  gold:'Hoy el horno <b>guarda el dorado</b> hasta que lo saques.',
+  loaf:'Cada hogaza de hoy deja <b>3 monedas más</b>.',
+  patient:'Hoy nadie tiene prisa. Si la tienes tú, <b>pagan más</b>.',
+  tide:'Desde las dos, <b>3 más por venta</b>. Y acuérdate de la fonda.',
+  wrap:'Hoy los pedidos exactos <b>llevan lazo</b>.',
+};
+/** El día que empieza: su título, su dibujo y lo que dice Madre. */
+export function buenosDias(S,R){
+  const d=R.air,mas=d.active.map(k=>plans[k][0]);
+  return {titulo:d.title,dibujo:d.index,dice:HOY[d.rule]+(mas.length?` Y llevas <b>${mas.join(' y ')}</b>.`:'')};
 }

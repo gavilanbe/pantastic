@@ -238,7 +238,7 @@ export const soltarVuelo = (c) => { if (c.vuelo) { for (const k of c.vuelo.c || 
 // ---------- cada fotograma ----------
 export function pasoOlores(dt) { if (!G || !C) return; T += dt; if (G.R) pasoFuentes(dt); pasoPerennes(dt); for (const v of [...viajes]) v.paso(dt);
   // De cerca y en las escenas no se cuela ningún hilo por delante de una cara.
-  C.k = cam.libre && !document.body.classList.contains('en-olor') ? Math.max(0, 1 - cam.libre.mezcla * 1.7) : 1; C.pinta(dt); }
+  C.k = cam.libre && !document.body.classList.contains('en-olor') ? Math.max(0, 1 - (cam.libre.mezcla ?? 1) * 1.7) : 1; C.pinta(dt); }
 /** Al empezar el día o cambiar de partida. */
 export function limpiaOlores() { for (const v of [...viajes]) v.quita(); for (const p of perennes.values()) p.c.suelta(); perennes.clear(); for (const f of FUENTES) { for (const c of f.c) c.suelta(); f.c.length = 0; f.k = 0; } }
 export { FUENTES, FORMA, GORDO, TONOS };

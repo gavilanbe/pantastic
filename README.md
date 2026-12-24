@@ -8,6 +8,8 @@ Pan e Isart heredan el obrador, una carta y un tarro de masa madre que tiene och
 
 ## Un día en el obrador
 
+Cada mañana Pan escribe el día con el dedo en la harina de la mesa: un dibujo, un título y un soplido. Madre dice qué tiene de particular. Con cualquier tecla se pasa.
+
 1. **Amasa.** Estira la masa y suelta antes de que se rompa. Cada pan tiene su forma y sus gestos.
 2. **Sal mientras duerme.** Hay leña, molino, huerta, colmena, río, patos y un gato. Y olores.
 3. **Corta y hornea.** El corte lo dibujas tú el primer día y es tuyo para siempre: sale en tus panes, en el papel y en el tejado. Desde dentro del horno mueves la pala, echas vapor y sacas la bandeja en su punto.

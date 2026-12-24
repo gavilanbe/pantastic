@@ -1,6 +1,6 @@
 /* La papelería de Migas. La ayuda del mundo descansa al abrir un panel. */
 :root{--ink:#582f21;--nut:#865235;--honey:#f9b743;--leaf:#267562;--sheet:#fff3d7;--fold:#e6c499;--crease:#c38b543f}
-body.panel-open :is(#world,#prompt,#hud,#touch,#daybreak,.air-won){visibility:hidden}
+body.panel-open :is(#world,#prompt,#hud,#touch,.air-won){visibility:hidden}
 body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#32190eb3);overscroll-behavior:contain}
 .sheet:focus{outline:none}
 
@@ -516,10 +516,6 @@ body.shoot #modal{background:none;backdrop-filter:none}
  #modal .club .rewards{gap:2px;padding:9px 11px}
  #modal .club .challenge img,#modal .club .special img{width:50px;height:50px}
  #modal .club .btn{padding-block:6px}
-
-
-
-
 
 }
 

@@ -19,6 +19,7 @@ import {postChecks} from './post-checks.mjs';
 import {oloresChecks} from './olores-checks.mjs';
 import {domingosChecks} from './domingos-checks.mjs';
 import {verbenaChecks,tombolaChecks,feriaDedo} from './verbena-checks.mjs';
+import {albaChecks} from './alba-checks.mjs';
 import {amasa,aMaquina,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -203,6 +204,7 @@ const pruebas={
   await press('1');await press('e');
   await check('Venta directa',()=>game.R.today.sold===4&&game.R.hotRun===0);
  },
+ alba:albaChecks,
  verbena:verbenaChecks,
  tombola:tombolaChecks,
  feriadedo:feriaDedo,
