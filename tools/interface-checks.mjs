@@ -42,10 +42,10 @@ export async function interfaceChecks({p,load,press,step,check}){
   await press('l');
   await p.click('[data-tab=taller]');
   await p.click('.doorsign');
-  await check('Cerrar por hoy espera la decisión del jugador',()=>!!document.querySelector('.finish-day')&&!game.R.ended);
-  await press('Escape');
-  await check('Cancelar el cierre devuelve a la sección anterior',()=>!!document.querySelector('.btab.on[data-tab=taller]')&&!game.R.ended);
-  await press('l');
+  await p.waitForTimeout(120);await step(3);
+  await check('Cerrar por hoy espera la decisión del jugador',()=>{const e=game.faena.a?.estado();return e?.modo==='mano'&&e.cara===2&&!game.R.ended||JSON.stringify(e);});
+  await press('Escape');await step(1.6);
+  await check('Cancelar el cierre deja el cartel y el día como estaban',()=>!game.faena.a&&!game.R.ended&&game.mode==='play'&&game.W.cartel.cara===(game.R.open?0:2));
   await p.evaluate(()=>{game.S.tut=7;game.R.orders=[];game.tp(-4,-.54);game.step(.1);});
   await press('e');
   await step(.6);await p.evaluate(()=>document.querySelector('#oferta .rcard[data-id=hogaza]').click());

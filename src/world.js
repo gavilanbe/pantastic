@@ -16,6 +16,7 @@ import { parquet, dressBakery } from './bakery.js';
 import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
 import { pieza, siembra, cielo, moverCielo, tejado, casa, materia, hornoU, abreLibro } from './pueblo.js';
+import { montaCartel } from './cartel.js';
 import { COSAS } from './colgadero.js';
 import { hazHorno, llamas } from './horno.js';
 import { butterfly } from './wildlife.js';
@@ -523,9 +524,7 @@ function outside() {
   sack(Ca, -0.6, 1.06, 0.05, 0.55); sack(Ca, -0.1, 1.06, -0.1, 0.5, 'integral');
   for (let i = 0; i < 3; i++) { mesh(G.cyl(0.13, 0.12, 0.3, 12), mat(['#93a35a', '#6f5f40', '#ffe27a'][i], { rough: 0.5 }), { parent: Ca, p: [0.35 + i * 0.3, 1.22, 0.1] }); mesh(G.cyl(0.14, 0.14, 0.05, 12), mat('#e2664f'), { parent: Ca, p: [0.35 + i * 0.3, 1.39, 0.1] }); }
   W.obstacles.push([7.3, 6.3, 9.5, 7.75]); W.pipaSpot = [8.9, 8.15];
-  // cartel de «Vuelvo enseguida» y casa de Pan
-  const brbT = canvasTex(256, 128, (g) => { g.fillStyle = '#fff3d8'; g.beginPath(); g.roundRect(4, 4, 248, 120, 22); g.fill(); g.strokeStyle = '#c98a5a'; g.lineWidth = 9; g.stroke(); g.fillStyle = '#e2664f'; g.font = '900 42px "Baloo 2", ui-rounded, "Arial Rounded MT Bold", sans-serif'; g.textAlign = 'center'; g.fillText('VUELVO', 128, 56); g.fillText('ENSEGUIDA', 128, 100, 220); });
-  W.brb = group({ parent: scene, p: [-7.35, 2.05, 1.5] }); for (const sd of [-1, 1]) mesh(G.plane(0.9, 0.45), basic('#ffffff', { map: brbT }), { parent: W.brb, p: [0, -0.3, sd * 0.02], r: [0, sd > 0 ? 0 : Math.PI, 0], cast: false }); mesh(G.box(0.92, 0.47, 0.03, 0.01), mat('#c98a5a'), { parent: W.brb, p: [0, -0.3, 0] }); W.brb.visible = false;
+  // casa de Pan
   const hs = canvasTex(256, 96, (g) => { g.fillStyle = '#fff3d8'; g.beginPath(); g.roundRect(4, 4, 248, 88, 20); g.fill(); g.strokeStyle = '#c98a5a'; g.lineWidth = 8; g.stroke(); g.fillStyle = '#7a4a2a'; g.font = '900 44px "Baloo 2", ui-rounded, "Arial Rounded MT Bold", sans-serif'; g.textAlign = 'center'; g.fillText('Casa de Pan', 128, 62, 226); });
   W.homeSign = (name) => { const g = hs.userData.g; g.clearRect(0, 0, 256, 96); g.fillStyle = '#fff3d8'; g.beginPath(); g.roundRect(4, 4, 248, 88, 20); g.fill(); g.strokeStyle = '#c98a5a'; g.lineWidth = 8; g.stroke(); g.fillStyle = '#7a4a2a'; g.fillText('Casa de ' + name, 128, 62, 226); hs.needsUpdate = true; };
   const Hs = group({ parent: scene, p: [15.2, 0, -1.9], r: [0, -0.35, 0] }); mesh(G.cyl(0.05, 0.06, 1.1, 6), mat('#8f6a4a'), { parent: Hs, p: [0, 0.55, 0] }); mesh(G.box(1.0, 0.4, 0.06, 0.02), mat('#c98a5a'), { parent: Hs, p: [0, 1.15, 0] }); mesh(G.plane(0.94, 0.35), basic('#ffffff', { map: hs }), { parent: Hs, p: [0, 1.15, 0.035], cast: false });
@@ -775,7 +774,7 @@ export async function buildWorld(checkpoint) {
   bakery();
   await checkpoint('bakery');
   const antes=scene.children.length;
-  outside();tejado(W);
+  outside();tejado(W);montaCartel(W);
   // Todo lo de fuera se cuece con el pueblo, menos lo que está vivo.
   crudo(gm);scene.children.slice(antes).forEach(r=>r.traverse(o=>{if(o.isMesh&&!vivo(o))crudo(o.material);}));
   home(); places();

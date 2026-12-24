@@ -146,3 +146,30 @@ export async function catalogoChecks({p,load,press,step,check}){
   const b=await p.evaluate(()=>{const b=document.querySelector('#hands .a0').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];}),era=(await est()).sel;await p.mouse.move(...b);await p.mouse.down();assert.ok(await modo('hecho',5),'Dejando el dedo en el botón');await p.mouse.up();assert.ok(await p.evaluate(id=>!!game.S.home[id],era),'Comprado '+era);await modo('mira');await press('Escape');await hasta(ACABA,4);
   await p.setViewportSize({width:1280,height:720});await step(.3);
 }
+
+/** El cartel de la puerta: girarlo, abrir antes de hora, dejarlo en pausa y cerrar el día. */
+export async function cartelChecks({p,load,press,step,check}){
+  const est=()=>p.evaluate(()=>game.faena.a?.estado?.()||null),baja=k=>p.keyboard.down(k),hasta=async(m,s=6)=>{for(let i=0;i<s*10;i++){if((await est())?.modo===m)return true;await step(.1);}return false;},cara=async(k,s=5)=>{for(let i=0;i<s*10;i++){if((await est())?.cara===k)return true;await step(.1);}return false;};
+  const alCartel=async()=>{await p.evaluate(()=>{game.tp(-2.3,2.7);game.step(.2);});await press('e');assert.ok(await hasta('mano'),'Llega la mano');};
+  await load('?test&rich&up&day=6');await p.evaluate(()=>{game.time(7.1);game.R.spawns=[];game.step(.5);});
+  await check('Antes de las ocho dice Cerrado',()=>game.W.cartel.cara===2&&!game.R.open);
+  await alCartel();assert.ok(await cara(2),'Cerrado de cara');await check('Cuelgan los encargos de hoy',()=>game.faena.a.estado().papeles===Math.min(3,game.R.orders.filter(o=>!o.done).length));
+  await press('ArrowRight');assert.ok(await cara(0),'Un empujón: Abierto');await press('e');for(let i=0;i<30&&await est();i++)await step(.1);
+  await check('Abrir antes de hora trae a los que madrugan',()=>game.R.open&&game.R.time<480&&game.R.spawns.filter(s=>s.madruga).length>=2&&game.W.cartel.cara===0||JSON.stringify([game.R.open,game.R.time,game.R.spawns.length]));
+  await check('Y se recuerda si se recarga a media mañana',()=>{game.saveMid?.();return !game.S.mid||game.S.mid.open===true;});
+  await step(.6);await alCartel();assert.ok(await cara(0));await press('ArrowRight');assert.ok(await cara(1),'Otro: Vuelvo');await press('e');for(let i=0;i<30&&await est();i++)await step(.1);
+  await check('Vuelvo deja la tienda en pausa',()=>game.R.brb&&game.W.cartel.cara===1);
+  await press('b');await step(1.5);await check('La tecla B lo gira desde donde se esté',()=>!game.R.brb&&game.W.cartel.cara===0);
+  // Arrepentirse no cambia nada.
+  await alCartel();assert.ok(await cara(0));await press('ArrowLeft');assert.ok(await cara(2),'Al otro lado: Cerrado');await press('q');for(let i=0;i<40&&await est();i++)await step(.1);
+  await check('Con «Como estaba» vuelve a su cara',()=>!game.R.ended&&game.R.open&&game.W.cartel.cara===0&&game.mode==='play');
+  // Con el dedo, empujándolo, en el móvil.
+  await p.setViewportSize({width:390,height:844});await step(.4);await alCartel();assert.ok(await cara(0));
+  const q=await p.evaluate(async()=>{const {toScreen}=await import('./src/gfx.js'),s=toScreen(-2.18,1.34,1.73);return [s.x,s.y];});
+  await p.mouse.move(...q);await p.mouse.down();await step(.05);await p.mouse.move(q[0]-60,q[1]);await step(.06);await p.mouse.move(q[0]-150,q[1]);await step(.06);await p.mouse.up();
+  assert.ok(await cara(1)||await cara(2),'El dedo lo hace girar');await check('Los botones caben en vertical',()=>[...document.querySelectorAll('#hands button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=391&&r.bottom<=845;}));
+  await press('q');for(let i=0;i<40&&await est();i++)await step(.1);await p.setViewportSize({width:1280,height:720});await step(.3);
+  // Cerrar el día.
+  await alCartel();await press('ArrowLeft');assert.ok(await cara(2));await press('e');for(let i=0;i<40&&!(await p.evaluate(()=>game.R.ended));i++)await step(.1);
+  await check('Cerrar desde el cartel acaba el día',()=>game.R.ended&&game.W.cartel.cara===2);
+}

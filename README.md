@@ -92,7 +92,7 @@ Los domingos pasa el correo con una saca. Dentro cabe un pan para Hogaza.
 | Mirar dentro del horno · vapor | O · V | Toca el horno |
 | Agenda · libreta · mapa | I · L · G | Hoja del día · bolsillo del delantal |
 | Verbena · retos · correo | P · J · H | Bolsillo · sobre de la cuerda |
-| Campana · radio · cámara · cartel de vuelvo ya | T · R · C · B | Tócalos, o desde la pausa |
+| Campana · radio · cámara · cartel de «Vuelvo» | T · R · C · B | Tócalos, o desde la pausa |
 | Pausa, salir, saltar una escena | Esc | Botón de la esquina |
 | Sin sonido | M | En la pausa |
 

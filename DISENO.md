@@ -129,7 +129,18 @@ adivina debajo.
   - **El 2.º, a mitad.** Se llevan dos si hay de sobra. Lo encargado no se toca.
 - Los tres primeros que pasan por delante dicen algo del dibujo. Solo si lo hay.
 
-**Decisiones que importan**: qué pan, con qué olor, para quién; con qué reclamo; si aguantas una
+### El cartel de la puerta
+
+Un prisma de tres caras que gira sobre su argolla, al lado del arco. Se empuja con la mano y
+cada cara es una decisión. No hay ventana que pregunte.
+
+- **Abierto.** A las ocho gira solo. Quien lo gira antes trae a dos o tres que madrugan, y
+  los que madrugan dejan más propina. Hay que tener pan a esa hora.
+- **Vuelvo.** Nadie entra y nadie se enfada. Al irse lejos se gira solo.
+- **Cerrado.** Debajo cuelgan, en papel, los encargos sin entregar y la masa a medias. Con
+  todo a la vista, se echa el cierre o se le da otra vuelta.
+
+**Decisiones que importan**: qué pan, con qué olor, para quién; con qué reclamo; si se abre antes; si aguantas una
 bocanada más; si sales ahora o esperas al horno.
 
 **Lo que se quita de en medio**: Verbena, Retos, Correo y Mapa dejan de ser botones
