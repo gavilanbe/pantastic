@@ -15,6 +15,8 @@ const max = Math.max, rayo = new THREE.Ray(), v = new THREE.Vector3(), v2 = new 
 export function ponte(o) {
   // Si aún se está mirando otra faena de al lado, la cámara va de una a otra sin volver a casa.
   const va = faena.a?.vista, D = o.vista, de = va && D && va.mezcla > .5 && !reduced() && Math.hypot(va.mx - D.mx, va.mz - D.mz) < 14 ? { ...va } : null; faena.a?.deja(true);
+  // La anterior aún estaba devolviendo la cámara: si la nueva no la usa, se devuelve ya.
+  if (va && cam.libre === va) cam.libre = null;
   const F = {
     t: 0, dt: 0, mano: false, ha: 0, px: innerWidth / 2, py: innerHeight / 2, dx: 0, dy: 0, dedo: null, tactil: false, teclas: new Set(), viva: true, suelto: o.suelto !== false, nombre: o.nombre || '', vivo: !!o.vivo, mezcla: 0, vista: o.vista ? { curva: .0092, luzK: .6, ...o.vista, mezcla: 0 } : null, de,
     /** Punto del plano horizontal a esa altura bajo el dedo (la vista de faena apenas curva). */

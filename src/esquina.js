@@ -5,9 +5,9 @@ import { pieza, materia } from './pueblo.js';
 import { COSAS } from './colgadero.js';
 import { ESTAMPAS } from './estampas.js';
 
-const { PI, hypot, sin } = Math, X = 4.05, Z = 1.26, Y = .648;
+const { PI, hypot, sin } = Math, X = 4.05, Z = 1.50, Y = .648;
 /** Dónde se pone Pan y dónde señala Madre. */
-export const ESQUINA = { x: 4.2, z: 2.25, station: 'album', label: 'El álbum' };
+export const ESQUINA = { x: 4.2, z: 2.45, station: 'album', label: 'El álbum' };
 let E = null;
 const objeto = (id, s, p, r, parent) => { const m = new THREE.Mesh(COSAS.geometria(id), materia('fresco')); m.scale.setScalar(s); m.position.set(...p); m.rotation.set(...r); m.castShadow = m.receiveShadow = true; m.name = id; parent.add(m); return m; };
 export function montaEsquina(W, scene) {

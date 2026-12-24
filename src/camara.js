@@ -63,11 +63,15 @@ export function abreCamara(o) {
   const enc = (x, y, z) => { const q = toScreen(x, y, z); if (!q.vis) return null; const u = (q.x - M.x) / (M.w / 2), w = (q.y - M.y) / (M.h / 2); return abs(u) > .96 || abs(w) > .96 ? null : { u, w, d: hypot(x - V.x, z - V.z) }; };
   const casa = (x, z) => abs(x) < 6.7 && z < .8 && z > -6.4, tapa = (x, z) => { if (o.zona || casa(V.x, V.z) === casa(x, z)) return false; const q = V.x + (x - V.x) * (.8 - V.z) / (z - V.z || .001); return !(abs(q) < 1.55 || abs(q) > 2.75 && abs(q) < 6.05); };
   const talla = (x, y, z, h) => { const a = toScreen(x, y, z), b = toScreen(x, y + h, z); return abs(a.y - b.y) / M.h; };
+  /** El mostrador, con sus cestas encima, tapa lo que quede al otro lado y más bajo. */
+  const tras = (x, y, z) => { if (o.zona || (V.x + 1.9) * (x + 1.9) >= 0) return false; const k = (-1.9 - V.x) / (x - V.x), q = V.z + (z - V.z) * k; return q > -5.75 && q < -.25 && V.y + (y - V.y) * k < 1.38; }, cab = new THREE.Vector3();
   function mira() {
     const r = { gente: [], hora: o.hora, lluvia: o.lluvia, yo, patos: 0, vuelan: 0 };
-    for (const q of o.gente()) { const c = q.ch, y = c.root.position.y, h = 1.25 * (c.scale || 1); if (!c.root.visible || hypot(c.x - V.x, c.z - V.z) < 1 || tapa(c.x, c.z)) continue; const m = enc(c.x, y + h * .78, c.z); if (!m) continue; const s = talla(c.x, y, c.z, h); if (s > .09) r.gente.push({ ...q, ...m, s }); }
+    for (const q of o.gente()) { const c = q.ch, y = c.root.position.y, e = c.scale || 1, h = 1.25 * e; if (!c.root.visible || hypot(c.x - V.x, c.z - V.z) < .6 || tapa(c.x, c.z)) continue;
+      // Cuenta si se le ve la cara, esté donde esté la cabeza de cada cual.
+      c.head.getWorldPosition(cab); cab.y += .26 * e; if (tras(cab.x, cab.y, cab.z)) continue; const m = enc(cab.x, cab.y, cab.z); if (!m) continue; const s = talla(c.x, y, c.z, h); if (s > .09) r.gente.push({ ...q, ...m, s, cara: Math.cos(c.yaw + (c.headYaw || 0) - atan2(V.x - c.x, V.z - c.z)) > .1 }); }
     r.gente.sort((a, b) => b.s - a.s); const ct = o.gato?.(); if (ct && enc(ct.x, ct.y + .15, ct.z) && !tapa(ct.x, ct.z)) r.gato = { s: talla(ct.x, ct.y, ct.z, .5), duerme: ct.duerme };
-    for (const d of o.patos?.() || []) if (enc(...d)) r.patos++; for (const b of o.gorriones?.() || []) if (enc(...b)) r.vuelan++;
+    for (const d of o.patos?.() || []) if (enc(...d)) r.patos++; for (const b of o.gorriones?.() || []) if (enc(...b) && talla(b[0], b[1] - .13, b[2], .26) > .036) r.vuelan++;
     for (const [n, q] of Object.entries(o.puntos?.() || {})) { const [x, y, z, h] = q.p; if (enc(x, y, z) && !tapa(x, z)) r[n] = { s: talla(x, y - h / 2, z, h), ...q }; }
     r.chachara = r.gente.filter(q => q.habla).length >= 2; return r;
   }
@@ -122,7 +126,7 @@ export function abreCamara(o) {
 
   // ---------- quien posa ----------
   function patata() {
-    if (modo !== 'mira') return; calla(); if (yo) { posa(pose + 1); return; } const l = (v || mira()).gente.slice(0, 5); sfx('bell', { v: .4 }); [2, 4, 7].forEach((n, i) => setTimeout(() => note(n, .08), i * 80)); toque.kick(2); rie = 3.4;
+    if (modo !== 'mira') return; calla(); if (yo) { posa(pose + 1); return; } const l = (v || mira()).gente.slice(0, 5); sfx('bell', { v: .4 }); [2, 4, 7].forEach((n, i) => setTimeout(() => note(n, .08), i * 80)); toque.kick(2); rie = 3.4; o.grita?.(V.x, V.z);
     if (!l.length) return; l.forEach((q, i) => { const c = q.ch; c.lookAt = { x: V.x, z: V.z }; if (!c.sit && !q.cola) c.yawTo = atan2(V.x - c.x, V.z - c.z); c.di(['risa', 'happy', 'wink', 'sonrie', 'pillo'][(i + floor(t)) % 5], 3.4); if (!c.carry) setTimeout(() => c.act(['wave', 'joy', 'jarras', 'clap', 'reverencia'][(i * 2 + floor(t)) % 5]), 120 + i * 150); c.pop(2.2); q.quieto?.(3.6); });
   }
   const POSES = [{ c: 'risa', h: [.68, 1.20, .30], sal: 1 }, { c: 'wow', h: [.40, .92, .50] }, { c: 'pillo', h: [.42, .52, .16] }, { c: 'huele', h: [.40, .80, .56], pan: 1 }, { c: 'wink', h: [.62, 1.36, .24] }];
@@ -155,16 +159,16 @@ export function abreCamara(o) {
 
   mide(); capa.add(TO, cor);
   return ponte({
-    nombre: 'camara', vista: { x: P.x, y: y0, z: P.z, mx: P.x, my: y0, mz: P.z + 1, ancho: 3, alto: 2, cerrado: true, curva: .0092 }, entra: reduced() ? .01 : .62, limpio: true,
+    nombre: 'camara', vista: { x: P.x, y: y0, z: P.z, mx: P.x, my: y0, mz: P.z + 1, ancho: 3, alto: 2, cerca: .22, cerrado: true, curva: .0092 }, entra: reduced() ? .01 : .62, limpio: true,
     empieza(f) {
       F = f; F.estado = () => ({ modo, yo, tueste, fov: T.fov, yaw: T.yaw, pide: notas.filter(n => !n.ido).map(n => n.e.id), ve: v && { gente: v.gente.map(g => g.id), gato: !!v.gato, patos: v.patos, vuelan: v.vuelan, banco: !!v.banco, horno: !!v.horno, tejado: !!v.tejado }, pie: foto?.img.pie, coc: foto?.g.coc.value }); F.retrata = retrata; F.mira = mira; F.T = T; F.palanca = () => enPagina(TO, 1.12, pR.v, 0);
       bl0 = fx.blur; fx.blur = .34; encuadra(0, 1); ty.t = 0; gi.t = 0; cuelga(); se = nace({ g: capa, fijo: () => true, paso: pinta }); addEventListener('wheel', alRueda, { passive: false }); for (const e of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(e, alDedo, true); sfx('creak', { v: .16, pitch: 1.6 });
     },
     paso(f, dt) {
-      if (it?.(dt)) it = null; const q = F.teclas, vel = dt * A.fov * .036; if (modo === 'mira') { const x = (q.has('arrowright') || q.has('d') ? 1 : 0) - (q.has('arrowleft') || q.has('a') ? 1 : 0), y = (q.has('arrowup') || q.has('w') ? 1 : 0) - (q.has('arrowdown') || q.has('s') ? 1 : 0); if (yo) T.sel += x * dt * 1.3; else T.yaw -= x * vel; T.pitch += y * vel * .8; if (q.has('z') || q.has('+')) acerca(exp(-dt * 1.3)); if (q.has('x') || q.has('-')) acerca(exp(dt * 1.3)); }
+      o.espera?.(v, t); if (it?.(dt)) it = null; const q = F.teclas, vel = dt * A.fov * .036; if (modo === 'mira') { const x = (q.has('arrowright') || q.has('d') ? 1 : 0) - (q.has('arrowleft') || q.has('a') ? 1 : 0), y = (q.has('arrowup') || q.has('w') ? 1 : 0) - (q.has('arrowdown') || q.has('s') ? 1 : 0); if (yo) T.sel += x * dt * 1.3; else T.yaw -= x * vel; T.pitch += y * vel * .8; if (q.has('z') || q.has('+')) acerca(exp(-dt * 1.3)); if (q.has('x') || q.has('-')) acerca(exp(dt * 1.3)); }
       T.pitch = clamp(T.pitch, yo ? -.25 : -.62, yo ? .3 : o.dentro ? .30 : .72); if (o.dentro) { T.yaw = PI + clamp(T.yaw - PI, -tope, tope); T.sel = clamp(T.sel, -.75, .75); } encuadra(dt);
       const dentro1 = F.mezcla > .55; P.root.visible = yo || !dentro1; if (yo) { const a = A.sel, q0 = POSES[pose], fx = sin(a), fz = cos(a), rx = -cos(a), rz = sin(a), yy = P.root.position.y || 0; P.yaw = P.yawTo = a + .16; P.mirada = [-.12, .04, 0, .05]; H[0].set(P.x + rx * q0.h[0] + fx * q0.h[2], yy + q0.h[1] + (q0.sal ? .05 * sin(t * 9) : .012 * sin(t * 2)), P.z + rz * q0.h[0] + fz * q0.h[2]); if (pan) { pan.position.set(P.x + rx * .20 + fx * .66, yy + .84, P.z + rz * .20 + fz * .66); pan.rotation.set(1.15, a + .1, .1, 'YXZ'); } H[1].set(P.x - rx * .50 + fx * 1.16, yy + .72, P.z - rz * .50 + fz * 1.16); P.goma = .85; P.speed = 0; }
-      for (const g of o.gente()) { const c = g.ch, l = hypot(c.x - V.x, c.z - V.z) < 1.12; if (l !== !!c.calado) { c.calado = l; c.root.visible = !l; } }
+      for (const g of o.gente()) { const c = g.ch, l = hypot(c.x - V.x, c.z - V.z) < .62; if (l !== !!c.calado) { c.calado = l; c.root.visible = !l; } }
       if (rie > 0 && (rie -= dt) <= 0) for (const g of o.gente()) if (g.ch.lookAt && g.ch.lookAt.x === V.x) g.ch.lookAt = null;
       if (modo === 'llega' && F.mezcla >= 1) { mira1(); if (novato('camara', 1)) consejo(tactil ? 'Era de Hogaza. Apunta y <b>baja la palanca roja.</b>' : 'Era de Hogaza. Apunta y <b>baja la palanca</b> con E.', 6, 'happy'); else if (notas.length && novato('estampas', 1)) consejo('Del cordel cuelga lo que <b>ella echa de menos.</b>', 6, 'idle'); }
       // Si se le resiste, Madre suelta una pista.

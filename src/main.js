@@ -52,6 +52,7 @@ import { abreCamara } from './camara.js';
 import { abreAlbum, CABEN } from './album.js';
 import { ESQUINA, ponEsquina, pasoEsquina, enEsquina, hayAlbum, albumFuera, sinVer, contestaHogaza, porLeer } from './esquina.js';
 import { ESTAMPAS } from './estampas.js';
+import { retrato } from './fotos.js';
 import { startClub, earnStamp, openClub } from './club.js';
 import { walker, guidance, pickTarget } from './walk.js';
 import { tillTotal } from './atelier.js';
@@ -81,7 +82,7 @@ import { tarda } from './ficha.js';
 import { anochece, apunta } from './anochecer.js';
 import { prueba, sirve, dura, probado, acordarse } from './bocado.js';
 import { faena, ocupada, parada } from './faena.js';
-import { montaOlores, pasoOlores, limpiaOlores, accionOlor, viaja, perenne, vuela, soltarVuelo, OLORES, OLOR_DE, tengo, rastro, oler, FUENTES } from './olores.js';
+import { montaOlores, pasoOlores, limpiaOlores, seHuele, accionOlor, viaja, perenne, vuela, soltarVuelo, OLORES, OLOR_DE, tengo, rastro, oler, FUENTES } from './olores.js';
 import { remolinoURL } from './cinta.js';
 import { montarAromas } from './aromas.js';
 import { recuerda, RECUERDOS } from './recuerdos.js';
@@ -95,7 +96,7 @@ import { makeTray as createTray, makeBread, releaseSprinkles, renderIcons, conPu
 import { TASTE, ITEMS, ITEM_ORDER, RATOS } from './data.js';
 import { ING, BREADS, BREAD_ORDER, PRICE_LV, REP, NEIGH, NEIGH_ORDER, HEART_AT, UPG, UPG_ORDER, CAPS, PIPA, DIAS, TIEMPO, CARTA, CARTA_ROSCA, PROPIAS, RESPUESTAS, DOMINGOS, VISIT_LINES, NO_STOCK, CARO, CORREO, HALLAZGO, PIPA_LOOK, SUP, SUP_ORDER, MUEBLES, MUE_ORDER, TRACKS, TRACK_ORDER, STAFF, STAFF_ORDER, SEASONS, BONDS, LOGROS, STORY, ESPINO } from './data.js';
 import { renderExtras } from './icons.js';
-import { initLife, updateLife, cat, alVuelo } from './life.js';
+import { initLife, updateLife, cat, alVuelo, espanta } from './life.js';
 import { ui, img, coin, stars, ingChip, $, ICON, XI } from './ui.js';
 import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './audio.js';
 import { partir } from './lena.js';
@@ -152,13 +153,16 @@ function save() {
 function snap() { if (TEST || frozen || !S) return; try { render(); const cv = document.getElementById('c'), o = document.createElement('canvas'); o.width = 320; o.height = 200; const k = Math.max(320 / cv.width, 200 / cv.height), w = 320 / k, h = 200 / k; o.getContext('2d').drawImage(cv, (cv.width - w) / 2, (cv.height - h) / 2, w, h, 0, 0, 320, 200); saves.shot(slot, o.toDataURL('image/jpeg', 0.7)); lastShot = Date.now(); } catch { } }
 /** Enlace para probar: ?probar, ?probar=casa… abre una partida avanzada que no toca ninguna de las guardadas. */
 function partidaDePrueba(begin) {
-  for (const k in saves) if (/^(setCur|write|morning|rewind|shot|rename|copy|remove|undo|clearBin|import)$/.test(k)) saves[k] = () => false;
+  for (const k in saves) if (/^(setCur|write|morning|rewind|shot|rename|copy|remove|undo|clearBin|import|fotos)$/.test(k)) saves[k] = () => false;
   const s = fresh(), donde = Q.get('probar'), zona = { casa: 'home', fonda: 'fonda', molino: 'molino', rio: 'rio', huerta: 'huerta' }[donde]; frozen = true;
   Object.assign(s, { name: 'Partida de prueba', intro: true, tut: 7, ordTip: 1, roscaLetter: true, money: 1200, rep: 700, recipes: [...BREAD_ORDER], day: Number(Q.get('dia')) || 12, lata: 240, lataF: 2, home: { planta: true, alfombra: true, sillon: true }, bag: { mora: 3, romero: 2, trucha: 1 }, total: { ...s.total, sold: 348, earned: 4120 }, baked: { barra: 130, hogaza: 64, mollete: 52, integral: 20, chapata: 9 } });
   for (const id of NEIGH_ORDER) { s.met[id] = s.gave[id] = true; s.pts[id] = 20; } for (const k in ING) s.ing[k] = 40; for (const id of UPG_ORDER) s.up[id] = true;
   if (donde) s.hecho = { dormidos: 1 };
+  // El álbum casi lleno: falta el banco de la puerta, que está a tres pasos.
+  const once = donde === 'album' ? ESTAMPAS.filter(e => e.id !== 'banco') : []; if (once.length) { s.hecho.albumllega = 1; s.album = {}; once.forEach((e, i) => { s.album[e.id] = { p: e.pie || 'Pan', d: Math.max(1, s.day - 8 + (i >> 1)), t: { cola: 2, lluvia: 0 }[e.id] ?? 1, r: s.day, v: i < 1 || i > 5 ? 1 : 0 }; }); }
   cam.zoom = cam.zoomTo = 0.72; frame.snap = true; begin(0, s);
-  if (zona || donde === 'verbena') { const t = setInterval(() => { if (toma.a) return void saltaToma(); if (ui.dialogOpen) return void ui.dlgNext?.(); if (!canNavigate() || !R || tweens.length) return; clearInterval(t); zona ? travel(zona) : aLaVerbena(); }, 250); }
+  for (const e of once) albumFotos[e.id] = retrato('album-' + e.id);
+  if (zona || once.length || donde === 'verbena') { const t = setInterval(() => { if (toma.a) return void saltaToma(); if (ui.dialogOpen) return void ui.dlgNext?.(); if (!canNavigate() || !R || tweens.length) return; clearInterval(t); if (once.length) { pan.x = 4.35; pan.z = 2.6; pan.yaw = pan.yawTo = Math.PI; frame.snap = true; } else zona ? travel(zona) : aLaVerbena(); }, 250); }
 }
 /** Recarga la página y entra directa en una libreta (tras rebobinar o cambiar de partida). */
 function jump(i) { frozen = true; if (i != null) sessionStorage.setItem('pantastic-go', String(i)); location.reload(); }
@@ -2659,7 +2663,7 @@ function openCatalog(sel) {
 function takePhoto() {
   if (!canNavigate() || R.ended || ocupada() || tweens.some(w => w.dir < 0)) return;
   nav.cancel(); if (tweens.length) updateTweens(.34); pan.goto = null; ui.prompt(null); marker.visible = false;
-  W.esquina.tosta.visible = false; const lleva = pan.carry, z = R.zone, dentroOb = !z && pan.z < .8 && Math.abs(pan.x) < 6.6, casa = z === 'home' || z === 'fonda', calle = !z && !dentroOb, vistos = R.retratos ||= {};
+  W.esquina.tosta.visible = false; seHuele(false); const lleva = pan.carry, z = R.zone, dentroOb = !z && pan.z < .8 && Math.abs(pan.x) < 6.6, casa = z === 'home' || z === 'fonda', calle = !z && !dentroOb, vistos = R.retratos ||= {};
   pan.carry = false; pan.carryAnchor.visible = false;
   const nombre = c => c === miga ? 'Miga' : c === brasa ? 'Brasa' : c === leva ? 'Leva' : c === pipa ? 'Pipa' : c === espino ? ESPINO.n || 'Espino' : c === buhonero() ? 'Don Trasto' : c === abuelaCh() ? 'Hogaza' : '';
   const gente = () => {
@@ -2672,13 +2676,15 @@ function takePhoto() {
     W, S, R, zona: z, dentro: casa, hora: R.time / 60, lluvia: R.weather === 'lluvia' && !z, heroe: isI() ? 'Isart' : 'Pan', est: season().n, sitio: { home: 'En casa', fonda: 'La fonda', molino: 'El molino', rio: 'El río', huerta: 'La huerta' }[z] || (dentroOb ? 'El obrador' : 'Migas'), gente,
     ctx: { calle: !z, horno: !z && R.oven.some(Boolean), abierto: !z && R.open, miga: !!miga && !z, lluvia: R.weather === 'lluvia', noche: R.time > 20 * 60 },
     gato: () => !z && cat.g.visible ? { x: cat.g.position.x, y: cat.g.position.y, z: cat.g.position.z, duerme: cat.C.base === 'duerme' && !(cat.purr > 0) } : null,
-    patos: () => z ? [] : W.ducks.map(d => { const p = d.g.getWorldPosition(new THREE.Vector3()); return [p.x, p.y + .22, p.z]; }), gorriones: () => z ? [] : alVuelo(),
+    patos: () => z ? [] : W.ducks.map(d => { const p = d.g.getWorldPosition(new THREE.Vector3()); return [p.x, p.y + .22, p.z]; }), gorriones: () => z ? [] : alVuelo(), grita: (x, y) => { if (!z) espanta(x, y); },
+    // Quien está de cháchara no se va mientras le apuntan.
+    espera(v, t) { const e = R.exchange; if (e && (v?.chachara || t < 9)) { e.left = Math.max(e.left, 1); e.a.t = Math.max(e.a.t, 2); e.b.t = Math.max(e.b.t, 2); } },
     puntos: () => z ? {} : { horno: { p: [5.05, 1.35, -4.0, 1.5], lleno: R.oven.some(Boolean) }, banco: { p: [W.banco.x, .62, W.banco.z, .9] }, ...(pan.z > 3.2 ? { tejado: { p: [0, 4.35, -.6, 2.4] } } : {}) },
     retrato(l) { for (const id of l) { if (vistos[id] || !S.met[id]) continue; vistos[id] = 1; gainPts(id, 1); } },
     album: hayAlbum(S) && !albumFuera(S), completo: () => !S.albumFin && ESTAMPAS.every(e => S.album?.[e.id]),
     cuenta() { cnt('fotos'); }, guarda(id, f) { (S.album ||= {})[id] = { p: f.p, d: f.d, t: f.t, n: 1 }; albumFotos[id] = f.u; guardaFotos(); checkLogros(); save(); },
     guardaMia: hayAlbum(S) && !albumFuera(S) ? (f) => { if ((S.mias ||= []).length >= CABEN) return false; const k = 'm' + Date.now().toString(36); S.mias.push({ k, p: f.p, d: f.d, t: f.t, n: 1 }); albumFotos[k] = f.u; guardaFotos(); save(); return true; } : null,
-    fin() { pan.carry = lleva; pan.carryAnchor.visible = true; W.esquina.tosta.visible = true; save(); if (this.completo() && !R.zone) openAlbum(); },
+    fin() { pan.carry = lleva; pan.carryAnchor.visible = true; W.esquina.tosta.visible = true; seHuele(true); save(); R.trasFoto = this.completo() && !R.zone; },
   });
 }
 function openPause() {
@@ -3243,7 +3249,7 @@ function frame(dt) {
     if (radio && town && inside && !S.radio?.off && mode === 'play') { radio.t = (radio.t || 3) - dt; radio.g.rotation.z = Math.sin(tSec * 9) * 0.03; if (radio.t < 0) { radio.t = 5 + Math.random() * 5; ui.unanchor(radio.note);radio.note=emote([RADIO_AT[0], RADIO_AT[1] + 0.55, RADIO_AT[2]], pick(['♪', '♫', '♪'])); } } else if (radio) radio.g.rotation.z = 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
   updateLife(dt, tSec, pan, { follow:R?.petted&&!R?.zone,away:R?.zone,rain: R?.weather === 'lluvia', night: light.night > 0.6 || (R && season().n === 'invierno'), onFlush: () => sfx('whoosh') });
-  if (R && mode !== 'title') { hornoHuele(); humean(dt); pasoOlores(dt); if (!toma.a) pasoRepisa(dt, tSec); pasoResto(dt); pasoCampana(dt); pasoSaca(dt, tSec); pasoEsquina(dt, tSec, porLeer(S)); pasoAbuela(dt, pan, !R.zone && mode !== 'fiesta'); if (mode === 'play') pasoAvisos(dt), pasoAntojos(dt), pasoFalta(dt), pasoSueno(dt); }
+  if (R && mode !== 'title') { hornoHuele(); humean(dt); pasoOlores(dt); if (!toma.a) pasoRepisa(dt, tSec); pasoResto(dt); pasoCampana(dt); pasoSaca(dt, tSec); pasoEsquina(dt, tSec, porLeer(S)); if (R.trasFoto && !faena.a && canNavigate()) { R.trasFoto = false; openAlbum(); } pasoAbuela(dt, pan, !R.zone && mode !== 'fiesta'); if (mode === 'play') pasoAvisos(dt), pasoAntojos(dt), pasoFalta(dt), pasoSueno(dt); }
   updateParticles(dt,!frame.sub);
   if(!frame.sub){
     if(speaking)ui.reaction?.(speaking.ch);

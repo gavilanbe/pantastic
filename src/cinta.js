@@ -101,7 +101,7 @@ export class Cintas {
       if (!c.pts || !(c.alfa * this.k > .004) || c.punta - c.cabo < .002) continue; const o = n * this.W * 4, p = c.pts; for (let i = 0; i <= c.n; i++) { this.d[o + i * 4] = p[i * 3]; this.d[o + i * 4 + 1] = p[i * 3 + 1]; this.d[o + i * 4 + 2] = p[i * 3 + 2]; }
       a0.setXYZW(n, c.tipo, c.alfa * this.k, c.ancho, c.semilla); a1.setXYZW(n, c.cabo, c.punta, c.giros, c.vel); a2.setXYZW(n, c.n, c.largo, c.afila, c.filo || 0); fila.setX(n, n); n++;
     }
-    this.g.instanceCount = n; this.malla.visible = n > 0; if (!n) return; this.m.uniforms.uT.value = this.t; this.m.uniforms.uNoche.value = light.night; this.tex.needsUpdate = true; for (const a of [a0, a1, a2, fila]) a.needsUpdate = true;
+    this.g.instanceCount = n; this.malla.visible = n > 0 && !this.oculta; if (!n) return; this.m.uniforms.uT.value = this.t; this.m.uniforms.uNoche.value = light.night; this.tex.needsUpdate = true; for (const a of [a0, a1, a2, fila]) a.needsUpdate = true;
   }
   destruye() { this.vivas.length = 0; this.malla.removeFromParent(); this.g.dispose(); this.m.dispose(); this.tex.dispose(); }
 }

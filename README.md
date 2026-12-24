@@ -108,7 +108,7 @@ Cada navegador guarda las suyas, en tres tarros de la portada. Se pueden copiar,
 
 ## Probar sin empezar de cero
 
-Añadiendo `?probar` a la dirección se abre una partida avanzada que no toca ninguna de las guardadas. Con un sitio, lleva derecho: `?probar=casa`, `fonda`, `rio`, `huerta`, `molino` o `verbena`. Y con `&dia=7` se elige el día (los domingos hay concurso; los miércoles, mercadillo; los viernes, lonja).
+Añadiendo `?probar` a la dirección se abre una partida avanzada que no toca ninguna de las guardadas. Con un sitio, lleva derecho: `?probar=casa`, `fonda`, `rio`, `huerta`, `molino` o `verbena`. Con `?probar=album` falta una sola foto para completar el álbum. Y con `&dia=7` se elige el día (los domingos hay concurso; los miércoles, mercadillo; los viernes, lonja).
 
 ## Por dentro
 

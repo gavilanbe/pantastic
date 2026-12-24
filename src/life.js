@@ -8,7 +8,7 @@ const SPOTS = [[-12.5, 4.6], [-6, 5.2], [2.5, 5.6], [8, 4.4], [-3, 8.2], [6.5, 9
 const PERCH = [[-11.5, 3.6, 1.2], [3.2, 3.4, 8.6], [15.3, 3.3, 3.2], [-14.5, 3.6, 9.4], [-4.5, 3.2, 9.6], [11.6, 3.4, 0.6]];
 
 /** Dónde anda cada gorrión que va por el aire. */
-export const alVuelo = () => birds.filter(b => b.g.visible && b.st !== 'ground' && b.wings[0].rotation.z).map(b => [b.g.position.x, b.g.position.y, b.g.position.z]);
+export const alVuelo = () => birds.filter(b => b.g.visible && b.st !== 'ground' && b.g.position.y > .5 && b.wings[0].rotation.z).map(b => [b.g.position.x, b.g.position.y, b.g.position.z]);
 export function initLife() {
   for(let i=0;i<6;i++){
     const {g,wl,wr}=butterfly(i);
@@ -16,12 +16,17 @@ export function initLife() {
     flies.push({ g, wl, wr, to: [s[0], s[1]], t: Math.random() * 9, ph: Math.random() * 6 });
   }
   for (let i = 0; i < 5; i++) {
-    const {g,wings}=sparrow(i);
+    const {g,wings}=sparrow(i); g.name = 'gorrion';
     const s = SPOTS[(i * 3 + 1) % SPOTS.length]; g.position.set(s[0] + i * 0.35, 0, s[1] + (i % 2) * 0.4);
     birds.push({ g, wings, st: 'ground', t: Math.random() * 3, hop: 0, vy: 0, home: [s[0] + i * 0.35, s[1] + (i % 2) * 0.4], to: null });
   }
   cat.C = hazGato(scene); cat.g = cat.C.g; cat.g.position.set(cat.x, .47, cat.z); cat.g.rotation.y = 1.2; cat.C.base = 'duerme'; cat.C.di('duerme'); cat.C.encoge = .6;
 }
+/** Un grito: los posados que anden cerca se levantan, revolotean un momento y se van. */
+export function espanta(x, z, r = 9) { let n = 0; for (const b of birds) if (b.g.visible && b.st === 'ground' && Math.hypot(b.g.position.x - x, b.g.position.z - z) < r) { b.susto = .06 + Math.random() * .34; n++; } return n; }
+/** En el aire las alas se abren enteras; posado, van pegadas al cuerpo. */
+const alas = (b, a) => b.wings.forEach((w, i) => { const s = i ? -1 : 1; w.rotation.z = a == null ? 0 : s * (-1.25 + .85 * a); w.scale.set(1, a == null ? 1 : 2.5, a == null ? 1 : 1.12); });
+const alza = (b, o) => { const p = b.g.position, pe = PERCH[Math.floor(Math.random() * PERCH.length)]; b.st = 'fly'; b.to = [pe[0] + Math.random() - 0.5, pe[1], pe[2] + Math.random() - 0.5]; b.t = 7 + Math.random() * 6; b.g.rotation.x = 0; o.onFlush?.(p.x, p.z); };
 /** Alguien ha echado migas ahí: que bajen los gorriones. */
 export function pican(x, z) { const b = birds.filter(b => b.st !== 'land').sort((a, c) => Math.hypot(a.g.position.x - x, a.g.position.z - z) - Math.hypot(c.g.position.x - x, c.g.position.z - z))[0]; if (!b || Math.hypot(b.g.position.x - x, b.g.position.z - z) < 1.2) return; b.st = 'land'; b.to = [x, 0, z]; b.t = 1; }
 export function updateLife(dt, t, pan, o = {}) {
@@ -37,15 +42,18 @@ export function updateLife(dt, t, pan, o = {}) {
     b.g.visible = !hide&&!o.night; if (!b.g.visible) continue; const p = b.g.position; b.t -= dt;
     const near = Math.hypot(pan.x - p.x, pan.z - p.z) < 2.3;
     if (b.st === 'ground') {
-      if (near) { b.st = 'fly'; const pe = PERCH[Math.floor(Math.random() * PERCH.length)]; b.to = [pe[0] + Math.random() - 0.5, pe[1], pe[2] + Math.random() - 0.5]; b.t = 7 + Math.random() * 6; o.onFlush?.(p.x, p.z); }
+      if (b.susto > 0 && (b.susto -= dt) <= 0) { b.susto = 0; alza(b, o); b.gira = 1.9; b.eje = [p.x, p.z, Math.random() * 6]; }
+      else if (near) alza(b, o);
       else if (b.t < 0) { b.t = 0.5 + Math.random() * 1.8; if (Math.random() < 0.6) { b.hop = 1; b.g.rotation.y += (Math.random() - 0.5) * 1.6; } else b.peck = 0.5; }
       if (b.hop > 0) { b.hop -= dt * 4; const k = Math.max(0, b.hop); p.y = Math.sin((1 - k) * Math.PI) * 0.09; p.x += Math.sin(b.g.rotation.y) * dt * 0.7; p.z += Math.cos(b.g.rotation.y) * dt * 0.7; }
       b.peck = Math.max(0, (b.peck || 0) - dt); b.g.rotation.x = b.peck > 0 ? Math.sin(b.peck * 25) * 0.5 + 0.4 : 0;
-      b.wings.forEach((w, i) => w.rotation.z = 0);
+      alas(b, null);
+    } else if (b.gira > 0) { // Asustado: sube en espiral sin saber adónde ir.
+      b.gira -= dt; const u = 1.9 - b.gira, a = b.eje[2] + u * 4.6, r = .25 + .55 * Math.min(1, u * 1.6), x = b.eje[0] + Math.sin(a) * r, z = b.eje[1] + Math.cos(a) * r; b.g.rotation.y = a + Math.PI / 2; b.g.rotation.x = -.3; p.set(x, 1.55 * (1 - Math.exp(-u * 3.4)) + .10 * Math.sin(u * 9), z); alas(b, Math.sin(t * 38));
     } else {
       const dx = b.to[0] - p.x, dy = b.to[1] - p.y, dz = b.to[2] - p.z, d = Math.hypot(dx, dy, dz);
-      if (d > 0.15) { const sp = 6; p.x += dx / d * sp * dt; p.y += dy / d * sp * dt + (b.st === 'fly' ? 0.9 * dt : 0); p.z += dz / d * sp * dt; b.g.rotation.y = Math.atan2(dx, dz); b.g.rotation.x = -0.3; b.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(t * 34) * 1.1); }
-      else if (b.st === 'fly') { b.g.rotation.x = 0; b.wings.forEach(w => w.rotation.z = 0); if (b.t < 0) { b.st = 'land'; const s = SPOTS[Math.floor(Math.random() * SPOTS.length)]; b.to = [s[0] + Math.random() * 2 - 1, 0, s[1] + Math.random() * 2 - 1]; } }
+      if (d > 0.15) { const sp = 6; p.x += dx / d * sp * dt; p.y += dy / d * sp * dt + (b.st === 'fly' ? 0.9 * dt : 0); p.z += dz / d * sp * dt; b.g.rotation.y = Math.atan2(dx, dz); b.g.rotation.x = -0.3; alas(b, Math.sin(t * 34)); }
+      else if (b.st === 'fly') { b.g.rotation.x = 0; alas(b, null); if (b.t < 0) { b.st = 'land'; const s = SPOTS[Math.floor(Math.random() * SPOTS.length)]; b.to = [s[0] + Math.random() * 2 - 1, 0, s[1] + Math.random() * 2 - 1]; } }
       else { b.st = 'ground'; p.y = 0; b.g.rotation.x = 0; b.t = 1; }
     }
   }

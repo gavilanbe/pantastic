@@ -208,7 +208,7 @@ export function abreAlbum(o) {
   const atras = bollo(chapa(PW + 34, PH + 36, { r: 40, grosor: 13, claro: [214, 146, 78], canto: [138, 72, 34], semilla: 8 }), true); atras.userData.suelta = 1; atras.position.set(PW / 2 + 8, 0, -17); L.add(atras); for (const d of [1, -1]) for (let i = 0; i < 4; i++) { const h = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH - 4), new THREE.MeshStandardMaterial({ color: [0x6d3a24, 0x54281a][i % 2], roughness: .8 })); h.userData.suelta = 1; h.position.set(d * (PW / 2 + 1.4 + i * 1.8), -1.5 - i * 1.4, -1.2 - i); L.add(h); (d > 0 ? pilaD : pilaI).push(h); }
   for (const y of [-168, -84, 84, 168]) { const a = new THREE.Mesh(new THREE.TorusGeometry(13, 2.7, 8, 22), new THREE.MeshStandardMaterial({ color: 0xe9d3a4, roughness: .85 })); a.userData.suelta = 1; a.rotation.x = PI / 2; a.position.set(0, y, 6); L.add(a); } capa.add(noche, L);
   // Por dónde se abre: donde haya algo nuevo; si no, por el primer hueco.
-  const pagDe = (f) => P0.findIndex(p => p.l.some(f)), abre = (() => { let i = pagDe(q => q.tipo === 'ella' && album[q.e.id]?.r && !album[q.e.id].v); if (i < 0) i = pagDe(q => dentro(q)?.n); if (i < 0 && completo() && !S.albumFin) i = 7; if (i < 0 && !novato('album', 1)) i = pagDe(q => q.tipo === 'ella' && !album[q.e.id]); return max(0, i); })();
+  const pagDe = (f) => P0.findIndex(p => p.l.some(f)), abre = (() => { if (completo() && !S.albumFin) return 7; let i = pagDe(q => q.tipo === 'ella' && album[q.e.id]?.r && !album[q.e.id].v); if (i < 0) i = pagDe(q => dentro(q)?.n); if (i < 0 && !novato('album', 1)) i = pagDe(q => q.tipo === 'ella' && !album[q.e.id]); return max(0, i); })();
 
   return ponte({
     nombre: 'album', limpio: true, entra: .01, ...(o.vista ? { vista: { ...o.vista } } : {}),

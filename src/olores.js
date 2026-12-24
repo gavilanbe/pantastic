@@ -57,6 +57,8 @@ const GORDO = { lavanda: .18, lluvia: .15, monte: .19, guiso: .23, canela: .19, 
 let G = null, C = null, T = 0, mano = null; const viajes = new Set(), perennes = new Map();
 /** Se monta una vez, con lo que necesita de la partida. */
 export function montaOlores(g) { G = g; C = new Cintas(40); scene.add(C.malla); }
+/** Los olores los ve Pan, no una tostadora: en las fotos no salen. */
+export const seHuele = (si) => { if (C) { C.oculta = !si; C.malla.visible = si; } };
 export const cintas = () => C;
 let callados = false;
 /** Las cintas del pueblo se recogen mientras manda otro olor. */

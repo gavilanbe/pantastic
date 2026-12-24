@@ -161,6 +161,8 @@ chocolate y las fotos pegadas, que son rebanadas.
 - **La última no hay que hacerla.** Con las doce en su sitio se levanta el papel cebolla y
   debajo está la única que no se borró. «Esta la tengo».
 - **Las tuyas.** Ocho huecos. La que no guste, se come.
+- **Mirar bien cuenta.** Vale si se le ve la cara a quien toca. El mostrador tapa, el gato se
+  despierta si te arrimas y los gorriones salen volando cuando alguien grita «pan».
 
 **Regla**: aquí tampoco se nombra la enfermedad. No es una prueba de memoria ni la cura.
 

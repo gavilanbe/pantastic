@@ -558,11 +558,12 @@ export const cam = { dist: 1, height: 15.5, back: 17.5, look: 1.0, shake: 0, zoo
 /**
  * Cámara suelta para una toma: sitio, adónde mira y cuánto tiene que caber a esa
  * distancia (medio ancho y medio alto). La lente se abre sola en pantallas estrechas.
+ * `cerca` acerca el plano de corte cuando se mira a la altura de los ojos.
  * Con `mezcla` (0..1) parte de la vista de juego y vuelve a ella sin saltos.
  */
 cam.libre = null;
 let lenteBase = 0;
-function lente(f) { if (Math.abs(camera.fov - f) < .01) return; camera.fov = f; camera.updateProjectionMatrix(); }
+function lente(f, cerca = 1) { if (Math.abs(camera.fov - f) < .01 && camera.near === cerca) return; camera.fov = f; camera.near = cerca; camera.updateProjectionMatrix(); }
 export function updateCamera(dt, focus, snap = false) {
   const L = cam.libre;
   if (L && L.mezcla == null) {
@@ -570,7 +571,7 @@ export function updateCamera(dt, focus, snap = false) {
     const t = performance.now(), sx = Math.sin(t * .071) * cam.shake * .035, sy = Math.cos(t * .093) * cam.shake * .035, d = Math.hypot(L.x - L.mx, L.y - L.my, L.z - L.mz);
     if (!lenteBase) lenteBase = camera.fov; camTarget.set(L.mx, 0, L.mz); bend.k.value = L.curva ?? .0092; bend.z.value = L.mz;
     camera.position.set(L.x + sx, L.y + sy, L.z); camera.lookAt(L.mx, L.my, L.mz);
-    lente(THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(L.alto, L.ancho / camera.aspect) / d))); return;
+    lente(THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(L.alto, L.ancho / camera.aspect) / d)), L.cerca || 1); return;
   }
   if (lenteBase && !L) { lenteBase = 0; lente(camera.aspect < 1.2 ? 38 : 26); snap = true; }
   const k = snap ? 1 : 1 - Math.exp(-dt * 3.2);
@@ -594,7 +595,7 @@ export function updateCamera(dt, focus, snap = false) {
     const m = L.mezcla, p = camera.position, u = 1 - m, d = Math.hypot(L.x - L.mx, L.y - L.my, L.z - L.mz), f0 = camera.aspect < 1.2 ? 38 : 26;
     p.set(p.x * u + L.x * m, p.y * u + L.y * m, p.z * u + L.z * m); camera.lookAt(camTarget.x * u + L.mx * m, (camTarget.y + cam.look) * u + L.my * m, camTarget.z * u + L.mz * m);
     bend.k.value = bend.k.value * u + (L.curva ?? .0092) * m; bend.z.value = bend.z.value * u + L.mz * m;
-    lente(f0 * u + THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(L.alto, L.ancho / camera.aspect) / d)) * m); vistaMezcla = true;
+    lente(f0 * u + THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(L.alto, L.ancho / camera.aspect) / d)) * m, L.cerca && m > .6 ? L.cerca : 1); vistaMezcla = true;
   } else if (vistaMezcla) { vistaMezcla = false; lente(camera.aspect < 1.2 ? 38 : 26); }
 }
 let vistaMezcla = false;
