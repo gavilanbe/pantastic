@@ -14,10 +14,9 @@ import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
 
 const { sin, cos, abs, min, max, PI, exp, random, hypot, floor, round } = Math;
-const X0 = 59.4, HITOS = [16, 48, 120], ORO = new THREE.Color('#e2a052'), CRUDA = new THREE.Color('#fffdf6');
+const X0 = 59.4, HITOS = [16, 48, 120], ORO = new THREE.Color('#e6b273'), CRUDA = new THREE.Color('#fffdf6');
 const FORMA = { v50: 'pan', venta1: 'pan', v200: 'pan', v1000: 'pan', toque: 'pan', rec5: 'pan', rec10: 'pan', rec16: 'pan', s10: 'estrella', s100: 'estrella', m3: 'estrella', racha: 'estrella', hornada: 'estrella', hornada3: 'estrella', huerta1: 'hoja', zurron: 'hoja', brillo: 'hoja', hacha: 'hoja', alm3: 'hoja', alm: 'hoja', h2: 'corazon', h5: 'corazon', regalo: 'corazon', gustos: 'corazon', cumple: 'corazon', gato: 'corazon', aupa: 'corazon', espalda: 'corazon', ob6: 'casa', ob12: 'casa', casa: 'casa', ratos: 'casa', equipo: 'casa', guiso1: 'casa', guisos: 'casa', pesca5: 'pez', patos: 'pez', patitos: 'pez', anio: 'luna', dial: 'luna', cestas: 'luna' };
-const GLASA = { pan: '#fff1d6', redonda: '#ffcf5e', estrella: '#ffe08a', hoja: '#9fd38d', corazon: '#ff96a4', casa: '#ff8f74', pez: '#9accf0', luna: '#c9b3f0' };
-const TINTA = '#5a2f22', ROJA = '#c2452f';
+const BLANCO = new THREE.Color('#ffffff'), TINTA = '#5a2f22', ROJA = '#c2452f';
 
 // ---------- la bandeja de galletas ----------
 function hazBandeja(S) {
@@ -30,7 +29,7 @@ function hazBandeja(S) {
     paso(dt, sel) {
       for (const q of L) {
         q.s.t = q === sel ? 1 : 0; q.s.step(min(dt, .033)); q.bota.step(min(dt, .033)); const s = q.s.v, e = .56 * (1 + .55 * s) * clamp(q.bota.v, .5, 1.6), [a, b] = M[q.f]; if (q.hornea) { q.c = min(1, q.c + dt / .5); if (q.c > .7) { if (!q.g) { q.bota.kick(5); sfx('pop', { v: .3, pitch: 1.2 + (q.i % 5) * .06 }); } q.g = min(1, q.g + dt / .16); } }
-        d.position.set(q.x, .024 + .13 * s, q.z + .03 * s); d.rotation.set(-PI / 2 + .52 * s, 0, q.gi * (1 - s * .8)); d.scale.setScalar(e); d.updateMatrix(); a.setMatrixAt(q.j, d.matrix); a.setColorAt(q.j, k.copy(CRUDA).lerp(ORO, q.c)); d.scale.setScalar(max(.0001, e * q.g)); d.updateMatrix(); b.setMatrixAt(q.j, d.matrix); b.setColorAt(q.j, k.set(GLASA[q.f]));
+        d.position.set(q.x, .024 + .13 * s, q.z + .03 * s); d.rotation.set(-PI / 2 + .52 * s, 0, q.gi * (1 - s * .8)); d.scale.setScalar(e); d.updateMatrix(); a.setMatrixAt(q.j, d.matrix); a.setColorAt(q.j, k.copy(CRUDA).lerp(ORO, q.c)); d.scale.setScalar(max(.0001, e * q.g)); d.updateMatrix(); b.setMatrixAt(q.j, d.matrix); b.setColorAt(q.j, BLANCO);
       }
       for (const f in M) for (const m of M[f]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     },
@@ -74,8 +73,8 @@ export function abreVitrina(o) {
   const { W, S } = o, P = G.pan, h = W.home, al = alta(), panes = [], e = Array(19).fill(0), caj = h.cajones, cz = caj.map(c => c.position.z), ab = caj.map(() => new Spring(0, 120, 14)); for (const b of h.trophies.children) if (b.userData.i != null) { panes[b.userData.i] = b; b.userData.p0 = b.position.clone(); b.userData.r0 = b.rotation.y; b.userData.toc = new Spring(1, 280, 11); }
   let F, t = 0, modo = 'llega', it = null, sel = max(0, panes.findIndex(Boolean)), vista = 'panes', va = null, voz = null, B = null, L = null, J = null, gal = null, pulso = 0, fijo = false, luego = null, dicho1 = -1;
   const vivos = [], dentro = [], LUG = [61.15, -4.96], CEN = [X0, -4.86], sale = v3(), pos = v3(), a = v3();
-  const VIS = al ? { panes: [59.4, 2.2, -.9, 59.42, 1.42, -5.7, 1.47, 2.6], bandeja: [59.4, 2.35, -.9, 59.4, .98, -4.4, .80, 1.55], libro: [59.4, 1.9, -.6, 59.4, 1.04, -4.2, .62, 1.20], tarro: [59.9, 1.8, -1.0, 59.4, 1.05, -4.5, .74, 1.35] }
-    : { panes: [59.0, 2.35, -.9, 59.66, 1.47, -5.7, 2.52, 1.42], bandeja: [59.4, 2.45, -.9, 59.4, .92, -4.4, 1.50, .845], libro: [59.4, 1.9, -.6, 59.4, 1.06, -4.2, 1.24, .70], tarro: [59.9, 1.8, -1.0, 59.4, 1.10, -4.5, 1.32, .745] }, CL = ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto'], VER = [X0, 1.4, -5.6, 1.3];
+  const VIS = al ? { panes: [59.4, 2.2, -.9, 59.42, 1.42, -5.7, 1.47, 2.6], cajon: [59.4, 3.5, -1.6, 59.42, .70, -5.5, 1.36, 2.4], bandeja: [59.4, 2.35, -.9, 59.4, .98, -4.4, .80, 1.55], libro: [59.4, 1.9, -.6, 59.4, 1.04, -4.2, .62, 1.20], tarro: [59.9, 1.8, -1.0, 59.4, 1.05, -4.5, .74, 1.35] }
+    : { panes: [59.0, 2.35, -.9, 59.66, 1.47, -5.7, 2.52, 1.42], cajon: [59.1, 3.7, -1.7, 59.75, .66, -5.5, 2.06, 1.16], bandeja: [59.4, 2.45, -.9, 59.4, .92, -4.4, 1.50, .845], libro: [59.4, 1.9, -.6, 59.4, 1.06, -4.2, 1.24, .70], tarro: [59.9, 1.8, -1.0, 59.4, 1.10, -4.5, 1.32, .745] }, CL = ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto'], VER = [X0, 1.4, -5.6, 1.3];
   const cu = ocupa({ guion: (p) => { if (modo === 'bandeja') { p.kx += .10; p.sq += .008 * sin(t * 2.2); } if (modo === 'tarro') p.kz += .06 * sin(t * 24) * pulso; } }), H = cu.H;
   const di = (html, punta, l = 1) => { if (voz) voz.fuera(); voz = html ? dicho(html, punta, { lado: l, pitch: .9, mudo: 1 }) : null; if (voz) vivos.push(voz); };
 
@@ -133,12 +132,12 @@ export function abreVitrina(o) {
       mete(1, 'libreta', [0, -.05, -.16], [-PI / 2 + .12, 0, .25], .20); mete(2, 'tarrovieja', [0, -.10, -.18], [0, .4, 0], .52);
     },
     paso(f, dt) {
-      t += dt; const q = 1 - exp(-dt * (reduced() ? 40 : 6)); VIS[vista].forEach((x, i) => { F.vista[CL[i]] += (x - F.vista[CL[i]]) * q; }); F.vista.ver = vista === 'panes' ? VER : null;
+      t += dt; if (modo === 'panes') vista = sel >= 16 ? 'cajon' : 'panes'; const q = 1 - exp(-dt * (reduced() ? 40 : 6)); VIS[vista].forEach((x, i) => { F.vista[CL[i]] += (x - F.vista[CL[i]]) * q; }); F.vista.ver = vista === 'panes' || vista === 'cajon' ? VER : null;
       if (modo === 'llega' && va(dt)) { P.speed = 0; cu.coge(); vuelve(); if (novato('vitrina', 1)) consejo(tactil ? 'Toca un pan, o tira de un cajón.' : 'Flechas para mirar y <b>E</b> para tocar.', 4.5); }
       if (it?.(dt)) it = null; for (const d of [...vivos]) if (d.paso(dt, t)) { d.tira(); vivos.splice(vivos.indexOf(d), 1); if (voz === d) voz = null; }
       // Panes que se asoman y cajones que se entreabren.
       panes.forEach((b, i) => { if (!b) return; const u = b.userData, si = modo === 'panes' && sel === i ? 1 : 0; e[i] += (si - e[i]) * (1 - exp(-dt * 12)); u.toc.step(min(dt, .033)); const k = e[i], s = .90 * (1 + .16 * k); b.position.set(u.p0.x, u.p0.y + .035 * k + .010 * k * sin(t * 3), u.p0.z + .14 * k); b.rotation.y = u.r0 + .28 * k * sin(t * 1.4); b.scale.set(s * (2 - u.toc.v), s * u.toc.v, s * (2 - u.toc.v)); });
-      caj.forEach((c, i) => { const s = ab[i], si = modo === 'panes' && sel === 16 + i; if (modo === 'panes') s.t = si ? .46 : 0; s.step(min(dt, .033)); c.position.z = cz[i] + .40 * clamp(s.v, 0, 1.05); });
+      caj.forEach((c, i) => { const s = ab[i], si = modo === 'panes' && sel === 16 + i; if (modo === 'panes') s.t = si ? .80 : 0; s.step(min(dt, .033)); c.position.z = cz[i] + .40 * clamp(s.v, 0, 1.05); });
       // Lo que Pan tiene en las manos.
       if (C) { const k = suave(C.k); pos.set(...C.p); C.g.position.lerpVectors(sale, pos, k); C.g.position.y += .30 * sin(PI * k) + (modo === 'bandeja' ? .006 * sin(t * 2.2) : 0); C.g.rotation.x = C.rx * k; C.g.rotation.z = 0; C.g.scale.setScalar(max(.05, lerp(.18, C.s, k))); C.g.updateMatrixWorld(true); }
       if (B) { B.paso(dt, modo === 'bandeja' ? gal : null); B.g.localToWorld(H[0].set(-1.05, .02, -.16)); B.g.localToWorld(H[1].set(1.05, .02, -.16)); P.goma = .6; P.mirada = [clamp((gal.x) * .25, -.2, .2), .22, gal.x * .5, .8]; }

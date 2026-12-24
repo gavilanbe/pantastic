@@ -64,8 +64,8 @@ export function planoRepisa(lejos = 0) {
 }
 /** Un bocadillo que sale de alguien del mundo mientras la interfaz está recogida. */
 export function dicho(html, punta, o = {}) {
-  const p = parrafo(html, innerWidth < 700 ? 226 : 330, innerWidth < 700 ? 19 : 22, { parejo: 1 }), w = p.w + 38, h = max(50, p.h + 28), l = o.lado || 1; let e, a = 0, n = 0; const letras = html.replace(/<[^>]*>/g, '').length;
-  e = globo(w, h, { cola: [l * w * .30, -h / 2 - 24], anchoCola: 14, tueste: .12, grosor: 15, dibuja: (c) => p.pinta(c, 19, (h - p.h) / 2, 'left', () => e?.t.pinta()) }); e.v.luz = .06; escena.add(e.g);
+  const p = parrafo(html, innerWidth < 700 ? 226 : 330, innerWidth < 700 ? 19 : 22, { parejo: 1 }), w = max(p.w + 38, p.n > 1 ? 156 : 0), h = max(50, p.h + 28), l = o.lado || 1; let e, a = 0, n = 0; const letras = html.replace(/<[^>]*>/g, '').length;
+  e = globo(w, h, { cola: [l * w * .30, -h / 2 - 24], anchoCola: 14, tueste: .12, grosor: 15, dibuja: (c) => p.pinta(c, (w - p.w) / 2, (h - p.h) / 2, 'left', () => e?.t.pinta()) }); e.v.luz = .06; escena.add(e.g);
   return { dura: 1.0 + letras * .045, paso(dt, t) { a += dt; if (!o.mudo && n < 7 && a > n * .10) { n++; blip((o.pitch || 1) * (.94 + random() * .12)); } const q = punta(); const fin = e.paso(dt, t); e.en(clamp(q.x - l * w * .30, w / 2 + 30, innerWidth - w / 2 - 30), max(h / 2 + 14, q.y - h / 2 - 26), 60); return fin; }, fuera() { if (!e.muere) e.muere = .001; }, tira() { e.suelta(); } };
 }
 /** Tras el vapor: quien se ha acordado devuelve lo que Hogaza se dejó. */

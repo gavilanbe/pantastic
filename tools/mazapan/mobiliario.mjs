@@ -210,12 +210,26 @@ const SIL={
   luna:(u,v)=>max(hypot(u,v)-.148,-(hypot(u-.082,v-.046)-.118)),
 };
 const galletita=(id)=>{const f=SIL[id];return suelto([{id:'g',h:.0165,error:.0015,wc:.25,rug:.75,col:(x,y,z,nx,ny,nz)=>mez(hx('#fff0d2'),hx('#e9cfa0'),clamp(paso(.75,.1,nz)*.8+.3*ruido(x*22,y*22,z*22),0,1)),partes:[P(rugoso(galleta([0,0,.026],f,.026,.018,.20),(x,y,z)=>.0022*ruido(x*26,y*26,z*26),.01),0,0)]}],[],{luz:.12});};
-/** El glaseado: el mismo contorno, más chico, y un cordón. */
-const glasita=(id)=>{const f=SIL[id],k=id==='luna'||id==='pez'?.020:.027;return suelto([{id:'g',h:.0130,error:.0012,wc:.2,rug:.35,col:hx('#ffffff'),partes:[P(galleta([0,0,.050],(u,v)=>max(f(u,v)+k,-(f(u,v)+k+.019)),.0085,.0075,.20),0,0,.001)]}],[],{luz:.10});};
+/** Lo que se dibuja encima del baño, en azúcar blanca: hoyuelos, vetas, ventanas… */
+const ADORNO={
+  redonda:(u,v)=>Math.min(...[0,1,2,3,4,5].map(i=>hypot(u-.062*cos(i*TAU/6),v-.062*sin(i*TAU/6))-.017),hypot(u,v)-.021),
+  corazon:(u,v)=>min(hypot(u+.052,v-.040)-.020,hypot(u+.075,v-.004)-.012),
+  estrella:(u,v)=>hypot(u,v)-.030,
+  casa:(u,v)=>min(max(abs(u)-.025,abs(v+.075)-.034),hypot(u,v-.052)-.022),
+  pan:(u,v)=>{const a=.5,x=u*cos(a)+v*sin(a),y=-u*sin(a)+v*cos(a);return Math.min(...[-.075,0,.075].map(k=>{const p=x-k,t=clamp((p*.5+y)/1.25/.034,-1,1);return hypot(p-t*.017,y-t*.034)-.0115;}));},
+  hoja:(u,v)=>{const a=.7,x=u*cos(a)+v*sin(a),y=-u*sin(a)+v*cos(a),k=clamp(x/.10,-1,1);return min(hypot(x-k*.10,y)-.0085,max(abs(abs(y)-.030+abs(mod(x+.03,.06)-.03)*0)-.006,abs(mod(x,.055)-.0275)-.012));},
+  pez:(u,v)=>min(hypot(u+.070,v-.022)-.016,Math.min(...[0,1].map(i=>abs(hypot(u-.070+i*.045,v)-.050)-.0065+(u>.02-i*.045?9:0)))),
+  luna:(u,v)=>Math.min(hypot(u+.095,v-.020)-.017,hypot(u+.070,v+.062)-.013,hypot(u+.045,v-.088)-.012),
+};
+const BANO={redonda:'#ffc94f',corazon:'#ff7288',estrella:'#ffd860',casa:'#f9735a',pan:'#fff3da',hoja:'#8fd081',pez:'#79bdf2',luna:'#b79bf0'};
+/** El glaseado: un baño dentro del contorno, con su cordón levantado y su adorno. */
+const glasita=(id)=>{const f=SIL[id],k=id==='luna'||id==='pez'?.016:.022;return suelto([
+  {id:'g',h:.0125,error:.0011,wc:.2,rug:.30,col:(x,y,z)=>mez(hx(BANO[id]),HARINA,paso(.056,.062,z)*.28),partes:[P(galleta([0,0,.048],(u,v)=>f(u,v)+k,.0080,.0065,.20),0,0,.001),P(galleta([0,0,.054],(u,v)=>max(f(u,v)+k,-(f(u,v)+k+.013)),.0085,.0060,.20),0,0,.001)]},
+  {id:'a',h:.0095,error:.0010,wc:.2,rug:.30,col:hx(id==='pan'?'#9a5a32':'#fffdf6'),partes:[P(galleta([0,0,.058],(u,v)=>max(ADORNO[id](u,v),f(u,v)+k+.012),.0075,.0050,.20),0,0,.001)]}],[],{luz:.10});};
 /** El tarro de la masa vieja: con su tela, su cordel y la masa asomando. */
 function tarrovieja(){
   const v=P(rugoso(taco([0,.165,0],.150,.160,.045),(x,y,z)=>.0,.0),0,0),m=P(rugoso(huevo([0,.285,0],[.142,.090,.142]),(x,y,z)=>.014*ruido(x*16,y*16,z*16),.02),0,0),te=forma((x,y,z)=>{const q=hypot(x,z),a=atan2(z,x),r=.150+.070*paso(.36,.27,y)+.014*cos(a*13)*paso(.35,.26,y);return max(smax(q-r,abs(y-.350)-.030-.06*paso(.12,.20,q),.02),-(y-.262));},[0,.33,0],.26);
-  return suelto([{id:'v',h:.024,error:.0022,wc:.3,rug:.18,col:(x,y,z)=>mez(hx('#e9dcc0'),hx('#cfe0d2'),paso(.26,.31,y)*.6+.2*paso(.9,1,abs(cos(atan2(z,x)*2)))),partes:[v]},{id:'t',h:.024,error:.0023,rug:.95,col:(x,y,z)=>{const u=mod(floor(x/.036),2),w=mod(floor(z/.036),2);return u&&w?ROJO:u||w?mez(ROJO,HARINA,.55):HARINA;},partes:[P(te,0,0)]},{id:'c',h:.013,rug:.8,col:hx('#c99a56'),partes:[P(rosca([0,.312,0],.166,.011),0,0),P(rosca([-.03,.300,.172],.026,.007,[PI/2,.3,0]),0,0),P(rosca([.03,.300,.172],.026,.007,[PI/2,-.3,0]),0,0)]}],[],{luz:.2});
+  return suelto([{id:'v',h:.024,error:.0022,wc:.3,rug:.18,col:(x,y,z)=>mez(hx('#e9dcc0'),hx('#cfe0d2'),paso(.26,.31,y)*.6+.2*paso(.9,1,abs(cos(atan2(z,x)*2)))),partes:[v]},{id:'t',h:.0165,error:.0008,rug:.95,col:(x,y,z)=>{const u=mod(floor(x/.062+.5),2),w=mod(floor(z/.062+.5),2);return u&&w?ROJO:u||w?mez(ROJO,HARINA,.55):HARINA;},partes:[P(te,0,0)]},{id:'c',h:.013,rug:.8,col:hx('#c99a56'),partes:[P(rosca([0,.312,0],.166,.011),0,0),P(rosca([-.03,.300,.172],.026,.007,[PI/2,.3,0]),0,0),P(rosca([.03,.300,.172],.026,.007,[PI/2,-.3,0]),0,0)]}],[],{luz:.2});
 }
 /** Bandeja de horno de latón para el cajón de los logros: 1,9 × .74 por dentro; la chapa a y=0. */
 /** La masa madre que vive en la lata de la abuela: un domo con burbujas a punto de abrirse. */

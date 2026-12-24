@@ -146,6 +146,16 @@ function save() {
 }
 /** Foto del momento para la tapa de la libreta: se saca del lienzo recién pintado. */
 function snap() { if (TEST || frozen || !S) return; try { render(); const cv = document.getElementById('c'), o = document.createElement('canvas'); o.width = 320; o.height = 200; const k = Math.max(320 / cv.width, 200 / cv.height), w = 320 / k, h = 200 / k; o.getContext('2d').drawImage(cv, (cv.width - w) / 2, (cv.height - h) / 2, w, h, 0, 0, 320, 200); saves.shot(slot, o.toDataURL('image/jpeg', 0.7)); lastShot = Date.now(); } catch { } }
+/** Enlace para probar: ?probar, ?probar=casa… abre una partida avanzada que no toca ninguna de las guardadas. */
+function partidaDePrueba(begin) {
+  for (const k in saves) if (/^(setCur|write|morning|rewind|shot|rename|copy|remove|undo|clearBin|import)$/.test(k)) saves[k] = () => false;
+  const s = fresh(), donde = Q.get('probar'), zona = { casa: 'home', fonda: 'fonda', molino: 'molino', rio: 'rio', huerta: 'huerta' }[donde]; frozen = true;
+  Object.assign(s, { name: 'Partida de prueba', intro: true, tut: 7, ordTip: 1, roscaLetter: true, money: 1200, rep: 700, recipes: [...BREAD_ORDER], day: Number(Q.get('dia')) || 12, lata: 240, lataF: 2, home: { planta: true, alfombra: true, sillon: true }, bag: { mora: 3, romero: 2, trucha: 1 }, total: { ...s.total, sold: 348, earned: 4120 }, baked: { barra: 130, hogaza: 64, mollete: 52, integral: 20, chapata: 9 } });
+  for (const id of NEIGH_ORDER) { s.met[id] = s.gave[id] = true; s.pts[id] = 20; } for (const k in ING) s.ing[k] = 40; for (const id of UPG_ORDER) s.up[id] = true;
+  if (donde) s.hecho = { dormidos: 1 };
+  cam.zoom = cam.zoomTo = 0.72; frame.snap = true; begin(0, s);
+  if (zona || donde === 'verbena') { const t = setInterval(() => { if (toma.a) return void saltaToma(); if (ui.dialogOpen) return void ui.dlgNext?.(); if (!canNavigate() || !R || tweens.length) return; clearInterval(t); zona ? travel(zona) : aLaVerbena(); }, 250); }
+}
 /** Recarga la página y entra directa en una libreta (tras rebobinar o cambiar de partida). */
 function jump(i) { frozen = true; if (i != null) sessionStorage.setItem('pantastic-go', String(i)); location.reload(); }
 const lvl = () => { let l = 0; REP.forEach((r, i) => { if (S.rep >= r.at) l = i; }); return l; };
@@ -3391,6 +3401,7 @@ function connectGame(){
     else { const previous=S.last; startDay(); if(!R.ended&&mode!=='fiesta')awayReport(previous); }
   };
   if (TEST) { S = fresh(); vidaDefaults(S); S.intro = true; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; if (Q.has('rich')) { S.money = 3000; S.rep = 700; S.recipes = BREAD_ORDER.filter(x => x !== 'rosca'); NEIGH_ORDER.forEach(id => { S.met[id] = true; S.pts[id] = 20; S.gave[id] = true; }); S.tut = 7; S.roscaLetter = true; S.recipes.push('rosca'); for (const k in ING) S.ing[k] = 40; if (Q.has('up')) UPG_ORDER.forEach(id => S.up[id] = true); S.day = Number(Q.get('day') || 5); } if(Q.has('firma'))S.firma=FACIL.map(t=>t.map(p=>[...p])); applyUpgrades(); cam.zoom = cam.zoomTo = 0.72; startDay(true); frame.snap = true; }
+  else if (Q.has('probar')) partidaDePrueba(begin);
   else {
     mode = 'title'; cam.zoom = cam.zoomTo = 1.0; frame.snap = true; music('title');
     const go = sessionStorage.getItem('pantastic-go'); sessionStorage.removeItem('pantastic-go'); const rec = go != null ? saves.read(Number(go)) : null;

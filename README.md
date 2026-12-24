@@ -98,6 +98,10 @@ En la pausa están el modo tranquilo (más tiempo, nada se quema, nadie se va), 
 
 Cada navegador guarda las suyas, en tres tarros de la portada. Se pueden copiar, volver a una de las tres últimas mañanas o llevárselas en un archivo `.pan` a otro sitio. Las partidas de ediciones anteriores se siguen abriendo.
 
+## Probar sin empezar de cero
+
+Añadiendo `?probar` a la dirección se abre una partida avanzada que no toca ninguna de las guardadas. Con un sitio, lleva derecho: `?probar=casa`, `fonda`, `rio`, `huerta`, `molino` o `verbena`. Y con `&dia=7` se elige el día (los domingos hay concurso; los miércoles, mercadillo; los viernes, lonja).
+
 ## Por dentro
 
 Está hecho con three.js, sin motor ni modelos comprados. Personajes, casas, árboles, letras y utensilios se esculpen con código como si fueran mazapán (`tools/mazapan`) y se guardan prensados en `src/*.bin`. La interfaz también son objetos: vive en la misma escena que el pueblo.
