@@ -49,6 +49,7 @@ import { montarTelon, telon } from './telon.js';
 import { montarVestidor, reposo } from './viste.js';
 import { toma, rueda, saltaToma } from './tomas.js';
 import { despertar, umbral } from './historia.js';
+import { hornada } from './hornada.js';
 import { cartaHTML } from './carta.js';
 import { tarda } from './ficha.js';
 import { anochece, apunta } from './anochecer.js';
@@ -1921,56 +1922,35 @@ function startFiesta(resume=false) {
     S.celebrating=S.day;
     S.fiesta = true; S.hornadas = (S.hornadas || 0) + 1; S.lastFiesta = S.day; save();
   }
-  const guest=Object.keys(S.gave).find(k=>S.gave[k]&&NEIGH[k])||'lana';
-  const host=S.hornadas===1?guest:NEIGH_ORDER[(S.hornadas-2)%NEIGH_ORDER.length];
-  R.today.honor=host;
-  const keep=R.carry;mode='fiesta'; document.body.classList.add('in-hornada');
-  $('#fiesta-ready')?.remove(); ui.clearToasts();motif(); ui.show('#hud', false); ui.prompt(null); ui.clearWorld(); ui.fade(1); music(null);
-  setTimeout(() => {
-    for (const c of R.cust) removeCustomer(c); R.cust = []; R.time = 19.1 * 60; setCarry({ id: 'rosca', n: batchN(), stage: 'baked', q: 3 }); refreshBaskets();
-    setUpgrade('farolillos', true); const cx = -1.8, cz = 4.7;
-    pan.x = cx-.54; pan.z = cz; pan.yaw = pan.yawTo = .37;
-    fiesta = { keep,host, t: 0, guests: [], cx, cz, card: -1, stall:W.up.puesto.visible };
-    W.up.puesto.visible=false;
-    NEIGH_ORDER.forEach((id, i) => { const ch = nbChar[id] ||= makeChar(NEIGH[id].look); const a = -0.3 + i / 6 * (Math.PI + 0.6); ch.x = cx + Math.cos(a) * 3.3; ch.z = cz + 0.5 - Math.sin(a) * 2.1; ch.yaw = ch.yawTo = Math.atan2(cx - ch.x, cz - ch.z); if(id===host){ch.x=cx+.58;ch.z=cz-.09;ch.yaw=ch.yawTo=-.37;ch.say('happy',8);} ch.sit=false;ch.speed=0;ch.lookAt=null;ch.root.position.y=walkingHeight(ch.x,ch.z);ch.act('dance'); ch.at = i * 0.4; scene.add(ch.root); fiesta.guests.push(ch); });
-    for (let i = 0; i < 6; i++) { const ch = makeChar(randomLook(900 + i)); const sd = i % 2 ? 1 : -1; ch.x = cx + sd * (5 + Math.floor(i / 2) * 1.3); ch.z = cz - 0.8 + Math.floor(i / 2) * 1.1; ch.yaw = ch.yawTo = -sd * 0.9; ch.act('dance'); ch.at = i * 0.7; scene.add(ch.root); fiesta.guests.push(ch); }
-    if (miga) { miga.root.position.y = 0; miga.x = cx + 1.95; miga.z = cz + 0.25; miga.act('dance'); }
-    cam.zoomTo = 0.8; cam.pitchTo = 0.15; ui.fade(0); music('fiesta');
-  }, 900);
+  const guest=Object.keys(S.gave).find(k=>S.gave[k]&&NEIGH[k])||'lana',primera=!S.fin,keep=R.carry;
+  R.today.honor=S.hornadas===1?guest:NEIGH_ORDER[(S.hornadas-2)%NEIGH_ORDER.length];
+  mode='fiesta'; document.body.classList.add('in-hornada');
+  $('#fiesta-ready')?.remove(); ui.clearToasts();motif(); ui.show('#hud', false); ui.prompt(null); ui.clearWorld(); music(null);
+  const otros=[];
+  const acaba=()=>{
+    for(const c of otros)releaseCharacter(c);for(const id of NEIGH_ORDER)nbChar[id]?.root.removeFromParent();
+    if(!S.up.farolillos)setUpgrade('farolillos',false);
+    if(miga){miga.root.position.y=.48;miga.x=-1;miga.z=-3.85;miga.yaw=miga.yawTo=0;miga.action=null;miga.speed=0;}
+    Object.assign(pan,{x:0,z:2.2,yaw:0,yawTo:0,action:null,speed:0,goto:null});setCarry(keep);
+    S.fin||=S.day;templa(S,true);R.calor0=calorDe(S);fiesta=null;document.body.classList.remove('in-hornada');frame.snap=true;mode='play';endDay();
+  };
+  if(!TOMAS){fiesta={vivos:[]};return void setTimeout(acaba,60);}
+  telon(()=>{
+    for(const c of [...R.cust])removeCustomer(c);R.cust=[];for(const c of R.stroll)scene.remove(c.ch.root);R.stroll=[];
+    R.time=19.2*60;setCarry(null);refreshBaskets();RIN?.calla();ui.clearWorld();
+    for(let i=0;i<6;i++)otros.push(makeChar(randomLook(900+i)));
+    fiesta=hornada({pan,S,miga,primera,otros,char:id=>nbChar[id]||=makeChar(NEIGH[id].look),
+      foto(){const c=retrata(1200,750);S.foto=achica(c,384,240);save();if(!TEST)saves.shot(slot,achica(c,320,200));return c;},
+      copia:{titulo:primera?'Estamos todos':`La Hornada, día ${S.day}`,pie:primera?'Pantastic! · un juego de Pan para Pan':'',nombre:`Migas-dia-${S.day}.png`},
+      fin:acaba});
+  });
 }
-const FIESTA_CARDS = ['La noche de la Hornada', 'Ocho roscas, un pueblo entero y el horno de la abuela otra vez caliente.', 'En Migas el pan nunca fue solo pan.<small>Era la excusa para juntarse.</small>', 'Gracias por hornear.<small>Pantastic! · un juego de Pan para Pan</small>'];
-function updateFiesta(dt) {
-  const f = fiesta; if (!f) return; f.t += dt;
-  const closeUp=f.t<(S.hornadas>1?7.8:14);
-  cam.yawTo = reduced()?0:closeUp?-.09+.07*Math.sin(f.t*.12):.28*Math.sin(f.t*.12);
-  cam.zoomTo=closeUp?(innerWidth<innerHeight?.49:.324):.72;cam.pitchTo=closeUp?.96:.25;
-  if (!reduced() && Math.random() < dt * 2.5) burst('confetti', f.cx + (Math.random() - 0.5) * 9, 3 + Math.random() * 2, f.cz + (Math.random() - 0.5) * 5, 8, { spread: 1 });
-  for (const g of f.guests) { if (g.action !== 'dance') g.act('dance'); updateChar(g, dt); }
-  if (pan.action !== 'dance' && f.card>=1) { setCarry(null); pan.act('dance'); }
-  const span=S.hornadas>1?3.2:6.5;
-  const k = Math.floor((f.t - 1.5) / span);
-  if(k!==f.card&&k>=0&&k<FIESTA_CARDS.length){
-    f.card=k;
-    const voice=NEIGH[f.host].n;
-    if(k===0){
-      const card=ui.card(`${FIESTA_CARDS[0]}<br><button class="btn main" style="pointer-events:auto;margin-top:12px">Partir con ${voice}</button>`,0);
-      card.querySelector('button').onclick=()=>{
-        if(f.card!==0||f!==fiesta)return;
-        f.t=1.5+span+.01;sfx('perfect');burst('crumb',f.cx,1.8,f.cz,22);motif();
-      };sfx('fanfare');
-    }else if(k===1){
-      ui.card(`${voice} parte la primera rosca contigo.<small>${memoryLine(f.host)}</small>`,0);
-      if(!reduced())burst('confetti',f.cx,2.7,f.cz,24);
-    }else if(k===2){
-      const supper=S.table.school?.group?'Lana ha tejido un mantel para la mesa larga.':'Lana extiende los dos manteles de la escuela.';
-      ui.card(supper+'<small>Zarza lee la carta de la abuela. «Hoy hay sitio para todos».</small>',0);motif();
-    }else ui.card(FIESTA_CARDS[3],0);
-  }
-  if (f.t > 1.5 + span * FIESTA_CARDS.length && !f.btn) {
-    f.btn = true; const d = ui.card(`${FIESTA_CARDS[3]}<br><button class="btn main" style="margin-top:18px;pointer-events:auto">Seguir horneando</button>`, 0); d.style.pointerEvents = 'auto';
-    d.querySelector('button').onclick = () => { d.remove(); ui.fade(1); setTimeout(() => { for(const g of f.guests){if(Object.values(nbChar).includes(g))g.root.removeFromParent();else releaseCharacter(g);} W.up.puesto.visible=f.stall;fiesta = null; cam.yawTo = 0; cam.pitchTo = 0; cam.zoomTo = 0.72; if (!S.up.farolillos) setUpgrade('farolillos', false); if (miga) { miga.root.position.y = 0.48; miga.x = -1; miga.z = -3.85; miga.action = null; } pan.action = null; setCarry(f.keep); document.body.classList.remove('in-hornada'); mode='play';endDay();ui.fade(0); }, 800); };
-  }
+/** Lo que se está viendo, en un lienzo aparte. */
+function retrata(w,h){
+  render();const cv=document.getElementById('c'),o=document.createElement('canvas');o.width=w;o.height=h;
+  const k=Math.max(w/cv.width,h/cv.height),a=w/k,b=h/k;o.getContext('2d').drawImage(cv,(cv.width-a)/2,(cv.height-b)/2,a,b,0,0,w,h);return o;
 }
+const achica=(c,w,h)=>{const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,0,0,w,h);return o.toDataURL('image/jpeg',.74);};
 
 // ---------- interacción ----------
 const homeMark=new THREE.Vector3();
@@ -3133,7 +3113,7 @@ function frame(dt) {
   tSec += dt; windU.value = tSec * (R?.weather === 'viento' ? 2.2 : 1);
   if (mode === 'play' || mode === 'knead') updatePlay(dt);
   else if (mode === 'reveal') { updateReveal(dt); updateChar(pan, dt); if (miga) updateChar(miga, dt); if (leva) updateChar(leva, dt); ui.prompt(null); }
-  else if (mode === 'fiesta') { updateFiesta(dt); updateChar(pan, dt); if (miga) updateChar(miga, dt); }
+  else if (mode === 'fiesta') { const v = fiesta?.vivos || []; for (const c of v) updateChar(c, dt); for (const c of [pan, miga]) if (c && !v.includes(c)) updateChar(c, dt); }
   else if (mode === 'title') updateChar(pan, dt);
   else { updateChar(pan, dt); if (R) for (const c of R.cust) updateChar(c.ch, dt); }
   if (mode === 'summary' && R?.ended && !toma.a && !ui.modalOpen && !ui.dialogOpen) { frame.sw = (frame.sw || 0) + dt; if (frame.sw > 2.2) { frame.sw = 0; R.showSum?.(); } } else frame.sw = 0;
@@ -3149,7 +3129,7 @@ function frame(dt) {
   const focus = tm ? { ...tm.foco } : fittingRoom ? (fittingPortrait
     ? {x:pan.x,z:pan.z+1.15,y:-.88}
     : {x:pan.x+Math.min(1.45,innerWidth/innerHeight*.84),z:pan.z,y:-.04})
-    : speaking ? speaking.focus : counter ? counter.focus : photo ? { x:pan.x, z:pan.z, y:pan.root.position.y-.12 } : frame.df ? frame.df : inHome ? { x: clamp(pan.x, zc[0], zc[1]), z: clamp(pan.z - 0.5, zc[2], zc[3]) } : mode === 'reveal' && R.reveal[0] ? { x: clamp(UPG[R.reveal[0]].at[0], -11, 11), z: clamp(UPG[R.reveal[0]].at[2], -3.4, 8) } : mode === 'title' ? { x: 0, z: 0.5 } : mode === 'knead' ? { x: 0.0, z: -4.5 } : mode === 'fiesta' && fiesta ? { x: fiesta.cx, z: fiesta.cz + 0.3 } : ui.dialogOpen && cur?.cust ? { x: -2, z: cur.cust.ch.z + 0.3 } : { x: clamp(pan.x + (pan.vx || 0) * 0.32, -18.5, 18.5), z: clamp(pan.z + (pan.vz || 0) * 0.22 + (inside ? -0.6 : 0.2), -3.4, 10.5) };
+    : speaking ? speaking.focus : counter ? counter.focus : photo ? { x:pan.x, z:pan.z, y:pan.root.position.y-.12 } : frame.df ? frame.df : inHome ? { x: clamp(pan.x, zc[0], zc[1]), z: clamp(pan.z - 0.5, zc[2], zc[3]) } : mode === 'reveal' && R.reveal[0] ? { x: clamp(UPG[R.reveal[0]].at[0], -11, 11), z: clamp(UPG[R.reveal[0]].at[2], -3.4, 8) } : mode === 'title' ? { x: 0, z: 0.5 } : mode === 'knead' ? { x: 0.0, z: -4.5 } : ui.dialogOpen && cur?.cust ? { x: -2, z: cur.cust.ch.z + 0.3 } : { x: clamp(pan.x + (pan.vx || 0) * 0.32, -18.5, 18.5), z: clamp(pan.z + (pan.vz || 0) * 0.22 + (inside ? -0.6 : 0.2), -3.4, 10.5) };
   if(inside && !R?.decor && !ui.dialogOpen && !ui.modalOpen && mode==='play' && innerWidth<innerHeight*.9 && R.slots.some(c=>c?.bub)){
     // En vertical, dejar un margen junto al mostrador para el pedido.
     focus.x-=1.39*clamp((.9-pan.x)/1.5,0,1)*clamp((pan.x+4.8)/1.8,0,1);
@@ -3167,7 +3147,7 @@ function frame(dt) {
     }
   }
   // Bajo techo: la corteza del obrador se levanta y la cámara mira desde arriba.
-  const bajo = cam.libre?.cerrado ? false : tm ? tm.bajo : !R?.zone && (mode === 'knead' || mode === 'fiesta' ? mode === 'knead' : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
+  const bajo = cam.libre?.cerrado ? false : tm ? tm.bajo : !R?.zone && (mode === 'fiesta' ? false : mode === 'knead' ? true : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
   frame.bajo = bajo;
   cam.fueraTo = tm ? tm.fuera : R && !R.zone && !bajo && mode === 'play' && !speaking && !counter && !photo && !fittingRoom ? 1 : 0;
   if (cam.fueraTo && !tm) { focus.x = clamp(focus.x, -20.5, 20.5); focus.z = Math.min(focus.z, 9.4) - .9; }
@@ -3284,7 +3264,7 @@ function connectGame(){
     if(toma.a&&!ui.modalOpen&&!ui.dialogOpen){if(['e',' ','enter','escape'].includes(k)){e.preventDefault();if(!e.repeat)saltaToma(k==='escape');}return;}
     if(ui.modalOpen && panelInput(e,k))return;
     if (k === 'tab' || ((k === ' ' || k === 'enter') && mode !== 'title' && !e.target.matches?.('input,textarea'))) e.preventDefault(); if (e.repeat) return; initAudio(); resumeAudio();
-    if(mode==='fiesta'&&['e','enter',' '].includes(k))return $('.fiesta-card button')?.click();
+    if(mode==='fiesta')return;
     if (k === 'm') return ui.toast(toggleMute() ? 'Sin sonido' : 'Con sonido');
     if (ui.dialogOpen) {
       if(k==='arrowleft')ui.dlgBack?.();

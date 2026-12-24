@@ -69,7 +69,7 @@ export function casa(W, id, x, z, rot = 0, o = {}) {
 // Cada sitio tiene su centro y lo lejos que llega cuando está hecho del todo.
 export const ZONAS = {
   horno: [0, -2.4, 10.4], lana: [-20.8, -.6, 9.6], tejo: [-20, -8.2, 14], brinco: [22, .4, 8.6], charca: [28.4, 1, 10.5], pua: [-20.6, 10.8, 9.6], zarza: [20.6, 10.8, 9.6], ulular: [18.6, -6.4, 9.6],
-  plaza: [-9.4, 7.2, 9.6], estanque: [11.4, 8.8, 9], casa: [13.4, -3.6, 8], fondo: [0, -16, 21],
+  plaza: [-9.4, 7.2, 9.6], estanque: [11.4, 8.8, 9], paseo: [1.0, 12.6, 8.4], casa: [13.4, -3.6, 8], fondo: [0, -16, 21],
 };
 const ahora = Object.fromEntries(Object.keys(ZONAS).map(k => [k, 1])), meta = { ...ahora }, ondas = [];
 const bruto = (() => { const f = new Float32Array(CAL.nx * CAL.nz); const s = Math.sin, c = Math.cos; for (let j = 0; j < CAL.nz; j++) for (let i = 0; i < CAL.nx; i++) { const x = CAL.x0 + (i + .5) / CAL.nx * CAL.w, z = CAL.z0 + (j + .5) / CAL.nz * CAL.h; f[i + j * CAL.nx] = .9 * s(x * .62 + 1.3 * s(z * .41)) + .7 * c(z * .77 + 1.1 * s(x * .53)) + .45 * s(x * 1.9 + z * 1.3); } return f; })();
@@ -122,6 +122,7 @@ export const firmarTejado = (k = 1) => { FIRMAK.value = CORTE.t ? k : 0; };
 export function tejado(W) {
   const eje = new THREE.Group(); eje.position.set(0, 2.9, -6.9); scene.add(eje);
   const tapa = pieza('tapa', { parent: eje, p: [0, -2.9, 6.9], rol: 'tejado' }), cara = new THREE.Group(); scene.add(cara);
+  pieza('chimenea', { parent: eje, p: [6.72, .98, 1.7] });
   // Las letras de la casa, horneadas aparte y puestas de pie sobre la corteza.
   const r = rotuloFijo('Pantastic!', { alto: 1.55, arco: .022, baila: .05, aire: .02 }); r.position.set(0, 2.66, 2.75); r.rotation.x = -.10; eje.add(r);
   for (let i = 0; i < 11; i++) { const x = (i - 5) * .82, bm = mat('#fff3cf', { emissive: '#ffcc77', ei: .4, nocache: true }); W.lamps.push(bm); mesh(G.sph(.10, 8, 6), bm, { parent: eje, p: [x, 3.30 - x * x * .040, 3.42 - x * x * .012], cast: false }); }

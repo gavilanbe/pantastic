@@ -1,8 +1,8 @@
 // El horno del obrador, por fuera y por dentro. Coordenadas del mueble: solera
 // en y=1.11, boca hacia +z. Los tiros de latón son sus ojos.
-import {smin,smax,clamp,paso,lerp,ruido,esfera,huevo,dedo,bloque,rosca,taco,churro,junta,quita,corta,crece,rugoso,girada} from './sdf.mjs';
+import {smin,smax,clamp,paso,lerp,ruido,esfera,huevo,dedo,bloque,rosca,taco,churro,junta,quita,corta,crece,rugoso,girada,movida} from './sdf.mjs';
 import {P} from './capa.mjs';
-import {hx,mez} from './obra.mjs';
+import {hx,mez,C,corteza,siembra} from './obra.mjs';
 const {hypot,sin,cos,PI,abs,max,min,atan2,asin,floor,round,sqrt}=Math;
 const forma=(f,c,r)=>({f,c,r});
 const TERRA=['#dd7c4e','#cf683f','#e99260','#c2552f','#e5864f','#d8734a'].map(hx),MORT=hx('#f6dfb9'),HOLL=hx('#2c1512');
@@ -95,4 +95,17 @@ const palmatoria=()=>({aire:1,h:.010,luz:.14,capas:[
   {id:'l',h:.0082,rug:.28,col:lat,partes:[P(quita(taco([0,.018,0],.100,.018,.012),taco([0,.036,0],.082,.020,.010),.006),0,0),P(taco([0,.034,0],.038,.020,.008),0,.012),P(rosca([.124,.026,0],.032,.0095,[PI/2,0,0]),0,.006)]},
   {id:'c',h:.0082,rug:.55,wc:.6,col:(x,y,z)=>mez(hx('#fff3d6'),hx('#ffd58a'),paso(.10,.20,y)),brillo:(x,y,z)=>.42*paso(.10,.19,y),partes:[P(junta(.012,taco([0,.112,0],.029,.074,.010),dedo([.028,.172,.004],[.031,.098,.006],.008,.0125),dedo([-.010,.180,.026],[-.013,.128,.030],.007,.011),dedo([-.022,.178,-.018],[-.025,.088,-.020],.007,.012)),0,0)]},
   {id:'m',h:.006,rug:.9,col:hx('#3a2420'),partes:[P(dedo([0,.180,0],[.004,.212,.002],.0055,.0045),0,0)]}],granos:[]});
-export const HORNO={esmaltada,palmatoria,narizhorno,horno,hornodentro,brasas,tizon,tirohorno,ojohorno,parpado,palahorno,rociador};
+// ---------- la chimenea ----------
+// Alta y torcida: se tiene que ver desde la plaza por encima del rótulo.
+const TX=y=>.20*sin(y*1.18-.3)+.10*sin(y*2.5)+.045*y,TZ=y=>.07*sin(y*1.7+1.1),TR=y=>.455-.022*y+.24*Math.exp(-y*2.2),CH=4.35,NL=8,RL=.42;
+const lch=(x,y,z)=>ladr(atan2(z-TZ(y),x-TX(y))*RL,y,2*PI*RL/NL,.235);
+function chimenea(){
+  const q=[TX(CH),CH,TZ(CH)],lad=forma((x,y,z)=>smax(smax(hypot(x-TX(y),z-TZ(y))-TR(y)-.034*paso(-.004,.030,lch(x,y,z)[0]),y-CH,.05),-.5-y,.02)*.80,[.2,CH/2-.2,0],CH/2+.8);
+  const aro=rosca([q[0],CH-.01,q[2]],.40,.128),som=girada(corta(huevo([0,0,0],[.52,.30,.50]),forma((x,y,z)=>-.02-y,[0,0,0],9),.05),[.10,0,-.17]),gorro=movida(som,[q[0]+.05,CH+.50,q[2]]);
+  const g=siembra(gorro.f,{n:22,centro:[q[0]+.05,CH+.55,q[2]],radio:1.1,semilla:5,vale:(p,n)=>n[1]>.35,r:[.045,.022,.028],cols:[C.miga,C.mantequilla,hx('#e9c68b')],sep:.12});
+  const az=[];for(let i=0;i<20;i++){const a=i/20*2*PI+.13*sin(i*7),r=.40+.05*sin(i*3.1);az.push({p:[q[0]+cos(a)*r,CH+.112,q[2]+sin(a)*r],n:[0,1,0],r:[.026,.022,.026],giro:i,col:C.glasa,rug:.7});}
+  return {aire:1,h:.05,luz:.8,capas:[{id:'ladrillo',h:.040,col:(x,y,z)=>{const [d,id]=lch(x,y,z),dn=hypot(x-q[0],z-q[2]);return mez(mez(mez(MORT,tono(TERRA,id,x,y,z),paso(-.010,.012,d)),HOLL,paso(CH-.75,CH+.02,y+.10*ruido(x*5,y*5,z*5))*.62),HOLL,y>CH-.6&&dn<.29?1:0);},rug:.9,partes:[P(lad,0,0)],quita:[P(taco([q[0],CH+.1,q[2]],.275,.55,.03),0,.02)]},
+    {id:'aro',h:.034,col:corteza(C.dorado,C.corteza,C.tostado,{y0:CH-.15,y1:CH+.14}),rug:.45,partes:[P(aro,0,0)]},{id:'patas',h:.03,col:C.hierro,partes:[0,1,2].map(i=>{const a=i*2.09+.5;return P(dedo([q[0]+cos(a)*.33,CH+.06,q[2]+sin(a)*.33],[q[0]+.05+cos(a)*.33,CH+.53,q[2]+sin(a)*.33],.026,.026),0,0);})},
+    {id:'gorro',h:.036,col:corteza(C.dorado,C.corteza,C.tostado,{y0:CH+.42,y1:CH+.85}),rug:.45,partes:[P(gorro,0,0)]}],granos:[...g,...az]};
+}
+export const HORNO={chimenea,esmaltada,palmatoria,narizhorno,horno,hornodentro,brasas,tizon,tirohorno,ojohorno,parpado,palahorno,rociador};

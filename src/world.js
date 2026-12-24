@@ -212,10 +212,7 @@ function bakery() {
     mesh(G.zbox(0.34, 1.16, 6.9, 1, 16), W.wainM, { parent: B, p: [s * 6.7, 0.52, -2.7] });
     mesh(G.zbox(0.4, 0.09, 6.95, 1, 16), woodM, { parent: B, p: [s * 6.7, 1.14, -2.7] });
   }
-  // tejado asomando por detrás y chimenea
-  mesh(G.box(1.0, 2.0, 1.0, 0.1), mat('#ffffff', { map: T.brick }), { parent: Tr, p: [5.1, 5.0, -6.6] });
-  mesh(G.box(1.25, 0.2, 1.25, 0.08), mat('#d9d2c4'), { parent: Tr, p: [5.1, 6.05, -6.6] });
-  W.chimney = [5.1, 6.3, -6.6];
+  W.chimney = [7.05, 8.5, -5.2]; // por donde sale el humo: la boca de la pieza «chimenea»
   // viga con lámparas
   mesh(G.box(13.2, 0.26, 0.26, 0.06), woodD, { parent: B, p: [0, 3.92, -5.5] });
   W.pendants = [];
@@ -925,7 +922,7 @@ const mp = butterfly(r * 3 + c * 2), star = mp.g; star.alas = [mp.wl, mp.wr]; g.
     W.cond.trasto = [EX - 1.45, EZ - 0.85, EX + 1.45, EZ + 0.85]; W.cond.feria = [EX - 1.55, EZ - 0.7, EX + 1.55, EZ + 0.7]; Tr.visible = Fe.visible = false; W.trastoSpot = [EX + 0.2, EZ - 1.35];
   }
   // indicadores en los dos extremos de la calle
-  for (const [x, z, txt, ry] of [[15.4, 2.4, 'Fonda  ›', -0.3], [-15.4, 6.3, '‹  Molino', 0.3], [22.4, 6.3, 'Fonda  ›', -0.3], [-22.4, 2.4, '‹  Molino', 0.3], [3.3, 12.4, 'Al río', 0]]) { const g = group({ parent: scene, p: [x, 0, z], r: [0, ry, 0] }); waysign(g,txt); W.circles.push([x, z, 0.25]); }
+  for (const [x, z, txt, ry] of [[15.4, 2.4, 'Fonda  ›', -0.3], [-15.4, 6.3, '‹  Molino', 0.3], [22.4, 6.3, 'Fonda  ›', -0.3], [-22.4, 2.4, '‹  Molino', 0.3], [3.3, 12.4, 'Al río', 0]]) { const g = group({ parent: scene, p: [x, 0, z], r: [0, ry, 0] }); waysign(g,txt); if (txt === 'Al río') W.alRio = g; W.circles.push([x, z, 0.25]); }
 }
 /** Estilo del obrador tras la reforma. */
 export function setDucklings(n) { W.ducklings.forEach((d, i) => { d.g.visible = d.ring.visible = i < n; }); }
@@ -1026,7 +1023,8 @@ export function updateWorld(dt, hour, o = {}) {
   for (const m of W.findMesh) if (m.visible) { m.rotation.y = t * 2; m.position.y = 0.35 + Math.sin(t * 3 + m.position.x) * 0.08; }
   W.hh.rotation.z = -(hour % 12) / 12 * Math.PI * 2; W.mh.rotation.z = -(hour % 1) * Math.PI * 2;
   moverCielo(W, dt, hour, o);
-  smokeT -= dt; if (smokeT < 0) { smokeT = 0.35; burst('steam', W.chimney[0], W.chimney[1], W.chimney[2], 1, { spread: 0.3 }); }
+  // La chimenea no miente: si no hay lumbre, no hay humo.
+  { const f = W.sinHumo ? 0 : Math.min(1, o.fire ?? 1); smokeT -= dt; if (f > .06 && smokeT < 0) { smokeT = .62 - .36 * f; burst('steam', W.chimney[0], W.chimney[1], W.chimney[2], 1, { spread: .3, tam: 1 + f }); } }
 }
 /** Dibuja la pizarra del día. */
 export function drawBoard(title, lines) {

@@ -41,7 +41,7 @@ const SUELTOS = [[-10.2, 7], [-5.4, 5.6], [8.2, 6.4], [2.2, 7.8], [-15.4, 5.2], 
  * Devuelve { suelta() } para dejar el pueblo al irse a dormir.
  */
 export function anochece(g) {
-  const { S, R } = g, m0 = { ...calorDe(S), ...R.calor0 }, m1 = calorDe(S), m = { ...m0 }, ap = innerWidth > innerHeight, bocas = R.today.bocas || [], total = max(R.today.sold || 0, bocas.length), lista = muestra(bocas, reduced() ? 5 : 16), vuelan = new Set(), gente = new Map(), chi = new THREE.Vector3(5.1, 5.6, -6.6);
+  const { S, R } = g, m0 = { ...calorDe(S), ...R.calor0 }, m1 = calorDe(S), m = { ...m0 }, ap = innerWidth > innerHeight, bocas = R.today.bocas || [], total = max(R.today.sold || 0, bocas.length), lista = muestra(bocas, reduced() ? 5 : 16), vuelan = new Set(), gente = new Map(), chi = new THREE.Vector3(W.chimney[0], W.chimney[1] - .5, W.chimney[2]);
   // Los panes vuelan con la última luz; la noche llega cuando cae el último.
   let cuenta = 0, caen = 0, listo = false, num = null, hora = 18.55;
   const lejos = ap ? { x: 0, y: 1, z: 3, zoom: 1.72, pitch: .12, yaw: 0 } : { x: 0, y: 3.4, z: .4, zoom: 1.62, pitch: .06, yaw: 0 };

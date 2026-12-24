@@ -21,7 +21,9 @@ function siembra(dir) {
 /** Tapa la pantalla, llama a `fn` y se abre. Lo que se cambie dentro no se ve cambiar. */
 export function telon(fn, o = {}) {
   if (!T.im || reduced()) { fn?.(); o.luego?.(); return; }
-  if (T.est) { const antes = T.fn; T.fn = () => { antes?.(); fn?.(); }; return; }
+  // Si ya está cerrándose, el cambio se suma; si está cerrado, se hace ya; si se abría, vuelve a cerrarse.
+  if (T.est === 1) { const antes = T.fn; T.fn = () => { antes?.(); fn?.(); }; if (o.luego) { const l = T.luego; T.luego = () => { l?.(); o.luego(); }; } return; }
+  if (T.est === 2) { T.espera = max(T.espera, .06); if (o.luego) { const l = T.luego; T.luego = () => { l?.(); o.luego(); }; } fn?.(); return; }
   siembra(o.dir || 1); T.est = 1; T.k = 0; T.fn = fn; T.luego = o.luego; T.vel = o.vel || 1; sfx('whoosh', { v: .7, pitch: .8 }); setTimeout(() => sfx('poof'), 120 / T.vel);
 }
 export const tapado = () => T.est === 2, conTelon = () => T.est > 0;
@@ -47,7 +49,7 @@ export function montarTelon() {
 const F0 = { k: 0, est: 0, fn: null, m: null, vel: 1, espera: 0 };
 /** La boca del horno se traga la pantalla: sube el fuego, cambia el sitio y se apaga. */
 export function fogata(fn, o = {}) {
-  if (!F0.m || reduced()) { fn?.(); return; } if (F0.est) { const a = F0.fn; F0.fn = () => { a?.(); fn?.(); }; return; }
+  if (!F0.m || reduced()) { fn?.(); return; } if (F0.est === 1) { const a = F0.fn; F0.fn = () => { a?.(); fn?.(); }; return; } if (F0.est === 2) { F0.espera = max(F0.espera, .07); fn?.(); return; }
   F0.est = 1; F0.k = 0; F0.fn = fn; F0.vel = o.vel || 1; sfx('fire'); sfx('whoosh', { v: .8, pitch: .7 });
 }
 export const conFuego = () => F0.est > 0;

@@ -101,13 +101,39 @@ export async function migasFiesta({p,load,press,step,check}){
   });
   await p.click('.later');await step(.15);
   await check('La fiesta se puede aplazar sin vaciar las cestas',()=>game.mode==='play'&&game.R.shelf.rosca.length===8&&game.R.shelf.hogaza.length===5);
-  await press('y');await p.click('.celebrate');await p.waitForTimeout(1080);
-  await check('La Hornada consume exactamente ocho roscas',()=>game.mode==='fiesta'&&!game.R.shelf.rosca.length&&game.R.shelf.hogaza.length===5);
-  await step(2.6);await p.click('.fiesta-card button');await step(.2);
-  await check('El primer corte se puede adelantar con el anfitrión',()=>document.querySelector('.fiesta-card').textContent.includes('primera rosca contigo'));
-  await step(29);await p.click('#ui button:text("Seguir horneando")');await p.waitForSelector('[data-sleep]');
+  await press('y');await p.click('.celebrate');
+  await check('La Hornada consume exactamente ocho roscas',()=>game.S.hornadas===1&&!game.R.shelf.rosca.length&&game.R.shelf.hogaza.length===5);
+  await p.waitForSelector('[data-sleep]');
   await check('El cierre de fiesta paga el sobrante y concilia caja',()=>game.mode==='summary'&&game.S.night.left===5&&game.S.night.stall>0&&game.S.night.net===game.S.money-3000);
   await p.evaluate(()=>{window.total=game.S.money;game.endDay();});
   await check('El cierre es único',()=>game.S.money===window.total&&game.S.hornadas===1);
+  // ---- la primera Hornada, jugada ----
+  const monta=async()=>{await load('?test&rich&up&day=14&tomas');await p.evaluate(()=>{const {R,S}=game;R.spawns=[];R.repT=[];S.fin=0;S.firma=[[[-.6,-.2],[0,-.3],[.6,-.2]],[[-.6,.2],[0,.1],[.6,.2]]];game.time(17.6);game.stock('rosca',8);game.step(.04);game.ui.closeModal();game.startFiesta();});};
+  const hasta=async(f,seg=40)=>{for(let i=0;i<seg*4;i++){if(await p.evaluate(f))return true;await step(.25);}return false;};
+  await monta();
+  await hasta(()=>game.faena.a?.nombre==='soplar');
+  await check('Sin lumbre no hay humo, y soplar es cosa tuya',()=>game.W.sinHumo===true&&game.faena.a.nombre==='soplar'&&!!document.querySelector('#hands .a0'));
+  await p.keyboard.down('e');await step(1.1);await p.keyboard.up('e');await step(.2);
+  const uno=await p.evaluate(()=>game.faena.a.estado().hecho);
+  await p.keyboard.down('e');await step(2.4);await p.keyboard.up('e');
+  const ahogo=await p.evaluate(()=>game.faena.a.estado());
+  assert.ok(uno>.3&&ahogo.toses===1&&ahogo.hecho<.85,'Quedarse sin aire hace toser y baja el fuego: '+JSON.stringify([uno,ahogo]));
+  for(let i=0;i<6&&await p.evaluate(()=>game.faena.a?.nombre==='soplar'&&game.faena.a.viva);i++){await step(1.3);await p.keyboard.down('e');await step(1.2);await p.keyboard.up('e');}
+  await hasta(()=>game.faena.a?.nombre==='rosca'&&game.faena.a.viva);
+  await check('Con el horno encendido sale humo y Migas se acaba de hacer',()=>!game.W.sinHumo&&Object.values(game.calor.meta).every(v=>v===1));
+  await step(.5);await p.keyboard.down('e');await step(.4);await p.keyboard.up('e');
+  await check('Soltar pronto no parte la rosca',()=>game.faena.a?.nombre==='rosca'&&game.faena.a.viva);
+  await p.keyboard.down('e');await step(1.5);await p.keyboard.up('e');
+  await check('Tirando todos, se parte',()=>game.faena.a?.nombre!=='rosca'||!game.faena.a.viva);
+  // Cada toque pasa una frase; Escape lleva a la foto.
+  await step(6);await press('Escape');await hasta(()=>game.faena.a?.nombre==='foto',12);
+  await check('Pasarla entera lleva a la foto, con todos',()=>game.faena.a?.nombre==='foto'&&/^data:image/.test(game.S.foto||''));
+  await step(1.2);await press('e');await hasta(()=>game.mode==='summary',10);
+  await check('Después del final el pueblo se queda hecho',()=>game.S.fin===14&&Object.values(game.calor.meta).every(v=>v===1)&&!document.body.classList.contains('in-hornada')&&!game.W.sinHumo);
+  // Desde el primer segundo, también.
+  await monta();await step(1.6);await press('Escape');await hasta(()=>game.faena.a?.nombre==='foto',12);
+  await check('Escape desde el principio deja la partida igual de acabada',()=>game.faena.a?.nombre==='foto');
+  await step(1.2);await press('e');await hasta(()=>game.mode==='summary'&&!!document.querySelector('[data-sleep]'),30);
+  await check('Y se llega a dormir',()=>game.S.fin===14&&!!document.querySelector('[data-sleep]'));
 }
 

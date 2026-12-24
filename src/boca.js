@@ -31,7 +31,7 @@ let cerca0 = 1;
 /** Quita el horno de fuera, pone la bóveda y enciende sus dos luces. */
 export function adentro() {
   V || monta(); const H = W.hornoH.position, Zw = (l) => H.z + DZ + l, al = alta(); if (!V.g.visible) cerca0 = camera.near;
-  W.hornoFuera.visible = false; V.g.visible = true; V.fa.m.visible = al; for (const b of V.fa.g) b.visible = al; V.pala.visible = true; V.roc.visible = false; dentroU.value = .34; camera.near = .06; camera.updateProjectionMatrix();
+  W.hornoFuera.visible = false; V.g.visible = V.f.m.visible = true; V.fa.m.visible = al; for (const b of V.fa.g) b.visible = al; V.pala.visible = true; V.roc.visible = false; dentroU.value = .34; camera.near = .06; camera.updateProjectionMatrix();
   const l = W.ovenLight, rb = dressBakery.rebote; rb.c0 ??= rb.color.getHex(); l.position.set(H.x + .15, H.y + 2.05, Zw(-1.05)); l.color.setHex(0xffbe80); l.k = 3.4; l.distance = 6; rb.position.set(H.x - .25, H.y + 1.62, Zw(.70)); rb.k = 2.0; rb.distance = 4; dressBakery.motas.visible = false; return V;
 }
 export function afuera() {

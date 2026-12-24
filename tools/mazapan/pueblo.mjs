@@ -5,6 +5,7 @@ import {C,hx,mez,corteza,copa,toca,siembra,suelo,puerta,ventana,maceta,chimenea,
 import {APEROS} from './aperos.mjs';
 import {PECES} from './peces.mjs';
 import {HORNO} from './horno.mjs';
+import {MESA} from './mesa.mjs';
 const {hypot,sin,cos,PI,abs,max,min,atan2,floor}=Math;
 const forma=(f,c,r)=>({f,c,r});
 /** Miga de un corte: se queda siempre por dentro de la corteza. */
@@ -302,4 +303,5 @@ export const PIEZAS={
   ...APEROS,
   ...PECES,
   ...HORNO,
+  ...MESA,
 };
