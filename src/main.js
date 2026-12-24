@@ -104,6 +104,8 @@ import { barrer } from './barrer.js';
 import * as harina from './harina.js';
 import { G as OF, montarOficio, pasoOficio, golpe, novato, consejo } from './oficio.js';
 import { pasoHuerta } from './huerta.js';
+import { abreMolino, pasoMolino, ponMolino, callaTejo } from './molino.js';
+import { accionSiega, pasoSiega, dejaHoz, segando, apuntaCampo } from './siega.js';
 import { campanada, pasoCampana, sonando, quienViene } from './campana.js';
 import { firmar, zas, FACIL, remate } from './firma.js';
 import { firma } from './breads.js';
@@ -270,7 +272,7 @@ function startDay(first = false) {
   ripeTree(W,S);W.lagoon.watch=false;W.lagoon.wave=W.duckFeedT=0;
   setDucklings(S.ducklings || 0); R.espino = false; if (espino) scene.remove(espino.root);
   if (S.day > 1 && (S.day - 1) % 28 === 0 && !first && S.yearDay !== S.day) { S.yearDay = S.day; S.years = (S.years || 0) + 1; R.avisos.push({ html: `${S.years === 1 ? 'Un año' : `${S.years} años`} en Migas. Se nota: tu pan vale <b>un 3 % más</b>.`, cara: 'happy' }); }
-  const se = season(); R.cheap = se.cheap; setSeason(se); R.fair = wd === 6; R.fondaWant = sellable.filter(x => x !== 'rosca')[Math.floor(r() * Math.max(1, sellable.filter(x => x !== 'rosca').length))] || 'hogaza';
+  const se = season(); R.cheap = se.cheap; setSeason(se); ponMolino(W, S.trigal?.c, S.trigal ? S.day - S.trigal.d + (S.day > S.trigal.d && R.weather === 'lluvia' ? 1 : 0) : 0, S.gavillas || 0); apuntaCampo(S); R.fair = wd === 6; R.fondaWant = sellable.filter(x => x !== 'rosca')[Math.floor(r() * Math.max(1, sellable.filter(x => x !== 'rosca').length))] || 'hogaza';
   for (const [sn, bid] of [['verano', 'coca'], ['otoño', 'calabaza']]) if (se.n === sn && !S.recipes.includes(bid) && !first) luego(6000, () => { unlock(bid, `la feria de ${sn}`); }); R.fxT = 0; if (se.n === 'invierno' && R.weather === 'lluvia') R.weather = 'nubes';
   ui.setDay(S.day, DIAS[wd], R.weather, se.n); ui.setMoney(S.money); updRep();
   if ((S.day - 1) % 7 === 0 && S.day > 1 && !first) { const l = se.up.filter(x => S.recipes.includes(x)).map(x => BREADS[x].n.toLowerCase()); R.avisos.push({ html: `Empieza ${se.n === 'primavera' ? 'la' : 'el'} ${se.n}. Se lleva ${l.length ? `<b>${l.join('</b> y <b>')}</b>` : '<b>lo de siempre</b>'}.`, cara: 'happy' }, { html: `Y ${ING[se.cheap].n.toLowerCase()}, <b>a buen precio</b>.` }); }
@@ -2040,7 +2042,7 @@ function pondAction(){
 }
 let sinOlor = false;
 function findAction(wanted, wantedPlot) {
-  const px = pan.x, pz = pan.z, c = R.carry;
+  const px = pan.x, pz = pan.z, c = R.carry; if (segando()) return accionSiega(pan, c);
   if(!R.zone&&!wantedPlot&&Math.hypot(px-PUERTA[0],pz-PUERTA[1])<1.7&&readyFiesta())return {text:'Llamar a la Hornada',pos:[PUERTA[0],2.35,PUERTA[1]],fn:convocar};
   if(!R.zone&&!wantedPlot&&cercaArco(px,pz))return {activity:'verbena',text:'Cruzar a la Verbena',pos:[ARCO.x,3.9,ARCO.z+.3],fn:aLaVerbena};
   const tree=W.pickTree;
@@ -2059,7 +2061,7 @@ function findAction(wanted, wantedPlot) {
     if(R.zone==='molino'&&near('muela',1.45))return {text:R.milled?'Vuelve mañana para moler':'Moler trigo gratis',ok:!R.milled,activity:'muela',pos:[Z.st.muela[0],1.6,Z.st.muela[1]],fn:useMill};
     if (R.zone === 'molino' && near('tejo')) return { activity:'tejo',text: 'Hablar con Tejo', pos: [Z.npc[0], 2.3, Z.npc[1]], fn: openMolino, cust: n && { ch: n } };
     if (near('salir', 1.2)) return { activity:'salir',text: 'Volver al pueblo', pos: [Z.st.salir[0], 2.88, Z.st.salir[1]-.59], fn: () => travel(null) };
-    return null;
+    return R.zone === 'molino' ? accionSiega(pan, c) : null;
   }
   if (R.zone === 'home') {
     const H = W.home.st, near = (k, d = 1.25) => (!wantedPlot||wantedPlot===k) && Math.hypot(px - H[k][0], pz - H[k][1]) < d;
@@ -2355,7 +2357,7 @@ function aparta() {
     let luz = o.isMesh; o.traverse(q => { luz ||= q.isLight; });
     if (luz) o.traverse(q => { if (q.isMesh && q.layers.mask === 1) q.layers.set(CAPAS[k]); }); else guarda(o, k);
   }
-  for (const [g, k] of [[W.home.trophies, 'home'], [W.home.g, 'home'], [W.fonda?.g, 'fonda']]) if (g && !lejanos.some(l => l.o === g)) guarda(g, k); acerca(null);
+  for (const [g, k] of [[W.home.trophies, 'home'], [W.home.g, 'home'], [W.fonda?.g, 'fonda'], [W.molino.g, 'molino']]) if (g && !lejanos.some(l => l.o === g)) guarda(g, k); acerca(null);
 }
 function acerca(z) { lejos = z; zonaALaVista(z); for (const l of [camera.layers, sun.shadow.camera.layers]) l[z ? 'disable' : 'enable'](PUEBLO); for (const [k, n] of Object.entries(CAPAS)) for (const l of [camera.layers, sun.shadow.camera.layers]) l[k === z ? 'enable' : 'disable'](n); for (const { o, k } of lejanos) o.visible = k === z; for (const [k, l] of Object.entries(zoneCh)) for (const c of l) c.root.visible = k === z; }
 /** La vitrina: cada pan de la libreta en su blonda, más hecho cuanto más se domina. */
@@ -2367,7 +2369,9 @@ function llenaVitrina() {
 function travel(to, after) {
   if (mode !== 'play') return;
   if (to && !W.hogar && (to === 'home' || to === 'fonda')) return void abreHogar(W).then(() => travel(to, after), () => ui.toast('La puerta se ha atascado. Prueba otra vez.'));
+  if (to === 'molino' && !W.campo) return void abreMolino(W).then(() => travel(to, after), () => ui.toast('La cancela se ha atascado. Prueba otra vez.'));
   nav.cancel(); pan.goto=null; pan.vx=pan.vz=0; mode = 'move'; ui.prompt(null); const from = R.zone;
+  if (from === 'molino') dejaHoz(), callaTejo();
   cambia(() => {
     R.zone = to; R.inHome = !!to; $('#hud').classList.toggle('away',!!to);
     $('#goal').title=to?'Agenda de hoy':'Agenda de hoy (I)';
@@ -2746,6 +2750,7 @@ function openPause() {
   ui.onKey = (k) => { if (k === 'e' || k === 'enter') ui.closeModal(); }; sfx('page');
 }
 function snapshotDay() {
+  apuntaCampo(S);
   // Los que ya estaban haciendo cola vuelven a entrar con el mismo pedido.
   const pending=R.cust.filter(c=>['enter','vuela','find','toSlot','wait'].includes(c.st)).map((c,i)=>({
     t:R.time+.01+i*.45,olor:c.olor,party:c.party,visit:c.visit,madruga:c.madruga,limit:c.limit,counted:c.counted,extraPatience:c.extraPatience,deferred:c.deferred,max:c.max,nb:c.nb,seed:c.seed,bell:true,want:c.want,wish:c.wish,request:c.request,wait:c.wait
@@ -2993,7 +2998,7 @@ function updatePlay(dt) {
       if (pan.moveTo) { mx = pan.moveTo.x - pan.x; mz = pan.moveTo.z - pan.z; }
     }
     const l = Math.hypot(mx, mz), sprint = keys.has('shift') || (pan.moveTo && pan.z > .7);
-    const pace = (R.air.fast?1.3:1) * (R.carry ? 4 : 4.5) * (1 + comfort() * .03) * (R.rato === 'alfombra' ? 1.12 : 1) * (bond('brinco', 5) ? 1.06 : 1) * (R.fed ? 1.08 : 1) * (joy.on ? Math.min(1,l) : 1) * (sprint ? 1.44 : 1);
+    const pace = (R.air.fast?1.3:1) * (R.carry ? 4 : 4.5) * (1 + comfort() * .03) * (R.rato === 'alfombra' ? 1.12 : 1) * (bond('brinco', 5) ? 1.06 : 1) * (R.fed ? 1.08 : 1) * (joy.on ? Math.min(1,l) : 1) * (sprint ? 1.44 : 1) * (segando() ? .62 : 1);
     const sp = pan.moveTo ? Math.min(pace,l/Math.max(.0001,dt)) : pace;
     const tx = l ? mx/l*sp : 0, tz = l ? mz/l*sp : 0;
     const k = pan.moveTo || busy ? 1 : 1 - Math.exp(-dt * (l ? 16 : 22));
@@ -3135,7 +3140,7 @@ function updatePlay(dt) {
       ui.prompt(inClock?null:cur.text,cur.pos,ok);
       if(ok?eBuf>0:pressE)run();
     }
-    marker.visible = ok; marker.position.set(cur.pos[0], cur.pos[1] - 0.52 + Math.sin(tSec * 6) * 0.05, cur.pos[2]); marker.rotation.y = tSec * 2;
+    marker.visible = ok && !!cur.text; marker.position.set(cur.pos[0], cur.pos[1] - 0.52 + Math.sin(tSec * 6) * 0.05, cur.pos[2]); marker.rotation.y = tSec * 2;
   } else { ui.prompt(null); holdT = 0; marker.visible = false; }
   pressE = false;
   if(S.tut>0 && !R.keysGone){$('#keys').classList.add('gone');R.keysGone=true;}
@@ -3241,6 +3246,8 @@ function frame(dt) {
       focus.zoom=clamp(.69*innerHeight/innerWidth,.487,.819);
     }
   }
+  // Segando, la cámara se mete en el trigo.
+  if (R?.zone === 'molino' && !tm && !speaking && segando()) { focus.zoom = innerWidth > innerHeight ? .70 : .82; focus.x = clamp(pan.x, zc[0] - 1.6, zc[1] + 1.6); focus.z = clamp(pan.z - .3, zc[2], zc[3] + .7); }
   // Bajo techo: la corteza del obrador se levanta y la cámara mira desde arriba.
   const bajo = cam.libre?.cerrado ? false : tm ? tm.bajo : !R?.zone && (mode === 'fiesta' ? false : mode === 'knead' ? true : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
   frame.bajo = bajo;
@@ -3265,6 +3272,7 @@ function frame(dt) {
   if(fittingRoom){hemi.intensity+=.52;fill.intensity+=.65;}
   updateWorld(dt, hour, { rain:llueve,lluvia:llueve,gentle:reduced(),wind: R?.weather === 'viento'&&!alli, baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: PORTADA?.lumbre ?? R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });
   if (R?.zone === 'huerta') pasoHuerta(W, dt, tSec, { hora: hour, pan, plots: S.plots, lluvia: llueve, viento: R.weather === 'viento', noche: light.night > .5, suave: reduced(), ocupa: OF.bancal, sfx });
+  if (R?.zone === 'molino') pasoMolino(W, dt, tSec, { pan, viento: R.weather === 'viento', lluvia: llueve, noche: light.night > .5, suave: reduced(), sfx }), pasoSiega(dt, { baja: keys.has('e') || keys.has(' ') || keys.has('enter') || !!joy.e, libre: canNavigate() && !R.carry, ch: zoneCh.molino?.[0] });
   // flecha del tutorial sobre el sitio al que toca ir, sonido ambiente y música más baja al hablar
   if(!frame.sub)guideFrame(); if (lejos !== (R?.zone || null)) acerca(R?.zone || null);
   if(ui.dialogOpen || K || cam.libre) marker.visible=false;
@@ -3337,7 +3345,7 @@ async function boot(art) {
   initGfx(document.getElementById('c')); initParticles();
   delete opening.dataset.problem;
   await checkpoint('graphics');
-  await buildWorld(checkpoint); aparta(); abreHogar(W).catch(() => {});
+  await buildWorld(checkpoint); aparta(); abreHogar(W).catch(() => {}); abreMolino(W).catch(() => {});
   if(!art?.extra?.face?.pan)await abreHogar(W).catch(()=>{});
   prepareUI(art);
   initVida({ get relax(){return CFG.relax;}, get S() { return S; }, get R() { return R; }, pan, face, pick, lvl, hit, emote, vecino: (nb) => nbChar[nb], talk, letter, travel, gainPts, addRep, cnt, save, checkLogros, refreshBaskets, takeE: () => { const e = pressE; pressE = false; return e; }, eDown: () => keys.has('e') || keys.has(' ') || keys.has('enter') || !!joy.e });

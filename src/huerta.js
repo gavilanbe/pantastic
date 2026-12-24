@@ -4,7 +4,7 @@ import { THREE, G, mat, mesh, group, canvasTex, rnd, Spring, clamp, lerp, burst,
 import { pieza, siembra, materia } from './pueblo.js';
 import { rotuloFijo } from './masa.js';
 import { makeItem } from './items.js';
-import { butterfly, sparrow } from './wildlife.js';
+import { butterfly, bandada } from './wildlife.js';
 import { wildflowers, Carving } from './grove.js';
 import { ITEMS, CROPS, CROP_ORDER, SOBRES } from './data.js';
 import { XI } from './ui.js';
@@ -145,7 +145,7 @@ export function hazHuerta(W, o) {
   // El espantapájaros y sus amigos los pájaros.
   { const s = U.espanta = group({ parent: H, p: [5.35, NIVEL[0], -3.42], r: [0, -.42, 0], s: 1.24 }); pieza('espantapan', { parent: s }); W.scarfMat = materia('bufanda'); pieza('bufanda', { parent: s, rol: 'bufanda' }); ob(5.05, -3.72, 5.65, -3.12); }
   const E = U.espanta, posa = (x, y, z) => { const p = new V3(x, y, z).multiplyScalar(1.24).applyAxisAngle(new V3(0, 1, 0), -.42); return [p.x + 5.35, p.y + NIVEL[0], p.z - 3.42]; }; U.perchas = [posa(-.47, 1.10, .03), posa(.50, 1.11, .03), posa(.0, 1.76, .02), [-3.6, ALBARDA, -4.80], [2.7, ALBARDA, -4.80], [3.9, ALBARDA, -4.82], [-6.95, .86, 3.4], [6.95, .86, 3.4]];
-  U.pajaros = [0, 1, 2].map(i => { const s = sparrow(i); H.add(s.g); s.g.position.set(...U.perchas[i]); s.g.rotation.y = (i - 1) * .7; return { ...s, en: i, a: null, t: 3 + i * 4, u: 0 }; });
+  U.pajaros = bandada(H, U.perchas, 3);
   // La colmena, y sus tarros al pie.
   W.hive = group({ parent: H, p: [5.38, 0, .92], r: [0, -.18, 0] }); pieza('colmenah', { parent: W.hive, s: 1.08 }); W.hiveJars = []; for (let i = 0; i < 6; i++) { const j = pieza('mielita', { rol: 'fresco', s: .62 }); j.position.set(-.92 + (i % 3) * .27, 0, .62 + Math.floor(i / 3) * .27); j.visible = false; W.hive.add(j); W.hiveJars.push(j); } W.bees = [0, 1, 2, 3, 4, 5].map(() => abeja(H)); W.bees.forEach((b, i) => { b.f = i * 1.7; b.va = 0; b.g.position.set(5.4, 1, .9); }); U.colmena = [4.8, .40, 5.95, 1.50]; ob(...U.colmena);
   // La carretilla con los sacos de abono que queden.
@@ -214,12 +214,7 @@ export function pasoHuerta(W, dt, t, o) {
   // Abejas: de la colmena a lo que esté en flor y vuelta.
   const hay = W.hive.visible && !o.noche && !o.lluvia, flor = W.plots.filter((p, i) => o.plots?.[i]?.r && p.g.parent.visible); W.bees.forEach((b, i) => { b.g.visible = hay; if (!hay) return; b.va -= dt; if (b.va < 0) { b.va = 4 + random() * 5; const f = random() < .55 && flor.length ? flor[(random() * flor.length) | 0] : null; b.a = f ? [f.x - HX, f.y + .85, f.z - HZ + .1] : [5.38, .95 + random() * .5, 1.45]; } const q = b.g.position, f = b.f + t * (2 + i * .2), X = b.a[0] + sin(f) * .34, Y = b.a[1] + sin(f * 2.1) * .13, Z = b.a[2] + cos(f * .9) * .28, dx = X - q.x, dy = Y - q.y, dz = Z - q.z, l = hypot(dx, dy, dz) || 1, s = min(l, dt * (1.0 + min(1.6, l))); q.x += dx / l * s; q.y += dy / l * s; q.z += dz / l * s; b.g.rotation.y = atan2(dx, dz); b.al.rotation.z = sin(t * 60 + i) * .5; });
   // Los gorriones no le tienen ningún miedo al espantapájaros.
-  U.pajaros.forEach((b, i) => {
-    b.g.visible = !o.noche && !o.lluvia; if (!b.g.visible) return; const q = b.g.position, al = (a) => b.wings.forEach((w, k) => { w.rotation.z = a == null ? 0 : (k ? -1 : 1) * (-1.25 + .85 * a); w.scale.set(1, a == null ? 1 : 2.4, 1); }); b.t -= dt;
-    if (b.a == null) { const S = U.perchas[b.en]; q.set(...S); b.sal = max(0, (b.sal || 0) - dt * 4); q.y += .05 * sin(b.sal * PI); al(null); b.g.rotation.x = (b.pic = max(0, (b.pic || 0) - dt)) > 0 ? .4 + .5 * sin(b.pic * 25) : 0; if (random() < dt * .7) { b.sal = 1; b.g.rotation.y += (random() - .5) * 1.5; } else if (random() < dt * .5) b.pic = .5;
-      const D = hypot(px - S[0], pz - S[2]); if (D < 1.25 || b.t < 0) { const l = U.perchas.map((p, k) => k).filter(k => !U.pajaros.some(z => (z.a ?? z.en) === k) && hypot(px - U.perchas[k][0], pz - U.perchas[k][2]) > 2.4); if (l.length) { b.a = l[(random() * l.length) | 0]; b.u = 0; b.de = [...S]; b.vel = 1 / max(.6, hypot(U.perchas[b.a][0] - S[0], U.perchas[b.a][2] - S[2]) / (D < 1.25 ? 5.2 : 3.6)); if (D < 1.25) o.sfx?.('whoosh', { v: .10, pitch: 1.9 }); } b.t = 9 + random() * 12; } }
-    else { b.u = min(1, b.u + dt * b.vel); const A = b.de, B = U.perchas[b.a], u = b.u, e = u * u * (3 - 2 * u); q.set(lerp(A[0], B[0], e), lerp(A[1], B[1], e) + (.5 + .10 * hypot(A[0] - B[0], A[2] - B[2])) * sin(PI * u), lerp(A[2], B[2], e)); b.g.rotation.set(-.35 + .6 * u, atan2(B[0] - A[0], B[2] - A[2]), 0); al(sin(t * 36 + i)); if (u >= 1) { b.en = b.a; b.a = null; b.sal = 1; } }
-  });
+  U.pajaros(dt, t, { px, pz, fuera: o.noche || o.lluvia, sfx: o.sfx });
   pasoCaracola(U, d, t, o, px, pz);
 }
 /** De punta a punta de la tapia entre las siete de la mañana y las siete y media de la tarde. */

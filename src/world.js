@@ -7,7 +7,8 @@ import { pondGarden,updatePond } from './lagoon.js';
 import { lawn, setts, rambles } from './fieldArt.js';
 import { wildflowers, blades, ear, makeRibbon, stirTree } from './grove.js';
 import { pave,dressSquare,waterPattern,waysign,field } from './country.js';
-import { millYard,riverbank } from './outing.js';
+import { riverbank } from './outing.js';
+import { planoMolino, HX as MOLX, HZ as MOLZ, ERA } from './molino.js';
 import { hazHuerta, cota, HZ as HUERTAZ } from './huerta.js';
 import { packScenery, tileInstances } from './scenery.js';
 import { fitWorkshop,tillTotal } from './atelier.js';
@@ -173,13 +174,14 @@ const flowers=wildflowers;
 // Cota de la superficie bajo los zapatos. El escalón se interpola durante
 // una zancada para que los pies no atraviesen el entarimado ni salten al salir.
 export function walkingHeight(x,z,zone){
+  const ERAX=MOLX+ERA[0],ERAZ=MOLZ+ERA[1];
   const step=THREE.MathUtils.smoothstep;
   if(!zone&&z>12.41&&z<14.76&&Math.abs(x-2)<1){
     const blend=step(z,12.41,12.86)*(1-step(z,14.4,14.76))*(1-step(Math.abs(x-2),.67,.95));
     return (.162+.044*Math.cos((z-13.56)*3.18))*blend;
   }
   if(zone==='home'||zone==='fonda')return .1;
-  if(zone==='molino')return .014;
+  if(zone==='molino')return .014+.040*(1-step(Math.hypot(x-ERAX,z-ERAZ),2.88,3.06));
   if(zone==='huerta')return .014+cota(z-HUERTAZ);
   if(zone==='rio'){
     const path=.06*(1-step(Math.abs(z-91.2),.73,.91));
@@ -576,21 +578,16 @@ function home() {
 function places() {
   // Textura de caminos curvada con el terreno. Se pinta una sola vez por zona.
   function fieldSurface(style){
-    const grass=style==='grass',mill=style==='mill',r=rnd(702);
+    const grass=style==='grass',r=rnd(702);
     const map=canvasTex(512,512,g=>{
-      const meadow=()=>{
+      if(grass){
         g.fillStyle='#98d470';g.fillRect(0,0,512,512);
         for(let i=0;i<1650;i++){
           const x=r()*512,y=r()*512;
           g.fillStyle=i%3?'#498b4527':'#effe894a';
           g.beginPath();g.ellipse(x,y,1+r()*7,1+r()*3,r()-.5,0,7);g.fill();
         }
-      };
-      if(grass||mill)meadow();
-      if(grass)return;
-      if(mill){
-        g.beginPath();g.ellipse(256,209,196,147,0,0,7);
-        g.rect(208,262,96,260);g.clip();
+        return;
       }
       g.fillStyle='#ebd3a5';g.fillRect(0,0,512,512);
       for(let j=0;j<3200;j++){
@@ -598,15 +595,7 @@ function places() {
         g.fillStyle=j%3?'#ad704021':'#fffff657';
         g.beginPath();g.ellipse(x,y,r()*5+.8,r()*3+.6,r()-.5,0,7);g.fill();
       }
-      if(mill){
-        g.lineWidth=1.6;
-        for(let j=0;j<7;j++){
-          g.fillStyle='#f9e3bc';g.strokeStyle='#cfae7a';
-          g.beginPath();g.roundRect(218+r()*15,238+j*38,58+r()*11,25,9);
-          g.fill();g.stroke();
-        }
-      }
-    },{repeat:grass?[11,7]:style==='path'?[17,.43]:[1,1]});
+    },{repeat:grass?[11,7]:[17,.43]});
     return mat('#ffffff',{map,rough:1,rim:0});
   }
   const grass=fieldSurface('grass'),path=fieldSurface('path');
@@ -619,44 +608,8 @@ function places() {
     W.fondaOlla = hazOlla(H, [-3.0, 1.19, -1.68]); W.fondaPot = [HX - 3.0, 1.75, HZ - 1.68]; W.fondaPizarra = hazPizarra(H, [1.7, 2.2, -3.146]);
     W.fondaLight = new THREE.PointLight(0xffe2bd, 0, 14, 1.2); W.fondaLight.position.set(HX, 2.7, HZ + 0.5); scene.add(W.fondaLight);
     W.zones.fonda = { b: [HX - 4.4, HX + 4.4, HZ - 0.95, HZ + 2.95], obst, cam: [HX - 1.6, HX + 1.6, HZ - 1.4, HZ + 0.07], zoom: 0.732, enter: [HX, HZ + 2.3, Math.PI], back: [22.0, 4.3, -Math.PI / 2], st: { charca: [HX - 2.1, HZ - 0.85], salir: [HX, HZ + 2.75] }, npc: [HX - 2.1, HZ - 2.5, 0] }; }
-  // --- molino ---
-  { const HX = -92, HZ = -3, H = group({ parent: scene, p: [HX, 0, HZ] }), obst = [];
-    mesh(G.zbox(90, 0.1, 60, 1, 60), grass, { parent: H, p: [0, -0.05, -6], cast: false });
-    mesh(G.zbox(15,.02,12,1,18),fieldSurface('mill'),{parent:H,p:[0,.004,.8],cast:false});
-    const edgeFlowers=[];
-    for(const d of [-1,1]){
-      for(let j=0;j<23;j++){
-        const t=j*.66;
-        edgeFlowers.push([d*(4.4+.68*Math.cos(t)),1.9+.11*j+.39*Math.sin(t),['#fff4d8','#ff9469','#ffdd59'][j%3],.22+.1*Math.sin(t)]);
-      }
-      for(let j=0;j<4;j++)mesh(G.box(.12,.22,.11,.015),woodD,{parent:H,p:[d*.51,j*.44+.23,-1.7]});
-      mesh(G.box(.48,.12,.08,.02),woodD,{parent:H,p:[d*.28,1.57,-1.68]});
-    }
-    flowers(edgeFlowers,H);
-
-    mesh(G.lathe([[2.5, 0], [2.3, 0.7], [1.75, 5.6], [1.7, 6.3], [0.001, 6.3]], 22, false), mat('#fff6ea', { rough: 0.95 }), { parent: H, p: [0, 0, -4.2] }); mesh(G.cone(2.05, 1.9, 22), mat('#d9714e', { rough: 0.9 }), { parent: H, p: [0, 7.2, -4.2] });
-    mesh(G.box(1.0, 1.7, 0.16, 0.4), mat('#8f6a4a'), { parent: H, p: [0, 0.85, -1.78] }); 
-    // Muela de piedra junto al trigo y un sol de madera en la puerta.
-    // La muela de piedra en su artesa, con la viga para empujarla.
-    { const mo=W.muela=group({parent:H,p:[-3,0,.03]}); pieza('artesa',{parent:mo,s:.74}); const gi=mo.gira=group({parent:mo,p:[0,.296,0],r:[0,.7,0]}); pieza('muela',{parent:gi,s:.74});
-      const v=mo.viga=group({parent:gi,p:[0,.40,0],r:[0,0,.10]}); mesh(G.cyl(.038,.050,1.24,10),wood,{parent:v,p:[.58,0,0],r:[0,0,Math.PI/2]}); mesh(G.cyl(.060,.060,.20,10),woodD,{parent:v,p:[1.13,0,0],r:[0,0,Math.PI/2]}); mesh(G.cyl(.088,.095,.12,12),iron,{parent:v,p:[.02,0,0]}); }
-    mesh(G.tor(.29,.043,5,16),woodD,{parent:H,p:[0,2.18,-1.92]});
-    for(let j=0;j<8;j++){
-      const t=j*Math.PI/4;
-      mesh(G.sph(.11,7,5),mat('#ffc75a'),{parent:H,p:[Math.cos(t)*.18,2.18+Math.sin(t)*.18,-1.91],s:[1,.52,.45],r:[0,0,t]});
-    }
-    mesh(G.sph(.118,9,6),woodD,{parent:H,p:[0,2.18,-1.86]});
-    obst.push([HX-3.56,HZ-.53,HX-2.44,HZ+.59]);
-    W.sails2 = group({ parent: H, p: [0, 5.8, -2.2] }); mesh(G.cyl(0.18, 0.18, 0.6, 10), mat('#8f6a4a'), { parent: W.sails2, r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 4; i++) { const sg = group({ parent: W.sails2, r: [0, 0, i * Math.PI / 2] }); mesh(G.box(0.13, 4.4, 0.1, 0.04), mat('#8f6a4a'), { parent: sg, p: [0, 2.2, 0] }); mesh(G.box(1.05, 3.2, 0.05, 0.02), mat('#fff3d8', { rough: 1 }), { parent: sg, p: [0.56, 2.65, 0.03] }); }
-    obst.push([HX - 2.6, HZ - 7, HX + 2.6, HZ - 1.5]);
-    for (const [x, z, s2, c] of [[2.6, -1.0, 1, 'harina'], [3.3, -1.3, 0.95, 'integral'], [2.95, -0.4, 0.85, 'centeno'], [-1.75, -1.25, 1, 'harina']]) sack(H, x, 0, z, s2, c);
-    const tb = group({ parent: H, p: [3.4, 0, 0.9] }); mesh(G.box(1.5, 0.08, 0.8, 0.03), wood, { parent: tb, p: [0, 0.78, 0] }); for (const [lx, lz] of [[-0.65, -0.3], [0.65, -0.3], [-0.65, 0.3], [0.65, 0.3]]) mesh(G.box(0.08, 0.78, 0.08, 0.02), woodD, { parent: tb, p: [lx, 0.39, lz] }); mesh(G.box(0.34, 0.1, 0.26, 0.03), mat('#e2664f'), { parent: tb, p: [0.3, 0.87, 0] }); mesh(G.cone(0.16, 0.14, 12), cream, { parent: tb, p: [-0.3, 0.89, 0] });
-    obst.push([HX + 2.3, HZ - 1.7, HX + 4.3, HZ + 1.4], [HX - 2.2, HZ - 1.7, HX - 1.3, HZ - 0.8]);
-    for (let k = 0; k < 2; k++) { const fx = k ? 5.6 : -5.6; for (let i = 0; i < 8; i++) { mesh(G.box(0.12, 0.8, 0.12, 0.04), cream, { parent: H, p: [fx, 0.4, -3 + i * 0.9] }); } mesh(G.zbox(0.05, 0.08, 6.4, 1, 8), cream, { parent: H, p: [fx, 0.5, 0.1] }); }
-    const NW = 900, wh = new THREE.InstancedMesh(G.cone(0.05, 0.9, 5), mat('#f3cf63', { sway: 0.16, rough: 0.9 }), NW), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), rr = rnd(5);
-    for (let i = 0; i < NW; i++) { const sd = i % 2 ? 1 : -1; e.set(0, rr() * 6, (rr() - 0.5) * 0.2); q.setFromEuler(e); m4.compose(new THREE.Vector3(HX + sd * (6.4 + rr() * 6), 0.42, HZ - 4 + rr() * 8), q, new THREE.Vector3(1.3, 0.8 + rr() * 0.5, 1.3)); wh.setMatrixAt(i, m4); } wh.computeBoundingSphere();wh.boundingSphere.radius+=.35; scene.add(wh);
-    millYard(H);
-    W.zones.molino = { b: [HX - 5.2, HX + 5.2, HZ - 1.3, HZ + 5.6], obst, cam: [HX - 2.2, HX + 2.2, HZ - 0.4, HZ + 3], zoom: 0.8, enter: [HX, HZ + 4.8, Math.PI], back: [-22.0, 4.3, Math.PI / 2], st: { muela:[HX-3,HZ+.03], tejo: [HX + 2.0, HZ + 1.1], salir: [HX, HZ + 5.3] }, npc: [HX + 1.6, HZ + 0.1, 0.4] }; }
+  // --- el molino: el plano; las piezas, en molino.js ---
+  planoMolino(W, scene);
   // --- río ---
   { const HX = 0, HZ = 92, H = group({ parent: scene, p: [HX, 0, HZ] }), obst = [];
     mesh(G.zbox(90, 0.1, 60, 1, 60), grass, { parent: H, p: [0, -0.05, 4], cast: false });
@@ -714,7 +667,7 @@ function places() {
   // --- la huerta de la abuela, por dentro ---
   hazHuerta(W, { scene, prado: grass });
   // --- sitios donde brotan cosas del monte ---
-  W.forageSpots = { pueblo: [[-18.6, 9.6], [17.6, 10.4], [-20.4, 1.4], [19.6, 0.9], [12.6, 11.9], [-6.2, 12.2], [7.4, 12.4], [-13.4, 11.8], [-21, 6.6], [20.8, 7.4]], rio: [[-5.5, 92.7], [5.3, 92.4], [-6.6, 95.2], [6.9, 93.7], [-2.7, 94.9], [3.3, 96.3], [-7.2, 93.6]], molino: [[-96.3, -1.5], [-95.6, 0.9], [-87.6, 0.5], [-93.8, 1.7], [-88.1, 2.0], [-96.6, -3.3], [-89.9, 1.9]] };
+  W.forageSpots = { pueblo: [[-18.6, 9.6], [17.6, 10.4], [-20.4, 1.4], [19.6, 0.9], [12.6, 11.9], [-6.2, 12.2], [7.4, 12.4], [-13.4, 11.8], [-21, 6.6], [20.8, 7.4]], rio: [[-5.5, 92.7], [5.3, 92.4], [-6.6, 95.2], [6.9, 93.7], [-2.7, 94.9], [3.3, 96.3], [-7.2, 93.6]], molino: [[-96.35, -1.05], [-95.3, 1.0], [-87.75, .05], [-94.1, 1.95], [-88.55, 1.15], [-96.35, -2.1], [-89.85, 1.95]] };
   // --- la manta del buhonero y la mesa de las cestas: mismo rincón, días distintos ---
   W.evSpot = [5.0, 9.9]; hazRincon(W);
   // indicadores en los dos extremos de la calle
@@ -756,6 +709,7 @@ export function setUpgrade(id, on) {
 }
 /** Tiñe suelo, hojas caducas y trigal según la estación. */
 export function setSeason(se) {
+  W.estacion = se; W.trigal?.temporada(se);
   W.meadow.color.setRGB(...se.ground); W.meadow.emissive.setRGB(0,0,0);
   W.groundMat.color.setRGB(...se.ground); W.groundMat.emissive.setRGB(0, 0, 0);
   for (const [m, base] of W.leafReg) { m.color.set(base === 'ever' ? m.userData.base || (m.userData.base = '#' + m.color.getHexString()) : base); if (se.leaf && base !== 'ever') m.color.multiply(tmpC.setRGB(...se.leaf)); else if (se.leaf && se.n === 'invierno') m.color.lerp(tmpC.set('#e9f1f6'), 0.35); }
@@ -780,7 +734,7 @@ export function updateWorld(dt, hour, o = {}) {
   if (W.up.farolillos.visible) W.farolillos.paso(dt, t, o.wind);
   W.gallo.rotation.y = Math.sin(t * .31) * .5 + (o.wind ? Math.sin(t * 1.9) * .5 : 0) + 2.2;
   updateRooms(W,o,t,n,dt);
-  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 5.2 + (W.home.mas || 0) : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 5.0 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='fonda')W.fondaOlla.paso(dt,t);if(o.zone==='rio'){
+  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 5.2 + (W.home.mas || 0) : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 5.0 : 0); if(o.zone==='fonda')W.fondaOlla.paso(dt,t);if(o.zone==='rio'){
     W.river.map.offset.x=t*.036;
     const wave=o.gentle?0:t;
     W.boat.position.y=.069+Math.sin(wave*1.74)*.029;

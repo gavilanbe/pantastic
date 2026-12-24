@@ -31,7 +31,7 @@ const html=read('index.html')
   .replace('<script type="module" src="src/main.js"></script>',()=>`<script>
 "use strict";
 const PANTASTIC_ART=${read('src/previews.json')};
-globalThis.__LIBROS__=${JSON.stringify(Object.fromEntries(['pueblo','obras','cosecha','letras','cosas','verbena','hogar'].map(n=>[n,read('src/'+n+'.bin','base64')])))};
+globalThis.__LIBROS__=${JSON.stringify(Object.fromEntries(['pueblo','obras','cosecha','letras','cosas','verbena','hogar','campo'].map(n=>[n,read('src/'+n+'.bin','base64')])))};
 globalThis.__FIGURAS__="${read('src/figuras.bin','base64')}";
 globalThis.__FOTOS__=${JSON.stringify(Object.fromEntries(readdirSync(resolve(root,'src/fotos')).filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),'data:image/webp;base64,'+read('src/fotos/'+f,'base64')])))};
 </script>

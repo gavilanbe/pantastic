@@ -15,9 +15,8 @@ const [dir, list] = args.filter(a => !a.startsWith('--'));
 let scenes = list.endsWith('.json') ? JSON.parse(fs.readFileSync(list, 'utf8')) : (await import(pathToFileURL(path.resolve(list)))).default;
 if (flags.only) { const o = flags.only.split(','); scenes = scenes.filter(s => o.includes(s.name)); }
 fs.mkdirSync(dir, { recursive: true });
-const port = 7100 + Math.floor(Math.random() * 700);
-const srv = spawn(process.execPath, [path.join(root, 'tools/serve.mjs'), String(port)]);
-await once(srv.stdout, 'data');
+// En este Mac hay más servidores en marcha: si el puerto está cogido, se prueba otro.
+let port, srv; for (let i = 0; ; i++) { port = 7100 + Math.floor(Math.random() * 700); srv = spawn(process.execPath, [path.join(root, 'tools/serve.mjs'), String(port)]); if (await Promise.race([once(srv.stdout, 'data').then(() => true), once(srv, 'exit').then(() => false)])) break; if (i > 8) throw new Error('no hay puerto libre'); }
 const cache = process.env.HOME + '/Library/Caches/ms-playwright';
 const exe = fs.readdirSync(cache).filter(d => d.startsWith('chromium_headless_shell-')).sort().map(d => `${cache}/${d}/chrome-headless-shell-mac-arm64/chrome-headless-shell`).filter(f => fs.existsSync(f)).pop();
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

@@ -48,3 +48,39 @@ export function butterfly(i){
   const wl=mesh(shape,m,{parent:g,cast:false,s:[-1,1,1]}),wr=mesh(shape,m,{parent:g,cast:false});
   return {g,wl,wr};
 }
+const {sin,cos,max,min,hypot,atan2,PI,random}=Math;
+/**
+ * Gorriones que saltan, picotean y se cambian de percha si alguien se arrima.
+ * perchas: [[x, y, z]…] en el plano de `padre`. Devuelve su paso: (dt, t, { px, pz, fuera, sfx }).
+ */
+export function bandada(padre,perchas,n=3){
+  const L=Array.from({length:n},(_,i)=>{const s=sparrow(i);padre.add(s.g);s.g.position.set(...perchas[i]);s.g.rotation.y=(i-1)*.7;return {...s,en:i,a:null,t:3+i*4,u:0};}),lerp=(a,b,u)=>a+(b-a)*u;
+  const paso=(dt,t,{px,pz,fuera,sfx})=>L.forEach((b,i)=>{
+    b.g.visible=!fuera;if(fuera)return;const q=b.g.position,al=a=>b.wings.forEach((w,k)=>{w.rotation.z=a==null?0:(k?-1:1)*(-1.25+.85*a);w.scale.set(1,a==null?1:2.4,1);});b.t-=dt;
+    if(b.a==null){
+      const S=perchas[b.en];q.set(...S);b.sal=max(0,(b.sal||0)-dt*4);q.y+=.05*sin(b.sal*PI);al(null);b.g.rotation.x=(b.pic=max(0,(b.pic||0)-dt))>0?.4+.5*sin(b.pic*25):0;
+      if(random()<dt*.7){b.sal=1;b.g.rotation.y+=(random()-.5)*1.5;}else if(random()<dt*.5)b.pic=.5;
+      const D=hypot(px-S[0],pz-S[2]);
+      if(D<1.25||b.t<0){
+        const l=perchas.map((p,k)=>k).filter(k=>!L.some(z=>(z.a??z.en)===k)&&hypot(px-perchas[k][0],pz-perchas[k][2])>2.4);
+        if(l.length){b.a=l[(random()*l.length)|0];b.u=0;b.de=[...S];b.vel=1/max(.6,hypot(perchas[b.a][0]-S[0],perchas[b.a][2]-S[2])/(D<1.25?5.2:3.6));if(D<1.25)sfx?.('whoosh',{v:.10,pitch:1.9});}
+        b.t=9+random()*12;
+      }
+    }else{
+      b.u=min(1,b.u+dt*b.vel);const A=b.de,B=perchas[b.a],u=b.u,e=u*u*(3-2*u);
+      q.set(lerp(A[0],B[0],e),lerp(A[1],B[1],e)+(.5+.10*hypot(A[0]-B[0],A[2]-B[2]))*sin(PI*u),lerp(A[2],B[2],e));
+      b.g.rotation.set(-.35+.6*u,atan2(B[0]-A[0],B[2]-A[2]),0);al(sin(t*36+i));if(u>=1){b.en=b.a;b.a=null;b.sal=1;}
+    }
+  });
+  paso.lista=L;return paso;
+}
+/** Mariposas que van de flor en flor. sitios: [[x, y, z]…]. Devuelve su paso: (dt, t, { px, pz, fuera }). */
+export function mariposas(padre,sitios,n=3){
+  const L=Array.from({length:n},(_,i)=>{const b=butterfly(i*2+1);padre.add(b.g);b.g.scale.setScalar(1.15);b.g.position.set(...sitios[i]);return {...b,en:i,a:sitios[i],t:2+i*2,posa:0,f:i*2.1};});
+  return (dt,t,{px,pz,fuera})=>L.forEach((b,i)=>{
+    b.g.visible=!fuera;if(fuera)return;const q=b.g.position,cerca=hypot(px-q.x,pz-q.z)<1.1;b.t-=dt;if(b.t<0||cerca&&b.posa>.5){b.en=(b.en+1+((random()*(sitios.length-1))|0))%sitios.length;b.a=sitios[b.en];b.t=5+random()*6;}
+    const [ax,ay,az]=b.a,dx=ax-q.x,dz=az-q.z,D=hypot(dx,dz),s=min(D,dt*1.15);b.posa+=((D<.12?1:0)-b.posa)*min(1,dt*3);
+    if(D>.02){q.x+=dx/D*s+sin(t*2.3+b.f)*.006*(1-b.posa);q.z+=dz/D*s+cos(t*1.9+b.f)*.006*(1-b.posa);if(D>.1)b.g.rotation.y+=atan2(sin(atan2(dx,dz)-b.g.rotation.y),cos(atan2(dx,dz)-b.g.rotation.y))*min(1,dt*3);}
+    q.y+=(ay+(1-b.posa)*(.35+.16*sin(t*3+b.f))-q.y)*min(1,dt*2.4);const al=-.3+sin(t*(17-13*b.posa)+b.f)*(.85-.25*b.posa);b.wl.rotation.z=al;b.wr.rotation.z=-al;
+  });
+}

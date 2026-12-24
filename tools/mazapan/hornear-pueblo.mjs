@@ -23,7 +23,9 @@ const BOLA=(()=>{
   const uno=[v.map(p=>[...p]),f.map(q=>[...q])],m=new Map(),V=v.map(p=>[...p]),F=[];
   const mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(m.has(k))return m.get(k);const p=V[a].map((q,i)=>(q+V[b][i])/2),l=hypot(...p);V.push(p.map(q=>q/l));m.set(k,V.length-1);return V.length-1;};
   for(const [a,b,c] of f){const x=mid(a,b),y=mid(b,c),z=mid(c,a);F.push([a,x,z],[b,y,x],[c,z,y],[x,y,z]);}
-  return [uno,[V,F]];
+  // Un grano de cereal: huso de cinco caras, para lo que se repite a miles.
+  const hu=[[0,1,0],[0,-1,0]],hf=[];for(let i=0;i<5;i++){const a=i*Math.PI*2/5;hu.push([Math.cos(a),-.12,Math.sin(a)]);const p=2+i,q=2+(i+1)%5;hf.push([0,q,p],[1,p,q]);}
+  return [uno,[V,F],[hu,hf]];
 })();
 
 async function hornear(id){
@@ -70,7 +72,7 @@ async function hornear(id){
   // Granos: elipsoides con su orientación, ya apoyados donde toca.
   let ng=0;
   for(const g of pz.granos||[]){
-    const [V,F]=BOLA[g.fino?1:0],N=g.n||[0,1,0],a=Math.abs(N[1])<.95?[0,1,0]:[1,0,0];
+    const [V,F]=BOLA[g.huso?2:g.fino?1:0],N=g.n||[0,1,0],a=Math.abs(N[1])<.95?[0,1,0]:[1,0,0];
     let X=[N[1]*a[2]-N[2]*a[1],N[2]*a[0]-N[0]*a[2],N[0]*a[1]-N[1]*a[0]];const lx=hypot(...X);X=X.map(q=>q/lx);
     let Z=[X[1]*N[2]-X[2]*N[1],X[2]*N[0]-X[0]*N[2],X[0]*N[1]-X[1]*N[0]];
     const g0=g.giro||0,cg=Math.cos(g0),sg=Math.sin(g0),X2=X.map((q,i)=>q*cg+Z[i]*sg),Z2=X.map((q,i)=>-q*sg+Z[i]*cg);
