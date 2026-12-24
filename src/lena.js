@@ -32,7 +32,7 @@ export function partir(o) {
   function impacto() {
     const e = desvio(golpeA), q = e < tolera() ? 3 : e < .62 ? 2 : 1; if (q === 1 && !fallo) return clava();
     const fuerza = fallo ? 1 : q; fallo = 0; const r = o.premia(fuerza); racha = fuerza === 3 ? racha + 1 : 0; queda = r.fin; nivel = r.nivel;
-    abre(fuerza, r.n); cam.shake = max(cam.shake, reduced() ? 0 : fuerza === 3 ? .5 : .28); G.hit(fuerza === 3 ? .075 : .04); sfx('split', { rate: fuerza === 3 ? 1 : .86 }); if (fuerza === 3) { sfx('cut', { g: .4, pitch: .7 }); note(min(11, racha + 2), .13); golpe(racha > 2 ? '¡CRAAAC!' : '¡CRAC!', alta() ? [0, .56] : [-.50, .60], { alto: (racha > 2 ? .40 : .36) * (alta() ? .72 : 1) }); P.say?.('happy', .8); P.pop(3); madre('palmas'); } else { P.say?.(fuerza === 2 ? 'sonrie' : 'duda', .8); note(2, .07); }
+    abre(fuerza, r.n); cam.shake = max(cam.shake, reduced() ? 0 : fuerza === 3 ? .5 : .28); G.hit(fuerza === 3 ? .075 : .04); sfx('astilla', { rate: fuerza === 3 ? 1 : .86 }); if (fuerza === 3) { sfx('tronco', { g: .4, pitch: .7 }); note(min(11, racha + 2), .13); golpe(racha > 2 ? '¡CRAAAC!' : '¡CRAC!', alta() ? [0, .56] : [-.50, .60], { alto: (racha > 2 ? .40 : .36) * (alta() ? .72 : 1) }); P.say?.('happy', .8); P.pop(3); madre('palmas'); } else { P.say?.(fuerza === 2 ? 'sonrie' : 'duda', .8); note(2, .07); }
     di('abre');
   }
   /** Mal dada: el filo se queda dentro y hay que tirar. */
@@ -53,7 +53,7 @@ export function partir(o) {
         if (q.t > .62) { q.va = .001; q.de = g.position.clone(); q.r0 = g.quaternion.clone(); q.a = v3(W.pila[0] - .4 + random() * .8, .62 + random() * .3, W.pila[1] + .1); q.r1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(PI / 2, 0, random() * 2)); }
       } else {
         q.va += dt / .34; const e = min(1, q.va), s = suave(e); g.position.lerpVectors(q.de, q.a, s); g.position.y += sin(e * PI) * .9; g.quaternion.slerpQuaternions(q.r0, q.r1, s);
-        if (e >= 1) { g.removeFromParent(); trozos.splice(i, 1); sfx('place', { rate: 1.05 + random() * .2 }); burst('dust', q.a.x, q.a.y, q.a.z, 3); if (q.n) { o.apila(); G.ui.float('+' + q.n + ' leña', W.pila[0], 1.9, W.pila[1] + .4, 'star'); } }
+        if (e >= 1) { g.removeFromParent(); trozos.splice(i, 1); sfx('tronco', { rate: 1.05 + random() * .2 }); burst('dust', q.a.x, q.a.y, q.a.z, 3); if (q.n) { o.apila(); G.ui.float('+' + q.n + ' leña', W.pila[0], 1.9, W.pila[1] + .4, 'star'); } }
       }
     }
   }

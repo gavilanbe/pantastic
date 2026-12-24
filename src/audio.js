@@ -1,12 +1,14 @@
 // Sonido. Dos maneras de sonar: grabado (efectos, ambientes y música de snd/, con posición y una radio en el obrador)
 // y sintetizado (lo de siempre: osciladores y «Masa madre», el tema del obrador en 6/8), que además hace de reserva mientras carga lo grabado.
 import { createScore, isUnderscore } from './score.js';
-import { SFX_LIST, PICK, GAIN, soundURL } from './snd.js';
+import { separaTomas } from './efectos.js';
+import { SFX_LIST, PICK, GAIN, CORTES, soundURL } from './snd.js';
 let ac, master, musicBus, sfxBus, ambBus, radioF, radioG, delay, started = false, muted = false, volM = 0.5, volS = 0.8, real = true, station = 'migas', stFiles = { day: ['mus_day', 'mus_day2'], eve: ['mus_eve'] }, staticG = null; const tune = { sig: 1, noise: 0 };
 let memoriaBus, recuerdo = null, estirando = null;
 export function setVolume(m, s) {
   volM = m; volS = s;
   if (!ac) return;
+  if (!s) { tirante(0); amasadora(false); }
   mezclaMusica();
   level(sfxBus.gain, s, ac.currentTime, .02);
   level(ambBus.gain, s, ac.currentTime, .04);
@@ -43,9 +45,10 @@ export function initAudio() {
     try { picks = JSON.parse(e.newValue) || {}; } catch { picks = {}; }
     if (real) preload();
   });
-  addEventListener('blur', () => tirante(0));
+  addEventListener('blur', () => { tirante(0); amasadora(false); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { tirante(0); amasadora(false); } });
 }
-export function toggleMute() { muted = !muted; if (muted) tirante(0); if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; }
+export function toggleMute() { muted = !muted; if (muted) { tirante(0); amasadora(false); } if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; }
 export function resumeAudio() { if (ac && ac.state === 'suspended') ac.resume(); }
 
 // Lo que se pide al sonar (más bajo, más agudo) también vale para lo sintetizado.
@@ -118,13 +121,32 @@ const FX = {
   fanfare: () => [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36], [81, 0.56], [84, 0.68], [88, 0.8]].forEach(([m, d]) => { tone({ f: M(m), t: ac.currentTime + d, d: 0.5, g: 0.14, type: 'triangle' }); tone({ f: M(m - 12), t: ac.currentTime + d, d: 0.5, g: 0.08 }); }),
   day: () => [[69, 0], [72, 0.16], [77, 0.32], [81, 0.56]].forEach(([m, d]) => tone({ f: M(m), t: ac.currentTime + d, d: 0.9, g: 0.12 })),
 };
-const ALT = { step_wood: 'step', step_stone: 'step', step_grass: 'step', sweep: 'whoosh', cut: 'squish', knock: 'tick', splash: 'pop', lata: 'place', vapor: 'whoosh', cruje: 'split', nudillo: 'tick', bolsa: 'page', espiga: 'whoosh', dial: 'tick' };
+const ALT = {
+  agarra: 'squish', golpe: 'squish', base: 'place', pliega: 'whoosh', punto: 'tick', forma: 'squish',
+  rasqueta: 'tick', junta: 'squish', pieza: 'pop', seda: 'perfect', leva: 'ding', brasa: 'tick',
+  quemado: 'meh', brasas: 'no', carro: 'place', tray: 'pick', tronco: 'pick', astilla: 'split',
+  sale_horno: 'pick', fermenta: 'place', cesta: 'place', trazo: 'squish', bocado: 'split', nudo: 'place',
+  hoja: 'whoosh', siembra: 'tick', riego: 'water', tierra: 'thud', anzuelo: 'whoosh', carrete: 'tick',
+  corcho: 'water', aleta: 'water', mezcla: 'water', plato: 'glass', untar: 'squish', miel: 'squish',
+  tapa: 'tick', foto: 'tick', revela: 'page', tira: 'creak', tela: 'whoosh', sobre: 'page',
+  pegatina: 'page', monedero: 'coin', ruleta: 'tick', bola: 'pop', cohete: 'poof', corazon: 'heart',
+  step_wood: 'step', step_stone: 'step', step_grass: 'step', sweep: 'whoosh', cut: 'squish', knock: 'tick', splash: 'pop', lata: 'place', vapor: 'whoosh', cruje: 'split', nudillo: 'tick', bolsa: 'page', espiga: 'whoosh', dial: 'tick' };
 let surface = 'wood'; export function setSurface(s) { surface = s; }
 // Una ráfaga de migas o una hoz atravesando muchas espigas en un mismo fotograma
 // solo necesitan un ataque. Las tomas rotan sin consumir el azar de la partida.
 const ultimo = Object.create(null), turno = Object.create(null);
-const pausa = { espiga: .075, stone: .086, bolsa: .053, tick: .027, cut: .032, squish: .032, pop: .024, cruje: .055 };
-const toma = (id) => picks[id] === 'a' || (picks[id] === 'b' && SFX_LIST[id][1] > 1) ? picks[id] : PICK[id] || 'a';
+const pausa = { blip: .053, pieza: .035, trazo: .043, carrete: .078, riego: .12, tiza: .044,
+  water: .063, hoja: .06, aire_masa: .057, cohete: .09, fire: .13, whoosh: .048, bell: .15,
+  espiga: .075, stone: .086, bolsa: .053, tick: .027, cut: .032, squish: .032, pop: .024, cruje: .055 };
+const letras = 'abcdef';
+function toma(id) {
+  const letra = picks[id];
+  return letra?.length === 1 && letras.slice(0, SFX_LIST[id][1]).includes(letra) ? letra : (PICK[id] || 'a');
+}
+const familia = {};
+for (const [file, cortes] of Object.entries(CORTES)) {
+  for (const id of Object.keys(cortes)) familia[id.slice(0, -2)] = file;
+}
 export function sfx(name, o = {}) {
   if (!ac || muted || !volS) return;
   if (name === 'step') name = 'step_' + surface;
@@ -136,9 +158,10 @@ export function sfx(name, o = {}) {
   let b;
   if (L) {
     const i = turno[name] || 0;
-    const v = L[2] ? 'abc'[i % L[1]] : toma(name);
+    const v = L[2] ? letras[i % L[1]] : toma(name);
     turno[name] = i + 1;
     b = bufs[name + '_' + v] || bufs[name + '_a'];
+    if (!b) load(familia[name]);
   }
   if (!b) {
     fV = volumen; fT = pitch;
@@ -148,36 +171,74 @@ export function sfx(name, o = {}) {
   const s = ac.createBufferSource(), g = ac.createGain();
   s.buffer = b;
   s.playbackRate.value = pitch * (L[2] ? 1 + .012 * (turno[name] % 5 - 2) : 1);
-  g.gain.value = (GAIN[name] ?? .6) * volumen;
-  s.connect(g); g.connect(sfxBus); s.start();
+  // Las burbujas de texto y los botones no tapan el aviso de soltar.
+  const secundario = estirando && (name === 'blip' || name === 'tick' || name === 'pop');
+  g.gain.value = (GAIN[name] ?? .6) * volumen * (secundario ? .32 : 1);
+  s.connect(g);
+  if (o.pan && ac.createStereoPanner) {
+    const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan));
+    g.connect(p); p.connect(sfxBus);
+    s.onended = () => { s.disconnect(); g.disconnect(); p.disconnect(); };
+  } else {
+    g.connect(sfxBus);
+    s.onended = () => { s.disconnect(); g.disconnect(); };
+  }
+  s.start();
 }
 
-// El tirón real es una grabación continua. La tensión mueve su velocidad y
-// su volumen. Soltar, silenciar o perder el foco siempre para la fuente.
+// Las dos texturas del tirón se controlan por separado. La primera sigue
+// el movimiento real de la mano. La segunda avisa de la proximidad del límite.
+let goma = null, motor = null, vuelta = 0;
+function continuo(b, inicio = 0) {
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = b; src.loop = true; g.gain.value = 0;
+  src.connect(g); g.connect(sfxBus);
+  src.onended = () => { src.disconnect(); g.disconnect(); };
+  src.start(0, inicio * b.duration);
+  return { src, g };
+}
+function cortar(capa, t) {
+  capa.g.gain.setTargetAtTime(0, t, .009);
+  capa.src.stop(t + .05);
+}
+function amasadora(on) {
+  if (on && real && !muted && volS && !document.hidden && bufs.motor_a) {
+    if (!motor) {
+      motor = continuo(bufs.motor_a);
+      level(motor.g.gain, GAIN.motor, ac.currentTime, .075);
+    }
+  } else if (motor) { cortar(motor, ac.currentTime); motor = null; }
+}
 function paraTiron(t) {
   if (!goma) return;
-  goma.g.gain.setTargetAtTime(0, t, .011);
-  for (const s of goma.src ? [goma.src] : [goma.o1, goma.o2, goma.lf]) s.stop(t + .06);
+  if (goma.src) {
+    cortar(goma, t); cortar(goma.fibra, t);
+  } else {
+    goma.g.gain.setTargetAtTime(0, t, .011);
+    for (const s of [goma.o1, goma.o2, goma.lf]) s.stop(t + .06);
+  }
   goma = null; estirando = false; mezclaMusica();
 }
-// La masa cuando se estira: una goma grave que sube con la tensión y, cerca
-// del límite, empieza a dar tironcitos.
-let goma = null;
-export function tirante(k = 0, corre = 1) {
+export function tirante(k = 0, corre = 1, vel = 1, punto = .83, textura = 1) {
   if (!ac) return;
   const t = ac.currentTime;
-  if (muted || !volS || k <= 0) return paraTiron(t);
+  if (muted || !volS || k <= 0 || document.hidden) return paraTiron(t);
   if (!goma) {
     estirando = true; mezclaMusica();
-    if (real && bufs.tensa_a) {
-      const src = ac.createBufferSource(), g = ac.createGain();
-      src.buffer = bufs.tensa_a; src.loop = true; g.gain.value = 0;
-      src.connect(g); g.connect(sfxBus); src.start(); goma = { src, g };
+    if (real && bufs.tensa_a && bufs.fibra_a) {
+      vuelta = (vuelta + .317) % 1;
+      goma = continuo(bufs.tensa_a, vuelta);
+      goma.fibra = continuo(bufs.fibra_a, 1 - vuelta);
     }
   }
   if (goma?.src) {
-    level(goma.src.playbackRate, (.61 + k * k * .92) * corre ** .35, t, .024);
-    level(goma.g.gain, GAIN.tensa * (.33 + k * .72), t, .024);
+    const avance = cl(Math.abs(vel) / corre);
+    const alLimite = cl((k - punto + .2) / .32);
+    const pulso = .56 + .48 * k + .24 * avance;
+    level(goma.src.playbackRate, pulso * corre ** .38, t, .021);
+    level(goma.g.gain, GAIN.tensa * (.18 + .48 * avance + .34 * k) * textura, t, .018);
+    level(goma.fibra.src.playbackRate, .72 + .6 * alLimite, t, .025);
+    level(goma.fibra.g.gain, GAIN.fibra * alLimite ** 2 * (.57 + .43 * avance), t, .016);
     return;
   }
   if (!goma) { if (k <= 0) return; const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain(), tr = ac.createGain(); o1.type = 'triangle'; o2.type = 'sine'; lf.type = 'square'; f.type = 'lowpass'; f.Q.value = 3; g.gain.value = 0; tr.gain.value = 1; o1.connect(f); o2.connect(f); f.connect(tr); tr.connect(g); g.connect(sfxBus); lf.connect(lg); lg.connect(tr.gain); lg.gain.value = 0; o1.start(); o2.start(); lf.start(); goma = { o1, o2, lf, lg, f, g, off: 0 }; }
@@ -212,7 +273,10 @@ export function recuerdoSonoro(vuelta = false) {
   return true;
 }
 export function ambient(kind) { if (!ac || muted || real) return; if (kind === 'chirp') { const f = 2600 + Math.random() * 1400, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone({ f, to: f * (1.15 + Math.random() * 0.2), t: ac.currentTime + i * 0.11, d: 0.07, g: 0.035 }); } else if (kind === 'crackle') noise({ f: 1800 + Math.random() * 2500, q: 3, d: 0.03 + Math.random() * 0.04, g: 0.05 }); else if (kind === 'water') noise({ f: 900 + Math.random() * 600, q: 0.8, d: 0.5, g: 0.012, a: 0.2 }); }
-export function blip(pitch = 1) { if (!ac || muted) return; tone({ f: (380 + Math.random() * 90) * pitch, to: (430 + Math.random() * 60) * pitch, d: 0.055, g: 0.09, type: 'triangle', lp: 2600 }); }
+export function blip(pitch = 1) {
+  if (!ac || muted) return;
+  if (real && bufs.blip_a) return sfx('blip', { pitch, v: .48 });
+  tone({ f: (380 + Math.random() * 90) * pitch, to: (430 + Math.random() * 60) * pitch, d: 0.055, g: 0.09, type: 'triangle', lp: 2600 }); }
 
 // ---------- música ----------
 // compás de 6 corcheas. Melodía y contracanto: [compás, corchea, nota, duración en corcheas]
@@ -296,18 +360,52 @@ function load(file) {
   if (retry[file] > ac.currentTime) return;
   const job = audioBytes(file)
     .then(data => loading[file] === job ? ac.decodeAudioData(data) : null)
-    .then(b => { if (b && loading[file] === job) bufs[file] = b; })
+    .then(b => {
+      if (!b || loading[file] !== job) return;
+      if (CORTES[file]) separaTomas(ac, file, b, bufs);
+      else bufs[file] = b;
+    })
     .catch(() => {
       if (loading[file] === job) { delete loading[file]; retry[file] = ac.currentTime + 10; }
     });
   return loading[file] = job;
 }
 function preload() {
-  for (const [id, L] of Object.entries(SFX_LIST)) {
-    if (L[2]) for (let i = 0; i < L[1]; i++) load(id + '_' + 'abc'[i]);
-    else load(id + '_' + toma(id));
-  }
+  for (const file in CORTES) load(file);
   load('mus_firma'); load('mus_vuelta');
+}
+
+// En la sala se oye exactamente el recorte que usa el juego. La última
+// pulsación manda aunque se reciban dos bancos en orden inverso.
+let audicion = null, solicitud = 0;
+export function callaMuestra() {
+  solicitud++;
+  if (audicion) { cortar(audicion, ac.currentTime); audicion = null; }
+}
+export async function preparaMuestras() {
+  initAudio(); resumeAudio();
+  if (!ac) return false;
+  await Promise.all([load('fx_manos'), load('fx_fiesta')]);
+  return !!(bufs.tensa_a && bufs.fibra_a);
+}
+export async function escuchaToma(id, letra) {
+  callaMuestra();
+  const turno = solicitud;
+  initAudio(); resumeAudio();
+  if (!ac || !familia[id]) return false;
+  await load(familia[id]);
+  if (turno !== solicitud) return;
+  const b = bufs[id + '_' + letra];
+  if (!b) return false;
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = b; g.gain.value = Math.min(.82, GAIN[id] * 1.45);
+  src.connect(g); g.connect(sfxBus);
+  audicion = { src, g };
+  src.onended = () => {
+    src.disconnect(); g.disconnect();
+    if (audicion?.src === src) audicion = null;
+  };
+  src.start(); return true;
 }
 
 // El silencio final y el ataque pertenecen a cada interpretación. Al repetir
@@ -450,6 +548,7 @@ export function audioScene(o) {
   level(staticG.gain, radio && station !== 'off' && real ? tune.noise * .2 : 0, t, .08);
   cambiar(!synthOn() && rg && volM ? files : null, .92 * sig ** 1.5, o.pegado);
   mezclaMusica();
+  amasadora(o.mixer);
   if (!real || !volS) { for (const k in loops) if (k[0] === 'a') loops[k].set(0); return; }
   // ambiente: el pueblo se cuela en el obrador, que está abierto a la calle, pero no en casa
   const play = !o.free && !o.fair, out = !play ? 0 : o.home ? .06 : o.inside ? .18 : 1, n = o.night || 0, dry = o.rain ? 0.2 : 1;
@@ -470,7 +569,7 @@ export function nivelRadio() {
 }
 export function setStyle(isReal) {
   if (real === isReal) return;
-  tirante(0); real = isReal;
+  tirante(0); amasadora(false); real = isReal;
   if (ac && real) preload();
   if (!real && recuerdo) recuerdo.stop();
 }

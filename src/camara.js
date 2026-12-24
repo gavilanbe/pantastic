@@ -90,10 +90,10 @@ export function abreCamara(o) {
     camera.clearViewOffset(); camera.updateProjectionMatrix(); escena.visible = e; return c;
   }
   function dispara() {
-    if (modo !== 'mira') return; modo = 'tuesta'; calla(); sinAsas(); const r = v = mira(), e = cumple(r), c = retrata(), pie = e ? e.pie || o.heroe : rotula(r); hechaYa = e; parpa = 1; pR.t = -.24; sfx('thud', { v: .5, pitch: 1.5 }); sfx('cut', { v: .4 }); toque.kick(-3.4); fr.kick(-1.2); cnt(r);
+    if (modo !== 'mira') return; modo = 'tuesta'; calla(); sinAsas(); const r = v = mira(), e = cumple(r), c = retrata(), pie = e ? e.pie || o.heroe : rotula(r); hechaYa = e; parpa = 1; pR.t = -.24; sfx('foto'); toque.kick(-3.4); fr.kick(-1.2); cnt(r);
     const hecho = tuesta(c, tueste), img = { foto: hecho, pie, dia: S.day, est: o.est };
     it = hilo((function* () {
-      for (let i = 0; i < 4; i++) { yield .17; sfx('tick', { v: .5, pitch: 1 + i * .08 }); } yield .12;
+      yield .17; sfx('revela'); yield .63;
       // Salta como una tostada.
       const w = M.w * 1.0, h = M.h * 1.0, f = foto = { g: fotoPan(hecho, w, h, 27 * max(.72, K)), p: 0, y: 0, img, pie: null, k: new Spring(1, 180, 11), bz: 0, u: 0 }; f.g.traverse(m => { m.renderOrder = 4; }); capa.add(f.g); pR.t = .20; sfx('ding'); sfx('whoosh', { v: .4 }); toque.kick(4.4); calor = 0; f.migas = migajas(capa, enPagina(TO, 0, .5, 0));
       yield (dt) => (f.p = min(1, f.p + dt / (reduced() ? .3 : .78))) >= 1; f.k.kick(2.2); sfx('place'); yield .12; if (tueste === 3) sfx('meh');

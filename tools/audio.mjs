@@ -16,8 +16,13 @@ const pulsa = async (k, ms = 300) => { await page.keyboard.press(k); await page.
 await page.addInitScript(() => {
   const start = AudioBufferSourceNode.prototype.start;
   window.inicios = [];
+  window.continuos = new Set();
   AudioBufferSourceNode.prototype.start = function (...args) {
     const res = start.apply(this, args);
+    if (this.loop && this.buffer?.duration < 4 && Math.abs(this.buffer.duration - 2) > .001) {
+      continuos.add(this);
+      this.addEventListener('ended', () => continuos.delete(this), {once:true});
+    }
     if (this.buffer?.duration > 25) window.inicios.push([this.buffer.duration, args[1] || 0]);
     return res;
   };
@@ -28,7 +33,8 @@ await page.goto(`http://127.0.0.1:${port}/?probar=obrador&dia=6`); await page.wa
 for (let i = 0, q = 0; i < 60 && q < 4; i++) { await page.waitForTimeout(250); const lio = await page.evaluate(() => !!(window.game.rodando || window.game.ui.dialogOpen || window.game.faena.a || window.game.mode !== 'play')); q = lio ? 0 : q + 1; if (lio) await page.keyboard.press('e'); }
 check(await page.evaluate(() => window.game.mode) === 'play', 'se llega a jugar con el audio encendido');
 await page.keyboard.down('a'); await page.waitForTimeout(900); await page.keyboard.up('a'); await page.waitForTimeout(2200);
-check([...loaded].filter(f => /_[abc]\.mp3/.test(f)).length >= 35, `efectos cargados: ${[...loaded].filter(f => /_[abc]\.mp3/.test(f)).length}`);
+const bancos = ['manos', 'horno', 'fiesta', 'casa', 'pueblo'].map(k => 'fx_' + k + '.mp3');
+check(bancos.every(f => loaded.has(f)), 'las cinco familias se cargan en cinco peticiones');
 check(loaded.has('mus_day.mp3') || loaded.has('mus_lluvia.mp3'), 'la de la radio también'); check(loaded.has('amb_day.mp3') && loaded.has('amb_fire.mp3'), 'ambiente de pueblo y fuego del horno se piden');
 check(!miss.length, 'ningún sonido falta' + (miss.length ? ': ' + miss.join(', ') : ''));
 await pulsa('r'); await page.waitForFunction(() => window.game.faena.a?.nombre === 'radio', null, { timeout: 9000 }).catch(() => {}); check(await page.evaluate(() => window.game.faena.a?.nombre) === 'radio', 'R lleva a la radio'); await page.waitForTimeout(1200);
@@ -81,9 +87,66 @@ const errs = await page.evaluate(async () => {
   return errors;
 });
 check(!errs.length,'escenas, prioridad del dial, pausa y colas '+JSON.stringify(errs));
+await page.goto(`http://127.0.0.1:${port}/?test=1&rich&day=2`);
+await page.waitForFunction(()=>window.game?.ready);
+await pulsa('Shift');
+await page.evaluate(async () => {
+  const { preparaMuestras } = await import('./src/audio.js');
+  await preparaMuestras();
+  game.amasa('semillas', null, 'fast'); game.step(1.2);
+});
+for (const final of ['blur', 'suelta', 'rotura']) {
+  await page.keyboard.down('e');
+  await page.evaluate(()=>game.step(.28));
+  check(await page.evaluate(()=>continuos.size===2), 'dos texturas de tensión antes de '+final);
+  await page.evaluate(fin=>{
+    if (fin==='blur') dispatchEvent(new Event('blur'));
+    else if (fin==='rotura') game.step(2.6);
+    else for(let i=0;i<60 && game.K.chef.r<.88;i++)game.step(.04);
+  },final);
+  await page.keyboard.up('e');
+  await page.evaluate(()=>game.step(.7));
+  await page.waitForFunction(()=>continuos.size===0,null,{timeout:2000}).catch(()=>{});
+  check(await page.evaluate(()=>!continuos.size), 'sin bucles residuales tras '+final);
+}
+check(await page.evaluate(()=>game.K.chef.valores.join(',')==='1,0.2'), 'una interrupción, un acierto y una rotura consumen dos intentos');
 await page.goto(`http://127.0.0.1:${port}/escucha.html#mus_molino`); await page.waitForTimeout(1200); fs.mkdirSync(path.join(root, 'shots'), {recursive:true}); await page.screenshot({ path: path.join(root, 'shots/escucha.png') });
 check(await page.locator('.snd').count() >= 40, 'la sala de escucha lista los sonidos');
-check(['mus_firma','mus_vuelta','tensa_a','cruje_a','vapor_b','espiga_c','stone_b'].every(id=>loaded.has(id+'.mp3')), 'el motivo de Hogaza, el obrador y el molino tienen sus tomas');
+check(['mus_firma','mus_vuelta'].every(id=>loaded.has(id+'.mp3')), 'se conservan los motivos de Hogaza');
+const informe = await page.evaluate(async () => {
+  const { SFX_LIST, CORTES, soundURL, GAIN } = await import('./src/snd.js');
+  const { separaTomas } = await import('./src/efectos.js');
+  const ctx = new AudioContext(), tomas = {}, mal = [];
+  const ataque = b => b.getChannelData(0).findIndex(v => Math.abs(v) > .016);
+  for (const id of Object.keys(CORTES)) {
+    const b = await ctx.decodeAudioData(await (await fetch(soundURL(id))).arrayBuffer());
+    separaTomas(ctx, id, b, tomas);
+    // El relleno del MP3 puede estar al principio, al final o repartido.
+    for (const [antes, despues] of [[576, 0], [1105, 0], [0, 1152], [576, 1152]]) {
+      const retraso = Math.round(antes * ctx.sampleRate / 48000);
+      const conMargen = ctx.createBuffer(1, b.length + retraso + despues, ctx.sampleRate);
+      conMargen.copyToChannel(b.getChannelData(0), 0, retraso);
+      const extra = {};
+      separaTomas(ctx, id, conMargen, extra);
+      for (const [k,toma] of Object.entries(extra)) {
+        if (Math.abs(ataque(toma) - ataque(tomas[k])) > 2) mal.push(['ataque', k, antes, despues]);
+      }
+    }
+  }
+  for (const [k,[,n]] of Object.entries(SFX_LIST)) {
+    if (!GAIN[k]) mal.push(k);
+    for (let i=0;i<n;i++) {
+      const id=k+'_'+'abcdef'[i], b=tomas[id];
+      if (!b) { mal.push(id); continue; }
+      const d=b.getChannelData(0), peak=d.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+      if (peak<.025 || peak>=1 || b.duration<.025 || ataque(b) / ctx.sampleRate > .031) mal.push([id,b.duration,peak]);
+    }
+  }
+  await ctx.close();
+  return {mal, cortes:Object.keys(tomas).length, acciones:Object.keys(SFX_LIST).length};
+});
+check(informe.acciones===99 && informe.cortes===214 && !informe.mal.length,'bancos completos, con señal y sin saturación '+JSON.stringify(informe));
+check(await page.locator('#sfx .play').count()===informe.cortes,'todas las tomas se pueden probar');
 const pistas = page.locator('#pistas button');
 check(await pistas.count() === 18, 'dieciséis temas y dos fragmentos en la sala de escucha');
 await page.setViewportSize({width:360,height:800});
@@ -94,5 +157,15 @@ await page.waitForFunction(()=>document.querySelector('#tocadiscos').currentTime
 await page.evaluate(()=>{ const a=document.querySelector('#tocadiscos'); a.currentTime=a.duration-.3; });
 const siguiente = await page.waitForFunction(()=>new URL(document.querySelector('#tocadiscos').src).pathname.endsWith('mus_fonda.mp3') && !document.querySelector('#tocadiscos').paused, null, {timeout:5000}).catch(()=>null);
 check(!!siguiente, 'adelantar y pasar a la pista siguiente');
+await page.selectOption('#grupo','manos');
+check(await page.locator('#sfx .play').count()===41,'filtrar los gestos de amasado');
+await page.locator('#sfx .play').nth(3).click();
+await page.locator('#tira').focus();
+await page.keyboard.down('Space');
+await page.waitForFunction(()=>document.querySelector('#resultado').textContent==='¡Ahora!',null,{timeout:6000});
+await page.keyboard.up('Space');
+check(await page.locator('#resultado').textContent()==='¡En su punto!', 'probar el aviso y el pliegue en la mesa');
+await page.keyboard.down('Space');await page.waitForTimeout(1790);await page.keyboard.up('Space');
+check((await page.locator('#resultado').textContent()).includes('partido'), 'se distingue la rotura');
 check(!miss.length, 'todas las pistas solicitadas están disponibles');
 console.log(bad ? `${bad} problema(s)` : 'todo bien'); await browser.close(); srv.kill(); process.exit(bad ? 1 : 0);

@@ -32,7 +32,7 @@ export function sangra(o) {
     paso(F, dt) {
       t += dt; ladea.step(min(dt, .03)); sq.step(min(dt, .03)); if (fase === 'llega') { if (llega(dt)) { cu.coge(); di('listo'); } }
       const a = ladea.v; cola += ((a > .55 ? 1 : 0) - cola) * (1 - exp(-dt * (a > .55 ? 7 : 2.6))); flujo = cola > .03 ? cola : 0; if (G.relax && lvl > raya - .02) { flujo = min(flujo, max(0, raya + .02 - lvl) * 20); }
-      if (toca > .9) lvl = min(1.04, lvl + flujo * dt * .40); toca = clamp(toca + (flujo > 0 ? dt * 5 : -dt * 6), 0, 1); glu -= dt * flujo; if (glu < 0 && flujo > .2) { glu = .34; sfx('squish', { v: .16 + .1 * lvl, pitch: .7 + lvl * .5 }); }
+      if (toca > .9) lvl = min(1.04, lvl + flujo * dt * .40); toca = clamp(toca + (flujo > 0 ? dt * 5 : -dt * 6), 0, 1); glu -= dt * flujo; if (glu < 0 && flujo > .2) { glu = .34; sfx('miel', { v: .16 + .1 * lvl, pitch: .7 + lvl * .5 }); }
       // El cuadro, en las manos; la miel sale por la esquina baja.
       const cy = .80 + .03 * a, cz = Z + .46; cuadro.scale.setScalar(.68); cuadro.position.set(X - .13, cy + sin(F.t * 2.1) * .006, cz); cuadro.rotation.set(-.16, 0, -.10 - .46 * a); cuadro.updateMatrixWorld(); H[0].set(.36, -.02, -.02).applyMatrix4(cuadro.matrixWorld); H[1].set(-.36, .02, -.02).applyMatrix4(cuadro.matrixWorld); esq.set(.38, -.26, .02).applyMatrix4(cuadro.matrixWorld);
       const base = TOP + .022, sup = base + max(.004, lvl * H0 * .86), h = (sup - base); caldo.scale.set(sq.v, h, sq.v); caldo.position.set(X + .02, base + h / 2, Zt); caldo.visible = tapa.visible = lvl > .004; tapa.position.set(X + .02, sup + .001, Zt); vidrio.scale.set(1 / Math.sqrt(sq.v), sq.v, 1 / Math.sqrt(sq.v));

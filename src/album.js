@@ -158,7 +158,7 @@ export function abreAlbum(o) {
   }
   const aFotos = () => { ir = 'camara'; cierra(); }, base = () => asas([{ tx: 'Cerrar', te: 'Q', claro: 1, fn: () => cierra() }, { tx: 'Hacer fotos', te: 'C', claro: 1, fn: aFotos }], 'El álbum de Hogaza.');
   function levanta() {
-    if (modo !== 'mira' || arr) return; const v = enPag(7).find(q => q.q?.tipo === 'ultima'); if (!v?.cubre) return; modo = 'levanta'; sinAsas(); calla(); if (al) lado = 1; sfx('page'); let k = 0; const c = v.cubre;
+    if (modo !== 'mira' || arr) return; const v = enPag(7).find(q => q.q?.tipo === 'ultima'); if (!v?.cubre) return; modo = 'levanta'; sinAsas(); calla(); if (al) lado = 1; sfx('pegatina'); let k = 0; const c = v.cubre;
     it = hilo((function* () {
       yield .25; yield (dt) => { k = min(1, k + dt / (reduced() ? .4 : 1.7)); c.levanta(k); return k >= 1; }; c.visible = false; const q = enPag(7), i = q.findIndex(x => x.tipo === 'cebolla'); if (i >= 0) q.splice(i, 1); c.removeFromParent(); yield .75;
       const n = latengo(), h = hojas.get(4); h.g.add(n.o); h.l[0].push(n); mueveHoja(h); for (let j = 1; j <= n.tot; j++) { n.escribe(j); sfx('tiza', { v: .30, pitch: .8 + random() * .2 }); yield reduced() ? .01 : .085; } yield .35; [0, 4, 7].forEach((x, j) => setTimeout(() => note(x, .10), j * 170)); o.destapa(); fija(n, 7); yield .9; consejo('La harina en la nariz. <b>Desde entonces.</b>', 5, 'happy'); modo = 'mira'; base();

@@ -61,12 +61,12 @@ export function firmar(o) {
     modo = m; actual = [mete(q.x, q.z)]; baja.t = 1; sfx('cut', { pitch: .82 + random() * .1 }); sq.kick(-1.6); P.di?.('foco', .6);
   }
   function sigue() {
-    if (!actual) return; const [x, z] = mete(q.x, q.z), a = actual.at(-1), d = hypot(x - a[0], z - a[1]); if (d < .022) return; actual.push([x, z]); if (actual.length > 160) actual.splice(1, 1); pintaCorte([...k.trazos, actual]); chasca += d; if (chasca > .20) { chasca = 0; const v = lugar(x, z, .02); burst('flour', v.x, v.y, v.z, 2, { tam: .22 }); sfx('squish', { g: .20, rate: 1.7 + random() * .3 }); }
+    if (!actual) return; const [x, z] = mete(q.x, q.z), a = actual.at(-1), d = hypot(x - a[0], z - a[1]); if (d < .022) return; actual.push([x, z]); if (actual.length > 160) actual.splice(1, 1); pintaCorte([...k.trazos, actual]); chasca += d; if (chasca > .20) { chasca = 0; const v = lugar(x, z, .02); burst('flour', v.x, v.y, v.z, 2, { tam: .22 }); sfx('trazo', { g: .20, rate: 1.7 + random() * .3 }); }
   }
   function acaba() {
-    if (!actual) return; sigue(); const l = limpia(actual); actual = null; baja.t = 0; if (l) { k.trazos.push(l); ab.kick(2.4); sq.kick(2.2); sfx('split', { g: .35, rate: 1.5 }); note(2 + k.trazos.length * 2, .10); const v = lugar(q.x, q.z, .03); burst('flour', v.x, v.y, v.z, 7, { tam: .34 }); P.pop?.(1.6); RIN?.M.pop(2); quieta = 0; } pintaCorte(k.trazos);
+    if (!actual) return; sigue(); const l = limpia(actual); actual = null; baja.t = 0; if (l) { k.trazos.push(l); ab.kick(2.4); sq.kick(2.2); sfx('cut', { g: .35, rate: 1.5 }); note(2 + k.trazos.length * 2, .10); const v = lugar(q.x, q.z, .03); burst('flour', v.x, v.y, v.z, 7, { tam: .34 }); P.pop?.(1.6); RIN?.M.pop(2); quieta = 0; } pintaCorte(k.trazos);
   }
-  function alisa() { if (k.fase !== 'dibuja' || !k.trazos.length) return; k.trazos = []; actual = null; baja.t = 0; pintaCorte([]); sq.v = .72; sq.kick(-2); sfx('squish'); sfx('place', { g: .5 }); burst('flour', MX, MY + .3, MZ, 16, { tam: .4 }); P.pop?.(-1); }
+  function alisa() { if (k.fase !== 'dibuja' || !k.trazos.length) return; k.trazos = []; actual = null; baja.t = 0; pintaCorte([]); sq.v = .72; sq.kick(-2); sfx('forma'); sfx('base', { g: .5 }); burst('flour', MX, MY + .3, MZ, 16, { tam: .4 }); P.pop?.(-1); }
 
   // ---------- los dos botones, de masa ----------
   function botones() {
@@ -96,7 +96,7 @@ export function firmar(o) {
   function tick(dt) {
     dt = min(dt, .05); if (!k.montado || k.fase === 'fuera') return; t += dt; tf += dt; for (const s of [baja, ab, sq, cab]) s.step(min(dt, .03));
     if (k.fase === 'entra') {
-      const u = clamp((tf - .12) / .30, 0, 1); g.position.y = MY + (1 - u * u) * 1.1; if (u >= 1 && !cayo) { cayo = true; sq.v = .62; sq.kick(-3); sfx('place'); sfx('squish', { g: .7 }); burst('flour', MX, MY + .04, MZ, 26, { tam: .46 }); cam.shake = .3; P.pop?.(-1.4); RIN?.M.pop(3); } if (tf > .8) { fase('dibuja'); ab.t = .42; RIN?.dice('Cada panadera firma el pan con su corte. ¿Cómo es el tuyo?', { ms: 6200, cara: 'happy' }); }
+      const u = clamp((tf - .12) / .30, 0, 1); g.position.y = MY + (1 - u * u) * 1.1; if (u >= 1 && !cayo) { cayo = true; sq.v = .62; sq.kick(-3); sfx('golpe'); sfx('base'); burst('flour', MX, MY + .04, MZ, 26, { tam: .46 }); cam.shake = .3; P.pop?.(-1.4); RIN?.M.pop(3); } if (tf > .8) { fase('dibuja'); ab.t = .42; RIN?.dice('Cada panadera firma el pan con su corte. ¿Cómo es el tuyo?', { ms: 6200, cara: 'happy' }); }
     }
     if (k.fase === 'entra' || k.fase === 'dibuja') {
       // Sin ratón, la cuchilla va con las flechas y corta mientras se aprieta.

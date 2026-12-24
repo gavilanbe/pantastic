@@ -14,7 +14,8 @@ import { tacto } from './enseres.js';
 import { RIN } from './rincon.js';
 import { capa } from './capa.js';
 import { telon } from './telon.js';
-import { sfx, note, tirante } from './audio.js';
+import { sfx, tirante } from './audio.js';
+import { TACTO, caeMasa, pliegaMasa } from './tacto.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, random, round, floor } = Math;
 const $ = (s) => document.querySelector(s), tactil = matchMedia('(pointer:coarse)').matches;
@@ -38,6 +39,7 @@ const ROTAS = ['Se ha abierto. No pasa nada, se junta y a otra cosa.', '¡Ay! Po
  */
 export function amasar(o) {
   const tipo = caracter(o.id), n = TIRONES[o.estilo] || 4, par = variations[family(o.id)], P = o.pan;
+  const tactoMasa = TACTO[DE[o.id] || 'trigo'];
   const k = { id: o.id, fase: 'telon', stage: 'start', i: 0, n, e: 0, r: 0, L: 1, valores: [], combo: 0, finish: par.includes(o.prefiere) ? o.prefiere : par[0], quality: 0, montado: false };
   let t = 0, tf = 0, pendiente = null, tecla = null, modo = '', x0 = 0, y0 = 0, mano = 0, lado = 0, aviso = false, cansa = 0, suave = 0, sube = 0, hecho = false, desmonta = null;
   const alza = new Spring(0, 190, 17), kk = new Spring(0, 260, 15), sq = new Spring(1, 230, 10), ola = { v: 0 }, acerca = new Spring(0, 30, 11), cab = new Spring(0, 60, 12), parte = { v: 0, t: 0 }, fuerza = new Spring(0, 120, 14);
@@ -87,20 +89,27 @@ export function amasar(o) {
       if (k.fase === 'suelta' && !k.nada) k.L = limite();
     }
     pendiente = null;
-    fase('tira'); modo = m; k.e = 0; k.r = 0; aviso = false; cansa = 0; mano = 0; sfx('squish', { g: .7 }); P.di('focused', 6); if (pista) { pista.muere = .001; pista = null; } return true;
+    fase('tira'); modo = m; k.e = 0; k.r = 0; aviso = false; cansa = 0; mano = 0;
+    sfx('agarra', { pitch: tactoMasa.tono, v: .86 - suave * .16 }); P.di('focused', 6); if (pista) { pista.muere = .001; pista = null; } return true;
   }
   function suelta() {
     if (k.fase !== 'tira') return; tirante(0); const r = k.r;
-    if (r < .28) { fase('suelta'); k.nada = true; kk.t = 0; alza.t = 0; return; }
-    const v = r >= ventana() ? 1 : r >= .60 ? .8 : .45; marca(v, r); fase('suelta'); k.nada = false; kk.t = 0; alza.t = 0; alza.vel = min(alza.vel, 0);
+    if (r < .28) {
+      // Un toque corto no puntúa. Al interrumpir por pérdida de foco r vale cero.
+      if (r > .035) sfx('pieza', { v: .45, pitch: .82 });
+      fase('suelta'); k.nada = true; kk.t = 0; alza.t = 0; return;
+    }
+    const v = r >= ventana() ? 1 : r >= .60 ? .8 : .45; marca(v);
+    pliegaMasa(tactoMasa, r, lado);
+    fase('suelta'); k.nada = false; kk.t = 0; alza.t = 0; alza.vel = min(alza.vel, 0);
   }
   function rompe() {
-    tirante(0); fase('rota'); parte.t = 1; M.centro((random() - .5) * .5, (random() - .5) * .3); marca(.2, 1.02); sfx('split', { g: .5 }); sfx('squish', { rate: 1.5 }); cam.shake = .5; P.di('susto', .7); kk.t = kk.v * .75;
-    for (const c of o.gente()) c.di?.('susto', .8); RIN?.M.act('susto'); const es = ancho / alto < .8, s = toScreen(MX + .74, 1.86, MZ); capa.sello?.('¡Rrris!', es ? ancho / 2 : s.x, es ? 104 * K : s.y, { alto: 50, dura: .7 }); burst('flour', pos.x, pos.y, pos.z, 8, { tam: .42 });
+    tirante(0); fase('rota'); parte.t = 1; M.centro((random() - .5) * .5, (random() - .5) * .3); marca(.2); sfx('split', { pitch: tactoMasa.tono }); cam.shake = .5; P.di('susto', .7); kk.t = kk.v * .75;
+    for (const c of o.gente()) c.di?.('susto', .8); RIN?.M.act('susto'); const es = ancho / alto < .8, s = toScreen(MX + .74, 1.86, MZ); capa.sello?.('¡Rrris!', es ? ancho / 2 : s.x, es ? 104 * K : s.y, { alto: 50, dura: .7, silencioso: true }); burst('flour', pos.x, pos.y, pos.z, 8, { tam: .42 });
     if (random() < .55) setTimeout(() => k.fase !== 'fuera' && RIN?.dice(ROTAS[floor(random() * ROTAS.length)], { cara: 'duda' }), 500);
   }
-  function marca(v, r) {
-    k.valores.push(v); k.combo = v === 1 ? k.combo + 1 : 0; const b = cuenta[k.i]; b.meta = v === 1 ? 1 : v >= .8 ? .72 : v > .3 ? .42 : 1.9; b.s.kick(9); if (v === 1) { note(2 + k.combo * 2, .15); note(4 + k.combo * 2, .10); } else if (v > .3) note(k.i, .10); else sfx('meh');
+  function marca(v) {
+    k.valores.push(v); k.combo = v === 1 ? k.combo + 1 : 0; const b = cuenta[k.i]; b.meta = v === 1 ? 1 : v >= .8 ? .72 : v > .3 ? .42 : 1.9; b.s.kick(9);
     suave = clamp(suave + (v > .3 ? 1.12 / n : .4 / n), 0, 1); k.i++; if (v === 1) for (const c of o.gente()) if (random() < .6) c.di?.(random() < .5 ? 'wow' : 'happy', .9);
   }
 
@@ -110,8 +119,8 @@ export function amasar(o) {
     if (hecho) return;
     hecho = true; pendiente = null; RIN?.calla();
     if (pista) { pista.muere = .001; pista = null; } k.quality = calidad(maquina); fase('moldea'); $('#hands').dataset.forma = 1; tirante(0); alza.t = 0; kk.t = 0; const oro = round(k.quality * 100) >= 96; M.m.visible = false;
-    const g = makeBread(o.id), p = conPunto(g, 0), e0 = g.scale.clone(); g.position.set(MX, MY + .01, MZ - .02); muestra = { g, p, e0, s: new Spring(.2, 240, 11), gi: 0 }; muestra.s.t = 1; muestra.s.kick(4); viste(); scene.add(g); sfx('pop'); burst('flour', MX, MY + .1, MZ, 14, { tam: .42 }); P.pop(3); P.di(k.quality > .8 ? 'happy' : 'sonrie', 1.4);
-    if (oro) { const s = toScreen(MX, 1.95, PZ); capa.sello?.('¡Masa de seda!', ancho / 2, 66 * K, { dura: 1.0, alto: 46 }); sfx('perfect'); note(9); for (const c of o.gente()) { c.di?.('happy', 2); c.act?.('clap'); } RIN?.M.act('palmas'); }
+    const g = makeBread(o.id), p = conPunto(g, 0), e0 = g.scale.clone(); g.position.set(MX, MY + .01, MZ - .02); muestra = { g, p, e0, s: new Spring(.2, 240, 11), gi: 0 }; muestra.s.t = 1; muestra.s.kick(4); viste(); scene.add(g); sfx('forma'); sfx('poof', { v: .46 }); burst('flour', MX, MY + .1, MZ, 14, { tam: .42 }); P.pop(3); P.di(k.quality > .8 ? 'happy' : 'sonrie', 1.4);
+    if (oro) { const s = toScreen(MX, 1.95, PZ); capa.sello?.('¡Masa de seda!', ancho / 2, 66 * K, { dura: 1.0, alto: 46, silencioso: true }); sfx('seda'); for (const c of o.gente()) { c.di?.('happy', 2); c.act?.('clap'); } RIN?.M.act('palmas'); }
     const texto = parrafo(tactil ? '<b>Dar forma</b>' : '<b>Dar forma</b> <kbd>E</kbd>', 190, 21);
     const w = texto.w + 42, h = 52;
     const boton = globo(w, h, { tueste: .82, grosor: 15, dibuja: g => texto.pinta(g, 21, (h - texto.h) / 2) });
@@ -144,10 +153,10 @@ export function amasar(o) {
       if (e.paso(dt, t, escala)) quita(se);
     } });
   }
-  function cambia() { if (k.fase !== 'moldea') return; k.finish = par[1 - par.indexOf(k.finish)]; o.guarda(k.finish); muestra.s.v = .72; muestra.s.kick(5); viste(); rotula(); sfx('squish', { g: .6 }); P.pop(1.6); di(textures[k.finish]); }
+  function cambia() { if (k.fase !== 'moldea') return; k.finish = par[1 - par.indexOf(k.finish)]; o.guarda(k.finish); muestra.s.v = .72; muestra.s.kick(5); viste(); rotula(); sfx('forma', { v: .76, pitch: tactoMasa.tono }); P.pop(1.6); di(textures[k.finish]); }
   function reparte() {
     if (k.fase !== 'moldea') return; fase('reparte'); if (etiqueta) etiqueta.muere = .001; const g = makeTray(o.id, o.piezas, 'dough', 0, k.finish); g.position.set(MX, MY - .01, MZ + .01); g.scale.setScalar(.82); scene.add(g); bandeja = { g, l: (g.userData.items || []).map((m, i) => ({ m, e: m.scale.clone(), s: new Spring(0, 260, 12), i })) }; for (const l of bandeja.l) l.m.scale.setScalar(.001);
-    muestra.s.t = 0; sfx('cut'); P.pop(2.4);
+    muestra.s.t = 0; sfx('rasqueta'); P.pop(2.4);
   }
   function sale() { fase('sale'); telon(() => { k.fase = 'fuera'; desmonta?.(); desmonta = null; o.fin(k.quality, k.finish); }, { dir: -1, vel: 1.5 }); }
 
@@ -180,21 +189,21 @@ export function amasar(o) {
       const v = .86 * tipo.corre * (o.calma ? .72 : 1), fr = 1 - .62 * clamp((k.r - .48) / .42, 0, 1); let me = modo === 'tecla' || modo === 'quieto' ? 9 : mano;
       const va = me > k.e ? min((me - k.e) * 9, modo === 'mano' ? v * 1.7 * fr : v * fr) : max((me - k.e) * 8, -2.4); k.e = max(0, k.e + va * dt); if (k.r > .7) { cansa += dt * .10; } k.r = k.e / (k.L * (1 - min(.3, cansa))); if (!rotura() && k.r > .985) { k.r = .985; k.e = k.L * (1 - min(.3, cansa)) * .985; }
       const ult = k.i === n - 1; alza.t = clamp(k.r * 2.4, 0, 1); kk.v = k.e / 1.26; kk.vel = 0; pos.set(MX + lado * .05 * alza.v, lerp(MY, ult ? 1.60 : 1.20, clamp(alza.v, 0, 1.1)), lerp(MZ, ult ? -4.76 : -4.70, clamp(alza.v, 0, 1)));
-      tirante(clamp(k.r, 0, 1), tipo.corre); acerca.t = .3 + .7 * k.r * (ult ? 1.25 : .7);
-      if (k.r > ventana() && !aviso) { aviso = true; sfx('tick', { g: .5 }); P.di('wow', 1.2); RIN?.M.di('wow', .8); for (const c of o.gente()) if (random() < .8) c.di?.('wow', .7); } if (k.r > 1) rompe();
+      tirante(clamp(k.r, 0, 1), tipo.corre, va, ventana(), tactoMasa.roce); acerca.t = .3 + .7 * k.r * (ult ? 1.25 : .7);
+      if (k.r >= ventana() && k.r <= 1 && !aviso) { aviso = true; sfx('punto'); P.di('wow', 1.2); RIN?.M.di('wow', .8); for (const c of o.gente()) if (random() < .8) c.di?.('wow', .7); } if (k.r > 1) rompe();
     } else if (k.fase === 'suelta') {
       acerca.t = .15; const u = clamp(tf / .19, 0, 1); pos.lerp(_v.set(MX, lerp(pos.y, MY, u * u), MZ), min(1, dt * 26)); if (u >= 1 && !k.cayo) { k.cayo = true; golpe(k.nada ? .4 : 1.1); } if (tf > (k.i >= n ? .40 : .46)) { if (k.i >= n) return moldea(); fase('lista'); if (!k.nada) k.L = limite(); }
     } else if (k.fase === 'rota') {
-      parte.v = min(1.5, parte.v + dt * 5.2); M.U.uRot.value = parte.v; if (tf > .55) { parte.t = 0; parte.v = 0; M.U.uRot.value = 0; kk.t = 0; kk.v = .3; alza.t = 0; alza.v = min(alza.v, .5); k.nada = false; fase('suelta'); P.di('sad', .5); }
+      parte.v = min(1.5, parte.v + dt * 5.2); M.U.uRot.value = parte.v; if (tf > .55) { sfx('junta'); parte.t = 0; parte.v = 0; M.U.uRot.value = 0; kk.t = 0; kk.v = .3; alza.t = 0; alza.v = min(alza.v, .5); k.nada = false; fase('suelta'); P.di('sad', .5); }
     } else if (k.fase === 'moldea') {
       acerca.t = .55; const m = muestra; m.s.step(min(dt, .03)); m.gi += dt; const s = m.s.v, f = .92; m.g.scale.set(m.e1.x * f * (2 - s), m.e1.y * f * s, m.e1.z * f * (2 - s)); m.g.rotation.y = -.35 + sin(m.gi * .9) * .30; m.g.position.y = MY + .01 + max(0, sin(tf * 6.5)) * exp(-tf * 3) * .18;
     } else if (k.fase === 'reparte') {
       const m = muestra; m.s.step(min(dt, .03)); m.g.scale.copy(m.e1).multiplyScalar(max(.001, m.s.v)); m.g.visible = m.s.v > .04; let fin = true;
-      for (const l of bandeja.l) { if (tf > .08 + l.i * .065 && !l.ya) { l.ya = true; l.s.t = 1; l.s.kick(10); sfx('pop', { g: .7, rate: .9 + l.i * .06 }); note(min(10, l.i), .07); } l.s.step(min(dt, .03)); const s = max(.001, l.s.v); l.m.scale.set(l.e.x * s * (2 - min(1.5, s)), l.e.y * s, l.e.z * s * (2 - min(1.5, s))); if (!l.ya) fin = false; }
+      for (const l of bandeja.l) { if (tf > .08 + l.i * .065 && !l.ya) { l.ya = true; l.s.t = 1; l.s.kick(10); sfx('pieza', { v: .84, pitch: tactoMasa.tono, pan: clamp(l.m.position.x * .58, -.35, .35) }); } l.s.step(min(dt, .03)); const s = max(.001, l.s.v); l.m.scale.set(l.e.x * s * (2 - min(1.5, s)), l.e.y * s, l.e.z * s * (2 - min(1.5, s))); if (!l.ya) fin = false; }
       if (fin && tf > .08 + bandeja.l.length * .065 + .28) sale();
     } else if (k.fase === 'sale') { bandeja.g.position.y += dt * .35; }
     if (k.fase !== 'suelta' && k.fase !== 'entra') k.cayo = false; if (k.fase === 'rota') pos.y = lerp(pos.y, MY + .16, min(1, dt * 5));
-    ola.v = max(0, ola.v - dt * (1.5 + ola.v * 2.4)); if (k.fase === 'suelta' && tf < dt * 1.5) { ola.v = .5; if (!k.nada) { sfx('whoosh', { g: .5, rate: 1.5 }); P.di(k.valores.at(-1) === 1 ? 'happy' : 'sonrie', .7); } }
+    ola.v = max(0, ola.v - dt * (1.5 + ola.v * 2.4)); if (k.fase === 'suelta' && tf < dt * 1.5) { ola.v = .5; if (!k.nada) { P.di(k.valores.at(-1) === 1 ? 'happy' : 'sonrie', .7); } }
     if (M?.m.visible) { const bt = k.fase === 'lista' || k.fase === 'entra' ? 1 : 0; M.m.position.copy(pos); M.m.rotation.x = -1.24 * clamp(alza.v, 0, 1.05); const hu = bt ? [[.105, .02, max(0, sin(t * 4.6)) * .8], [-.105, .02, max(0, -sin(t * 4.6)) * .8]] : null; M.forma(clamp(kk.v, -.1, 1), k.fase === 'tira' ? clamp(k.r, 0, 1) : k.fase === 'rota' ? .8 : clamp(kk.v * .8, 0, .6), clamp(sq.v, .45, 1.5), (1 - suave) * (1 - .3 * suave), ola.v, t, clamp(parte.v - .35, 0, 1), hu); M.U.uSeda.value = lerp(M.U.uSeda.value, suave, min(1, dt * 5)); }
     if (M) manos(); for (const b of cuenta) { b.s.step(min(dt, .03)); b.r = lerp(b.r, b.meta || 0, min(1, dt * 6)); b.userData.m.tueste = b.r; const s = max(.001, b.s.v) * .078 * (1 + .18 * clamp(b.r, 0, 1)), act = cuenta.indexOf(b) === k.i && !hecho; b.scale.set(s, s, s); b.position.y = 1.045 + (act ? abs(sin(t * 3.2)) * .018 : 0); }
     // La cámara respira con la tensión.
@@ -205,7 +214,12 @@ export function amasar(o) {
     P.mirada = k.fase === 'tira' && k.i === n - 1 && alza.v > .7 ? [0, .02, 0, 0] : [clamp(lado * .15, -.2, .2), .10 - .06 * clamp(alza.v, 0, 1), 0, -.35];
   }
   const _v = new THREE.Vector3();
-  function golpe(f) { sq.v = 1 - .42 * f; sq.kick(-2.5 * f); fuerza.kick(-3 * f); sfx('place', { g: .9 * f }); sfx('squish', { g: .8 * f }); cam.shake = max(cam.shake, .42 * f); burst('flour', MX, MY + .04, MZ - .06, round(18 * f), { tam: .40 }); if (f > .8) { RIN?.M.pop(3.2); P.pop(-1.4); } }
+  function golpe(f) {
+    sq.v = 1 - .42 * f; sq.kick(-2.5 * f); fuerza.kick(-3 * f);
+    // El sonido grave coincide con la deformación, no con el gesto de soltar.
+    const punto = k.fase === 'suelta' && !k.nada && k.valores.at(-1) === 1;
+    caeMasa(tactoMasa, f, suave, k.i === n, punto ? k.combo : 0);
+    cam.shake = max(cam.shake, .42 * f); burst('flour', MX, MY + .04, MZ - .06, round(18 * f), { tam: .40 }); if (f > .8) { RIN?.M.pop(3.2); P.pop(-1.4); } }
   /** La tecla o el dedo, encima de la masa. */
   function ayuda(otra) {
     if (pista || !(o.nuevo || otra) || k.fase !== 'lista') return; const alterna = document.body.classList.contains('toggleHold');

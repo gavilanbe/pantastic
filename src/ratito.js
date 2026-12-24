@@ -37,10 +37,10 @@ const E = {
     monta(c) { c.can = group({ parent: c.rig }); pieza('regadera', { parent: c.can, p: [0, -.40, 0], s: 1.05, rol: 'fresco' }); c.agua = chorro('#9fd6ea', .016); c.i = c.o.n; },
     pose(c, dt) {
       const k = c.m; c.can.position.set(.05, .86 + .20 * k, .30); c.can.rotation.set(0, -PI / 2, -.08 - .66 * k, 'YXZ'); c.can.updateWorldMatrix(true, false); c.can.localToWorld(c.H[0].set(.02, .10, 0)); c.can.localToWorld(c.H[1].set(-.10, -.12, .06));
-      c.can.localToWorld(c.a.set(.465, .04, 0)); c.agua.va(c.a, .48, clamp((k - .6) * 3, 0, 1)); if (k > .7 && c.cada(.12)) burst('rain', c.a.x, .55, c.a.z, 1, { tam: .5, v: [0, .4, 0] }); if (k > .7 && c.cada2(.30)) sfx('water', { v: .30, rate: .9 + c.p * .25 });
+      c.can.localToWorld(c.a.set(.465, .04, 0)); c.agua.va(c.a, .48, clamp((k - .6) * 3, 0, 1)); if (k > .7 && c.cada(.12)) burst('rain', c.a.x, .55, c.a.z, 1, { tam: .5, v: [0, .4, 0] }); if (k > .7 && c.cada2(.30)) sfx('riego', { v: .30, rate: .9 + c.p * .25 });
       c.g.rotation.z = .012 * sin(c.t * 9) * k; },
     guion(p, c) { p.lx += .08 + .10 * c.m; p.kx += .10; },
-    *remate(c) { const g = hojas(c.W, c.i), h = c.i < BROTES.length ? hojas(c.W, c.i + 1).children[c.i] : null, t0 = c.t; if (h) h.scale.setScalar(.001); yield .25; sfx('pop', { pitch: 1.2, v: .7 }); c.P.di('wow', 1.2); const s = new Spring(.02, 90, 7); s.t = 1; burst('leaf', c.gx, 1.0, c.gz, 5, { color: 0x8fd97a }); let u = 0; yield (dt) => { u += dt; s.step(min(dt, .033)); if (h) { const e = max(.001, s.v) * h.userData.s; h.scale.set(e, e, e); } else c.g.scale.setScalar(1 + .05 * sin(u * 14) * exp(-u * 4)); return u > 1.3; }; c.g.scale.setScalar(1); if (h) h.scale.setScalar(h.userData.s); c.P.act('huele'); yield .7; },
+    *remate(c) { const g = hojas(c.W, c.i), h = c.i < BROTES.length ? hojas(c.W, c.i + 1).children[c.i] : null, t0 = c.t; if (h) h.scale.setScalar(.001); yield .25; sfx('hoja', { pitch: 1.2, v: .7 }); c.P.di('wow', 1.2); const s = new Spring(.02, 90, 7); s.t = 1; burst('leaf', c.gx, 1.0, c.gz, 5, { color: 0x8fd97a }); let u = 0; yield (dt) => { u += dt; s.step(min(dt, .033)); if (h) { const e = max(.001, s.v) * h.userData.s; h.scale.set(e, e, e); } else c.g.scale.setScalar(1 + .05 * sin(u * 14) * exp(-u * 4)); return u > 1.3; }; c.g.scale.setScalar(1); if (h) h.scale.setScalar(h.userData.s); c.P.act('huele'); yield .7; },
     quita(c) { c.g.rotation.z = 0; c.can.removeFromParent(); c.agua.tira(); },
   },
   alfombra: {
@@ -93,7 +93,7 @@ const E = {
   },
   sillon: {
     d: 0, seg: 2.6, mira: [1.95, 1.10, .92], di: ['Mantén para cerrar los ojos', 'duerme'], sienta: true, sueltas: true,
-    monta(c) { sfx('squish', { v: .6, pitch: .8 }); c.zz = 0; },
+    monta(c) { sfx('tela', { v: .6, pitch: .8 }); c.zz = 0; },
     pose(c, dt) { const k = c.p; if (c.fase === 'hace') { if (k > .30) c.P.di(k > .55 ? 'duerme' : 'sueno', .3); if (k > .55 && c.cada(1.05)) { sfx('ronca', { v: .35 }); golpe('Z', [c.P.x + cos(c.az) * .62, 1.72, c.P.z - sin(c.az) * .62], { alto: .16 + .05 * (c.zz++ % 3), dura: .7, tueste: .1 }); } } },
     guion(p, c) { const k = c.fase === 'hace' ? suave(c.p * 1.5) : 0; p.kx += .30 * k + .03 * sin(c.t * 1.7) * k; p.kz += .22 * k; p.lx -= .10 * k; p.f0 += .2 * k; p.f1 += .2 * k; p.sq += .02 * sin(c.t * 2.1) * k; },
     *remate(c) { c.P.di('wow', .5); c.P.sq.kick(3); sfx('pop', { pitch: 1.5, v: .5 }); yield .35; c.P.sit = false; c.P.seatHeight = 0; const f = c.sal; c.P.x = f[0]; c.P.z = f[1]; c.P.act('estira'); c.P.di('happy', 1.6); yield 1.5; },

@@ -155,7 +155,7 @@ export function dormidos(o) {
     P.di('pillo', 2); asas([{ tx: 'Tápalos', te: 'E', claro: true, fn: () => { tapa = true; } }], 'Tápalos'); ocio = 0; yield () => tapa || ocio > 6; sinAsas();
     // Y se echa otra vez, por encima de todos.
     fase = 'echa'; P.mirada = null; U.C.mirada = [.2, 0, 0, 0]; U.gira = 0; ve(ANCHA, .60); lanza = 0; yield () => lanza >= .30; sfx('whoosh', { pitch: .8 }); yield () => lanza > 1.75; fase = 'buenas'; P.act('gozo'); yield .25; ve(CARA, .80); yield .55; U.C.mirada = [0, 0, -1, 0]; P.mirada = [-.35, 0, 1, 0];
-    U.sube = .001; yield () => U.sube >= 1; yield .12; yield* FR.di('Buenas noches.', desde, { lado: -1, pitch: .80, dura: .95 }); FR.calla(); U.sube = 1.001; sfx('sweep', { v: .35 }); yield () => U.sube >= 2; U.C.animo = 'duerme'; Z.sopla(U, .9); yield .35;
+    U.sube = .001; yield () => U.sube >= 1; yield .12; yield* FR.di('Buenas noches.', desde, { lado: -1, pitch: .80, dura: .95 }); FR.calla(); U.sube = 1.001; sfx('tela', { v: .35 }); yield () => U.sube >= 2; U.C.animo = 'duerme'; Z.sopla(U, .9); yield .35;
     madre('si', 'pillo'); consejo('No hemos visto <b>nada</b>.', 2.4, 'pillo'); P.act('nod'); yield 1.75; cierra();
   }
 

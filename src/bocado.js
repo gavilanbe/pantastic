@@ -26,7 +26,7 @@ export function prueba(c, g) {
   const b = c.mordisco, ch = c.ch; if (!b) return;
   if (b.paso === 0 && c.t > .46 && ch.bag) { b.paso = 1; ch.lookAt = null; ch.act('muerde'); }
   else if (b.paso === 1 && ch.action === 'muerde' && ch.at > .50 || b.paso === 1 && c.t > 1.4) {
-    b.paso = 2; const { S, R } = g; sfx('cut', { pitch: 1.25 + Math.random() * .2 }); sfx('squish', { v: .35, pitch: 1.5 });
+    b.paso = 2; const { S, R } = g; sfx('bocado', { pitch: 1.25 + Math.random() * .2 }); sfx('squish', { v: .35, pitch: 1.5 });
     burst('crumb', ch.x + sin(ch.yaw) * .3, 1.12 * ch.scale, ch.z + .3, 9, { spread: .7 });
     if (b.f > .4 && !b.solo) { const p = toScreen(ch.x, 1.75 * ch.scale, ch.z); if (p.vis) capa.sello?.('¡Ñam!', p.x + 34, p.y - 26, { alto: 42, dura: .62 }); g.hit(.045); if (!reduced()) cam.shake = max(cam.shake, .16 * b.f); }
     b.antes = { ...calor.ahora }; onda(ch.x, ch.z, b.f);

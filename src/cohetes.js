@@ -25,7 +25,7 @@ function monta() {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 function revienta(c) {
   const n = c.figura === 'bola' ? 84 : 66, f = FIGURA[c.figura], v = c.tam * 4.9, g = (random() - .5) * .3; for (let i = 0; i < n; i++) { const o = P[libre++ % N], [a, b, z] = f(i, n), x = a * cos(g) - b * sin(g), y = a * sin(g) + b * cos(g), j = .94 + random() * .12; Object.assign(o, { k: 0, d: 1.7 + random() * .9, x: c.x, y: c.y, z: c.z, vx: x * v * j, vy: y * v * j, vz: z * v * j, s: .26 + random() * .20, c: random() < .22 ? TONOS[4] : c.tono, f: random() * 6 }); }
-  sfx('poof', { pitch: .6 + random() * .2, v: .7 }); sfx('thud', { pitch: .7, v: .35 }); [0, 2, 4].forEach((q, i) => setTimeout(() => note(q + c.nota, .08), 60 + i * 70)); burst('flour', VX + c.x, c.y, VZ + c.z, 12, { tam: 1.0, spread: 1.6 });
+  sfx('cohete', { pitch: .9 + random() * .2, v: .85 }); [0, 2, 4].forEach((q, i) => setTimeout(() => note(q + c.nota, .08), 60 + i * 70)); burst('flour', VX + c.x, c.y, VZ + c.z, 12, { tam: 1.0, spread: 1.6 });
 }
 function paso(dt, t) {
   for (const c of [...cola]) if ((c.en -= dt) < 0) { cola.splice(cola.indexOf(c), 1); const m = bollo(COSAS.geometria('miga'), true); m.scale.setScalar(.10); V.g.add(m); sube.push({ ...c, m, t: 0, y0: 1.2 }); sfx('whoosh', { pitch: 1.5 + random() * .3, v: .35 }); }

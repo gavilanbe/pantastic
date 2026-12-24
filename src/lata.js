@@ -51,7 +51,7 @@ export function abreLata(o) {
   }
   /** Se destapa y se ve lo que ha pasado por la noche. */
   function* abre() {
-    sfx('creak', { v: .3, pitch: 1.7 }); yield (dt) => (tapaK = min(1, tapaK + dt / .42)) >= 1; sfx('place', { v: .5, pitch: 1.2 }); gelo.kick(2); llena();
+    sfx('tapa', { v: .3, pitch: 1.7 }); yield (dt) => (tapaK = min(1, tapaK + dt / .42)) >= 1; sfx('place', { v: .5, pitch: 1.2 }); gelo.kick(2); llena();
     if (brota) { S.lataN = 0; yield .30; P.di('wow', 1.4); const n = min(12, brota), de = ve; sfx('squish', { v: .5, pitch: .7 }); nivel.kick(1.2);
       for (let i = 0; i < n; i++) { ve = de + Math.round(brota * (i + 1) / n); const m = moneda(.10); scene.add(m); const p = boca(1).clone(); golpe(3); note([0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][i], .13); burst('flour', p.x, p.y, p.z, 1, { tam: .22, spread: .05 }); V.lanza(m, p, p.clone().add(v3(0, .02, 0)), { alto: .26, dura: .40, gira: 9, e0: .3, e1: 1, luego: (x) => { x.removeFromParent(); llena(); } }); yield F.mano ? .03 : max(.06, .15 - i * .008); }
       yield () => !V.n; P.di('happy', 1.2); }

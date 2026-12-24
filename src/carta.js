@@ -116,7 +116,7 @@ export function cartaCuerpo(w, h, el) {
   }
   const D0 = polaroid ? 2.0 : 1.35; let t = seco || reduced() ? D0 : 0, listo = false, a = 0, b = 0, c = 0;
   const pon = (q) => {
-    const ll = frena(tramo(q, 0, .42)), A = PI * .985 * (1 - bote(tramo(q, .40, .92))), B = PI * .975 * (1 - bote(tramo(q, .66, 1.22))), y3 = h / 6; if (!a) { a = 1; sfx('page', { pitch: .8 }); } if (q > .44 && b < 1) { b = 1; sfx('page', { pitch: 1.05 }); } if (q > .70 && b < 2) { b = 2; sfx('page', { pitch: 1.2 }); }
+    const ll = frena(tramo(q, 0, .42)), A = PI * .985 * (1 - bote(tramo(q, .40, .92))), B = PI * .975 * (1 - bote(tramo(q, .66, 1.22))), y3 = h / 6; if (!a) { a = 1; sfx('sobre'); } if (q > .44 && b < 1) { b = 1; sfx('page', { pitch: 1.05 }); } if (q > .70 && b < 2) { b = 2; sfx('page', { pitch: 1.2 }); }
     R.position.set(0, -(1 - ll) * 640, 0); R.rotation.z = (1 - ll) * -.35 - .012;
     F.forma((p) => { if (p.y > y3) { const r = p.y - y3; p.y = y3 + r * cos(A); p.z += r * sin(A) + (A > .4 ? 5 : 0); } else if (p.y < -y3) { const r = -y3 - p.y; p.y = -y3 - r * cos(B); p.z += r * sin(B) + (B > .4 ? 9 : 0); } });
     if (polaroid) { const u = polaroid.userData, x = tramo(q, 1.05, 1.42), o = q > 1.42 ? exp(-4.5 * (q - 1.42)) * sin((q - 1.42) * 15) : 0; polaroid.visible = x > 0; polaroid.position.set(u.x + (1 - frena(x)) * 260, u.y + (1 - frena(x)) * 420, 26); polaroid.rotation.z = -u.r + o * .16 + (1 - x) * -.5; if (x >= 1 && !c) { c = 1; sfx('tick', { pitch: .8 }); } }

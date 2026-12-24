@@ -49,7 +49,7 @@ export function semillas(o) {
   function rasga() { const s = C[sel]; if (fase !== 'elige' || !s) return; calla(); if (o.sitio && s.caro) { sfx('no'); s.y.kick(1); P.act('niega'); return; } fase = 'rompe'; it = hilo(o.sitio ? abre(s) : guarda(s)); }
   /** Se rasga la tira, se vuelca y ya hay simiente en la mano. */
   function* abre(s) {
-    let u = 0; sfx('pick'); yield (dt) => { u = min(1, u + dt / .16); mano = u; return u >= 1; }; const a = s.ti.getWorldPosition(v3()); sfx('split', { pitch: 1.5, v: .6 }); burst('crumb', a.x, a.y + .20, a.z + .03, 9, { color: 0xe9d3a6, tam: .30, spread: .6 }); g.attach(s.ti); const p0 = s.ti.position.clone(); let v = 0; u = 0; s.e.kick(3);
+    let u = 0; sfx('pick'); yield (dt) => { u = min(1, u + dt / .16); mano = u; return u >= 1; }; const a = s.ti.getWorldPosition(v3()); sfx('siembra', { pitch: 1.5, v: .6 }); burst('crumb', a.x, a.y + .20, a.z + .03, 9, { color: 0xe9d3a6, tam: .30, spread: .6 }); g.attach(s.ti); const p0 = s.ti.position.clone(); let v = 0; u = 0; s.e.kick(3);
     const tira = (dt) => { v += dt; s.ti.position.set(p0.x + v * .95, p0.y + v * 1.5 - v * v * 4.2, p0.z + v * .5); s.ti.rotation.z = -v * 7; s.ti.rotation.y = v * 5; }; yield (dt) => { tira(dt); u = min(1, u + dt / .20); s.vuelca = suave(u); return u >= 1; }; let n = 0, e = 0; yield (dt) => { tira(dt); e += dt; while (n < 7 && e > n * .035) { n++; s.k.updateMatrixWorld(); q.set(.02, AL * .40, 0).applyMatrix4(s.k.matrixWorld); burst('crumb', q.x, q.y, q.z, 2, { color: [0xe2b868, 0x9a6a3a], tam: .26, spread: .25 }); if (n % 2) note(5 + n, .05); } return e > .30; };
     const id = s.w.id; o.dado = true; F.deja(); o.elige(id);
   }

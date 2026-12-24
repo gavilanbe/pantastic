@@ -510,7 +510,7 @@ function endKnead(quality,finish) {
   const n=batchN()-(fast?1:0);
   const mark=Math.round(q*100),signature=chef?(mark>=96?2:mark>=80?1:0):0;
   finish||=suggestedFinish(K.id)||textureFor(K.id,false);
-  setCarry({ id: K.id, n, fast, signature,finish, stage: 'dough', knead: q, tq: K.tq, ol: K.ol, fm: K.fm }); pan.pop(4); sfx('pick'); burst('flour', pan.x, 1.2, pan.z + 0.4, 10);
+  setCarry({ id: K.id, n, fast, signature,finish, stage: 'dough', knead: q, tq: K.tq, ol: K.ol, fm: K.fm }); pan.pop(4); sfx('tray'); burst('flour', pan.x, 1.2, pan.z + 0.4, 10);
   ui.toast(`<img src="${ICON._masa}" alt="">` + (q > 0.85 ? '¡Masa de campeonato!' : q > 0.55 ? 'Buena masa' : 'Masa algo vaga… pero sirve') + (K.tq ? `, ${ITEMS[K.tq].toque.n}` : ''), q > 0.85 ? 'gold' : '');
   if (q >= .7) earnStamp(S,R,'knead');
   if(mark>=96)earn(S,'hands');
@@ -521,14 +521,14 @@ function useFerm() {
   const c = R.carry;
   if (c && c.stage === 'dough') {
     const i = R.ferm.findIndex(x => !x); if (i < 0) return ui.toast('La fermentadora está llena'), sfx('no');
-    R.ferm[i] = { ...c, t: 0, need: (R.air.rise?.5:1) * (c.fast?.25:1) * (S.fairground.built.mill?.75:1) * (S.up.fermenta ? 10 : S.tut===1 ? 12 : 19) * (1-.30*clamp((Math.round(c.knead*100)-66)/30,0,1)) / (1 + trk('ferment') * 0.07) / (R.madre ? 1.2 : 1) / (1 + (S.pm || 0) * 0.04) }; holderTray(W.fermSlots[i], c); R.fermOpen = 0.75; slide(W.fermSlots[i], 1, () => { sfx('place'); burst('steam', 3.0, W.fermSlots[i].p[1] + 0.2, -4.95, 4); }); setCarry(null); sfx('whoosh'); pan.act('give');
+    R.ferm[i] = { ...c, t: 0, need: (R.air.rise?.5:1) * (c.fast?.25:1) * (S.fairground.built.mill?.75:1) * (S.up.fermenta ? 10 : S.tut===1 ? 12 : 19) * (1-.30*clamp((Math.round(c.knead*100)-66)/30,0,1)) / (1 + trk('ferment') * 0.07) / (R.madre ? 1.2 : 1) / (1 + (S.pm || 0) * 0.04) }; holderTray(W.fermSlots[i], c); R.fermOpen = 0.75; slide(W.fermSlots[i], 1, () => { sfx('fermenta'); burst('steam', 3.0, W.fermSlots[i].p[1] + 0.2, -4.95, 4); }); setCarry(null); sfx('whoosh'); pan.act('give');
     if (S.tut === 1) S.tut = 2; return;
   }
   if (c) return ui.toast(c.stage === 'wood' ? 'La leña va al horno. Si no hace falta, devuélvela a la leñera' : c.stage === 'proofed' ? 'Esta ya ha subido: al horno, o déjala en el carro' : 'Eso va al mostrador'), sfx('no');
   const i = R.ferm.findIndex(x => x && x.t >= x.need);
   if (i < 0) return ui.toast(R.ferm.some(x => x) ? 'Aún está subiendo. Paciencia de panadera.' : 'No hay masa dentro'), sfx('no');
   const b = R.ferm[i]; ui.unanchor(b.g); R.ferm[i] = null; R.fermOpen = 0.8; sfx('whoosh'); pan.act('give'); burst('steam', 3.0, W.fermSlots[i].p[1] + 0.3, -4.95, 6);
-  slide(W.fermSlots[i], -1, () => { holderTray(W.fermSlots[i], null); setCarry({ id: b.id, n: b.n, stage: 'proofed', knead: b.knead, tq: b.tq, ol: b.ol, fm: b.fm, signature:b.signature,finish:b.finish }); sfx('pick'); pan.pop(3); }); if (S.tut === 2) S.tut = 3;
+  slide(W.fermSlots[i], -1, () => { holderTray(W.fermSlots[i], null); setCarry({ id: b.id, n: b.n, stage: 'proofed', knead: b.knead, tq: b.tq, ol: b.ol, fm: b.fm, signature:b.signature,finish:b.finish }); sfx('tray'); pan.pop(3); }); if (S.tut === 2) S.tut = 3;
 }
 const byOven = () => !R.zone && Math.hypot(pan.x - W.st.horno.x, pan.z - W.st.horno.z) < 2;
 function peekOven(slot=nextTray(R.oven)){
@@ -588,8 +588,8 @@ function useOven(target) {
   if (bake === 1) earnStamp(S,R,'gold');
   if (bake > 0) earnStamp(S,R,'kinds',b.id);
   if (q === 3) earnStamp(S,R,'stars');
-  ui.unanchor(b.g); R.oven[i] = null; sfx('whoosh'); pan.act('give');
-  slide(W.ovenSlots[i], -1, () => { holderTray(W.ovenSlots[i], null); setCarry({ id: b.id, n: b.n, stage: 'baked', q, crisp, signature:q===3?b.signature:0,finish:b.finish,cut:b.cut, burnt: bake === 0, tone: b.t > BAKE.gold1 ? 0.45 : 0, tq: b.tq, ol: b.ol, fm: b.fm }); sfx('pick'); if (b.ol || b.fm) abreOlor(b, i, bake > 0);
+  ui.unanchor(b.g); R.oven[i] = null; sfx('sale_horno'); pan.act('give');
+  slide(W.ovenSlots[i], -1, () => { holderTray(W.ovenSlots[i], null); setCarry({ id: b.id, n: b.n, stage: 'baked', q, crisp, signature:q===3?b.signature:0,finish:b.finish,cut:b.cut, burnt: bake === 0, tone: b.t > BAKE.gold1 ? 0.45 : 0, tq: b.tq, ol: b.ol, fm: b.fm }); sfx('tray', { v: .52 }); if (b.ol || b.fm) abreOlor(b, i, bake > 0);
     if(!pan.moveTo && pan.speed<.18){
       pan.yawTo=-.77;
       if(bake===1){pan.act('aroma');pan.say('happy',1.45);R.crackle=.48;}
@@ -609,12 +609,12 @@ function refreshWood(){
 function returnWood() { S.wood++; refreshWood(); setCarry(null); sfx('place'); pan.act('give'); ui.float('+1 leña', 8.0, 1.9, -2.9); }
 let spareLogs = null;
 function refreshSpare() { if (!spareLogs) { spareLogs = [0, 1].map(i => { const l = new THREE.Group(); pieza(i ? 'paloa' : 'palop', { parent: l, p: [.28, 0, 0], r: [i ? 1.2 : -1.5, 0, Math.PI / 2] }); l.position.set(SPARE_AT[0], 0.13 + i * 0.2, SPARE_AT[1] + i * 0.04); l.rotation.y = 0.5 + i * 0.25; scene.add(l); return l; }); } spareLogs.forEach((l, i) => l.visible = !!R && i < (R.spare || 0)); }
-function takeWood() { if (R.carry) return ui.toast('Tienes las manos ocupadas'), sfx('no'); if (S.wood <= 0) return ui.toast('No queda leña. Parte troncos en el tocón de al lado.'), sfx('no'); S.wood--; refreshWood(); setCarry({ stage: 'wood' }); sfx('pick'); pan.pop(3); }
+function takeWood() { if (R.carry) return ui.toast('Tienes las manos ocupadas'), sfx('no'); if (S.wood <= 0) return ui.toast('No queda leña. Parte troncos en el tocón de al lado.'), sfx('no'); S.wood--; refreshWood(); setCarry({ stage: 'wood' }); sfx('tronco'); pan.pop(3); }
 function useCart() {
   const c = R.carry; if (c && c.stage === 'wood') return ui.toast('La leña va al horno. Si no hace falta, devuélvela a la leñera'), sfx('no'); if (c && c.stage === 'order') return ui.toast(`El encargo va a casa de ${NEIGH[R.orders[c.o].who].n}: sigue la flecha`), sfx('no');
-  if (c) { const i = R.cart.findIndex(x => !x); if (i < 0) return ui.toast('El carro está lleno'), sfx('no'); R.cart[i] = c; W.cartSlots[i].holder.clear(); W.cartSlots[i].holder.add(makeTray(c.id, c.n, c.stage, c.burnt ? 1 : c.tone || 0)); setCarry(null); sfx('place'); pan.act('give'); return; }
+  if (c) { const i = R.cart.findIndex(x => !x); if (i < 0) return ui.toast('El carro está lleno'), sfx('no'); R.cart[i] = c; W.cartSlots[i].holder.clear(); W.cartSlots[i].holder.add(makeTray(c.id, c.n, c.stage, c.burnt ? 1 : c.tone || 0)); setCarry(null); sfx('carro'); pan.act('give'); return; }
   let i = -1; R.cart.forEach((x, k) => { if (x) i = k; }); if (i < 0) return ui.toast('El carro está vacío. Aquí puedes dejar cualquier bandeja.'), sfx('no');
-  const b = R.cart[i]; R.cart[i] = null; W.cartSlots[i].holder.clear(); setCarry(b); sfx('pick'); pan.pop(3);
+  const b = R.cart[i]; R.cart[i] = null; W.cartSlots[i].holder.clear(); setCarry(b); sfx('tray'); pan.pop(3);
 }
 function memoryLine(id){return memory(S,id)}
 function bindEvening(sh){evening(sh,S,R,save)}
@@ -638,7 +638,7 @@ function togglePin(id,piece){
 }
 function placeBread() {
   const c = R.carry; (R.shelf[c.id] ||= []).push(...Array.from({ length: c.n }, () => { const q = c.burnt ? 1 : c.q; return { q,finish:c.finish,cut:c.cut,signature:c.signature, crisp: c.crisp, burnt: c.burnt, tone: c.burnt ? 1 : Math.max(0, (c.tone || 0) + (q < c.q ? 0.3 : 0) + (Math.random() - 0.5) * 0.2), s: 0.92 + Math.random() * 0.16, h: Math.round(R.time), ...(c.tq && !c.burnt ? { tq: c.tq } : {}), ...(c.ol && !c.burnt ? { ol: c.ol } : {}), ...(c.fm && !c.burnt ? { fm: 1 } : {}) }; }));
-  const m0 = mastery(c.id); S.baked[c.id] = (S.baked[c.id] || 0) + c.n; if (mastery(c.id) > m0) setTimeout(() => { sfx('fanfare'); ui.toast(`${img(c.id)}Maestría ${'★'.repeat(mastery(c.id))} en ${BREADS[c.id].n.toLowerCase()}: +1 ${coin} por pieza`, 'gold'); }, 900); R.shelf[c.id].sort((a, b) => a.q - b.q); setCarry(null); refreshBaskets(); sfx('place'); sfx('pop'); pan.act('give');
+  const m0 = mastery(c.id); S.baked[c.id] = (S.baked[c.id] || 0) + c.n; if (mastery(c.id) > m0) setTimeout(() => { sfx('fanfare'); ui.toast(`${img(c.id)}Maestría ${'★'.repeat(mastery(c.id))} en ${BREADS[c.id].n.toLowerCase()}: +1 ${coin} por pieza`, 'gold'); }, 900); R.shelf[c.id].sort((a, b) => a.q - b.q); setCarry(null); refreshBaskets(); sfx('cesta'); pan.act('give');
   const b = W.basketGroups.find(x => x.id === c.id) || W.basketGroups[2]; const p = new THREE.Vector3(); b.g.getWorldPosition(p);
   burst('spark', p.x, p.y + 0.3, p.z, 10); burst('steam', p.x, p.y + 0.2, p.z, 5); ui.float(`+${c.n} ${BREADS[c.id].pl}${toqueName(c.tq)}`, p.x, p.y + 0.6, p.z, 'star');
   R.bell=R.air.power>=9?2:1;
@@ -1431,7 +1431,7 @@ function openShop(disc = 1, recipe = null, resume = {}) {
     const t = total(); if (paid || t>S.money) return; if (!t) { sfx('no'); return says(PIPA.vacio[0], 'idle'); }
     paid = true; plan.inert=bill.inert=true; reset.disabled=true; sh.querySelector('#pay').disabled=true; S.money -= t; R.today.spent += t; for (const id of ids) if (cart[id]) S.ing[id] = (S.ing[id] || 0) + cart[id];
     for (const k of SUP_ORDER) { const sp = SUP[k].ings.reduce((a, id) => a + (cart[id] || 0) * ingPrice(id), 0); if (!sp) continue; const l0 = supLvl(k), n0 = supStamps(k); S.sup[k] = (S.sup[k] || 0) + sp; const row = sh.querySelector(`.suprow[data-sup="${k}"] .stamps`); row.innerHTML = stampsHTML(k, supLvl(k) > l0 ? 8 : supStamps(k) - n0); if (supLvl(k) > l0) { const g = pick(SUP[k].ings); S.ing[g] = (S.ing[g] || 0) + 3; setTimeout(() => { sfx('fanfare'); ui.toast(`${face(SUP[k].face)} ${SUP[k].n}: tarjeta completa. Nivel ${supLvl(k)}, −${supLvl(k) * 4} % y 3 de ${ING[g].n.toLowerCase()} de regalo`, 'gold'); }, 1500); } }
-    ui.setMoney(S.money, true); sfx('stamp'); setTimeout(() => sfx('coin'), 180); says(pick(PIPA.paga), 'happy'); if (S.tut === 6) S.tut = 7; save();
+    ui.setMoney(S.money, true); sfx('monedero'); setTimeout(() => sfx('buy'), 130); says(pick(PIPA.paga), 'happy'); if (S.tut === 6) S.tut = 7; save();
     const st = document.createElement('div'); st.className = 'stamp'; st.textContent = 'PAGADO'; sh.querySelector('.ticket').append(st);
     els.forEach(e => { if (cart[e.dataset.id]) e.querySelector('.havej b').textContent = S.ing[e.dataset.id]; });
     setTimeout(() => { if (!ui.modalOpen || !sh.isConnected) return; ui.closeModal(); if (recipe) return resume.book?openBook('recetas',true):openRecipes(recipe,resume); const d = W.st.despensa; burst('spark', d.ox, 1.6, d.oz, 14); burst('flour', d.ox - 0.3, 1.2, d.oz, 8); pan.act('joy'); let k = 0; for (const id of ids) if (cart[id]) setTimeout(() => ui.float(`+${cart[id]} ${ING[id].n.toLowerCase()}`, d.ox - 0.4, 2.2, d.oz, 'star'), 260 * k++); }, 1150);
@@ -3088,7 +3088,7 @@ function updatePlay(dt) {
     if (R.mix.left<=0 && !R.carry && !tweens.length) {
       const {left,...batch}=R.mix;
       R.mix=null; setCarry(batch);
-      sfx('pick'); burst('flour',1.65,1.3,-5.2,12);
+      sfx('tray'); burst('flour',1.65,1.3,-5.2,12);
       ui.toast(`<img src="${ICON._masa}" alt="">La amasadora ha hecho su parte`);
     }
   }
@@ -3101,7 +3101,7 @@ function updatePlay(dt) {
   }
   // fermentadora y horno
   R.fermOpen = Math.max(0, (R.fermOpen || 0) - dt); updateTweens(dt);
-  R.ferm.forEach((b, i) => { const led = W.fermLed[i]; if (!b) { led.emissive.set('#000000'); led.color.set('#6a6a6a'); return; } led.color.set(b.t >= b.need ? '#7bd389' : '#ffd166'); led.emissive.set(b.t >= b.need ? '#3fdc6a' : '#ffb020'); led.emissiveIntensity = b.t >= b.need ? 1.6 + Math.sin(tSec * 8) * 0.8 : 0.9; const was = b.t >= b.need; b.t += dt; const f = Math.min(1, b.t / b.need); const pt = W.fermSlots[i].holder.children[0]?.userData.punto; if (pt) pt.leva = f * f * (3 - 2 * f) * (1 + .05 * Math.sin(tSec * 2.4 + i)); if (!was && b.t >= b.need) { sfx('ding'); burst('steam', 3.0, W.fermSlots[i].p[1] + 0.3, -4.95, 5); ui.toast(`${img(b.id)}La masa de ${BREADS[b.id].n.toLowerCase()} ha subido`, 'good'); } });
+  R.ferm.forEach((b, i) => { const led = W.fermLed[i]; if (!b) { led.emissive.set('#000000'); led.color.set('#6a6a6a'); return; } led.color.set(b.t >= b.need ? '#7bd389' : '#ffd166'); led.emissive.set(b.t >= b.need ? '#3fdc6a' : '#ffb020'); led.emissiveIntensity = b.t >= b.need ? 1.6 + Math.sin(tSec * 8) * 0.8 : 0.9; const was = b.t >= b.need; b.t += dt; const f = Math.min(1, b.t / b.need); const pt = W.fermSlots[i].holder.children[0]?.userData.punto; if (pt) pt.leva = f * f * (3 - 2 * f) * (1 + .05 * Math.sin(tSec * 2.4 + i)); if (!was && b.t >= b.need) { sfx('leva', { pan: (i - 1) * .22 }); burst('steam', 3.0, W.fermSlots[i].p[1] + 0.3, -4.95, 5); ui.toast(`${img(b.id)}La masa de ${BREADS[b.id].n.toLowerCase()} ha subido`, 'good'); } });
   if(R.fermG&&!frame.sub){
     const gauge=R.fermG,any=R.ferm.some(Boolean);
     gauge.style.visibility=any?'visible':'hidden';
@@ -3117,7 +3117,7 @@ function updatePlay(dt) {
   const bakingNow = R.oven.some(x => x);
   if(!bakingNow&&R.open)R.today.idle=(R.today.idle||0)+dt; R.fire = Math.max(R.air.active.includes('fuel')?.8:S.day < 3 ? 0.6 : 0, R.fire - dt * (R.air.power>=14?.75:1) * (bakingNow ? 0.004 : 0.0006) / (1 + trk('lena') * 0.12)); const heat = heatOf(R.fire);
   if (R.spare > 0 && R.fire < 0.5) { R.spare--; refreshSpare(); R.fire = Math.min(1, R.fire + 0.4); R.fireWarn = false; sfx('fire'); burst('spark', 5.1, 1.5, -4.3, 14, { color: 0xffa040 }); ui.float('El tronco de reserva, al fuego', 5.1, 2.6, -4.3, 'star'); }
-  if (R.fire < 0.2 && !R.fireWarn) { R.fireWarn = true; ui.toast('El fuego del horno flojea. Hay leña en la leñera, fuera a la derecha.'); sfx('no'); }
+  if (R.fire < 0.2 && !R.fireWarn) { R.fireWarn = true; ui.toast('El fuego del horno flojea. Hay leña en la leñera, fuera a la derecha.'); sfx('brasas'); }
 
   R.oven.forEach((b, i) => {
     if (!b) return;
@@ -3128,7 +3128,7 @@ function updatePlay(dt) {
       if (b.look == null || b.look < 0 || !W.ovenSlots[i].holder.children[0]?.userData.punto) holderTray(W.ovenSlots[i], b);
       b.look = look;
       if (look === 3) W.horno.susto(1.6);
-      if (look === 4) { burst('crumb', 5, 1.4, -3.8, 8); sfx('meh'); W.horno.susto(2.4); }
+      if (look === 4) { burst('crumb', 5, 1.4, -3.8, 8); sfx('quemado'); W.horno.susto(2.4); }
     }
     const tray=W.ovenSlots[i].holder.children[0];
     if(tray){
@@ -3142,8 +3142,8 @@ function updatePlay(dt) {
       S.steamTip = true;
       ui.toast('Pulsa V o toca la bandeja al ver «¡Vapor ya!»', 'good');
     }
-    if(!b.steam&&t0<steamStart(R)&&perfect(b,R)){sfx('tick');note(i?3:2,.11);}
-    if (t0 < BAKE.gold0 && b.t >= BAKE.gold0) { sfx('ding'); W.horno.contento(2.4); if (boca.i<0) burst('steam', W.ovenSlots[i].p[0], W.ovenSlots[i].p[1] + 0.4, W.ovenSlots[i].p[2] + 0.7, 6); }
+    if(!b.steam&&t0<steamStart(R)&&perfect(b,R)){sfx('brasa', { pan: i ? .24 : -.24 });}
+    if (t0 < BAKE.gold0 && b.t >= BAKE.gold0) { sfx('ding', { pan: i ? .24 : -.24 }); W.horno.contento(2.4); if (boca.i<0) burst('steam', W.ovenSlots[i].p[0], W.ovenSlots[i].p[1] + 0.4, W.ovenSlots[i].p[2] + 0.7, 6); }
     if (b.t !== t0 && b.t > BAKE.gold1 - 2.5 && b.t < BAKE.burnt && Math.floor(b.t * 2) !== Math.floor(t0 * 2)) sfx('tick');
     if (boca.i<0 && Math.random() < dt * 2) burst('steam', W.ovenSlots[i].p[0], W.ovenSlots[i].p[1] + 0.5, W.ovenSlots[i].p[2] + 0.7, 1);
   });
@@ -3335,7 +3335,7 @@ function frame(dt) {
     const gr = z === 'home' ? !!S.home?.gramola : z === 'fonda' || z === 'molino';
     let waiting = 0;
     if (town) for (const c of R.slots) if (c?.st === 'wait') waiting++;
-    audioScene({ free, place: z, fair: alli, summary: mode === 'summary', hour: R?.time / 60, waiting,
+    audioScene({ free, place: z, fair: alli, mixer: town && R.mix?.left > 0 && inside, summary: mode === 'summary', hour: R?.time / 60, waiting,
       inside: inside && !z || gr, home: z === 'home', zone: gr ? null : z, pegado: faena.a?.nombre === 'radio', rain: llueve, wind: R?.weather === 'viento' && !alli, night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
     pasoRadio(dt, tSec, { S, cerca: !z && (!R || inside || !!cam.libre || Math.hypot(pan.x + 5.6, pan.z + 3.5) < 6.8), quieto: reduced(), escena: faena.a?.nombre === 'radio' }); pan.son = town && inside && mode === 'play' && !pan.carry && !faena.a && suena() ? .22 : 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
