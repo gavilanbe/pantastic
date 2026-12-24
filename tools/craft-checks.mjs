@@ -69,7 +69,7 @@ export async function craftChecks(o){
   await use(1.2,-3);
   const barre=await p.evaluate(()=>piloto.juega(F=>F.t>1,25));
   assert.ok(barre<15,'Barrer no se eterniza: '+barre.toFixed(1)+' s');
-  await check('Sale toda la harina y el tercer oficio paga una estrella',()=>!game.R.dirt.length&&game.R.clean&&game.S.fairground.won.oficios===1);
+  await check('Sale toda la harina y el tercer oficio paga una papeleta',()=>!game.R.dirt.length&&game.R.clean&&game.S.fairground.won.oficios===1);
   await p.evaluate(()=>game.openBook('zurron'));
   await p.click('.ofi[data-id="@lena"]');
   await check('La libreta muestra los cuatro niveles por ganar y el premio del día',()=>document.querySelectorAll('.job-perk').length===4&&document.querySelector('.job-line').textContent.includes('3/3'));

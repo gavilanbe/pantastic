@@ -40,7 +40,7 @@ export const JUEGOS = {};
 export const V = { g: null, f: [], ch: {}, t: 0, luz: 0, meta: 0, extra: new Set() };
 /** Allí siempre son las nueve y media. */
 export const HORA = 21.4;
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
 
 function pavimento(g) {
   const L = 52, A = 26, k = 40, r = rnd(77), t = canvasTex(L * k, A * k, (c, w, h) => {
@@ -78,6 +78,13 @@ function guirnaldas(g) {
   // Un solo tubo por cable, todos en la misma malla.
   const P = [], I = [], N = []; for (const pts of cab) { const de = P.length / 3; pts.forEach((p, i) => { for (let j = 0; j < 4; j++) { const a = j * PI / 2 + PI / 4, y = cos(a), z = sin(a); P.push(p.x, p.y + y * .017, p.z + z * .017); N.push(0, y, z); if (i < pts.length - 1) { const q = de + i * 4 + j, s = de + i * 4 + (j + 1) % 4; I.push(q, s, q + 4, s, s + 4, q + 4); } } }); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setIndex(I); mesh(geo, mat('#4a3340', { rough: .9 }), { parent: g, cast: false });
+  // Banderines de papel de horno, más arriba y más cerca: en un móvil llenan el cielo.
+  const TELA = ['#e8604c', '#fff0d4', '#ffcf5a', '#59b9ad', '#f08fb0'], ban = [], y0 = 6.35, zB = 3.2;
+  for (let x = -17; x < 17.5; x += 5.2) { const n = 11; for (let i = 0; i < n; i++) { const t = (i + .5) / n; ban.push({ x: x + 5.2 * t, y: y0 - .62 * 4 * t * (1 - t), z: zB, f: x + t * 5, i: ban.length }); } }
+  const tri = new THREE.BufferGeometry(), T0 = [], T1 = [], T2 = []; { const f = 5, c = 3, W0 = .19, H0 = .46; for (let j = 0; j <= f; j++) for (let i = 0; i <= c; i++) { const v = j / f, a = 1 - v; T0.push((i / c - .5) * 2 * W0 * a, -v * H0, .035 * sin(v * 3) * (i % 2 ? 1 : .3)); T1.push(0, .1, 1); } for (let j = 0; j < f; j++) for (let i = 0; i < c; i++) { const q = j * (c + 1) + i; T2.push(q, q + c + 1, q + 1, q + 1, q + c + 1, q + c + 2); } }
+  tri.setAttribute('position', new THREE.Float32BufferAttribute(T0, 3)); tri.setAttribute('normal', new THREE.Float32BufferAttribute(T1, 3)); tri.setIndex(T2);
+  const bm = new THREE.InstancedMesh(tri, mat('#ffffff', { rough: .85, side: THREE.DoubleSide, nocache: true }), ban.length); bm.frustumCulled = false; bm.castShadow = false; bm.receiveShadow = false; bm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(ban.length * 3), 3); ban.forEach((b, i) => bm.setColorAt(i, _c.set(TELA[i % 5]))); g.add(bm); V.ban = ban; V.bm = bm;
+  { const P = [], I = [], N = []; for (let x = -17; x < 17.5; x += 5.2) { const de = P.length / 3; for (let i = 0; i <= 16; i++) { const t = i / 16; for (let j = 0; j < 4; j++) { const a = j * PI / 2 + PI / 4; P.push(x + 5.2 * t, y0 - .62 * 4 * t * (1 - t) + cos(a) * .014, zB + sin(a) * .014); N.push(0, cos(a), sin(a)); if (i < 16) { const q = de + i * 4 + j, s = de + i * 4 + (j + 1) % 4; I.push(q, s, q + 4, s, s + 4, q + 4); } } } } const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); h.setIndex(I); mesh(h, mat('#4a3340', { rough: .9 }), { parent: g, cast: false }); }
   const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), basic(0xffffff, {}), bom.length); im.frustumCulled = false; im.castShadow = false; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(bom.length * 3), 3); g.add(im); V.bom = bom; V.im = im;
 }
 function pintaBombillas(dt) {
@@ -86,6 +93,7 @@ function pintaBombillas(dt) {
     const s = .058 + .010 * b.k, vx = sin(t * .9 + b.x * .7) * .030 * b.comba; im.setMatrixAt(i, _m.compose(_v.set(b.x, b.y, b.z + vx), _q.identity(), _s.set(s, s * 1.25, s)));
     im.setColorAt(i, _c.setRGB(c[0] * (.10 + 1.75 * e) + .5 * e, c[1] * (.09 + 1.55 * e) + .42 * e, c[2] * (.10 + 1.35 * e) + .22 * e));
   }); im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
+  V.ban.forEach((b, i) => V.bm.setMatrixAt(i, _m.compose(_v.set(b.x, b.y, b.z), _q.setFromEuler(_e.set(.10 + .24 * sin(t * 1.5 + b.f) + .07 * sin(t * 4.3 + b.f * 2), 0, .06 * sin(t * 1.1 + b.f))), _s.set(1, 1, 1)))); V.bm.instanceMatrix.needsUpdate = true;
 }
 
 /** Un farolillo que se enciende por su cuenta. */
@@ -117,7 +125,7 @@ export function monta() {
   q('organillo', 4.55, -1.05, { r: -.12, s: 1.08 });
   q('arcoverbena', -15.6, 1.9, { r: PI / 2 - .35 });
   const rot = (tx, x, y, z, o = {}) => { const r = rotuloFijo(tx, { alto: .46, aire: .02, baila: .05, ...o }); r.position.set(x, y, z); r.rotation.x = o.rx ?? -.08; r.userData.m.luz = o.luz ?? .46; g.add(r); return r; };
-  V.rot = [rot('Algodón', A, 2.46, .64, { alto: .40, luz: .16, arco: .07 }), rot('Pat', B - .80, 2.98, -.60, { alto: .80 }), rot('S', B + 1.34, 2.98, -.60, { alto: .80 }), rot('Trile', D, 2.50, .06, { alto: .34, arco: .10 }), rot('Siempre toca', E, .30, .375, { alto: .30, rx: 0 })];
+  V.rot = [rot('Algodón', A, 2.46, .64, { alto: .40, luz: .16, arco: .07 }), rot('Pat', B - .80, 2.98, -.60, { alto: .80 }), rot('S', B + 1.34, 2.98, -.60, { alto: .80 }), rot('Trile', D, 2.50, .20, { alto: .34, arco: .10 }), rot('Siempre toca', E, .30, .375, { alto: .30, rx: 0 })];
   { const o = q('rosquilla', B + .72, -.60, { y: 3.40, s: 1.90 }); o.rotation.x = PI / 2 - .10; o.rotation.y = .3; }
   premios(g, E); for (const f of MONTAJE) f(g);
   // Tres farolillos por juego: son su marcador.
@@ -199,7 +207,7 @@ export function cartelDoble(id) {
 /** Acerca la vista de una faena a otra, sin tirones. */
 export function lleva(v, a, dt, k = 4) { const q = 1 - exp(-dt * k); for (const n of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto']) if (a[n] != null) v[n] += (a[n] - v[n]) * q; if (a.luz) { v.luz ||= [...a.luz]; for (let i = 0; i < 3; i++) v.luz[i] += (a.luz[i] - v.luz[i]) * q; } if (a.luzK != null) v.luzK += (a.luzK - v.luzK) * q; return v; }
 /** Encuadre en coordenadas de la feria. */
-export const plano = (x, y, z, mx, my, mz, an, al, o = {}) => ({ x: VX + x, y, z: VZ + z, mx: VX + mx, my, mz: VZ + mz, ancho: an, alto: al, curva: .0092, luz: [VX + mx + 2, 4.6, VZ + 9], luzK: o.luzK ?? .75, sube: .05 });
+export const plano = (x, y, z, mx, my, mz, an, al, o = {}) => ({ x: VX + x, y, z: VZ + z, mx: VX + mx, my, mz: VZ + mz, ancho: an, alto: al, curva: .0092, luz: [VX + mx + 2, 4.6, VZ + 9], luzK: o.luzK ?? .75, sube: o.sube ?? .05 });
 
 // ---------- papeletas ----------
 /** El taco de papeletas de Pan, arriba a la derecha. */

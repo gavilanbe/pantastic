@@ -63,8 +63,9 @@ try{
       }
       if(name==='bandeja')game.carry('margarita');
       if(name==='verbena'){
-        game.ui.closeModal();document.querySelector('#btn-fair').click();
-        document.querySelector('[data-game=catch]').click();game.step(1.3);
+        game.ui.closeModal();game.R.carry=null;game.S.fairground.vista=1;document.querySelector('#btn-fair').click();
+        const F=await import('./src/feria.js');for(let i=0;i<300&&game.faena.a?.nombre!=='verbena';i++){await new Promise(r=>setTimeout(r,20));game.step(.02);}
+        F.pasea({x:-1});game.step(1.5);
       }
       if(name==='masa'){game.ui.closeModal();game.startKnead('barra');game.step(.55);
         const area=document.querySelector('#hands');

@@ -9,6 +9,7 @@ import { reduced } from './feel.js';
 import { sfx, note } from './audio.js';
 import { BAKE, steamable, perfect } from './batches.js';
 import { remolino } from './cinta.js';
+import { llamaFeria } from './renovate.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, floor, random, round } = Math;
 const $ = (s) => document.querySelector(s);
@@ -186,10 +187,12 @@ function bolsillo() {
     // Etiqueta de tela cosida al vivo, como las del cole.
     const W = 47, H = 17, t = viva(tinta(W, H, (c, w, h) => { recorte(c, 1, 1, w - 2, h - 2, 3, .5, x); c.fillStyle = '#fffaf0'; c.fill(); c.setLineDash([3, 2.4]); c.lineWidth = 1; c.strokeStyle = '#d2493a'; recorte(c, 2.6, 2.6, w - 5.2, h - 5.2, 2, .2, 1); c.stroke(); c.setLineDash([]); letra(c, n, w / 2, h / 2 + .8, 11.6, { c: MARRON, max: w - 7 }); }, 4)); const m = papel(W, H, t, { comba: 1 }); m.position.set(x * .98, 60 + 5 * cos(x * .023), 52); m.rotation.z = -.02 - x * .0003; g.add(m); it.eti = m; return it;
   });
-  let avisoT = 3;
+  // El farol del bolsillo se enciende solo cuando en la Verbena hay algo esperando.
+  let fl = 0, flT = 2;
   return nace({ g, sale: [40, -240], items, llama(sel) { const i = items.find(i => i.sel === sel); if (i) { i.e.kick(260); i.g.kick(7); } }, paso(dt, t) {
     const p = ancho < 700; g.position.set(px(ancho - (p ? 116 : 122) * K), py(alto - 14 * K), 0); g.scale.setScalar(K); sp.step(dt); tela.scale.set(112 * (2 - sp.v), 112 * sp.v, 112);
-    items.forEach((i, j) => { i.e.t = i.on ? 34 : 0; i.e.step(dt); i.g.step(dt); const v = i.e.v; i.o.position.set(i.x + v * -i.r * .6, i.y + v + sin(t * 1.3 + j * 1.7) * .8, -16 + v * .3); i.o.rotation.set(.04, i.g.v * .5 + sin(t * .8 + j) * .06, i.r * (1 - v / 60) + i.g.v * .12); i.o.userData.m.luz = max(0, v / 34) * .10; const a = enPagina(g, i.x, 74 + v * .5); tacto(i.sel, a.x, a.y + 6 * K, 51 * K, 108 * K); });
+    const { S } = contexto(), hay = S && S.tut >= 6 && llamaFeria(S) ? 1 : 0; fl += (hay - fl) * (1 - exp(-dt * 3)); if (hay && (flT -= dt) < 0) { flT = 7; items[0].e.kick(150); items[0].g.kick(4); }
+    items.forEach((i, j) => { i.e.t = i.on ? 34 : 0; i.e.step(dt); i.g.step(dt); const v = i.e.v; i.o.position.set(i.x + v * -i.r * .6, i.y + v + sin(t * 1.3 + j * 1.7) * .8, -16 + v * .3); i.o.rotation.set(.04, i.g.v * .5 + sin(t * .8 + j) * .06, i.r * (1 - v / 60) + i.g.v * .12); i.o.userData.m.luz = max(0, v / 34) * .10 + (j ? 0 : fl * (.62 + .12 * sin(t * 3.1) + .05 * sin(t * 11))); const a = enPagina(g, i.x, 74 + v * .5); tacto(i.sel, a.x, a.y + 6 * K, 51 * K, 108 * K); });
   } });
 }
 

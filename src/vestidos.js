@@ -3,7 +3,7 @@
 import { pinzas, clavos, chincheta, marco, anilla, colgado, celo, cordel, grupo, y } from './adornos.js';
 import { fichaVecina, tarda } from './ficha.js';
 import { cartaCuerpo } from './carta.js';
-import { caja, tarroLata, dial, aguja, altavoz, barra, bola, interruptor, puestoFeria, palillo, flecha } from './muebles.js';
+import { caja, tarroLata, dial, aguja, altavoz, barra, bola, interruptor, palillo, flecha } from './muebles.js';
 
 const si = (s) => (el) => el.matches(s) ? 1 : 0, dentro = (s, d) => (el) => el.closest(s)?.matches(d) ? 1 : 0;
 const ELEGIDO = '.sel,.on,.active,.main,.got,.hot,[aria-pressed=true],[aria-selected=true]';
@@ -81,14 +81,6 @@ export const VESTIDOS = [
     ['.rd-knob', { t: 'haz', haz: dial, z: -26 }], ['.rd-eye', { t: 'haz', haz: bola, z: -22, quieto: 1 }], ['.rd-pow', { t: 'haz', haz: interruptor, z: -26 }],
     ['.rd-label', { ...NOTA, z: -18, quieto: 1, con: (w, h) => celo(w, h, .03) }], ['.rd-presets button,.rd-presets span', { ...BOTON, g: 8, tueste: (el) => el.matches('.on') ? 1 : el.disabled || el.matches('.lock') ? 0 : .3 }],
   ] },
-  // El puesto de la Verbena.
-  { de: '.fair-home', piezas: [
-    [':hoja', { ...HOJA, t: 'rayas', c1: '#fff3da', c2: '#e0705a', tam: 92, r: 18, g: 16, bis: 5, m: [8, 6] }], ['header', { t: 'madera', ...M.roja, tam: 200, r: 14, g: 14, bis: 5, onda: 1.2, z: -14, quieto: 1, m: [6, 0], tinta: '#fff3d6', con: (w, h) => clavos(w, h, 14) }], ['header h2', { ...TIT2, k: 1.0 }],
-    ['nav button', BOTON], ['.booths button', { ...PAPEL, z: -16, comba: 0, g: 9, bis: 3, r: 14, m: [2, 2], con: puestoFeria }], ['.fair-back', { ...BOTON, z: 2, claro: FRESA, canto: FRESA2, tueste: .9, tinta: '#fff6e0' }], ['footer', { t: 'madera', ...M.nogal, ...TIZA, tam: 200, r: 10, g: 12, bis: 4, z: -14, quieto: 1, m: [4, 2] }],
-    ['.fair-credit', { ...KRAFT, ...OSCURA, z: 4, quieto: 1 }], ['.fair-note,.fair-secret', { ...NOTA, z: -20, quieto: 1, m: [4, 3] }], ['.projects button', { ...BOTON, r: 18 }],
-  ] },
-  { de: '.fair-result', piezas: [[':hoja', { ...HOJA, t: 'rayas', c1: '#fff3da', c2: '#e0705a', tam: 92, r: 18, g: 16, bis: 5, m: [8, 6] }], ['h2', TIT]] },
-  { de: '.arena', piezas: [[':hoja', { ...HOJA, t: 'madera', ...M.roja, tam: 120, r: 18, g: 22, bis: 6, m: [8, 8], tinta: '#fff3d6' }], ['.fair-back', { ...BOTON, z: 2, claro: FRESA, canto: FRESA2, tueste: .9 }], ['.game-stars,.points,.clock', { ...KRAFT, z: -10, quieto: 1, m: [6, 2], tinta: '#5a2f22' }]] },
   // La fonda escribe con tiza. El molino vende sobre un tablón.
   { de: '.inn-market', piezas: [
     [':hoja', { ...HOJA, ...PIZARRA, r: 10, con: (w, h) => marco(w, h, 22, M.nogal) }], ['h2', TIT], ['.mue', { ...KRAFT, z: -16, tinta: '#5a2f22', tenue: '#8d5d43', con: pinchada }],

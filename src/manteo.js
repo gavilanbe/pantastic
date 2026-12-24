@@ -7,7 +7,7 @@ import { pieza } from './pueblo.js';
 import { ponte } from './faena.js';
 import { makeBread } from './breads.js';
 import { duck } from './lagoon.js';
-import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa } from './oficio.js';
+import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa, meVoy } from './oficio.js';
 import { V, VX, VZ, PUESTOS, HORA, MONTAJE, alPuesto, voces, plano, lleva, repartoLuces, mueveFeria, JUEGOS } from './verbena.js';
 import { pizarra, apunta, remate } from './feria.js';
 import { sfx, note } from './audio.js';
@@ -90,7 +90,7 @@ export function manteo(o) {
     nombre: 'manteo', vista: vis, limpio: true, entra: .7,
     empieza(F) { F.hora = HORA; asas([{ tx: 'Dejarlo', te: 'Q', claro: 1, ok: () => !R && fase !== 'vuela', fn: () => o.vuelve() }], 'Lleva el mantel debajo de cada pan. Se mueve con el dedo, el ratón o las flechas, y con E lo levantas.'); if (novato('manteo', 1)) consejo('Tú y Brinco, <b>debajo</b> de cada pan. Tres botes y al cesto.', 5); },
     pulsa(F) { if (R) return; if (fase === 'vuela') { sube = 9; return; } if (fase !== 'juega') return; if (F.dedo != null) sigue(F); hop(); }, mueve(F) { if (fase === 'juega') sigue(F); },
-    tecla(F, k) { if (R && (k === 'e' || k === ' ' || k === 'enter')) { otra(); return true; } if (k === 'escape') { o.vuelve(); return true; } return false; },
+    tecla(F, k) { if (R && (k === 'e' || k === ' ' || k === 'enter')) { otra(); return true; } if (meVoy(k)) { o.vuelve(); return true; } return false; },
     paso(F, dt) {
       t += dt; const T = F.teclas; lleva(F.vista, fin?.vis || vis, dt, fin ? 3 : 5); V.cx = C; V.mira = [cx, 1.5]; repartoLuces(C, cx, { kp: fin ? 4.2 : 6.2, lx: .2, kb: fin ? .22 : 1 }); mueveFeria(dt); Vz.paso(dt); alza.step(min(dt, .03)); pal.step(min(dt, .03)); tm.step(min(dt, .03)); pal.t = tiembla > 0 ? .30 : .72; V.palanca.position.y = pal.v; { const s = 1.08; V.tosta.scale.set(s * (2 - tm.v), s * tm.v, s * (2 - tm.v)); V.tosta.rotation.z = tiembla > 0 && !reduced() ? .03 * sin(F.t * 70) : 0; }
       if (fase === 'llega') {

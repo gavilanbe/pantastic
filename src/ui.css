@@ -9,7 +9,7 @@
   --woodtex: repeating-linear-gradient(2deg, rgba(90, 45, 15, .09) 0 2px, transparent 2px 11px), repeating-linear-gradient(-1deg, rgba(255, 230, 190, .12) 0 1px, transparent 1px 17px);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #f6e8cf; font-family: var(--font); color: var(--ink); user-select: none; -webkit-user-select: none; }
+html, body { -webkit-tap-highlight-color: transparent; margin: 0; height: 100%; overflow: hidden; background: #f6e8cf; font-family: var(--font); color: var(--ink); user-select: none; -webkit-user-select: none; }
 canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
 #ui, #world, #rain { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }

@@ -6,7 +6,7 @@ import { THREE, scene, clamp, lerp, Spring, burst, mat, basic, mesh, group, canv
 import { pieza } from './pueblo.js';
 import { ponte } from './faena.js';
 import { duck, swim } from './lagoon.js';
-import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa } from './oficio.js';
+import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa, meVoy } from './oficio.js';
 import { V, VX, VZ, PUESTOS, HORA, MONTAJE, voces, plano, lleva, repartoLuces, mueveFeria, JUEGOS } from './verbena.js';
 import { pizarra, apunta, remate } from './feria.js';
 import { starBook } from './stars.js';
@@ -130,7 +130,7 @@ export function patos(o) {
     pulsa(F) { if (R) return F.dedo == null ? o.otra?.() : 0; if (F.dedo == null) return lanza(mira.x, mira.z); if (!F.tactil) { apunta2(F); lanza(mira.x, mira.z); } },
     mueve(F) { apunta2(F); },
     suelta(F) { if (F.dedo == null && F.tactil && fase === 'tira' && !R) { apunta2(F); lanza(mira.x, mira.z); } },
-    tecla(F, k) { if (R && (k === 'e' || k === ' ' || k === 'enter')) { otra(); return true; } if (k === 'escape') { o.vuelve(); return true; } return false; },
+    tecla(F, k) { if (R && (k === 'e' || k === ' ' || k === 'enter')) { otra(); return true; } if (meVoy(k)) { o.vuelve(); return true; } return false; },
     paso(F, dt) {
       t += dt; espera = max(0, espera - dt); br.step(min(dt, .03)); lleva(F.vista, vis, dt, 5); V.cx = B; V.mira = [B, 1]; repartoLuces(B, al ? B : X + .2, { kp: 6.2, lx: .5 }); mueveFeria(dt); Vz.paso(dt);
       if (fase === 'llega') { const k = suave(t / .7); if (!hecho) { hecho = [P.x, P.z, P.yaw]; } P.x = lerp(hecho[0], VX + X, k); P.z = lerp(hecho[1], VZ + Z, k); P.speed = k < 1 ? 2.4 : 0; P.yawTo = k < .8 ? atan2(VX + X - hecho[0], VZ + Z - hecho[1]) : YAW; if (t > .75) { P.speed = 0; cu.coge(); di('tira'); C.lookAt = null; if (habia) Vz.di(C, 'Croac. Los collares se los han comido.', { lado: 1, dura: 2.6 }); } }

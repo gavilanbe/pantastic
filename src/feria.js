@@ -2,7 +2,7 @@
 // cada vecino lleva el suyo. Aquí vive la calle; los juegos van aparte.
 import { THREE, scene, cam, clamp, lerp, burst, toScreen } from './gfx.js';
 import { ponte, faena } from './faena.js';
-import { rueda } from './tomas.js';
+import { rueda, toma } from './tomas.js';
 import { conFrases } from './historia.js';
 import { G, v3, alta, novato, asas, sinAsas, calla, consejo } from './oficio.js';
 import { V, VX, VZ, JUEGOS, acude, PUESTOS, HORA, SITIO, cargaVerbena, monta, gente, alPuesto, voces, boca, lleva, plano, taco, alumbra, cartelDoble, dobleHoy, pideLuces, repartoLuces, devuelveLuces, mueveFeria } from './verbena.js';
@@ -13,6 +13,7 @@ import { Spring } from './gfx.js';
 import { NEIGH } from './data.js';
 import { nubeHoy, haznube, TALLA, quitaPeluca } from './algodon.js';
 import { golpe } from './oficio.js';
+import { cohete, traca, apagaCohetes } from './cohetes.js';
 import { sfx, note, music, setSurface } from './audio.js';
 import { reduced } from './feel.js';
 
@@ -25,10 +26,12 @@ const DICE = {
   patos: { una: 'Croac. Una rosca <b>al cuello</b> de cada pato. Se ponen guapísimos.', l: ['Tira a donde <b>va a estar</b>, no a donde está.', 'Croac. Al gordo le llaman Espino. Don Espino aún no lo sabe.', 'Las que caen al agua se las comen. Aquí no se tira nada.'] },
   manteo: { una: '¡La tostadora está <b>fatal</b>! ¡Coge de esa punta, corre!', l: ['¡Va a soltar otra tanda! ¡Lo noto en las orejas!', '¡Al cesto! ¡Todo lo que vuele, al cesto!', '¡Esto es deporte y además merienda!'] },
   trile: { una: 'Treinta años barajando cartas. Algo se queda en las manos.', l: ['¿Dónde está el bollito? Yo solo reparto.', 'Mírame las manos. O no me las mires, como quieras.', 'A Tejo le gané la gorra. Se la devolví: le queda mejor a él.'] },
-  organillo: { una: 'Hmf. Es como el molino, pero <b>con gente</b>.', l: ['Hmf. Con una moneda va más deprisa.', 'No es que me guste. Es que alguien tiene que darle.', 'Hmf. No bailo. Muevo el pie porque se me duerme.'] },
+  organillo: { una: 'Hmf. Es como el molino, pero <b>con gente</b>.', fin: 'Hmf. Diez años sin motivo. <b>Ahora hay motivo.</b>', l: ['Hmf. Con una moneda va más deprisa.', 'No es que me guste. Es que alguien tiene que darle.', 'Hmf. No bailo. Muevo el pie porque se me duerme.'] },
   tombola: { una: 'Aquí <b>siempre toca</b>. Es la única asignatura que no suspende nadie.', l: ['Siempre toca. Si no un pito, una barra.', 'Los premios gordos, por papeletas. Los otros, por el bombo.', 'He revisado las bolas una a una. Dos tenían falta de ortografía.'] },
 };
 const PARADAS = [...PUESTOS, { id: 'organillo', x: 5.15, quien: 'tejo' }].sort((a, b) => a.x - b.x);
+/** Dónde se planta Pan delante de cada uno: junto al organillo, un paso más allá del poste. */
+const frente = (p) => p.x - (p.id === 'organillo' ? 1.02 : 1.7);
 /** A quien se le convida a algodón, lo que contesta. */
 const CONVITE = { lana: '¿Del mío, a mí? <b>Qué bien criada.</b>', charca: 'Croac. Es como comerse la niebla.', brinco: '¡Se me ha deshecho! ¡No me ha dado tiempo ni a <b>correr</b>!', tejo: 'Hmf. Se pega. … Hmf. <b>Otro poco.</b>', zarza: 'Pesa menos que una postal.', ulular: 'Mucho volumen y poco contenido. <b>Me encanta.</b>' };
 const ACCION = { organillo: 'Echar una moneda', algodon: 'Un algodón', patos: 'Tirar roscas', manteo: 'Coger el mantel', trile: 'A ver esas manos', tombola: 'Los premios' };
@@ -63,7 +66,7 @@ export function remate(Vz, quien, r, frase, o) {
 
 let F0 = null; // lo que hace falta para salir por donde se entró
 export const enFeria = () => !!F0;
-const vista = (cx, al) => al ? plano(cx, 2.9, 10.4, cx, 2.62, 0, 2.30, 2.2) : plano(cx, 2.5, 10.6, cx, 1.86, 0, 4.2, 2.36);
+const vista = (cx, al) => al ? plano(cx, 3.3, 10.4, cx, 2.70, 0, 2.62, 2.2, { sube: .31 }) : plano(cx, 2.5, 10.6, cx, 1.86, 0, 4.2, 2.36);
 
 /** Cruza el arco. o: { cambia(fn, {dir, vel}), musica(), guarda(), alSalir() } */
 export async function entraFeria(o) {
@@ -77,24 +80,26 @@ export async function entraFeria(o) {
 /** Vuelve al sitio de antes, con las manos como estaban. */
 export function saleFeria() {
   if (!F0 || F0.sale) return; F0.sale = 1; sinAsas(); calla(); const { o, x, z, yaw, carga, T } = F0, P = G.pan; T?.fuera(); sfx('step');
-  o.cambia(() => { faena.a?.deja(true); T?.fin(); V.g?.removeFromParent(); gente(false); devuelveLuces(); quitaPeluca(); F0 = null; Object.assign(P, { x, z, yaw, yawTo: yaw, carry: carga, speed: 0, mirada: null, lookAt: null, manosA: null, guion: null, peana: 0 }); P.carryAnchor.visible = true; music(o.musica()); o.alSalir?.(); }, { dir: -1, vel: 1.2 });
+  o.cambia(() => { faena.a?.deja(true); T?.fin(); V.g?.removeFromParent(); gente(false); devuelveLuces(); quitaPeluca(); apagaCohetes(); F0 = null; Object.assign(P, { x, z, yaw, yawTo: yaw, carry: carga, speed: 0, mirada: null, lookAt: null, manosA: null, guion: null, peana: 0 }); P.carryAnchor.visible = true; music(o.musica()); o.alSalir?.(); }, { dir: -1, vel: 1.2 });
 }
+/** Por si un juego se cierra sin decir adónde va: en la feria siempre se vuelve a pasear. */
+export function vigilaFeria() { if (F0 && !F0.sale && F0.T && !faena.a && !toma.a) pasea({ x: clamp(G.pan.x - VX, X0 + .4, X1) }); }
 export const tacoFeria = () => F0?.T, guardaFeria = () => F0?.o.guarda();
 /** Lo que suma en cariño de cada cual lo lleva el juego de fuera. */
 export const quiereFeria = (id, n) => F0?.o.quiere?.(id, n);
 
 /** Pasear. o.x: dónde aparece Pan. */
 export function pasea(o = {}) {
-  const P = G.pan, S = G.S, al = alta(), Vz = voces(); V.jugando = null; alumbra(S); acude(); let x = o.x ?? -12.9, v = 0, meta = o.meta ?? null, en = -1, cx = x + 1.2, paso = 0, quieta = 0, tira = 0, habla = o.dice || null; V.cx = cx;
+  const P = G.pan, S = G.S, al = alta(), Vz = voces(); V.jugando = null; const nivel = alumbra(S), book = starBook(S); acude(); let gala = 0, tira9 = 3; let x = o.x ?? -12.9, v = 0, meta = o.meta ?? null, en = -1, cx = x + 1.2, paso = 0, quieta = 0, tira = 0, habla = o.dice || null; V.cx = cx;
   Object.assign(P, { action: null, goto: null, lookAt: null, manosA: null, guion: null, mirada: null, sinManias: false }); P.x = VX + x; P.z = VZ + ZP; P.yaw = P.yawTo = PI / 2 - .5;
   // El algodón va en la mano, y encoge con cada pellizco.
   let nube = null, tn = 0, da = 0; const HN = [null, v3()], hay = () => nubeHoy(S)?.n > 0; if (hay()) { nube = haznube(V.g); tn = TALLA[nubeHoy(S).n]; nube.talla(tn); P.manosA = HN; P.goma = .12; }
   const cerca = () => { let k = -1, b = 2.5; PARADAS.forEach((p, i) => { const d = abs(x - (p.x - .55)); if (d < b) { b = d; k = i; } }); return k; };
-  const juega = () => { if (en < 0) return; const p = PARADAS[en]; if (p.id === 'organillo') return moneda(); if (!JUEGOS[p.id]) return; sinAsas(); Vz.fin(); JUEGOS[p.id]({ x, vuelve: (o2 = {}) => pasea({ x: p.x - 1.7, ...o2 }) }); };
+  const juega = () => { if (en < 0) return; const p = PARADAS[en]; if (p.id === 'organillo') return moneda(); if (!JUEGOS[p.id]) return; sinAsas(); Vz.fin(); JUEGOS[p.id]({ x, vuelve: (o2 = {}) => pasea({ x: frente(p), ...o2 }) }); };
   function llega(k) {
     en = k; if (k < 0) { sinAsas(); asas([{ tx: 'Volver', te: 'Q', claro: 1, fn: saleFeria }], 'La Verbena. Anda por los puestos.'); Vz.calla(); return; }
     const p = PARADAS[k], D = DICE[p.id], c = V.ch[p.quien]; botones();
-    c.lookAt = P; if (p.id !== 'tombola') c.hola = 1.35; const h = habla; habla = null; Vz.di(c, h || (novato('vb_' + p.id, 1) ? D.una : D.l[floor(random() * D.l.length)]));
+    c.lookAt = P; if (p.id !== 'tombola') c.hola = 1.35; const h = habla; habla = null; if (gala > 0 && gala < 6.4) return; Vz.di(c, h || (S.fin && D.fin && novato('vbf_' + p.id, 1) ? D.fin : novato('vb_' + p.id, 1) ? D.una : D.l[floor(random() * D.l.length)]));
   }
   const puede = () => hay() && en >= 0 && !nubeHoy(S).dados.includes(PARADAS[en].quien);
   function botones() { const p = PARADAS[en]; asas([{ tx: ACCION[p.id], te: 'E', fn: juega }, ...(puede() ? [{ tx: 'Convidar', te: 'C', fn: convida }] : []), { tx: 'Volver', te: 'Q', claro: 1, fn: saleFeria }], NEIGH[p.quien].n + '. ' + ACCION[p.id]); }
@@ -104,17 +109,23 @@ export function pasea(o = {}) {
   function convida() {
     if (!puede() || da > 0) return; const n = nubeHoy(S), p = PARADAS[en], c = V.ch[p.quien]; n.n--; n.dados.push(p.quien); da = 1; sfx('squish', { pitch: 1.6, v: .6 }); c.act(p.quien === 'tejo' ? null : 'muerde'); c.say('masca', 1.6); Vz.di(c, CONVITE[p.quien], { dura: 4.5 }); quiereFeria(p.quien, 2); const q = c.head.getWorldPosition(v3()); burst('flour', q.x, q.y, q.z + .3, 10, { tam: .24, color: 0xffc4d8 }); setTimeout(() => { if (F.viva) { golpe('♥', [q.x + .3, q.y + .7, q.z], { capa: 1, alto: 44, dura: .7 }); sfx('heart'); } }, 420); guardaFeria(); tn = TALLA[n.n]; if (!n.n) setTimeout(() => { if (F.viva) { P.act('taste'); P.say('happy', 1.6); nube?.removeFromParent(); nube = null; P.manosA = null; } }, 1500); botones();
   }
+  /** Los nueve encendidos: se mira arriba, y a Tejo se le escapa algo. */
+  function pasoGala(dt) {
+    if (nivel >= 9 && book.nueve !== S.day && !gala && F.t > .7) { book.nueve = S.day; gala = .001; guardaFeria(); if (reduced()) return; Vz.calla(); sinAsas(); traca(cx); P.mirada = [0, -.45, 0, -.8]; for (const id in V.ch) { V.ch[id].say('wow', 5); V.ch[id].act('salta'); } P.say('wow', 5); setTimeout(() => { if (F.viva) Vz.di(V.ch.tejo, 'Hmf. Así estaba aquella noche. <b>Igualita.</b>', { dura: 4.6 }); }, 3600); }
+    if (gala) { const a = gala; gala += dt; if (a < 6.4 && gala >= 6.4 && en >= 0) llega(en); if (gala > 6.4 && !reduced() && (tira9 -= dt) < 0) { tira9 = 3.5 + random() * 4; cohete(cx + (random() - .5) * 7); } }
+    return gala > 0 && gala < 6.4 && !reduced();
+  }
   const F = ponte({
     nombre: 'verbena', vista: vista(cx, al), limpio: true, entra: .001, fija: 1,
     empieza(F) { F.mezcla = 1; F.hora = HORA; llega(cerca()); },
     pulsa(F) { if (F.dedo == null) return juega(); tira = F.t; const p = F.en(1.0); if (!p) return; F.toque = p.x - VX; },
     suelta(F, ha) {
       if (F.dedo != null || F.toque == null) return; const q = F.toque; F.toque = null; if (ha > .32) return;
-      let k = -1, b = 2.6; PARADAS.forEach((p, i) => { const d = abs(q - p.x); if (d < b) { b = d; k = i; } }); if (k >= 0 && k === en && abs(v) < .4) return juega(); meta = k >= 0 ? PARADAS[k].x - 1.7 : clamp(q, X0, X1);
+      let k = -1, b = 2.6; PARADAS.forEach((p, i) => { const d = abs(q - p.x); if (d < b) { b = d; k = i; } }); if (k >= 0 && k === en && abs(v) < .4) return juega(); meta = k >= 0 ? frente(PARADAS[k]) : clamp(q, X0, X1);
     },
     tecla(F, k) { if (k === 'escape' || k === 'p') { saleFeria(); return true; } if (k === 'c') { convida(); return true; } return false; },
     paso(F, dt) {
-      const T = F.teclas; let d = (T.has('d') || T.has('arrowright') ? 1 : 0) - (T.has('a') || T.has('arrowleft') ? 1 : 0); if (d) meta = null;
+      const arriba = pasoGala(dt); const T = F.teclas; let d = arriba ? 0 : (T.has('d') || T.has('arrowright') ? 1 : 0) - (T.has('a') || T.has('arrowleft') ? 1 : 0); if (d) meta = null;
       if (!d && F.dedo != null && F.ha > .32) { const s = toScreen(VX + x, 1, VZ + ZP).x, e = F.px - s; if (abs(e) > 46) d = sign(e) * clamp(abs(e) / 160, .45, 1); meta = null; }
       if (!d && meta != null) { const e = meta - x; if (abs(e) < .06) meta = null; else d = clamp(e * 1.5, -1, 1); }
       const vm = T.has('shift') ? 6.4 : 4.7; v += (d * vm - v) * (1 - exp(-dt * (d ? 9 : 13))); if (abs(v) < .05 && !d) v = 0; x = clamp(x + v * dt, X0, X1); if (x <= X0 && d < 0) return saleFeria();
@@ -122,9 +133,9 @@ export function pasea(o = {}) {
       if (P.speed) { paso -= dt * abs(v) / 4; if (paso < 0) { paso = .25; sfx('step'); burst('dust', P.x, .05, P.z + .1, 1, { tam: .5 }); } }
       const k = cerca(); if (k !== en && (k >= 0 || quieta > .1)) { if (en >= 0) V.ch[PARADAS[en].quien].lookAt = null; llega(k); }
       // Se mira a quien habla sin dar la espalda a la cámara: la cara, a tres cuartos.
-      P.mirada = en >= 0 && !P.speed ? [.34 * sign(PARADAS[en].x - x), -.07, .75 * sign(PARADAS[en].x - x), .15] : null;
+      P.mirada = arriba ? [0, -.45, 0, -.8] : en >= 0 && !P.speed ? [.34 * sign(PARADAS[en].x - x), -.07, .75 * sign(PARADAS[en].x - x), .15] : null;
       if (nube) { da = max(0, da - dt * 1.1); const c = cos(P.yaw), s = sin(P.yaw), k = sin(min(1, da) * PI), hx = .30 + .22 * k, hz = .20 + .16 * k, hy = 1.02 + .10 * k + (P.speed ? .02 * sin(F.t * 11) : 0); HN[1].set(P.x + hx * c + hz * s, hy, P.z - hx * s + hz * c); nube.s = lerp(nube.s ?? tn, tn, 1 - exp(-dt * 6)); nube.talla(nube.s, F.t, .3); nube.position.set(HN[1].x - VX, hy + .50, HN[1].z - VZ); nube.rotation.set(.08, 0, -.10 - v * .02 + .03 * sin(F.t * 2)); }
-      const q = en >= 0 && !P.speed ? PARADAS[en].x - (al ? .85 : .35) : x + v * .30; cx += (clamp(q, -12.4, 13.3) - cx) * (1 - exp(-dt * 3.2)); V.cx = cx; V.mira = [x, 1.4]; lleva(F.vista, vista(cx, al), dt, 30); repartoLuces(cx, x); mueveFeria(dt); Vz.paso(dt);
+      const q = en >= 0 && !P.speed ? PARADAS[en].x - (al ? .42 : .35) : x + v * .30; cx += (clamp(q, -12.4, 13.3) - cx) * (1 - exp(-dt * 3.2)); V.cx = cx; V.mira = arriba ? [cx, 6] : [x, 1.4]; lleva(F.vista, arriba ? (al ? plano(cx, 2.0, 15, cx, 5.2, -2, 3.3, 5.6) : plano(cx, 1.5, 13.8, cx, 4.75, -2, 7.2, 4.05)) : vista(cx, al), dt, arriba ? 2.2 : gala && gala < 8 ? 3 : 30); repartoLuces(cx, x); mueveFeria(dt); Vz.paso(dt);
     },
     acaba() { nube?.removeFromParent(); P.manosA = null; P.goma = 0; Vz.fin(); sinAsas(); V.mira = null; P.lookAt = P.mirada = null; P.speed = 0; for (const id in V.ch) V.ch[id].lookAt = null; },
   });

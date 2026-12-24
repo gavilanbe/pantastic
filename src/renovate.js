@@ -25,6 +25,8 @@ export function syncProjects(S) {
   if (book.sobre && book.sobre < S.day && !S.recipes.includes('estrella')) S.recipes.push('estrella'); // se cerró el juego con la carta en la mano
   if (book.built.garden && book.harvest !== S.day) { book.harvest = S.day; for (const k of ['mantequilla', 'chocolate']) S.ing[k] = (S.ing[k] || 0) + 1; }
 }
+/** ¿Hay algo esperando en la Verbena? Un premio que ya se puede pagar, o el sobre. */
+export function llamaFeria(S) { const b = S.fairground; return !!b && (ORDEN_P.some(k => !b.built?.[k] && b.stars >= PREMIOS[k].n) || !!b.built && ORDEN_P.every(k => b.built[k]) && !b.sobre && !S.recipes.includes('estrella')); }
 /** Ha llenado la pared y ya puede abrir el sobre de Hogaza. */
 export const paredLlena = (S) => ORDEN_P.every(k => starBook(S).built[k]);
 export function turnMill(dt) { if (puestos.mill?.visible) puestos.mill.eje.rotation.z -= dt * 1.6; }

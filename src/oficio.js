@@ -90,6 +90,8 @@ export function asas(lista, dice = '') {
     const bo = { e, y: new Spring(1.4, 120, 12), ok: b.ok }; const se = nace({ g: e.g, paso(dt, T) { bo.y.t = bo.fuera || bo.ok && !bo.ok() ? 1.4 : 0; bo.y.step(dt); const X = ancho - (22 + en) * K, Y = alto - 40 * K + bo.y.v * 110 * K; e.en(X, Y, 6); tacto('#hands .a' + i, X, Y, w * K, h * K); if (e.paso(dt, T) || bo.fuera && bo.y.v > 1.2) queueMicrotask(() => { e.suelta?.(); muere(se); }); } }); bots.push(bo);
   });
 }
+/** ¿Esa tecla es para irse? Q cuenta cuando no hay un botón que la use. */
+export const meVoy = (k) => k === 'escape' || k === 'q' && !document.querySelector('#hands [data-q]');
 export function sinAsas() { for (const b of bots) b.fuera = true; bots = []; document.querySelector('#hands.oficio')?.remove(); }
 
 // ---------- Pan ocupa su sitio ----------

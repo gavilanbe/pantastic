@@ -4,7 +4,7 @@
 import { THREE, clamp, lerp, Spring, burst, toScreen } from './gfx.js';
 import { pieza } from './pueblo.js';
 import { ponte } from './faena.js';
-import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa } from './oficio.js';
+import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa, meVoy } from './oficio.js';
 import { V, VX, VZ, PUESTOS, HORA, alPuesto, voces, plano, lleva, repartoLuces, mueveFeria, JUEGOS } from './verbena.js';
 import { pizarra, apunta, remate } from './feria.js';
 import { sfx, note } from './audio.js';
@@ -56,7 +56,7 @@ export function trile(o) {
       const c = Z.head.getWorldPosition(v3()), q = toScreen(c.x, c.y + .12, c.z), L = hypot(q.x - F.px, q.y - F.py), rad = innerHeight * (al ? .075 : .13); if (L < rad && L < b * 1.2) return elige('ella'); if (b < rad * 1.3) { sel = m; elige(m); }
     },
     tecla(F, k) {
-      if (R && (k === 'e' || k === ' ' || k === 'enter')) { trile(o); return true; } if (k === 'escape') { o.vuelve(); return true; } if (fase !== 'elige') return false;
+      if (R && (k === 'e' || k === ' ' || k === 'enter')) { trile(o); return true; } if (meVoy(k)) { o.vuelve(); return true; } if (fase !== 'elige') return false;
       if (k === 'a' || k === 'arrowleft') { sel = sel === 'ella' ? 0 : (sel + n - 1) % n; sfx('tick'); return true; } if (k === 'd' || k === 'arrowright') { sel = sel === 'ella' ? n - 1 : (sel + 1) % n; sfx('tick'); return true; } if (k === 'w' || k === 'arrowup') { sel = 'ella'; sfx('tick'); return true; } if (k === 's' || k === 'arrowdown') { sel = floor(n / 2); sfx('tick'); return true; } if ('1234'.includes(k) && +k <= n) { sel = +k - 1; elige(sel); return true; } return false;
     },
     paso(F, dt) {

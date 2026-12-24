@@ -4,7 +4,7 @@
 import { THREE, clamp, lerp, Spring, burst, basic, mat, mesh, toScreen } from './gfx.js';
 import { pieza, geometria } from './pueblo.js';
 import { ponte } from './faena.js';
-import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa } from './oficio.js';
+import { G, v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa, meVoy } from './oficio.js';
 import { V, VX, VZ, PUESTOS, HORA, alPuesto, voces, plano, lleva, repartoLuces, mueveFeria, JUEGOS } from './verbena.js';
 import { guardaFeria } from './feria.js';
 import { starBook } from './stars.js';
@@ -55,7 +55,7 @@ export function algodon(o) {
     empieza(F) { F.hora = HORA; asas([{ tx: 'Dejarlo', te: 'Q', claro: 1, ok: () => fase === 'llega' || fase === 'gira' && s < .1, fn: () => o.vuelve() }], 'Mantén pulsado para dar vueltas al palo, y suelta cuando la nube esté a tu gusto.'); if (novato('algodon', 2)) consejo('Mantén y dale vueltas. <b>Suelta</b> antes de que se venza.', 5); },
     pulsa(F) { gx = null; if (fase === 'listo' && t > .5) return acabado(); }, suelta() { if (fase === 'gira' && s > .10) saca(); },
     mueve(F) { if (fase !== 'gira' || !F.mano) return; const c = toScreen(VX + OLLA[0], OLLA[1], VZ + OLLA[2]), a = atan2((F.py - c.y) * 1.6, F.px - c.x); if (gx != null) { let r = a - gx; r = atan2(sin(r), cos(r)); if (abs(r) < 1.6) { F.circ = (F.circ || 0) + r; } } gx = a; },
-    tecla(F, k) { if (k === 'escape') { o.vuelve(); return true; } return false; },
+    tecla(F, k) { if (meVoy(k)) { o.vuelve(); return true; } return false; },
     paso(F, dt) {
       t += dt; lleva(F.vista, vis, dt, 5); V.cx = A; V.mira = [A, 1.4]; repartoLuces(A, A - .9, { kp: 5.4, lx: .4 }); V.hila = fase === 'gira' && F.mano ? 30 : 7; mueveFeria(dt); Vz.paso(dt); sq.step(min(dt, .03)); ini ||= [P.x, P.z];
       const X = VX + A - 1.52, Z = VZ - .02; if (fase === 'llega') { const k = suave(t / .7); P.x = lerp(ini[0], X, k); P.z = lerp(ini[1], Z, k); P.speed = k < 1 ? 2.2 : 0; P.yawTo = k < .8 ? 2.2 : .86; if (t > .8) { cu.coge(); P.goma = .34; di('gira'); } } else { P.x = X; P.z = Z; P.speed = 0; P.yawTo = .86; }

@@ -37,7 +37,23 @@ Con ocho roscas de aceite y la tarde cayendo, sal a la puerta y llama a todo el 
 | Obrador | Barrer la harina. |
 | Puerta | Un gato, si no llueve. |
 
-Con tres oficios distintos en un día ganas algo para la Verbena, que se abre desde el bolsillo del delantal.
+Con tres oficios distintos en un día ganas una papeleta para la Verbena.
+
+## La Verbena
+
+En la plaza hay un arco de rosquillas. Dentro siempre es la misma noche, llueva o
+no en el pueblo, y el reloj del obrador no corre mientras paseas.
+
+| Puesto | A qué se juega |
+| --- | --- |
+| Algodón, Doña Lana | Darle vueltas al palo y soltar a tiempo. Con el algodón en la mano se convida a quien quieras. |
+| Patos, Charca | Aros de rosquilla en el cuello. La blanca no se deja, salvo comiendo. |
+| Manteo, Brinco | Una tostadora, un mantel y catorce panes por el aire. |
+| Trile, Zarza | No le quites ojo al panecillo. Si mastica, ya sabes. |
+| Tómbola, Don Ulular | El bombo y los cuatro premios gordos, que luego cuelgan en el obrador. |
+
+Cada juego enciende hasta tres farolillos por noche, y cada farolillo es una
+papeleta. Con los nueve encendidos, mira arriba.
 
 Los domingos pasa el correo con una saca. Dentro cabe un pan para Hogaza.
 

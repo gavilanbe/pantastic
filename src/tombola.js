@@ -6,7 +6,7 @@ import { pieza } from './pueblo.js';
 import { ponte } from './faena.js';
 import { bollo } from './masa.js';
 import { COSAS, letra, recorte } from './colgadero.js';
-import { G, v3, suave, alta, novato, golpe, calla, asas, sinAsas } from './oficio.js';
+import { G, v3, suave, alta, novato, golpe, calla, asas, sinAsas, meVoy } from './oficio.js';
 import { V, VX, VZ, PUESTOS, HORA, voces, plano, lleva, cartela, repartoLuces, mueveFeria, JUEGOS } from './verbena.js';
 import { guardaFeria, tacoFeria } from './feria.js';
 import { PREMIOS, ORDEN_P, premio, syncProjects, paredLlena } from './renovate.js';
@@ -44,12 +44,12 @@ export function tombola(o) {
     nombre: 'tombola', vista: vis, limpio: true, entra: .7,
     empieza(F) { F.hora = HORA; for (const k of ORDEN_P) { V.premios[k].m.visible = V.premios[k].e.visible = !book.built[k]; } V.sobre.visible = hayS(); U.lookAt = P; },
     pulsa(F) {
-      if (fase === 'enseña' && t > .9) return guarda(); if (fase === 'premio' && t > .8) return recoge(); if (fase !== 'mira') return;
+      if (fase === 'enseña' && t > .9) return guarda(); if (fase === 'premio' && t > .8) return recoge(); if (fase === 'sobre' && papelito?.ya) return o.vuelve(); if (fase !== 'mira') return;
       if (F.dedo != null) { let m = null, b = innerHeight * .13; for (const k of lista()) { const s = sitio(k), q = toScreen(VX + s[0], s[1], VZ + s[2]), L = Math.hypot(q.x - F.px, q.y - F.py) * (k === 'bombo' ? .7 : 1); if (L < b) { b = L; m = k; } } if (!m) return; if (m !== sel) { mira(m); if (m !== 'bombo') return; } else if (m !== 'bombo') return m === 'sobre' ? paredLlena(S) && abreSobre() : canjea(); }
       if (sel === 'bombo') { if (book.stars < 1 && !pagado || book.bolas.n >= BOLAS && !pagado) { sfx('no', { v: .5 }); U.act('niega'); return mira('bombo'); } if (!pagado) { pagado = true; book.stars--; book.bolas.n++; T.gasta(1); guardaFeria(); girado = 0; Vz.calla(); sinAsas(); } return; }
       if (F.dedo == null) return sel === 'sobre' ? paredLlena(S) && abreSobre() : canjea();
     },
-    tecla(F, k) { if (k === 'escape') { o.vuelve(); return true; } if (fase !== 'mira' || pagado) return false; if (['a', 'arrowleft', 'w', 'arrowup'].includes(k)) { mueveSel(-1); return true; } if (['d', 'arrowright', 's', 'arrowdown', 'tab'].includes(k)) { mueveSel(1); return true; } return false; },
+    tecla(F, k) { if (meVoy(k)) { o.vuelve(); return true; } if (fase !== 'mira' || pagado) return false; if (['a', 'arrowleft', 'w', 'arrowup'].includes(k)) { mueveSel(-1); return true; } if (['d', 'arrowright', 's', 'arrowdown', 'tab'].includes(k)) { mueveSel(1); return true; } return false; },
     paso(F, dt) {
       t += dt; lleva(F.vista, fase === 'sobre' ? cerca2 : vis, dt, fase === 'sobre' ? 2.6 : 5); V.cx = E; const f0 = fase === 'mira' ? foco : fase === 'gira' || fase === 'cae' ? sitio('bombo') : [E - .5, 2, 1.6]; const cerca = ['cae', 'premio', 'vuela', 'enseña', 'sobre'].includes(fase); V.mira = [f0[0], f0[1] + (f0[2] < 0 ? .3 : -.4)]; F.lf ||= [E, 1.9, 1.9]; for (let i = 0; i < 3; i++) F.lf[i] += ((i === 0 ? lerp(E, f0[0], .75) : i === 1 ? lerp(1.9, f0[1], .5) : cerca ? 3.6 : 1.5) - F.lf[i]) * (1 - exp(-dt * 6)); repartoLuces(E, E - 1.8, { kp: 4.4, lx: .5, foco: F.lf, kb: F.kb = lerp(F.kb ?? 1.05, cerca ? .82 : 1.05, 1 - exp(-dt * 6)) }); mueveFeria(dt); Vz.paso(dt); ini ||= [P.x, P.z]; V.sobre.rotation.z += (-.06 - V.sobre.rotation.z) * (1 - exp(-dt * 6));
       const X = VX + E - (al ? 1.32 : 2.10), Z = VZ + (al ? 1.75 : 1.18); if (fase === 'llega') { const k = suave(t / .7); P.x = lerp(ini[0], X, k); P.z = lerp(ini[1], Z, k); P.speed = k < 1 ? 2.4 : 0; P.yawTo = k < .8 ? 1.2 : .55; if (t > .75) { di('mira'); mira(sel); } } else { P.x = X; P.z = Z; P.speed = 0; P.yawTo = .55; P.mirada = fase === 'premio' || fase === 'enseña' ? [.05, -.28, .2, .5] : [clamp((f0[0] - E + 1) * .16, -.1, .45), clamp((1.4 - f0[1]) * .2, -.3, .2), .6, .1]; }

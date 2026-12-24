@@ -64,139 +64,10 @@ body.kneading #call-line { display:none }
   #bell { font-size:19px }
 }
 
-
 /* La Verbena de Migas */
 #keys { right:366px }
 #btn-fair { --edge:#873456; background:#cc546a }
 #fair-total { background:#68374a; color:#ffe673; position:absolute; left:-9px; top:-7px; padding:4px 8px; border-radius:12px; font-size:15px }
-#fair-total:before { content:'★ ' }
-#modal:has(.fair) { overflow:auto; align-items:safe center; padding:12px 0; background:#27162598; backdrop-filter:blur(4px) }
-.sheet.fair { width:min(922px,94 * var(--vw)); max-height:none; overflow:hidden; background:#fff3d4; color:#643328; border:6px solid #fff9e6; box-shadow:0 6px #ca864d, 0 11px #8b432d,0 23px 42px #331a1d66; border-radius:37px; text-align:center; font:700 20px/1.18 var(--font); padding:22px 26px 0 }
-.fair button { cursor:pointer; font:inherit; border:0; color:inherit; transition:transform .17s,filter .17s; background:#fff8e6 }
-.fair button:disabled { cursor:default }
-.fair button:enabled:hover { transform:translateY(-3px); filter:brightness(1.035) }
-.fair button:enabled:active { transform:translateY(3px) scale(.98) }
-.fair header { display:flex; gap:20px; align-items:center; justify-content:space-between; position:relative }
-.bun-necks { position:absolute; left:0; right:0; top:-10px; height:98px; pointer-events:none }
-.bun-necks svg { width:100%;height:100% }
-.fair h2 { font:800 54px/1.05 var(--font); letter-spacing:-2px; margin:0; color:#ad3938; text-shadow:0 4px #f6c587; -webkit-text-stroke:.18em #fff7dd; paint-order:stroke fill }
-.fair-home h2 { position:absolute; left:50%; transform:translateX(-50%) rotate(-3deg); white-space:nowrap; top:11px }
-.fair .fair-credit,.fair .fair-back,.fair .fair-action { background:#c64e46; color:white; box-shadow:0 4px #843735; padding:9px 18px; border-radius:25px; font-weight:800 }
-.fair .fair-credit { background:#713846; color:#ffe365; font-size:24px; box-shadow:0 4px #521f31; min-width:88px }
-.fair .fair-back { display:grid;place-items:center; font-size:35px; width:45px; height:45px; padding:0; line-height:1 }
-.fair nav { display:flex; justify-content:center; gap:5px; background:#ebd5a5; width:max-content; margin:33px auto 23px; padding:5px; border-radius:32px; box-shadow:inset 0 3px #d6b682 }
-.fair nav button { background:none; padding:8px 26px; border-radius:30px }
-.fair nav .active,.fair .again,.fair .supplies { background:#298574; color:white; box-shadow:0 4px #235e57 }
-.booths,.projects { display:grid; gap:16px;grid-template-columns:repeat(3,1fr) }
-.fair .booths button,.fair .projects button { position:relative; border:4px solid white; box-shadow:0 5px #daad70,0 7px 12px #9a462624; border-radius:25px; overflow:hidden; padding:0 0 12px; display:flex; align-items:center; flex-direction:column; gap:6px }
-.booths b,.projects b { color:#8f392d; font-size:25px; letter-spacing:-.7px }
-.booths small,.projects small { display:block; font-size:17px; padding:0 12px; max-width:245px; min-height:2.38em; line-height:1.15 }
-.booths em { position:absolute; top:10px;left:-4px; background:#ffdf53; color:#732c2b; padding:5px 13px; box-shadow:0 3px #db8540; border-radius:0 14px 14px 0; font:800 14px var(--font) }
-.booth-stars { color:#ffb426; line-height:1.1; font-size:33px; text-shadow:0 2px #c46c27; letter-spacing:4px; margin-top:auto }
-.booth-stars span { color:#ecd7ac; text-shadow:0 2px #d5b484 }
-.booths strong { color:#9e6142; font-size:16px }
-.booth-scene { position:relative; width:100%; aspect-ratio:1.67; overflow:hidden; margin-bottom:5px; container-type:inline-size }
-.fair-bg,.booth-scene>div { position:absolute; width:100%; height:100%; inset:0; pointer-events:none }
-.booth-scene>div>* { position:absolute; object-fit:contain; filter:drop-shadow(0 4px 1px #58293755) }
-.booth-scene>div>svg { width:44%; left:31%; bottom:6%; transform:rotate(-8deg) }
-.booth-scene>div>img { width:28%; left:26%; top:26%; transform:rotate(25deg) }
-.booth-scene>div>img+img { left:51%; top:4%; transform:rotate(57deg); width:34% }
-.booth-scene.boat>div>svg { width:56%; bottom:11%; left:24%; transform:rotate(6deg) }
-.booth-scene.boat>div>img { top:16%; left:45% }
-.booth-scene.pairs i { background:#fff1cf; border:1.6cqw solid white; border-radius:4cqw; width:27%; height:58%; top:25%; left:13%; transform:rotate(-16deg); display:grid; place-items:center }
-.booth-scene.pairs i:last-child { transform:rotate(16deg); left:60% }
-.booth-scene.pairs i:nth-child(2) { z-index:1; top:15%; left:36.5%; transform:none; border-color:#ffd559 }
-.booth-scene.pairs img { width:100% }
-.fair-note { margin:23px 0 0; color:#347465 }
-.fair footer { margin:16px -26px 0; background:#793d39; color:#fff1cb; font-size:18px; padding:13px 20px }
-.projects { grid-template-columns:repeat(2,1fr) }
-.fair .projects button { display:grid;grid-template-columns:82px 1fr auto; gap:3px; text-align:left; padding:14px 11px; align-content:center }
-.projects svg { grid-row:1/3; width:100% }
-.projects b { font-size:22px }
-.projects small { padding:0; min-height:0 }
-.projects strong { grid-column:3; grid-row:1/3; padding:8px 10px; border-radius:18px; background:#ffc445; font-size:17px }
-.projects :disabled strong { background:#eadac2; color:#785341 }
-.fair-secret { display:flex; justify-content:center; gap:10px; align-items:center; margin:16px auto 0; max-width:660px; text-align:left }
-.fair-secret img { width:76px }
-.sheet.fair-result { width:min(580px,93 * var(--vw)); padding:0 0 28px }
-.fair-result .booth-scene { height:224px }
-.fair-result .booth-scene>div { width:360px; left:50%; transform:translateX(-50%) }
-.fair-result h2 { font-size:40px; margin-top:18px }
-.fair-result .booth-stars { font-size:54px; margin:8px 0 }
-.fair-result p { margin:9px 0 18px;color:#367561 }
-.fair-result .fair-action { margin:5px; font-size:18px }
-.fair .menu { background:#aa5f31;box-shadow:0 4px #7c3927 }
-
-
-.sheet.arena { width:min(896px,96 * var(--vw)); padding:12px 0 0; touch-action:none }
-.arena header { padding:0 12px 12px; gap:12px; font-size:25px }
-.game-stars { display:flex; gap:7px; margin:auto }
-.game-stars span,.arena .clock,.arena .points { font-size:21px; padding:7px 15px; border-radius:25px; background:#ecd6ac; color:#855939 }
-.game-stars .lit { background:#ffc132; color:#742b21 }
-.arena .clock,.arena .points { min-width:78px;background:#844338;color:white; font-size:24px }
-.arena .points { background:#278476 }
-.arena .hurry { background:#e9473f }
-.game-strip { height:7px; background:#632f32 }
-.game-strip div { width:100%; height:100%;transform-origin:left; background:#ffbe38 }
-.arena footer { margin:0 }
-.field { position:relative; height:min(495px,65 * var(--vh)); overflow:hidden; touch-action:none; cursor:crosshair; container-type:size }
-.field.catch { cursor:ew-resize }
-.game-ready { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%) rotate(-5deg); color:#ffea85; -webkit-text-stroke:.18em #833e31; paint-order:stroke fill; font-size:6.3cqw; font-weight:800; white-space:nowrap; z-index:4; pointer-events:none }
-.pairs .game-ready { top:5%; font-size:min(5cqw,7cqh) }
-.game-basket,.game-boat,.rain-loaf,.sight,.pier,.flying-loaf { position:absolute; left:50%; top:89%; width:24%; translate:-50% -50%; pointer-events:none; filter:drop-shadow(0 5px 1px #49231d60); line-height:0 }
-.game-boat,.game-basket { z-index:2 }
-.game-boat { top:60%; width:25% }
-.game-boat svg,.game-basket svg { width:100%; max-height:24cqh }
-.rain-loaf,.flying-loaf { width:min(11cqw,17cqh); aspect-ratio:1 }
-.rain-loaf img,.flying-loaf img,.pier img { width:100% }
-.golden { filter:drop-shadow(0 0 5px #fffed1) drop-shadow(0 0 17px #ffc600); background:#ffdc4488; border:4px solid #fff693; border-radius:50% }
-.burnt img { filter:brightness(.24) }
-.burnt b { display:grid;place-items:center; background:#ce3636; color:white; width:45%; aspect-ratio:1; position:absolute; right:-8%; bottom:0; border-radius:50%; font-size:min(5cqw,7cqh) }
-.sight { width:10%; top:56%; aspect-ratio:1; color:#fff9ba; font-size:6cqw; display:grid; place-items:center; border-radius:50%; border:4px dashed; z-index:3; background:#b0483226 }
-.pier { width:30%;top:98%; height:19%; border-radius:13px; background:repeating-linear-gradient(#cd773e 0 25%,#efae65 26% 30%,#974a2c 31% 33%) }
-.pier img { position:absolute; bottom:40%; left:30%; width:40% }
-.pier.empty img { opacity:0 }
-.flying-loaf { z-index:4 }
-.game-deck { display:grid; position:absolute; width:min(88%,130cqh); height:86%; grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr); gap:min(2.4cqw,2.4cqh); top:10%; left:50%; transform:translateX(-50%) }
-.game-deck button { position:relative; border:4px solid #ffe4a9; border-radius:18px; background:repeating-linear-gradient(-45deg,#975680 0 10px,#a4557c 10px 20px); box-shadow:0 5px #68355b,inset 0 0 0 4px #903c66; overflow:hidden; padding:0 }
-.game-deck button span,.game-deck img { position:absolute; inset:0; width:100%; height:100%; display:grid; place-items:center; object-fit:contain; font-size:9cqh; color:#ffe19a }
-.game-deck img { transform:scaleX(0); transition:transform .19s }
-.preview button,.game-deck .face { background:#ffefcf; box-shadow:0 5px #d89263 }
-.preview img,.face img { transform:scaleX(1) }
-.preview span,.face span { opacity:0 }
-.game-deck .matched { background:#74c9a9; border-color:#c5f3b4;box-shadow:0 5px #3d926d }
-.game-deck .selected { outline:5px solid #ffbd2b; outline-offset:1px }
-@media(max-aspect-ratio:1/1),(max-width:620px){
-  .sheet.fair-home { padding:18px 16px 0 }
-  .fair-home h2 { font-size:43px;top:3px }
-  .fair nav { margin:24px auto 16px }
-  .booths,.projects { grid-template-columns:1fr; gap:12px }
-  .fair .booths button { display:grid;grid-template-columns:38% auto; text-align:left; padding:0; gap:4px 13px; align-items:center }
-  .booths .booth-scene { grid-row:1/5; height:100%; aspect-ratio:auto; min-height:146px; margin:0 }
-  .booths b { margin-top:10px }
-  .booths small { padding:0; min-height:0; max-width:95% }
-  .booth-stars { font-size:26px }
-  .booths strong { margin-bottom:8px }
-  .booths em { top:4px; font-size:12px }
-  .fair .projects button { padding:6px; grid-template-columns:70px 1fr auto }
-  .projects b {font-size:20px}
-  .arena header { gap:6px; font-size:19px; flex-wrap:wrap }
-  .game-stars { order:5; justify-content:center; width:100% }
-  .game-stars span { padding:5px 15px }
-  .arena .points,.arena .clock { min-width:60px; padding:7px; font-size:21px }
-  .game-deck { width:95%; height:72%; top:14% }
-  .game-deck button span { font-size:10cqw }
-  .field { height:min(65 * var(--vh),695px) }
-  .rain-loaf,.flying-loaf { width:15% }
-  .game-basket,.game-boat { width:29% }
-  .fair footer { margin-left:-16px; margin-right:-16px;padding:13px 22px }
-  .arena footer { margin:0 }
-}
-@media(max-height:540px) and (orientation:landscape) {
-  .field { height:calc(92 * var(--vh) - 142px) }
-  .sheet.arena { width:min(96 * var(--vw),148 * var(--vh)) }
-}
-
 
 .styles { background:#fff1cf; color:#7e422d; font:700 17px/1.2 var(--font); padding:10px 20px; margin:13px auto 0; width:max-content; max-width:94%; border-radius:20px; box-shadow:0 4px #b87944 }
 .styles>div { display:flex; gap:9px;justify-content:center }
@@ -206,28 +77,21 @@ body.kneading #call-line { display:none }
 .board:has(.styles) .rcards { max-height:calc(89 * var(--vh) - 240px) }
 #modal:has(.board) { overflow:auto; align-items:safe center }
 @media(max-width:620px) and (orientation:portrait){
-  .sheet.fair { zoom:.8; width:119vw; font-size:18px; border-width:4px; border-radius:26px }
-  .sheet.fair-home { padding:14px 12px 0 }
-  .fair-home h2 { font-size:37px }
-  .fair nav button { padding:8px 17px }
-  .fair .fair-credit { font-size:19px; min-width:64px; padding:9px }
-  .fair .fair-back { width:42px; height:42px }
-  .booths b { font-size:22px }
-  .booths small { font-size:16px }
-  .booths .booth-scene { min-height:150px }
-  .booth-scene.pairs i { height:39%; top:34% }
-  .booth-scene.pairs i:nth-child(2) {top:24%}
-  .booth-scene>div>svg { width:62%;left:21% }
-  .booth-scene.boat>div>svg { width:74%;left:13%; bottom:22% }
-  .booth-scene>div>img { width:37%;left:22%; top:27% }
-  .booth-scene>div>img+img { width:42%;top:19% }
-  .fair footer { font-size:16px; padding:12px 20px }
-  .fair-result .fair-action { margin:4px; padding:9px 13px }
-  .field { height:min(79vh,750px) }
-  .arena header { font-size:18px; padding:0 7px 10px }
-  .arena .points,.arena .clock { min-width:52px; padding:6px; font-size:19px }
-  .game-deck { height:min(97cqw,76%);top:50%; transform:translate(-50%,-50%) }
-  .pairs .game-ready { top:9%; font-size:7cqw }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   .board:has(.styles) .rcards { max-height:none }
 }
 @media(max-height:540px) and (orientation:landscape) {

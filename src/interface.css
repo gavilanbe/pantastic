@@ -491,7 +491,7 @@ body.shoot #modal{background:none;backdrop-filter:none}
 #modal .club .club-title h2{font:800 35px/1.12 var(--font)}
 #modal .club .challenge h3{font:800 19px/1.18 var(--font)}
 #modal .club .btn{flex:none}
-#modal .sheet.fair-home{max-height:calc(96 * var(--vh));overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+
 @media(max-width:760px) and (orientation:portrait){
  #modal .sheet.club{zoom:1;width:calc(100vw - 30px);max-height:calc(100dvh - 40px);padding:14px 11px 15px}
  #modal .club .club-title{font-size:14px}
@@ -504,7 +504,7 @@ body.shoot #modal{background:none;backdrop-filter:none}
  #modal .club .rewards{margin-top:12px;padding:10px 7px;gap:4px;border-width:4px}
  #modal .club .club-seals i{width:9%;font-size:13px}
  #modal .club .btn{font-size:17px;padding-block:9px}
- #modal .sheet.fair-home{max-height:calc(125dvh - 35px)}
+
 }
 @media(max-height:540px) and (orientation:landscape){
  #modal .sheet.club{zoom:.84;width:min(940px,111vw);max-height:calc(119dvh - 38px);padding:12px 17px}
@@ -516,14 +516,11 @@ body.shoot #modal{background:none;backdrop-filter:none}
  #modal .club .rewards{gap:2px;padding:9px 11px}
  #modal .club .challenge img,#modal .club .special img{width:50px;height:50px}
  #modal .club .btn{padding-block:6px}
- #modal .sheet.fair-home{zoom:.82;width:min(1060px,114vw);max-height:calc(122dvh - 35px);padding:8px 16px 0}
- #modal .fair-home h2{font-size:33px;top:3px}
- #modal .fair-home nav{margin:-28px auto 10px;position:relative;translate:0 14px}
- #modal .fair-home header{margin-bottom:26px}
- #modal .fair-home .booth-scene{aspect-ratio:2.6}
- #modal .fair-home .booths small{font-size:15px;min-height:1.9em}
- #modal .fair-home .booths b{font-size:20px}
- #modal .fair-home .booths button{padding-bottom:4px}
+
+
+
+
+
 }
 
 #modal .book .doily img,#modal .book .blue img{width:91%;height:91%;object-fit:contain;min-width:0;min-height:0}

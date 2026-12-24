@@ -101,6 +101,24 @@ bocanada más; si sales ahora o esperas al horno.
 fijos. Están en el mundo (puestos de la plaza, el globo en la ventana, el plano de
 la pared) y en el bolsillo del delantal.
 
+## La Verbena
+
+Es la noche que el pueblo no ha vuelto a vivir desde que se apagó el horno. Por eso
+allí siempre son las nueve y media y nunca llueve, y por eso la primera vez está a
+oscuras, con cada cual limpiando su puesto a escondidas de los demás.
+
+- **Se entra andando.** Un arco de rosquillas en la plaza por el que asoma la noche a
+  pleno sol. Dentro se pasea: no hay menú, hay calle.
+- **La luz es el marcador.** Cada juego enciende sus tres farolillos, y cada uno
+  aguanta un trozo de calle. Con los nueve hay cohetes de harina.
+- **Los juegos salen de cómo es cada uno.** Lana hila, Charca cuida a sus patos,
+  Brinco no sabe estarse quieto, Zarza hace trampas y se le nota, Don Ulular apunta.
+- **La paga es una papeleta, y solo se paga lo que mejoras** esa noche. Repetir es
+  gratis y no da más. Un puesto al día paga doble, para variar de cola.
+- **Los premios gordos se usan.** Cuelgan en el obrador y cada uno cambia algo del
+  oficio. Llenar la pared abre un sobre que Hogaza dejó para quien llegase.
+- **Nada caduca ni castiga.** El reloj está parado y las masas suben mientras tanto.
+
 ## El calor
 
 Cada zona del pueblo tiene un calor de 0 a 1. A 0 está cruda: pálida, hundida al

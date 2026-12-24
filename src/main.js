@@ -26,7 +26,7 @@ import { mima } from './gato.js';
 import { muele } from './muela.js';
 import { morningPost, postStart, postStep, postBake, postSale, postTip, postal, openPost, preview } from './post.js';
 import { fillDisplay, batchTray, displayDetail } from './display.js';
-import { entraFeria, enFeria } from './feria.js';
+import { entraFeria, enFeria, vigilaFeria } from './feria.js';
 import { ponArco, mueveArco, cercaArco, ARCO } from './arco.js';
 import './patos.js';
 import './manteo.js';
@@ -1238,7 +1238,7 @@ function espinoTalk() {
   if(!R.espino||!espino)return;
   const say2 = (lines, done) => talk({nb:'espino',ch:espino},lines,done);
   if (!S.metEspino) { S.metEspino = true; save(); return say2(ESPINO.hola); }
-  if (!(S.duckBag > 0)) return say2([pick(ESPINO.charla)]);
+  if (!(S.duckBag > 0)) return say2([pick(ESPINO.charla).replace('La blanca no tiene nombre porque no se deja.',S.fairground?.blanca?'La blanca es Rosquilla. Desde la Verbena.':'La blanca no tiene nombre porque no se deja.')]);
   if ((R.fedDucks || 0) >= 3) return say2(['Por hoy ya han comido bastante, que luego no nadan. Mañana más.']);
   dirige({ semilla: S.day * 1297 + (R.fedDucks || 0) * 131, notas: 3 + Math.min(2, R.fedDucks || 0), espino, fin: feedDucks });
 }
@@ -2881,7 +2881,7 @@ function pasoAntojos(dt) {
 }
 
 // ---------- bucle ----------
-const canNavigate = () => mode === 'play' && R && !ui.dialogOpen && !ui.modalOpen && !R.decor && !R.mix && !toma.a && !ocupada();
+const canNavigate = () => mode === 'play' && R && !enFeria() && !ui.dialogOpen && !ui.modalOpen && !R.decor && !R.mix && !toma.a && !ocupada();
 function guideFrame() {
   const guide = $('#next-stop'), can = canNavigate();
   const gp = can && !pan.moveTo && !pan.goto && !tweens.length ? guidance(S,R) : null;
@@ -3150,7 +3150,7 @@ function frame(dt) {
   }
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (S && (mode === 'play' || mode === 'knead') && !frame.sub && !ui.modalOpen) S.played = (S.played || 0) + dt;
-  toma.a?.tick(dt); faena.a?.tick(dt); pasoOficio(dt); harina.pasoHarina();
+  toma.a?.tick(dt); faena.a?.tick(dt); if(enFeria())vigilaFeria(); pasoOficio(dt); harina.pasoHarina();
   tSec += dt; windU.value = tSec * (R?.weather === 'viento' ? 2.2 : 1);
   if (mode === 'play' || mode === 'knead') updatePlay(dt);
   else if (mode === 'reveal') { updateReveal(dt); updateChar(pan, dt); if (miga) updateChar(miga, dt); if (leva) updateChar(leva, dt); ui.prompt(null); }
@@ -3205,15 +3205,17 @@ function frame(dt) {
     if(ver)setSee(ver[0],ver[1],ver[2],cam.libre.mezcla,ver[3]);
     else setSee(subject.x,center,subject.z,cam.libre?0:portrait?1:frame.see,fittingRoom?6:photo?4.5:1.7);
   }
-  setTimeOfDay(hour, wd);
+  // En la Verbena nunca llueve: allí siempre es la misma noche.
+  const alli=enFeria(),llueve=R?.weather==='lluvia'&&!alli;
+  setTimeOfDay(hour, alli?0:wd);
   if(fittingRoom){hemi.intensity+=.52;fill.intensity+=.65;}
-  updateWorld(dt, hour, { rain:R?.weather==='lluvia',lluvia:R?.weather==='lluvia',gentle:reduced(),wind: R?.weather === 'viento', baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: PORTADA?.lumbre ?? R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });
+  updateWorld(dt, hour, { rain:llueve,lluvia:llueve,gentle:reduced(),wind: R?.weather === 'viento'&&!alli, baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: PORTADA?.lumbre ?? R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });
   // flecha del tutorial sobre el sitio al que toca ir, sonido ambiente y música más baja al hablar
   if(!frame.sub)guideFrame(); if (lejos !== (R?.zone || null)) acerca(R?.zone || null);
   if(photo || counter || ui.dialogOpen || K || cam.libre) marker.visible=false;
   if (ui.dialogOpen !== frame.dk) { frame.dk = ui.dialogOpen; duck(frame.dk); }
   { const z = R?.zone || null, town = R && !z, free = !R || ['title', 'fiesta', 'letter'].includes(mode);
-    audioScene({ free, inside: inside && !z, home: !!R?.inHome, zone: z, rain: R?.weather === 'lluvia', wind: R?.weather === 'viento', night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
+    audioScene({ free, inside: inside && !z, home: !!R?.inHome, zone: z, rain: llueve, wind: R?.weather === 'viento' && !alli, night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
     if (radio && town && inside && !S.radio?.off && mode === 'play') { radio.t = (radio.t || 3) - dt; radio.g.rotation.z = Math.sin(tSec * 9) * 0.03; if (radio.t < 0) { radio.t = 5 + Math.random() * 5; ui.unanchor(radio.note);radio.note=emote([RADIO_AT[0], RADIO_AT[1] + 0.55, RADIO_AT[2]], pick(['♪', '♫', '♪'])); } } else if (radio) radio.g.rotation.z = 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
   updateLife(dt, tSec, pan, { follow:R?.petted&&!R?.zone,away:R?.zone,rain: R?.weather === 'lluvia', night: light.night > 0.6 || (R && season().n === 'invierno'), onFlush: () => sfx('whoosh') });
