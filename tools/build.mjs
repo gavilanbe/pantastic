@@ -17,7 +17,7 @@ for(const name of readdirSync(resolve(root,'snd'))) {
 }
 const {outputFiles} = await build({
   absWorkingDir:root, entryPoints:['src/main.js'], write:false,
-  bundle:true, minify:true, format:'iife', target:'es2022',
+  bundle:true, minify:true, format:'esm', target:'es2022',
   define:{__PANTASTIC_OFFLINE__:'true'}
 });
 const code=outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
@@ -31,7 +31,11 @@ const html=read('index.html')
   .replace('<script type="module" src="src/main.js"></script>',()=>`<script>
 "use strict";
 const PANTASTIC_ART=${read('src/previews.json')};
+globalThis.__LIBROS__=${JSON.stringify(Object.fromEntries(['pueblo','letras','cosas'].map(n=>[n,read('src/'+n+'.bin','base64')])))};
+globalThis.__FIGURAS__="${read('src/figuras.bin','base64')}";
 globalThis.__FOTOS__=${JSON.stringify(Object.fromEntries(readdirSync(resolve(root,'src/fotos')).filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),'data:image/webp;base64,'+read('src/fotos/'+f,'base64')])))};
+</script>
+<script type="module">
 ${code}
 </script>${sounds.join('')}`)
   .replace('</head>',()=>'<\x21--\n'+read('node_modules/three/LICENSE')+'\n-->\n</head>');

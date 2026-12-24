@@ -5,6 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {prensa} from './prensa.mjs';
 
 const aqui=path.dirname(fileURLToPath(import.meta.url)),raiz=path.join(aqui,'../..');
 const {FIGURAS}=await import(pathToFileURL(path.join(aqui,workerData?.libro||process.argv.find(a=>a.startsWith('--libro='))?.slice(8)||'figuras.mjs')));
@@ -58,7 +59,8 @@ if(!isMainThread){
   }
   const texto=Buffer.from(JSON.stringify(cab)),relleno=Buffer.alloc((4-(8+texto.length)%4)%4,32);
   const cabeza=Buffer.alloc(8);cabeza.write('MZPN',0);cabeza.writeUInt32LE(texto.length+relleno.length,4);
-  fs.writeFileSync(path.join(raiz,salida),Buffer.concat([cabeza,texto,relleno,...datos]));
+  const bruto=Buffer.concat([cabeza,texto,relleno,...datos]);
+  fs.writeFileSync(path.join(raiz,salida),await prensa(bruto.buffer.slice(bruto.byteOffset,bruto.byteOffset+bruto.length)));
   console.log(salida,(fs.statSync(path.join(raiz,salida)).size/1024).toFixed(0)+' KB',((Date.now()-t0)/1000).toFixed(1)+' s');
   process.exit(0);
 }

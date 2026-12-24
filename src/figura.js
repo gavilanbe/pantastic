@@ -1,6 +1,7 @@
 // Figuras de mazapán: una malla por cuerpo, con esqueleto, colores por capa
 // y la cara dibujada en el sombreador. Se esculpen en tools/mazapan.
 import { THREE, patch } from './gfx.js';
+import { hincha } from './prensa.js';
 
 export const RANURAS = ['piel', 'pelo', 'camiseta', 'peto', 'delantal', 'acento', 'zapato', 'suela', 'metal', 'oscuro', 'pan', 'oreja', 'extra', 'extra2', 'cuero', 'blanco'];
 const NUM = Object.fromEntries(RANURAS.map((r, i) => [r, i]));
@@ -20,7 +21,7 @@ export function abrir(buf) {
   for (const f of Object.values(cab)) f.buf = buf, f.o = o0 + f.off;
   return cab;
 }
-let LIB = abrir(await traer());
+let LIB = abrir(await hincha(await traer()));
 export const ponerFiguras = (buf) => { LIB = abrir(buf); geos.clear(); };
 export const hayFigura = (id) => !!LIB[id];
 

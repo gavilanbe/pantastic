@@ -1,6 +1,7 @@
 // Los libros de piezas que salen de tools/mazapan: un archivo por tema, con
 // una cabecera en JSON y los números de cada malla detrás.
 import * as THREE from 'three';
+import { hincha } from './prensa.js';
 
 async function traer(nombre) {
   const dentro = globalThis.__LIBROS__?.[nombre];
@@ -11,7 +12,7 @@ async function traer(nombre) {
 }
 /** Abre un libro y devuelve cómo sacar de él una geometría lista para pintar. */
 export async function libro(nombre) {
-  const buf = await traer(nombre), n0 = new DataView(buf).getUint32(4, true);
+  const buf = await hincha(await traer(nombre)), n0 = new DataView(buf).getUint32(4, true);
   const LIB = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n0))), O0 = 8 + n0, extra = LIB.$ || {}; delete LIB.$;
   const geos = new Map();
   function geometria(id) {

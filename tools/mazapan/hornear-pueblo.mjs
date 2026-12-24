@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {campo} from './capa.mjs';
 import {mallar,sombra} from './malla.mjs';
+import {prensa} from './prensa.mjs';
 
 const {hypot,min,max,round}=Math;
 const aqui=path.dirname(fileURLToPath(import.meta.url)),raiz=path.join(aqui,'../..');
@@ -118,7 +119,8 @@ if(!isMainThread){
   if(EXTRA)cab.$=EXTRA;
   const texto=Buffer.from(JSON.stringify(cab)),relleno=Buffer.alloc((4-(8+texto.length)%4)%4,32),cabeza=Buffer.alloc(8);
   cabeza.write('PBLO',0);cabeza.writeUInt32LE(texto.length+relleno.length,4);
-  fs.writeFileSync(path.join(raiz,'src/'+LIBRO+'.bin'),Buffer.concat([cabeza,texto,relleno,...datos]));
+  const bruto=Buffer.concat([cabeza,texto,relleno,...datos]);
+  fs.writeFileSync(path.join(raiz,'src/'+LIBRO+'.bin'),await prensa(bruto.buffer.slice(bruto.byteOffset,bruto.byteOffset+bruto.length)));
   console.log('src/'+LIBRO+'.bin',(fs.statSync(path.join(raiz,'src/'+LIBRO+'.bin')).size/1024).toFixed(0)+' KB',((Date.now()-t0)/1000).toFixed(1)+' s');
   process.exit(0);
 }

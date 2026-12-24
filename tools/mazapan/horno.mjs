@@ -88,7 +88,7 @@ function esmaltada(){
   const A=.80,B=.30,R=.11,H=.046,pl=(x,z)=>{const a=abs(x)-A+R,b=abs(z)-B+R;return hypot(max(a,0),max(b,0))+min(max(a,b),0)-R;};
   const f=forma((x,y,z)=>{const q=pl(x,z),fuera=smax(q+.030*paso(.05,-.01,y),abs(y-H/2)-H/2,.012),hueco=smax(q+.030+.018*paso(.05,.0,y),.013-y,.010),v=smax(fuera,-hueco,.008);return smin(v,hypot(q+.008,y-H)-.0125,.006);},[0,.02,0],.9);
   const picado=(x,y,z)=>paso(.52,.66,ruido(x*21+3,y*20,z*21))*paso(-.05,-.005,pl(x,z));
-  return {aire:1,h:.013,luz:.16,capas:[{id:'e',h:.0098,rug:.30,wc:.25,col:(x,y,z,nx,ny)=>{const q=pl(x,z),bor=paso(-.034,-.020,q)*paso(.024,.034,y),ha=paso(.42,.62,.5+.5*ruido(x*5,1,z*7)+.22*ruido(x*22,3,z*22))*paso(-.05,-.16,q);let c=mez(hx('#fdf3e0'),hx('#e9d9c4'),.5+.5*ruido(x*3,2,z*3));c=mez(c,hx('#fffdf6'),ha);c=mez(c,hx('#2f6fb0'),bor);return mez(c,hx('#4a3340'),picado(x,y,z)*.85);},partes:[P(f,0,0)],caja:[[-.86,-.02,-.36],[.86,.09,.36]]}],granos:[]};
+  return {aire:1,h:.013,luz:.16,capas:[{id:'e',h:.0098,rug:.66,wc:.25,col:(x,y,z,nx,ny)=>{const q=pl(x,z),bor=paso(-.034,-.020,q)*paso(.024,.034,y),ha=paso(.42,.62,.5+.5*ruido(x*5,1,z*7)+.22*ruido(x*22,3,z*22))*paso(-.05,-.16,q);let c=mez(hx('#fdf3e0'),hx('#e9d9c4'),.5+.5*ruido(x*3,2,z*3));c=mez(c,hx('#fffdf6'),ha);c=mez(c,hx('#2f6fb0'),bor);return mez(c,hx('#4a3340'),picado(x,y,z)*.85);},partes:[P(f,0,0)],caja:[[-.86,-.02,-.36],[.86,.09,.36]]}],granos:[]};
 }
 /** Palmatoria: platillo de latón con su asa y un cabo de vela que ha llorado lo suyo. */
 const palmatoria=()=>({aire:1,h:.010,luz:.14,capas:[
