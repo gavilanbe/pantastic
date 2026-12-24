@@ -110,7 +110,11 @@ export async function dormidosChecks({p,load,press,step,check}){
   await check('La manta se queda debajo del banco, y solo pasa una vez',()=>{const n=game.scene.children.filter(c=>c.name==='manta').length;window.hecho=0;game.destapa([],()=>{window.hecho++;});return n===1&&game.S.hecho.dormidos===6&&window.hecho===1&&!game.faena.a;});
   // Sin soltar: se la quitan de las manos, pero no eternamente.
   await empieza();await hasta(()=>game.faena.a?.estado().fase==='tira',6);await baja('e');assert.ok(await hasta(()=>['recoge','mira'].includes(game.faena.a?.estado().fase),24),'Tirando sin parar también se llega');await sube('e');
-  assert.ok(await hasta(()=>game.faena.a?.estado().fase!=='mira',22),'Si nadie los tapa, Pan los tapa');await acaba(16);await check('También por las malas',LIMPIO);
+  // Si el último tirón aún está en «recoge», comprobar que salió de «mira»
+  // daría un falso positivo y descontaría toda la espera del tiempo de cierre.
+  assert.ok(await hasta(()=>game.faena.a?.estado().fase==='mira',4),'Pan se queda mirando');
+  assert.ok(await hasta(()=>game.faena.a?.estado().fase==='echa',22),'Si nadie los tapa, Pan los tapa');
+  assert.ok(await acaba(16),'La escena termina sola');await check('También por las malas',LIMPIO);
   // Con el dedo.
   await empieza();await hasta(()=>game.faena.a?.estado().fase==='tira',6);await p.mouse.move(700,420);await p.mouse.down();await step(.6);await p.mouse.move(560,420,{steps:4});await step(.6);await p.mouse.up();
   await check('Con el dedo se tira igual',()=>game.faena.a.estado().n>.05);await press('Escape');await acaba();
