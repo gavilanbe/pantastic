@@ -39,6 +39,7 @@ async function prueba(n) {
   ok(b === 'summary', 'llega al cierre del día (' + b + ')');
   ok(await espera(() => { game.step(.5); return !!document.querySelector('[data-sleep]'); }), 'sale la hoja de mañana');
   await p.evaluate(() => { game.step(1); document.querySelector('[data-sleep]')?.click(); });
+  ok(await espera(() => { game.step(.3); return game.faena.a?.nombre === 'velada'; }), 'sale al banco con un pan'); await p.evaluate(() => game.step(.8)); await p.keyboard.press('e');
   ok(await espera(d => { game.step(.4); return game.S.day === d + 1 && game.mode === 'play'; }, a.dia, 20000), 'amanece el día siguiente');
   await p.evaluate(() => { dispatchEvent(new Event('pagehide')); }); const g = await p.evaluate(() => JSON.parse(localStorage.getItem('pantastic-s0') || 'null')?.S); ok(g?.day === a.dia + 1, 'queda guardado');
   ok(await entra(), 'y se vuelve a abrir'); ok(await p.evaluate(d => game.S.day === d, a.dia + 1), 'en el mismo día');

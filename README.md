@@ -15,12 +15,17 @@ Cada mañana Pan escribe el día con el dedo en la harina de la mesa: un dibujo,
 3. **Corta y hornea.** El corte lo dibujas tú el primer día y es tuyo para siempre: sale en tus panes, en el papel y en el tejado. Desde dentro del horno mueves la pala, echas vapor y sacas la bandeja en su punto.
 4. **Que huela.** El olor sale por la chimenea y trae a quien le gusta. Nadie dice cuál es el suyo: hay que escucharles y probar.
 5. **Vende y cierra.** Atiende el mostrador, haz caja y mira por la ventana cuánto pueblo hay hecho.
+6. **Deja un pan en el banco.** Quien venga a por él te dejará algo hecho para mañana.
 
 ### Cazar olores
 
 Ocho olores andan sueltos por Migas según el sitio, la hora y el tiempo. Se ven como cintas en el aire. Acércate, mantén la acción y Madre aspira. Cuanto más aguantas, más se concentra. Si te pasas, estornuda y lo pierde todo.
 
 Una bocanada sirve para una hornada. Si un vecino come **su** pan con **su** olor, se acuerda de algo.
+
+### Las obras
+
+Las hacen los vecinos mientras duermes, y de día no lo admite nadie. Encárgalas en la libreta, déjales la cena junto al material y por la mañana tira del mantel. A veces alguno se olvida algo.
 
 ### La Hornada
 

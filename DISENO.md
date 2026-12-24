@@ -96,6 +96,7 @@ abuela sabía a tormenta. Pan de esa persona + su olor = su recuerdo.
 4. Horno. El pan se hincha, se abre por tu corte y canta.
 5. El olor llama. Llega quien tiene que llegar. Bocado, reacción, calor.
 6. Al cerrar, recuento corto y el pueblo desde arriba.
+7. Lo último es dejar un pan en el banco de la puerta. Después, mañana.
 
 **Decisiones que importan**: qué pan, con qué olor, para quién; si aguantas una
 bocanada más; si sales ahora o esperas al horno.
@@ -103,6 +104,27 @@ bocanada más; si sales ahora o esperas al horno.
 **Lo que se quita de en medio**: Verbena, Retos, Correo y Mapa dejan de ser botones
 fijos. Están en el mundo (puestos de la plaza, el globo en la ventana, el plano de
 la pared) y en el bolsillo del delantal.
+
+## De noche
+
+De noche el pueblo le devuelve los panes. De día no lo admite nadie.
+
+- **Las obras las hacen los vecinos.** Se encargan en la libreta y esa tarde el
+  material espera en su sitio. Si Pan deja allí un pan tapado, se lo comen y dejan
+  las vueltas. Por la mañana la obra está debajo de un mantel y del mantel tiras tú.
+  Cada una despierta a su manera.
+- **Alguien se deja algo.** La primera noche que trabajan, unos se olvidan las gafas,
+  otros la gorra o el lazo. Ese día van por el pueblo sin ello. Se les devuelve y
+  disimulan fatal.
+- **El pan del banco.** Según cuál se deje, viene quien lo quiere. Lo que trae hecho
+  es la ayuda de mañana: masa que sube antes, lumbre velada, cordones nuevos. Antes
+  era un menú de planes; ahora es otro pan para alguien. Si no ha sobrado nada queda
+  el currusco, y al currusco van los patos.
+- **Los siete dormidos.** Cuando ya no queda nada por arreglar, una mañana sin lluvia
+  amanecen los siete dormidos en la puerta, debajo de una manta. Pan la enrolla, los
+  ve y los vuelve a tapar. La manta se queda bajo el banco.
+
+**Regla**: Pan no los pilla nunca trabajando y nadie da las gracias en voz alta.
 
 ## La Verbena
 
