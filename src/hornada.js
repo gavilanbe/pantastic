@@ -22,7 +22,7 @@ import { asas, sinAsas, golpe, suave, alta, v3 } from './oficio.js';
 import { dressBakery } from './bakery.js';
 import { NEIGH, DOMINGOS } from './data.js';
 import { FACIL } from './firma.js';
-import { sfx, note, music } from './audio.js';
+import { sfx, note, music, recuerdoSonoro } from './audio.js';
 import { reduced } from './feel.js';
 
 const { sin, cos, min, max, PI, exp, random, abs, floor } = Math;
@@ -144,7 +144,7 @@ export function hornada(o) {
         hechos.push(s); pintaCorte(hechos); ab.t = -.05 + .22 * n; ab.kick(1.4); sq.kick(1.6); note(2 + n * 2, .12); q[1].y += .10; yield .16;
       } corta = 0; ab.t = .95; ab.k = 26; sfx('split', { g: .3 }); q[1].set(HX + .34, y0 + .10, HZ - .02); yield* FR.pausa(1.5);
       // Es el tuyo.
-      P.yaw = P.yawTo = .42; P.mirada = [.16, .26, .5, .55]; M.g.visible = false; vista(TRES(P)); P.say('wow', 1.0); yield* FR.pausa(1.0); P.say('lagrima', 4); note(4, .10); yield* FR.pausa(1.35); P.mirada = null;
+      P.yaw = P.yawTo = .42; P.mirada = [.16, .26, .5, .55]; M.g.visible = false; vista(TRES(P)); P.say('wow', 1.0); yield* FR.pausa(1.0); P.say('lagrima', 4); if (!recuerdoSonoro(true)) note(4, .10); yield* FR.pausa(1.35); P.mirada = null;
     } finally { M.g.visible = true; T.paso = pas; H.mirada = null; H.manosA = null; H.goma = 0; P.mirada = null; g.removeFromParent(); g.children[0]?.geometry.dispose(); p.suelta(); hoja.removeFromParent(); hoja.material.dispose(); graba(S.firma); cosas.userData.plato.visible = true; }
   }
   function* reconoce(T) {

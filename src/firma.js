@@ -12,7 +12,7 @@ import { globo, parrafo } from './bocadillos.js';
 import { tacto } from './enseres.js';
 import { RIN } from './rincon.js';
 import { telon } from './telon.js';
-import { sfx, note } from './audio.js';
+import { sfx, note, recuerdoSonoro } from './audio.js';
 import { reduced } from './feel.js';
 import { ui } from './ui.js';
 
@@ -114,7 +114,7 @@ export function firmar(o) {
       L.ancho *= 1 - dt * .035; L.alto *= 1 - dt * .035; if (d >= 1 && !rapido) { rapido = 1; sfx('ding'); note(7, .12); burst('steam', 5.1, 1.75, -3.7, 3, { tam: .4 }); P.di?.('happy', 1.5); P.act('gozo'); } if (tf > 3.5) sube();
     } else if (k.fase === 'tejado') {
       const u = clamp((tf - .55) / .8, 0, 1); firmarTejado(u * u * (3 - 2 * u)); L.y = L.y0 - .5 * clamp(tf / 3.4, 0, 1); if (u > 0 && rapido < 2) { rapido = 2; sfx('split', { rate: .6 }); sfx('squish', { rate: .5 }); cam.shake = .5; for (const s of k.trazos) for (const [x, y] of s) burst('flour', x * 4.2, 4.9 - y * 1.5, -1.6 + y * 1.6, 3, { tam: .7 }); }
-      if (u >= 1 && rapido < 3) { rapido = 3; sfx('perfect'); note(9); P.act('gozo'); burst('steam', 5.1, 6.6, -6.6, 8); RIN?.dice('Desde hoy se sabe de quién es este horno.', { cara: 'happy' }); for (const c of o.gente()) { c.di?.('wow', 1.6); c.act?.('clap'); } } if (tf > 4.6) cierra();
+      if (u >= 1 && rapido < 3) { rapido = 3; if (!recuerdoSonoro()) { sfx('perfect'); note(9); } P.act('gozo'); burst('steam', 5.1, 6.6, -6.6, 8); RIN?.dice('Desde hoy se sabe de quién es este horno.', { cara: 'happy' }); for (const c of o.gente()) { c.di?.('wow', 1.6); c.act?.('clap'); } } if (tf > 4.6) cierra();
     }
   }
   const _y = new THREE.Vector3(), _d = new THREE.Vector3();

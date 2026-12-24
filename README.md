@@ -102,6 +102,12 @@ Los domingos pasa el correo con una saca. Dentro cabe un pan para Hogaza.
 
 En la pausa están el modo tranquilo (más tiempo, nada se quema, nadie se va), los textos grandes, el movimiento reducido, las pulsaciones alternas y la calidad de imagen. En **Auto** el juego la ajusta solo si nota tirones.
 
+## La radio de Migas
+
+[Escucha el disco y prueba los efectos](https://gavilanbe.github.io/pantastic/escucha.html). El clarinete de la portada vuelve cuando firmas tu primer pan. La melodía viaja por las emisoras del pueblo y se oye de otra forma al caer la tarde.
+
+En el juego, pulsa **R** para sintonizar la radio. La pausa permite ajustar la música y los efectos por separado. Mientras estiras la masa, la radio baja y se oye cómo ceden las fibras. Si la sueltas o cambias de ventana, ese sonido se corta.
+
 ## Partidas
 
 Cada navegador guarda las suyas, en tres tarros de la portada. Se pueden copiar, volver a una de las tres últimas mañanas o llevárselas en un archivo `.pan` a otro sitio. Las partidas de ediciones anteriores se siguen abriendo.
@@ -127,6 +133,7 @@ npm run build      # dist/Pantastic.html, todo en un archivo y sin conexión
 npx playwright install chromium
 npm test           # todos los recorridos; «npm test -- horno fiesta» para unos pocos
 npm run perf       # tiempo de imagen por escena
+node tools/audio.mjs  # mezcla, radio y sala de escucha
 node tools/saves.mjs   # las partidas publicadas se abren y se juegan
 node tools/sim.mjs 20  # veinte días de economía
 ```

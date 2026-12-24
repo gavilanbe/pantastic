@@ -19,7 +19,24 @@ http.createServer((req, res) => {
   if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('no'); }
-    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    const ext = path.extname(file);
+    const headers = { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+    // La sala de escucha permite mover la aguja también en localhost.
+    if (ext === '.mp3') {
+      headers['Accept-Ranges'] = 'bytes';
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range && (range[1] || range[2])) {
+        const start = range[1] ? Number(range[1]) : Math.max(0, data.length - Number(range[2]));
+        const end = range[1] && range[2] ? Math.min(Number(range[2]), data.length - 1) : data.length - 1;
+        if (start > end) {
+          res.writeHead(416, { 'Content-Range': 'bytes */' + data.length });
+          return res.end();
+        }
+        headers['Content-Range'] = `bytes ${start}-${end}/${data.length}`;
+        data = data.subarray(start, end + 1);
+      }
+    }
+    res.writeHead(headers['Content-Range'] ? 206 : 200, { ...headers, 'Content-Length': data.length });
     res.end(data);
   });
 }).listen(port, '127.0.0.1', () => console.log(`Pantastic! en http://127.0.0.1:${port}`));
