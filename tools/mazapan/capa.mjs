@@ -70,7 +70,7 @@ export async function hornearCapa(fig,ci){
     at[v*4]=nor[v*3];at[v*4+1]=nor[v*3+1];at[v*4+2]=nor[v*3+2];
     at[v*4+3]=c.mezcla?c.mezcla(...loc(x,y,z),nor[v*3],nor[v*3+1],nor[v*3+2]):0;
   }
-  const esc=S.getScale(P3,3),reduce=(ix,error,w)=>S.simplifyWithAttributes(ix,P3,3,at,4,[w,w,w,w*1.6],null,0,error/esc,[])[0];
+  const esc=S.getScale(P3,3),borda=c.borda||4,reduce=(ix,error,w)=>S.simplifyWithAttributes(ix,P3,3,at,4,[w,w,w,w*1.6*borda],null,0,error/esc,[])[0];
   const cerca=reduce(Uint32Array.from(fuera),c.error||.0016,.028),lejos=reduce(cerca,(c.error||.0016)*3.6,.012);
   const mapa=new Int32Array(nv).fill(-1);let n=0;
   for(const i of cerca)if(mapa[i]<0)mapa[i]=n++;

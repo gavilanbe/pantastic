@@ -297,7 +297,7 @@ export function prepara(ch) {
     const tope = nm === 'delantal' ? 1 : nm === 'lazada' || nm === 'pelo1' || nm === 'pelo2' ? -1 : 0;
     // Las puntas de una cadena larga amplifican lo que hace la base: más freno.
     const punta = /^oreja\dc$/.test(nm) ? 2.4 : /^oreja\db$/.test(nm) ? 1.5 : 1;
-    return { tope, copa: nm === 'tope', b: x, dir, l, k: u.m[0] * (punta > 2 ? 1.35 : 1), d: u.m[1] * punta, g: u.m[2], cola: /^cola/.test(nm) ? +nm[4] : 0, oreja: /^oreja/.test(nm) ? (+nm[5] ? 1 : -1) : 0, p: new THREE.Vector3(), v: new THREE.Vector3(), hay: false };
+    return { tope, falda: nm === 'falda', copa: nm === 'tope', b: x, dir, l, k: u.m[0] * (punta > 2 ? 1.35 : 1), d: u.m[1] * punta, g: u.m[2], cola: /^cola/.test(nm) ? +nm[4] : 0, oreja: /^oreja/.test(nm) ? (+nm[5] ? 1 : -1) : 0, p: new THREE.Vector3(), v: new THREE.Vector3(), hay: false };
   });
   ch.car = { ...CARA0, bs: F.C.sonrisa ?? .55, ab2: 1, ar2: 0, ce2: 0, mx: 0, my: 0 };
 }
@@ -316,6 +316,8 @@ function soltar(ch, dt, q) {
     if (!m.hay || q || ch.teleporta) { m.p.copy(_t); m.v.set(0, 0, 0); m.hay = true; }
     if (_t.distanceToSquared(m.p) > 1.2) { m.p.copy(_t); m.v.set(0, 0, 0); }
     for (let i = 0; i < pasos; i++) { m.v.x += ((_t.x - m.p.x) * m.k * 1.7 - m.v.x * m.d) * h; m.v.y += ((_t.y - m.p.y) * m.k * 1.7 - m.v.y * m.d - m.g * .8) * h; m.v.z += ((_t.z - m.p.z) * m.k * 1.7 - m.v.z * m.d) * h; m.p.addScaledVector(m.v, h); }
+    // Sentada, el delantal se tiende sobre los muslos y la falda lo acompaña.
+    if (ch.sit && (m.tope > 0 || m.falda)) { const a = m.falda ? .70 : 1.17; _u.copy(m.p).sub(_w).normalize().applyQuaternion(_iq.copy(_pq).invert()); _u.set(_u.x * .4, -cos(a) + (_u.y + 1) * .15, sin(a)).normalize(); b.quaternion.setFromUnitVectors(m.dir, _u); b.updateMatrixWorld(true); continue; }
     _u.copy(m.p).sub(_w).normalize().applyQuaternion(_iq.copy(_pq).invert()); if (m.tope > 0) _u.z = max(_u.z, .02 + .62 * max(0, ch.P.p0, ch.P.p1) + ch.P.cr * 1.4 - (ch.sit ? .3 : 0)); else if (m.tope < 0) _u.z = min(_u.z, m.b.name === 'pelo1' ? .16 : .02);
     _u.normalize(); const c = _u.dot(m.dir), li = m.tope ? .80 : .45; if (c < li) _u.lerp(m.dir, m.tope ? .62 : .5).normalize();
     // La copa de un gorro baila, pero no se despega de la banda.
@@ -343,7 +345,7 @@ export function anima(ch, dt, quieto) {
   if (ch.tipo === 'hogaza') { P.cx += .16; P.kx -= .14; }
   if (mv > .003) andar(ch, P, mv, q);
   // Sentarse: caderas al asiento, piernas colgando.
-  if (ch.sit) { const c = q ? 0 : sin(ch.t * (ch.tipo === 'erizo' ? 5.2 : 2.6) + ch.semilla); P.p0 = 1.42 + .2 * c; P.p1 = 1.42 - .2 * c; P.v0 = P.v1 = .15; P.lx -= .02; P.f0 += .45; P.f1 += .45; P.e0 += .35; P.e1 += .35; P.o0 -= .05; P.o1 -= .05; }
+  if (ch.sit) { const c = q ? 0 : sin(ch.t * (ch.tipo === 'erizo' ? 5.2 : 2.6) + ch.semilla); const d = H.falda ? .07 : .2; P.p0 = P.p1 = H.falda ? 1.14 : 1.42; P.p0 += d * c; P.p1 -= d * c; P.v0 = P.v1 = .15; if (H.falda) P.u0 = P.u1 = -.12; P.lx -= .02; P.f0 += .45; P.f1 += .45; P.e0 += .35; P.e1 += .35; P.o0 -= .05; P.o1 -= .05; }
   // En volandas detrás de un olor.
   const fl = ch.flota = lerp(ch.flota || 0, ch.flotando ? 1 : 0, 1 - exp(-dt * 4));
   if (fl > .01) { const a = sin(ch.t * 3.1 + ch.semilla); P.y += (.24 + .035 * a) * fl; P.lx += .42 * fl; P.kx -= .62 * fl; P.p0 = lerp(P.p0, -.55 + .18 * a, fl); P.p1 = lerp(P.p1, -.42 - .18 * a, fl); P.v0 = lerp(P.v0, -.7, fl); P.v1 = lerp(P.v1, -.7, fl); P.u0 *= 1 - fl; P.u1 *= 1 - fl; mezclaBr(P, 0, fl, 1.05 + .12 * a, .3, 1.0); mezclaBr(P, 1, fl, 1.05 - .12 * a, .3, 1.0); P.lz += .07 * sin(ch.t * 1.9) * fl; P.puf += .4 * fl; }
@@ -391,7 +393,7 @@ export function anima(ch, dt, quieto) {
   const cr = V.cr, ca = H.cadera; ca.position.copy(ca.userData.p0); ca.position.y -= cr; ca.rotation.set(V.hx, V.hy, V.hz);
   H.pecho.rotation.set(V.cx, V.cy, V.cz); const kb = H.cabeza; kb.position.copy(kb.userData.p0); kb.position.y += V.kh; kb.rotation.set(V.kx, V.ky + ch.cabezon, V.kz, 'YXZ');
   for (const i of [0, 1]) {
-    const s = i ? 1 : -1, pi = H['pierna' + i], pe = H['pie' + i], u = max(0, V['u' + i]) + cr;
+    const s = i ? 1 : -1, pi = H['pierna' + i], pe = H['pie' + i], u = (ch.sit ? V['u' + i] : max(0, V['u' + i])) + cr;
     pi.rotation.set(-V['p' + i], -V.hy * .6, V['q' + i] * s - V.hz * .8); pe.position.copy(pe.userData.p0); pe.position.y += u; pe.rotation.set(-V['v' + i] + (ch.sit ? 0 : V['p' + i] * .35), 0, 0);
   }
   if (H.pico) H.pico.rotation.x = -V.pico * .5;
