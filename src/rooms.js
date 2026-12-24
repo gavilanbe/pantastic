@@ -304,10 +304,6 @@ export function dressInn(W,H){
   block(H,-2.1,.246,-1.191,4.205,.07,.07,oak);
   block(H,-2.1,1.064,-1.197,4.321,.052,.066,honey);
   wellBasket(H,-.259,1.204,-1.81,.71,honey);
-  for(let i=0;i<4;i++)pot(H,-2.612,1.216+i*.052,-1.532,.196,.14,.054,cream,14);
-  for(const i of [-1,1])block(H,-3.3+i*.333,1.428,-1.7,.165,.082,.119,walnut);
-  rim(H,-3.3,1.531,-1.7,.29,.034,cedar);
-  for(let j=0;j<8;j++)ball(H,-3.3+Math.sin(j*4)*.163,1.519,-1.7+Math.cos(j*4)*.149,.048,.03,.046,[red,cream,sage][j%3]);
   lantern(H,-3.932,1.2,-1.72,.87);
   for(const [x,z,c] of [[1.9,-.9,red],[2.9,1.4,'#db8733'],[-2.4,1.5,sea]]){
     const t=place(H,x,.855,z);

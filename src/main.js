@@ -100,8 +100,10 @@ import { setVolume, duck, ambient, audioScene, setStyle as setSound, setStation,
 import { openRadio, radioAt } from './radio.js';
 import { RADIO } from './data.js';
 import { itemModels, addToque, makeItem } from './items.js';
+import { morral } from './morral.js';
+import { olla } from './olla.js';
 import { saves } from './saves.js';
-import { openSeeds, openTrasto, openFeria, initVida, vidaDefaults, applyVida, vidaStartDay, vidaUpdate, vidaAction, vidaTomorrow, vidaAway, vidaLogros, vidaTab, VIDA_TABS, startFish, ofLvl, xp, openSell, openGift, canGift, tasteHTML, toqueK, toqueName, toqueFits, toqueList, useToque, almReady, give as giveItem, bagN, ii, fishK } from './vida.js';
+import { buhonero, openSeeds, openTrasto, openFeria, initVida, vidaDefaults, applyVida, vidaStartDay, vidaUpdate, vidaAction, vidaTomorrow, vidaAway, vidaLogros, vidaTab, VIDA_TABS, startFish, ofLvl, xp, take, bagIds, sellPrice, openGift, canGift, tasteHTML, toqueK, toqueName, toqueFits, toqueList, useToque, almReady, give as giveItem, bagN, ii, fishK } from './vida.js';
 
 const touchScreen = matchMedia('(pointer: coarse)').matches;
 const Q = new URLSearchParams(location.search), TEST = Q.has('test');
@@ -117,7 +119,7 @@ function applyComfort(){
 }
 applyComfort();
 const hit = (s) => { if(!reduced())hitstop = Math.max(hitstop, s); };
-const pan = makeChar(PAN_LOOK); let miga = null, pipa = null, brasa = null, leva = null; const nbChar = {};
+const pan = makeChar(PAN_LOOK); pan.morral = morral(pan); let miga = null, pipa = null, brasa = null, leva = null; const nbChar = {};
 
 const marker = gmesh(GG.cone(0.11, 0.2, 4), gmat('#fff6da', { emissive: '#ffd98a', ei: 0.9, rough: 0.4 }), { r: [Math.PI, 0, 0], cast: false }); marker.visible = false;
 
@@ -828,7 +830,7 @@ function outStroll(rt, quiet) {
   const id = rt.nb, ch = vecino(id), h = W.homes[id]; rt.state = 'out'; ch.x = h.out[0]; ch.z = h.out[1]; ch.sit = false; ch.action = null; ch.speed = 0; ch.root.position.y = 0; ch.lookAt=null; ch.talking=false; ch.bag=null; ch.arms[1].remove(...ch.arms[1].children.filter(o => o.userData.bag)); scene.add(ch.root);
   const st = { nb: id, ch, t: 0.5, to: null, hang: R.hang, pos: [0, 0, 0] }; R.stroll.push(st); if (!h.edge && !quiet) { ch.pop(4); burst('dust', ch.x, 0.3, ch.z, 4); } return st;
 }
-const enCalle = () => [...[...R.stroll, ...R.cust].map(s => s.ch), espino, pipa, miga, brasa, leva].filter(c => c?.root.parent);
+const enCalle = () => [...[...R.stroll, ...R.cust].map(s => s.ch), espino, pipa, miga, brasa, leva, buhonero()].filter(c => c?.root.parent);
 /** Con una faena en primer plano, los paseantes se apartan de delante, y a quien pase rozando el objetivo no se le ve. */
 function despeja(dt) {
   const L = cam.libre, ax = L.x, az = L.z, bx = L.mx - ax, bz = L.mz - az, l2 = bx * bx + bz * bz || 1, l = Math.sqrt(l2), mide = (c) => { const t = Math.max(0, Math.min(1.15, ((c.x - ax) * bx + (c.z - az) * bz) / l2)), dx = c.x - ax - bx * t, dz = c.z - az - bz * t; return { t, dx, dz, d: Math.hypot(dx, dz) }; };
@@ -2412,43 +2414,36 @@ function travel(to, after) {
       const Z = W.zones[to]; if (!R.brb && !miga) { toggleBrb(); R.autoBrb = true; } pan.x = Z.enter[0]; pan.z = Z.enter[1]; pan.yaw = pan.yawTo = Z.enter[2]; cam.zoomTo = cam.zoom = Z.zoom;
       if (to === 'home') { applyHomePos(); cuelgaFoto(W, S.foto); for (const id of MUE_ORDER) W.home.fur[id].visible = !!S.home[id]; releaseSprinkles(W.home.trophies); W.home.trophies.clear(); const shown=S.recipes.filter(id => mastery(id) > 0).slice(0, 9); for(const [index,g] of Object.entries(W.home.fillers))g.visible=+index>=shown.length; shown.forEach((id, i) => { const b = makeBread(id); b.scale.setScalar(0.6); b.position.set(-0.75 + (i % 3) * 0.75, 0.44 + Math.floor(i / 3) * 0.72, 0.05); b.rotation.y = i; W.home.trophies.add(b); }); }
       else if (Z.npc && !zoneCh[to]) { const nb = to === 'fonda' ? 'charca' : 'tejo', ch = makeChar(NEIGH[nb].look); ch.root.position.y=to==='fonda'?.32:walkingHeight(Z.npc[0],Z.npc[1],to); ch.x = Z.npc[0]; ch.z = Z.npc[1]; ch.yaw = ch.yawTo = Z.npc[2]; scene.add(ch.root); zoneCh[to] = [ch]; if (to === 'fonda') [0, 3].forEach((si, k) => { const g = makeChar(randomLook(40 + k * 7)); const st = W.fondaSeats[si]; g.x = st[0]; g.z = st[1]; g.yaw = g.yawTo = st[2]; g.sit=true;g.seatHeight=.43;g.root.position.y=.1;scene.add(g.root);zoneCh[to].push(g); }); }
+      if (to === 'fonda') W.fondaPizarra.pinta(cartaFonda());
       if (Z.npc) comoVa(zoneCh[to][0], to === 'fonda' ? 'charca' : 'tejo', S);
     } else { const Z = W.zones[from]; if (R.autoBrb && R.brb) toggleBrb(); R.autoBrb = false; pan.x = Z.back[0]; pan.z = Z.back[1]; pan.yaw = pan.yawTo = Z.back[2]; cam.zoomTo = cam.zoom = 0.72; }
     frame.snap = true; mode = 'play'; if(to)welcomePatch(to); after?.();
   }, {dir:(W.zones[to||from]?.back?.[0]??0)<0?-1:1,vel:1.25});
 }
+/** Lo que hay escrito hoy en la pizarra de la fonda. */
+const cartaFonda = () => { const t = R.today, tides = R.air.rule === 'tide' && !t.dinner; return { guiso: [t.guiso, t.dinner, t.soup].filter(Boolean)[0] || 'Potaje, pan y flan', precio: 8, busca: { id: R.fondaWant, n: BREADS[R.fondaWant].pl }, lonja: R.wd === 4, marea: tides }; };
+/** La olla de Charca: vender, traer una bandeja y comer, todo en la barra. */
 function openFonda() {
-  const c = R.carry, tray = c && c.stage === 'baked' && !c.burnt && (c.id!=='rosca'||S.fiesta), mult = 0.9 * (bond('charca', 5) ? 1.2 : 1), pay = tray ? Math.round(priceAt(c.id,1) * c.n * mult * (c.id === R.fondaWant ? 1.5 : 1)) : 0; sfx('page');
-  const t=R.today, tides=R.air.rule==='tide', openPort=tides&&!t.dinner&&R.time>=840&&R.time<1080;
-  const boat=tray?Math.round(priceAt(c.id,1)*c.n*1.35)+4:0;
-  const last=Object.keys(R.shelf).find(id=>!BREADS[id].sweet&&R.shelf[id].some(b=>b.old&&!b.burnt));
-  const menu=[t.dinner,t.soup].filter(Boolean).join(' y ')||'Potaje, pan y flan';
-  const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.face.charca.happy}" alt=""><h2>La fonda de Charca</h2><div class="sub">Charca paga un <b>50 % más</b> por ${BREADS[R.fondaWant].n.toLowerCase()} para el guiso de hoy.${tides&&!t.dinner?' La primera bandeja decide la cena. Fonda hasta las 18 h (+2 harina y +2 ♥) · Barcas de 14 a 18 h (más dinero).':''}</div>
-    <div class="grid scroll" style="grid-template-columns:1fr 1fr 1fr"><div class="mue"><img src="${ICON[tray ? c.id : R.fondaWant]}" alt=""><div class="nm">Vender la bandeja</div><div class="ds">${tray ? `${c.n} ${BREADS[c.id].pl} al por mayor${c.id === R.fondaWant ? ', y es el pan del guiso' : ''}.` : 'Tráele una bandeja de pan recién hecho en las manos y te la compra entera.'}</div><button class="btn sm ${tray ? 'main' : ''}" id="f-sell" ${tray ? '' : 'disabled'}>${tray ? `Vender · ${pay} ${coin}` : 'Nada que vender'}</button>
-    ${tides&&!t.dinner?`<button class="btn sm" style="margin-top:8px" id="f-boat" ${openPort&&tray?'':'disabled'}>${R.time>=1080?'Zarpó la barca':tray?'Al puerto · '+boat+' '+coin:'Barca · 14–18 h'}</button>`:''}</div>
-    <div class="mue"><img src="${XI.item.trucha}" alt=""><div class="nm">Venta de productos</div><div class="ds">${R.today.catch?'Especial · '+ITEMS[R.today.catch.sp].n+' de '+R.today.catch.cm+' cm.':'Vende tu cosecha, pesca y recolección.'}${R.wd === 4 ? ' Hoy hay lonja: el pescado, vez y media.' : ''}</div><button class="btn sm main" id="f-fish">Vender del zurrón</button></div>
-    <div class="mue ${R.fed ? 'own' : ''}"><img src="${XI.face.charca.happy}" alt=""><div class="nm">Menú del día</div><div class="ds">${menu}. Andas un 8 % más rápido hasta la noche.</div>${R.fed ? '<span class="sealed" style="font-size:15px">COMIDA</span>' : `<button class="btn sm ${S.money >= 8 ? 'main' : ''}" id="f-eat" ${S.money < 8 ? 'disabled' : ''}>Comer · 8 ${coin}</button>`}${last&&!t.soup?`<button class="btn sm" style="margin-top:8px" id="f-soup">${BREADS[last].n} de ayer · Sopa para dos ♥</button>`:''}</div></div>`, 'paper market inn-market');
-  sh.querySelector('.x').onclick = () => ui.closeModal();
-  const soup=sh.querySelector('#f-soup');
-  if(soup)soup.onclick=()=>{
-    const stack=R.shelf[last], i=stack.findIndex(b=>b.old&&!b.burnt);if(i<0||t.soup)return;
-    stack.splice(i,1);refreshBaskets();
-    t.soup='Sopa de '+BREADS[last].n.toLowerCase()+' de ayer';
-    gainPts('charca',2);sfx('heart');save();ui.closeModal();openFonda();
-    ui.toast('«¡La miga ha chupado todo el caldo!» · +2 con Charca','good');
-  };
-  if(tray&&openPort)sh.querySelector('#f-boat').onclick=()=>deliverTray(boat,true);
-  if(tray)sh.querySelector('#f-sell').onclick=()=>deliverTray(pay,false);
-  function deliverTray(pay,port){
-    if(c!==R.carry)return;
-    if(tides&&!t.dinner&&R.time<1080){
-      t.dinner=(port?'Sardinas del puerto con ':'Guiso de la plaza con ')+BREADS[c.id].n.toLowerCase();
-      if(!port){gainPts('charca',2);S.ing.harina=(S.ing.harina||0)+2;}
-      ui.toast(t.dinner+(port?' · ¡Zarpamos!':' · +2 harina y +2 con Charca'),'gold');
-    }
-    S.money += pay; R.today.reparto = (R.today.reparto || 0) + pay; S.total.earned += pay; S.total.sold += c.n; S.baked[c.id] = (S.baked[c.id] || 0) + c.n; gainPts('charca', 1); addRep(c.n); setCarry(null); ui.setMoney(S.money, true); sfx('stamp'); setTimeout(() => sfx('coin'), 150); ui.closeModal(); zoneCh.fonda?.[0]?.act('joy'); zoneCh.fonda?.[0]?.say('happy', 2); burst('spark', W.fondaPot[0], W.fondaPot[1], W.fondaPot[2], 14); ui.float(`+${pay}`, pan.x, 2, pan.z); checkLogros(); save(); };
-  sh.querySelector('#f-fish').onclick = () => openSell('La cocina de Charca', `«Croac. A ver qué traes.» ${R.wd === 4 ? 'Viernes de lonja: el pescado se paga vez y media.' : 'Los viernes hay lonja y el pescado se paga más.'}`, fishK(), 'charca');
-  const eb = sh.querySelector('#f-eat'); if (eb) eb.onclick = () => { S.money -= 8; R.today.spent += 8; R.fed = true; ui.setMoney(S.money, true); sfx('good'); pan.act('joy'); pan.say('happy', 2); burst('steam', W.fondaPot[0], W.fondaPot[1], W.fondaPot[2], 10); ui.closeModal(); ui.toast(`${face('charca', 'happy')} «Rebaña, que para eso está el pan.» Andas más ligera`, 'good'); save(); };
+  const c = R.carry, t = R.today, ch = zoneCh.fonda?.[0], tray = c && c.stage === 'baked' && !c.burnt && (c.id !== 'rosca' || S.fiesta); if (!ch) return;
+  const tides = R.air.rule === 'tide' && !t.dinner, openPort = tides && R.time >= 840 && R.time < 1080, pay = tray ? Math.round(priceAt(c.id, 1) * c.n * .9 * (bond('charca', 5) ? 1.2 : 1) * (c.id === R.fondaWant ? 1.5 : 1)) : 0, boat = tray ? Math.round(priceAt(c.id, 1) * c.n * 1.35) + 4 : 0;
+  const last = Object.keys(R.shelf).find(id => !BREADS[id].sweet && R.shelf[id].some(b => b.old && !b.burnt)), kf = fishK(), gana = (n) => { S.money += n; S.total.earned += n; ui.setMoney(S.money, true); }; sfx('bell');
+  olla({
+    ch, gente: zoneCh.fonda.slice(1), estacion: Math.floor(((S.day - 1) % 28) / 7), sabidos: S.guisos ||= {}, lonja: R.wd === 4, carta: cartaFonda(), comida: () => !!R.fed,
+    bandeja: tray ? { id: c.id, n: c.n, tone: c.tone, finish: c, pay, quiere: c.id === R.fondaWant, barca: openPort ? boat : 0 } : null, ayer: last && !t.soup ? last : null,
+    lista: () => bagIds().map(id => ({ id, n: bagN(id), p: sellPrice(id, kf(id)) })),
+    echa(id) { const p = sellPrice(id, kf(id)); take(id, 1); gana(p); t.zurron = (t.zurron || 0) + p; return p; },
+    vende(port) {
+      const p = port ? boat : pay;
+      if (tides && !t.dinner && R.time < 1080) { t.dinner = (port ? 'Sardinas del puerto con ' : 'Guiso de la plaza con ') + BREADS[c.id].n.toLowerCase(); if (!port) { gainPts('charca', 2); S.ing.harina = (S.ing.harina || 0) + 2; } }
+      gana(p); t.reparto = (t.reparto || 0) + p; S.total.sold += c.n; S.baked[c.id] = (S.baked[c.id] || 0) + c.n; gainPts('charca', 1); addRep(c.n); setCarry(null); checkLogros(); save(); return p;
+    },
+    sopa() { const st = R.shelf[last], i = st.findIndex(b => b.old && !b.burnt); if (i < 0) return; st.splice(i, 1); refreshBaskets(); t.soup = 'Sopa de ' + BREADS[last].n.toLowerCase() + ' de ayer'; gainPts('charca', 2); save(); },
+    come() { if (S.money < 8) return false; S.money -= 8; t.spent += 8; R.fed = true; ui.setMoney(S.money, true); save(); return true; },
+    sirve({ n, clave, todo }) {
+      const nuevo = !!clave && !S.guisos[clave], antes = R.fed, pts = (nuevo ? 3 : 0) + (t.guiso ? 0 : 1), extra = todo && !t.todo ? 10 : 0; if (nuevo) { S.guisos[clave] = S.day; cnt('guisos'); } if (extra) { t.todo = true; gana(extra); t.zurron = (t.zurron || 0) + extra; } if (pts) gainPts('charca', pts); t.guiso = n; R.fed = true; cnt('ollas'); checkLogros(); save(); return { pts, extra, nuevo, comida: !antes };
+    },
+    acaba() { W.fondaPizarra.pinta(cartaFonda()); checkLogros(); save(); },
+  });
 }
 function openMolino() {
   sfx('page'); const fl = ['harina', 'integral', 'centeno'];
@@ -2499,11 +2494,11 @@ function panLook(k = S.look || {}) {
   const beardC = w('tinte') === 'castano' ? '#7a5238' : tin;
   return { ...(isI() ? ISART_LOOK : PAN_LOOK), key: isI() ? `isart|${w('barba')}|${beardC}` : 'pan', peto: col('peto'), tee: w('tee') === 'rayas' ? '#fbf3e3' : col('tee'), stripes: w('tee') === 'rayas', acc: acc !== 'nada' ? acc : null, glasses: w('gafas'), shoe: col('zap'), hair: w('pelo'), hairC: tin, beard: w('barba'), beardC, browC: w('tinte') === 'castano' ? '#5e3d28' : tin };
 }
-function rebuildPan(k) { const n = makeChar(panLook(k));
+function rebuildPan(k) { const n = makeChar(panLook(k)); pan.morral.quita();
   pan.carryAnchor.clear();
   releaseCharacter(pan);
   // Cambia el cuerpo entero, pero no dónde está ni lo que hacía.
-  const { x, z, yaw, yawTo, action, at, posture, lookAt, speed, carry } = pan; Object.assign(pan, n, { x, z, yaw, yawTo, action, at, posture, lookAt, speed, carry }); scene.add(pan.root); see.m.value = ['gorro', 'gorra', 'paja', 'boina'].includes(pan.L.acc) ? 1.05 : 0.15; if (R) setCarry(R.carry); }
+  const { x, z, yaw, yawTo, action, at, posture, lookAt, speed, carry } = pan; Object.assign(pan, n, { x, z, yaw, yawTo, action, at, posture, lookAt, speed, carry }); pan.morral = morral(pan); scene.add(pan.root); see.m.value = ['gorro', 'gorra', 'paja', 'boina'].includes(pan.L.acc) ? 1.05 : 0.15; if (R) setCarry(R.carry); }
 /** Armario (en casa: ponerse lo que se tiene) y tienda (en La Percha: probarse y comprar). */
 let fittingRoom=null;
 function openWardrobe(keep, shop = false, slotSel = null, tryOn = null) {
@@ -3244,7 +3239,7 @@ function frame(dt) {
   }
   if (hitstop > 0) { hitstop -= dt; dt *= 0.06; }
   if (S && (mode === 'play' || mode === 'knead') && !frame.sub && !ui.modalOpen) S.played = (S.played || 0) + dt;
-  toma.a?.tick(dt); faena.a?.tick(dt); if(enFeria())vigilaFeria(); pasoOficio(dt); harina.pasoHarina();
+  toma.a?.tick(dt); faena.a?.tick(dt); if(enFeria())vigilaFeria(); pasoOficio(dt); pan.morral.ver(!!S&&mode!=='title'&&!R?.sinMorral&&Object.keys(S.bag||{}).length>0); pan.morral.paso(dt); harina.pasoHarina();
   tSec += dt; windU.value = tSec * (R?.weather === 'viento' ? 2.2 : 1);
   if (mode === 'play' || mode === 'knead') updatePlay(dt);
   else if (mode === 'reveal') { updateChar(pan, dt); if (miga) updateChar(miga, dt); if (leva) updateChar(leva, dt); ui.prompt(null); }
@@ -3550,7 +3545,7 @@ function connectGame(){
       fire() { R.fire = 1; }, info() { return { money: S.money, lvl: lvl(), day: S.day, time: R.time, n: batchN(), wages: wages(), rep: S.rep, recipes: S.recipes, shelf: Object.fromEntries(Object.entries(R.shelf).map(([k, a]) => [k, a.length])), ing: S.ing, today: R.today, tr: S.tr, up: Object.keys(S.up), staff: Object.keys(S.staff) }; },
       cost(kind, id) { return kind === 'track' ? (trk(id) >= TRACKS[id].max ? Infinity : trCost(id)) : kind === 'staff' ? (S.staff[id] || STAFF[id].lvl > lvl() ? Infinity : STAFF[id].p) : (S.up[id] || S.build.includes(id) || (UPG[id].lvl || 0) > lvl() ? Infinity : UPG[id].p); },
       price: (id) => priceOf(id), ingPrice: (id) => ingPrice(id), tracks: TRACK_ORDER, staffs: STAFF_ORDER, works: UPG_ORDER, breads: BREADS,
-    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, sell: openSell, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: confirmClose, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: () => openPhoto(pan, S.day, season().n) }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, endDay, startFiesta, unlock, startKnead, serve, letter,
+    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: confirmClose, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: () => openPhoto(pan, S.day, season().n) }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, endDay, startFiesta, unlock, startKnead, serve, letter,
   };
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:

@@ -12,6 +12,7 @@ import { makeBread, releaseSprinkles } from './breads.js';
 import { prenda, dondeVa, sinPrenda } from './ropero.js';
 import { conFrases } from './historia.js';
 import { rumbo } from './olores.js';
+import { luceHoy } from './luce.js';
 import { NEIGH } from './data.js';
 import { sfx, note } from './audio.js';
 
@@ -69,7 +70,7 @@ export function panDeCena(id, tono = 0) {
   const g = new THREE.Group(), m = id ? makeBread(id, tono) : currusco(), c = new THREE.Box3(), s = v3(); g.add(m); m.updateMatrixWorld(true); c.setFromObject(m); c.getSize(s); const e = min(1.05, .44 / max(s.x, .001), .34 / max(s.z, .001)), q = c.getCenter(v3()).multiplyScalar(e); m.scale.multiplyScalar(e); m.position.set(-q.x, -c.min.y * e, -q.z); g.traverse(x => { x.frustumCulled = false; }); g.userData.talla = s.multiplyScalar(e); return g;
 }
 /** Quien haya perdido algo va sin ello, esté donde esté, hasta que se lo devuelvan. */
-export const comoVa = (ch, nb, S) => { const f = S.pistas?.[nb] === 1; if (!!ch.falta !== f) sinPrenda(ch.F, ch.L, ch.falta = f); return ch; };
+export const comoVa = (ch, nb, S) => { const f = S.pistas?.[nb] === 1; if (!!ch.falta !== f) sinPrenda(ch.F, ch.L, ch.falta = f); luceHoy(ch, nb, S); return ch; };
 export const pano = () => new Mantel({ w: .50, h: .50, paso: .034, cuadro: .056, grosor: .008, px: 900, borde: .024 });
 const topes = (T, s) => { const p = loc(T, ...PLATO), a = TAJO[T.id][2], b = loc(T, 0, .735, 0); return [tubo(p.x, p.y - .012, p.z, .205, .014, .012), caja(b.x, b.y, b.z, .68, .045, .075, .02, a), ...(s ? [caja(p.x, p.y + s.y * .5, p.z, s.x * .5, s.y * .5, s.z * .5, min(s.x, s.y, s.z) * .46, a)] : [])]; };
 /** Monta la víspera de una obra; `cena` es el pan que ya le han dejado. Dentro del obrador hay un solo caballete para todas. */

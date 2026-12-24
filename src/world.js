@@ -10,6 +10,7 @@ import { millYard,riverbank,growGarden } from './outing.js';
 import { packScenery, tileInstances } from './scenery.js';
 import { fitWorkshop,tillTotal } from './atelier.js';
 import { cesta } from './despacho.js';
+import { hazOlla, hazPizarra } from './cazuela.js';
 import { parquet, dressBakery } from './bakery.js';
 import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
@@ -468,7 +469,7 @@ function outside() {
   trees.forEach((t, i) => tree(t[0], t[1], t[2], t[3], i + 1));
     makeRibbon(W);
   // arbustos y matas
-  for (const [x, z, s, r, id] of [[-7.95, -4.4, .82, 1.57], [-7.95, -2.2, .72, 1.57, 'mata'], [7.95, -5.6, .8, 1.57], [-18.6, 3.0 - 1.1, .85, .1], [6.4, 9.9, .72, .5, 'mata'], [18.4, 12.6, .85, .4], [-7.2, 11.9, .8, -.3], [-12.9, -.1, .7, 0, 'mata'], [18.2, 1.7, .8, .3], [10.95, -4.25, .8, .4, 'mata'], [-6.2, 12.3, .75, .1, 'mata'], [23.9, 6.6, .85, .1], [-24.2, 6.9, .85, 0]]) {
+  for (const [x, z, s, r, id] of [[-7.95, -4.4, .82, 1.57], [-7.95, -2.2, .72, 1.57, 'mata'], [7.95, -5.6, .8, 1.57], [-18.6, 3.0 - 1.1, .85, .1], [7.55, 9.15, .72, .5, 'mata'], [18.4, 12.6, .85, .4], [-7.2, 11.9, .8, -.3], [-12.9, -.1, .7, 0, 'mata'], [18.2, 1.7, .8, .3], [10.95, -4.25, .8, .4, 'mata'], [-6.2, 12.3, .75, .1, 'mata'], [23.9, 6.6, .85, .1], [-24.2, 6.9, .85, 0]]) {
     seto(x, z, s, r, id || (Math.round(x) % 2 ? 'seto' : 'seto2'));
     W.circles.push([x, z, (id === 'mata' ? .45 : .8) * s]);
   }
@@ -678,10 +679,8 @@ function places() {
     // barra con cazuelas
     mesh(G.box(4.2, 1.0, 0.8, 0.06), woodD, { parent: H, p: [-2.1, 0.6, -1.7] }); mesh(G.box(4.4, 0.1, 0.96, 0.04), wood, { parent: H, p: [-2.1, 1.14, -1.7] }); ob(-4.4, -2.2, 0.1, -1.2);
     mesh(G.box(4.2, 0.08, 0.5, 0.03), wood, { parent: H, p: [-2.1, 2.3, -3.15] }); for (let i = 0; i < 6; i++) { mesh(G.lathe([[0.001, 0], [0.13, 0], [0.17, 0.2], [0.15, 0.22], [0.001, 0.22]], 12, false), mat(['#e2664f', '#f2b84b', '#6fbfae', '#8fa8ff', '#fff6e4', '#c98a5a'][i], { rough: 0.5 }), { parent: H, p: [-3.8 + i * 0.68, 2.34, -3.15] }); }
-    const pot = group({ parent: H, p: [-3.3, 1.19, -1.7] }); mesh(G.cyl(0.3, 0.26, 0.34, 16), mat('#4a4654', { rough: 0.5, metal: 0.4 }), { parent: pot, p: [0, 0.17, 0] }); mesh(G.cyl(0.27, 0.27, 0.02, 16), mat('#d98a3a', { rough: 0.6 }), { parent: pot, p: [0, 0.32, 0] }); W.fondaPot = [HX - 3.3, 1.7, HZ - 1.7];
-    for (let i = 0; i < 3; i++) mesh(G.cyl(0.14, 0.1, 0.02, 14), cream, { parent: H, p: [-1.6 + i * 0.5, 1.2, -1.6] });
-    const mt = canvasTex(256, 192, (g) => { g.fillStyle = '#3d5a4c'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#fff6da'; g.font = '800 34px "Baloo 2", sans-serif'; g.textAlign = 'center'; g.fillText('Menú del día', 128, 46); g.font = '700 24px "Baloo 2", sans-serif'; g.fillStyle = '#ffd98a'; g.fillText('Potaje · pan · flan', 128, 96); g.fillStyle = '#c9f0d0'; g.fillText('8 monedas', 128, 146); });
-    mesh(G.box(1.5, 1.15, 0.06, 0.03), woodD, { parent: H, p: [1.7, 2.2, -3.185] }); mesh(G.plane(1.36, 1.0), basic('#ffffff', { map: mt }), { parent: H, p: [1.7, 2.2, -3.146], cast: false });
+    W.fondaOlla = hazOlla(H, [-3.0, 1.19, -1.68]); W.fondaPot = [HX - 3.0, 1.75, HZ - 1.68]; W.fondaPizarra = hazPizarra(H, [1.7, 2.2, -3.146]);
+    mesh(G.box(1.5, 1.15, 0.06, 0.03), woodD, { parent: H, p: [1.7, 2.2, -3.185] });
     // mesas
     W.fondaSeats = [];
     for (const [x, z, c] of [[1.9, -0.9, '#e2664f'], [2.9, 1.4, '#f2b84b'], [-2.4, 1.5, '#6fbfae']]) { const t = group({ parent: H, p: [x, 0.1, z] }); mesh(G.cyl(0.62, 0.62, 0.07, 22), wood, { parent: t, p: [0, 0.72, 0] }); mesh(G.cyl(0.66, 0.8, 0.5, 22, true), mat(c, { rough: 1, side: THREE.DoubleSide }), { parent: t, p: [0, 0.5, 0] }); mesh(G.cyl(0.07, 0.1, 0.72, 8), woodD, { parent: t, p: [0, 0.36, 0] }); mesh(G.cyl(0.16, 0.12, 0.03, 12), cream, { parent: t, p: [0.2, 0.775, 0.1] }); const b = makeBread('hogaza'); b.scale.setScalar(0.42); b.position.set(-0.18, 0.76, -0.05); t.add(b);
@@ -689,6 +688,7 @@ function places() {
     mesh(G.box(1.5, 0.04, 0.7, 0.02), mat('#7fae6a', { rough: 1 }), { parent: H, p: [0, 0.12, 2.95], cast: false });
     W.fondaLight = new THREE.PointLight(0xffe2bd, 0, 14, 1.2); W.fondaLight.position.set(HX, 2.7, HZ + 0.5); scene.add(W.fondaLight);
     dressInn(W,H);
+    for (let i = 0; i < 5; i++) pieza('plato', { parent: H, p: [-2.58 + (i % 2) * .012, 1.19 + i * .040, -1.60], r: [0, i * 1.7, 0], s: .86 });
     W.zones.fonda = { b: [HX - 4.4, HX + 4.4, HZ - 0.95, HZ + 2.95], obst, cam: [HX - 1.6, HX + 1.6, HZ - 1.4, HZ + 0.07], zoom: 0.732, enter: [HX, HZ + 2.3, Math.PI], back: [22.0, 4.3, -Math.PI / 2], st: { charca: [HX - 2.1, HZ - 0.85], salir: [HX, HZ + 2.75] }, npc: [HX - 2.1, HZ - 2.5, 0] }; }
   // --- molino ---
   { const HX = -92, HZ = -3, H = group({ parent: scene, p: [HX, 0, HZ] }), obst = [];
@@ -891,7 +891,7 @@ export function updateWorld(dt, hour, o = {}) {
   if (W.up.farolillos.visible) W.farolillos.paso(dt, t, o.wind);
   W.gallo.rotation.y = Math.sin(t * .31) * .5 + (o.wind ? Math.sin(t * 1.9) * .5 : 0) + 2.2;
   updateRooms(W,o,t,n);
-  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 2.6 : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 2.6 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='rio'){
+  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 2.6 : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 2.6 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='fonda')W.fondaOlla.paso(dt,t);if(o.zone==='rio'){
     W.river.map.offset.x=t*.036;
     const wave=o.gentle?0:t;
     W.boat.position.y=.069+Math.sin(wave*1.74)*.029;

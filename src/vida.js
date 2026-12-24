@@ -2,6 +2,9 @@ import { pesca } from './pesca.js';
 // La vida en Migas fuera del obrador: huerta, monte, río, zurrón, regalos, calendario, feria y almanaque.
 import { sangra } from './miel.js';
 import { riega, arranca, hunde } from './bancal.js';
+import { regalo } from './regalo.js';
+import { trueque } from './trueque.js';
+import { ocupada } from './faena.js';
 import { craftMark, craftLine } from './stars.js';
 import { scene, burst, toScreen, rnd } from './gfx.js';
 import { W, collide } from './world.js';
@@ -9,7 +12,7 @@ import { makeChar, updateChar } from './chars.js';
 import { makePlant, makeForage } from './items.js';
 import { ui, coin, ICON, XI, $ } from './ui.js';
 import { sfx, note, blip } from './audio.js';
-import { ITEMS, ITEM_ORDER, CROPS, CROP_ORDER, FORAGE, FISH, TASTE, GIFT_SAY, BDAY, WEEK_EV, TRASTO_LOOK, ALM, ALM_ORDER, ALM_ORO, CARTA_ALM, OFICIOS, OFI_AT, RIBBON, NEIGH, NEIGH_ORDER, BREADS, SEASONS, DIAS, ING } from './data.js';
+import { ITEMS, ITEM_ORDER, CROPS, CROP_ORDER, FORAGE, FISH, TASTE, BDAY, WEEK_EV, TRASTO_LOOK, ALM, ALM_ORDER, ALM_ORO, CARTA_ALM, OFICIOS, OFI_AT, RIBBON, NEIGH, NEIGH_ORDER, BREADS, SEASONS, DIAS, ING } from './data.js';
 
 let c = null, trasto = null;
 const SE_N = ['primavera', 'verano', 'otoño', 'invierno'], SE_C = ['#f29ab0', '#f2b84b', '#d9714e', '#8fc3ea'];
@@ -17,9 +20,9 @@ export const ii = (id) => `<img src="${XI.item[id]}" alt="">`;
 const seIdx = (day = c.S.day) => Math.floor(((day - 1) % 28) / 7);
 const yday = (day = c.S.day) => ((day - 1) % 28) + 1;
 export const bagN = (id) => c.S.bag[id] || 0;
-const bagIds = () => ITEM_ORDER.filter(id => bagN(id) > 0);
+export const bagIds = () => ITEM_ORDER.filter(id => bagN(id) > 0);
 export function give(id, n = 1) { const first = !Object.keys(c.S.seen).length; c.S.bag[id] = bagN(id) + n; c.S.seen[id] = true; if (first && c.R) setTimeout(() => ui.toast(`${ii(id)} Al zurrón (libreta, L): se regala a los vecinos, se vende en la fonda, se enseña en la feria o va a la masa`, 'good'), 1700); }
-function take(id, n = 1) { c.S.bag[id] = bagN(id) - n; if (c.S.bag[id] <= 0) delete c.S.bag[id]; }
+export function take(id, n = 1) { c.S.bag[id] = bagN(id) - n; if (c.S.bag[id] <= 0) delete c.S.bag[id]; }
 export const ofLvl = (k) => { const x = c.S.xp[k] || 0; let l = 0; OFI_AT.forEach((a, i) => { if (x >= a) l = i; }); return l + 1; };
 export function xp(k, n) { const l0 = ofLvl(k); c.S.xp[k] = (c.S.xp[k] || 0) + n; if (ofLvl(k) > l0) setTimeout(() => { sfx('fanfare'); ui.toast(`★ ${OFICIOS[k].n}, nivel ${ofLvl(k)}: ${OFICIOS[k].perks[ofLvl(k) - 1]}`, 'gold'); }, 1300); }
 export const sellPrice = (id, k = 1) => Math.max(1, Math.round(ITEMS[id].sell * k * (ofLvl('monte') >= 5 ? 1.2 : 1)));
@@ -42,6 +45,8 @@ export function vidaDefaults(S) {
   if (S.fish) { S.bag.trucha = (S.bag.trucha || 0) + S.fish; S.seen.trucha = true; S.fish = 0; }
 }
 export function initVida(ctx) { c = ctx; }
+/** Don Trasto, si hoy hay mercadillo. */
+export const buhonero = () => (c?.R?.trasto ? trasto : null);
 
 // ---------- huerta ----------
 function drawPlot(i) {
@@ -167,66 +172,18 @@ export function startFish() {
 }
 
 // ---------- vender y regalar ----------
-export function openSell(title, sub, kf, who) {
-  const S = c.S; let sold = 0;
-  const draw = (keep) => {
-    const ids=bagIds();
-    const extras=ids.reduce((sum,id)=>sum+Math.max(0,bagN(id)-1)*sellPrice(id,kf(id)),0);
-    const scroll=keep?document.querySelector('.sell-market .grid')?.scrollTop||0:0;
-    const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.face[who]?.happy||XI.item.trucha}" alt=""><h2>${title}</h2><div class="sub">${sub}</div>${ids.length ? `<div class="grid scroll" style="grid-template-columns:repeat(${Math.min(4, Math.max(2, ids.length))},1fr)">${ids.map(id => { const p = sellPrice(id, kf(id)); return `<div class="mue"><img src="${XI.item[id]}" alt=""><div class="nm">${ITEMS[id].n} <span style="color:#d9861c">×${bagN(id)}</span></div><div class="ds" style="min-height:0">${p} ${coin} cada una${kf(id) > 1 ? ' · <b style="color:#3f9a5a">hoy se paga más</b>' : ''}</div><div class="btnrow" style="justify-content:center"><button class="btn sm main" data-s="${id}" data-n="1">Vender 1</button>${bagN(id) > 1 ? `<button class="btn sm" data-s="${id}" data-n="${bagN(id)}">Todo · ${p * bagN(id)}</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="empty">El zurrón está vacío. Huerta, monte y río lo llenan.</div>'}
-      <div class="bfoot"><span class="grow">${sold?'Esta venta · +'+sold+' '+coin:'Conserva una unidad de cada producto para recetas y regalos.'}</span>
-      ${extras?`<button class="btn sm" id="surplus">Vender repetidos · ${extras} ${coin}</button>`:''}</div>`, 'paper market sell-market');
-    if(keep)sh.style.animation='none';
-    sh.querySelector('.x').onclick=()=>ui.closeModal();
-    const grid=sh.querySelector('.grid');
-    if(grid)grid.scrollTop=scroll;
-    function sell(units){
-      if(!sh.isConnected)return;
-      let value=0;
-      for(const [id,n] of units){
-        if(!n||n>bagN(id))continue;
-        value+=sellPrice(id,kf(id))*n;take(id,n);
-      }
-      if(!value)return;
-      S.money+=value;S.total.earned+=value;
-      c.R.today.zurron=(c.R.today.zurron||0)+value;
-      sold+=value;ui.setMoney(S.money,true);sfx('coin');
-      if(who)c.gainPts(who,0);
-      c.save();draw(true);
-    }
-    for(const button of sh.querySelectorAll('[data-s]')){
-      const id=button.dataset.s;
-      if(Number(button.dataset.n)!==bagN(id))continue;
-      const friend=NEIGH_ORDER.find(w=>S.taste?.[w]?.[id]==='love');
-      const recipe=ITEMS[id].toque;
-      if(!friend&&!recipe)continue;
-      const hint=document.createElement('small');hint.className='last-item';
-      hint.textContent=friend?'Última para '+NEIGH[friend].n:'Última · '+recipe.n;
-      const holder=button.closest('.mue')||button.parentElement;
-      if(!holder.querySelector('.last-item'))holder.append(hint);
-    }
-    sh.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sell([[b.dataset.s,Number(b.dataset.n)]]));
-    const extra=sh.querySelector('#surplus');
-    if(extra)extra.onclick=()=>sell(ids.map(id=>[id,bagN(id)-1]));
-  }; sfx('page'); draw();
-}
 const tierOf = (nb, id) => TASTE[nb].love.includes(id) ? 'love' : TASTE[nb].like.includes(id) ? 'like' : TASTE[nb].no.includes(id) ? 'no' : 'meh';
 const TIER = { love: ['♥♥', 'le encanta', '#e2475a'], like: ['♥', 'le gusta', '#e98a9a'], meh: ['·', 'ni fu ni fa', '#a89a8a'], no: ['✗', 'no le gusta', '#7a8a9a'] };
 export const canGift = (nb) => c.S.gifted[nb] !== c.S.day && bagIds().length > 0;
 export function openGift(st) {
-  const S = c.S, nb = st.nb, N = NEIGH[nb], ids = bagIds(), known = S.taste[nb] || {}, bd = BDAY[nb] === yday(); sfx('page');
-  const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.face[nb].happy}" alt=""><h2>Un regalo para ${N.n}</h2><div class="sub">${bd ? '¡Hoy es su cumpleaños! Lo que le des cuenta el triple. ' : ''}Puedes darle un regalo al día. La libreta recuerda sus gustos.</div>
-    <div class="grid scroll" style="grid-template-columns:repeat(${Math.min(5, Math.max(2, ids.length))},1fr)">${ids.map(id => { const t = known[id]; return `<button class="mue gift" data-g="${id}"><img src="${XI.item[id]}" alt=""><div class="nm">${ITEMS[id].n} <span style="color:#d9861c">×${bagN(id)}</span></div><div class="ds" style="min-height:0;color:${t ? TIER[t][2] : 'var(--soft)'}">${t ? `${TIER[t][0]} ${TIER[t][1]}` : '¿le gustará?'}</div></button>`; }).join('')}</div>`, 'paper market gift-market');
-  sh.querySelector('.x').onclick = () => ui.closeModal();
-  sh.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { ui.closeModal(); doGift(st, b.dataset.g); });
-}
-function doGift(st, id) {
-  const S = c.S, nb = st.nb, N = NEIGH[nb], t = tierOf(nb, id), bd = BDAY[nb] === yday(), pts = { love: 6, like: 3, meh: 1, no: 0 }[t] * (bd ? 3 : 1), isNew = !(S.taste[nb] || {})[id];
-  take(id, 1); (S.taste[nb] ||= {})[id] = t; S.gifted[nb] = S.day; st.to = null; st.t = 7; c.pan.act('give'); c.pan.yawTo = Math.atan2(st.ch.x - c.pan.x, st.ch.z - c.pan.z); if (t === 'love') c.cnt('giftLove'); if (bd) c.cnt('bday');
-  st.ch.act(t === 'no' ? 'sad' : t === 'meh' ? 'nod' : 'joy'); st.ch.say(t === 'love' ? 'wow' : t === 'no' ? 'sad' : 'happy', 2); sfx(t === 'love' ? 'fanfare' : t === 'no' ? 'meh' : 'heart');
-  c.talk(st, [(bd ? '¡Te has acordado de mi cumpleaños! ' : '') + GIFT_SAY[t][nb]], () => {
-    if (pts) { c.gainPts(nb, pts); ui.float(`${'♥'.repeat(t === 'love' ? 2 : 1)} +${pts}`, st.ch.x, 2.4, st.ch.z, 'heart'); if (t === 'love') { burst('confetti', st.ch.x, 2, st.ch.z, 24); c.addRep(2); } }
-    if (isNew) ui.toast(`${ii(id)} Apuntado en la libreta: ${N.n} · ${ITEMS[id].n} ${TIER[t][0]} (${TIER[t][1]})`, t === 'love' ? 'gold' : ''); c.checkLogros(); c.save();
+  const S = c.S, nb = st.nb, cumple = BDAY[nb] === yday(); st.to = null; if (st.t < 8) st.t = 8;
+  regalo({
+    ch: st.ch, nb, ids: bagIds(), n: bagN, cumple, sabe: (id) => S.taste[nb]?.[id], gusta: (id) => tierOf(nb, id),
+    da(id, sorpresa) {
+      const t = tierOf(nb, id), pts = { love: 6, like: 3, meh: 1, no: 0 }[t] * (cumple ? 3 : 1) + (sorpresa && t !== 'no' ? 1 : 0);
+      take(id, 1); (S.taste[nb] ||= {})[id] = t; S.gifted[nb] = S.day; if (t === 'love' || t === 'like') (S.lleva ||= {})[nb] = { id, day: S.day };
+      if (t === 'love') { c.cnt('giftLove'); c.addRep(2); } if (cumple) c.cnt('bday'); if (sorpresa) c.cnt('sorpresas'); if (pts) c.gainPts(nb, pts); c.checkLogros(); c.save(); return { pts };
+    }, acaba() { st.to = null; st.t = 7; },
   });
 }
 export function tasteHTML(nb) {
@@ -235,16 +192,18 @@ export function tasteHTML(nb) {
 }
 
 // ---------- el buhonero y la feria ----------
+/** La manta de Don Trasto: su género contra el tuyo, en una balanza. */
 export function openTrasto() {
-  const S = c.S, R = c.R; sfx('bell');
-  const draw = (keep) => {
-    const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.face.trasto.happy}" alt=""><h2>La manta de Don Trasto</h2><div class="sub">«Género de otros pueblos y de otras estaciones, señora panadera. Y si le sobra algo en el zurrón, yo lo coloco.» Tienes ${S.money} ${coin}.</div>
-      <div class="grid scroll" style="grid-template-columns:repeat(4,1fr)">${R.trastoStock.map((s, k) => `<div class="mue ${s.n ? '' : 'own'}"><img src="${s.id === 'abono' ? XI.up.huerto : XI.item[s.id]}" alt=""><div class="nm">${s.id === 'abono' ? 'Saco de abono' : ITEMS[s.id].n}</div><div class="ds">${s.id === 'abono' ? `Tres paladas para el huerto. Tienes ${S.compost || 0}.` : 'Fuera de temporada. ' + (ALM_ORDER.some(p => !S.rw[ALM[p].rw] && ALM[p].need.includes(s.id) && !(S.alm[p] || [])[ALM[p].need.indexOf(s.id)]) ? '<b style="color:#3f9a5a">Falta en tu almanaque.</b>' : '')}</div>${s.n ? `<button class="btn sm ${S.money >= s.p ? 'main' : ''}" data-b="${k}" ${S.money < s.p ? 'disabled' : ''}>${s.p} ${coin} · quedan ${s.n}</button>` : '<span class="sealed" style="font-size:15px">VENDIDO</span>'}</div>`).join('')}</div>
-      <div class="bfoot"><button class="btn" id="t-sell">Venderle del zurrón</button><span class="grow">Paga un 20 % más que la fonda.</span></div>`, 'paper market trasto-market');
-    if (keep) sh.style.animation = 'none'; sh.querySelector('.x').onclick = () => ui.closeModal();
-    sh.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const s = R.trastoStock[b.dataset.b]; if (S.money < s.p || !s.n) return sfx('no'); S.money -= s.p; R.today.spent += s.p; s.n--; if (S.trastoB) S.trastoB.b[s.id] = (S.trastoB.b[s.id] || 0) + 1; if (s.id === 'abono') S.compost = (S.compost || 0) + 3; else give(s.id, 1); ui.setMoney(S.money, true); sfx('stamp'); sfx('coin'); trasto?.act('joy'); c.save(); draw(true); });
-    sh.querySelector('#t-sell').onclick = () => openSell('Vender a Don Trasto', '«Todo tiene comprador en algún pueblo.» Paga un 20 % más que la fonda.', () => 1.2);
-  }; draw();
+  const S = c.S, R = c.R; if (!S.trastoB || S.trastoB.day !== S.day) S.trastoB = { day: S.day, b: {} }; sfx('bell');
+  trueque({
+    ch: trasto, dinero: () => S.money, rebaja: S.trastoB.eh, pillado() { S.trastoB.eh = 1; c.cnt('dedo'); c.save(); },
+    suyo: () => R.trastoStock.filter(s => s.n > 0).map(s => ({ ...s })), mio: () => bagIds().map(id => ({ id, n: bagN(id), p: sellPrice(id, 1.2) })),
+    cierra({ da, toma, L, R: mio }) {
+      for (const id in da) take(id, da[id]);
+      for (const id in toma) { const n = toma[id], s = R.trastoStock.find(q => q.id === id); s.n -= n; S.trastoB.b[id] = (S.trastoB.b[id] || 0) + n; if (id === 'abono') S.compost = (S.compost || 0) + 3 * n; else give(id, n); }
+      S.money += mio - L; S.total.earned += mio; R.today.zurron = (R.today.zurron || 0) + mio; R.today.spent += L; ui.setMoney(S.money, true); c.cnt('trueque'); c.checkLogros(); c.save();
+    },
+  });
 }
 function feriaScore() {
   const R = c.R, rows = bagIds().map(id => ({ icon: XI.item[id], n: ITEMS[id].n, pts: inSeasonItem(id) && id !== 'miel' ? 2 : 1, note: inSeasonItem(id) && id !== 'miel' ? 'de temporada' : '' }));
@@ -374,7 +333,7 @@ export function vidaStartDay(first, r) {
   if (wd === 6 && !first && S.plots.some((p, i) => p && !plotSeason(p.c, i, (se + 1) % 4))) setTimeout(() => ui.toast('Mañana cambia la estación: cosecha lo que puedas, lo de esta se pierde'), 11000);
   return lines;
 }
-export function vidaUpdate(dt) { const R = c.R; if (R.trasto && trasto) { if (R.time > 17 * 60 && !ui.modalOpen) { R.trasto = false; W.up.trasto.visible = false; scene.remove(trasto.root); burst('dust', trasto.x, 0.5, trasto.z, 10); } else { trasto.lookAt = Math.hypot(c.pan.x - trasto.x, c.pan.z - trasto.z) < 4 ? c.pan : null; updateChar(trasto, dt); } } }
+export function vidaUpdate(dt) { const R = c.R; if (R.trasto && trasto) { if (R.time > 17 * 60 && !ui.modalOpen && !ocupada()) { R.trasto = false; W.up.trasto.visible = false; scene.remove(trasto.root); burst('dust', trasto.x, 0.5, trasto.z, 10); } else { if (!trasto.posa) trasto.lookAt = Math.hypot(c.pan.x - trasto.x, c.pan.z - trasto.z) < 4 ? c.pan : null; updateChar(trasto, dt); } } }
 /** Acciones de la vida fuera del obrador. Devuelve la acción o null. */
 export function vidaAction(px, pz, carry, wantedPlot) {
   const S = c.S, R = c.R, near = (p, d) => Math.hypot(px - p[0], pz - p[1]) < d;

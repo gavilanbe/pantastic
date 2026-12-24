@@ -68,7 +68,8 @@ export function consejo(html, seg, cara = 'happy') {
     const M = hazMadre(), g = new THREE.Group(); g.add(M.g); M.g.scale.setScalar(98); aso = { M, g, y: new Spring(-1, 90, 13), v: null, viejos: [], fin: 0 };
     nace({ g, paso(dt, t) {
       const movil = ancho < 700, e = K * (movil ? .82 : 1), h = 160 * e; aso.y.t = aso.v ? 0 : -1.25; aso.y.step(dt); g.visible = aso.y.v > -1.2; if (!g.visible && !aso.viejos.length) return;
-      g.position.set(px((movil ? 62 : 88) * K), py(alto - 12 * K) + aso.y.v * h, 10); g.scale.setScalar(e); M.g.position.y = -26; M.mira = [.7, .25]; M.paso(dt); const b = enPagina(M.g, 0, 1, 0), v = aso.v;
+      // En vertical, por encima de los botones.
+      g.position.set(px((movil ? 62 : 88) * K), py(alto - (movil && bots.length > 1 ? 92 : 12) * K) + aso.y.v * h, 10); g.scale.setScalar(e); M.g.position.y = -26; M.mira = [.7, .25]; M.paso(dt); const b = enPagina(M.g, 0, 1, 0), v = aso.v;
       if (v) { v.t += dt; if (v.n < 5 && v.t > .12 + v.n * .11) { v.n++; blip(.82 + random() * .12); } v.e.en(min(ancho - v.e.w / 2 * K - 8, b.x + (M.g.scale.x * .6 * e / 1) + 26 * K + v.e.w / 2 * K), b.y - 8 * K, 60); v.e.paso(dt, t); if (v.t > v.seg) calla(); }
       for (const q of [...aso.viejos]) if (q.paso(dt, t)) { q.suelta(); aso.viejos.splice(aso.viejos.indexOf(q), 1); }
     } });
