@@ -4,15 +4,15 @@ import assert from 'node:assert/strict';
 export async function postChecks({p,load,press,step,check}){
   await load('?test&rich&day=2');
   await check('Calendario de cuatro rutas, sin pagos duplicados en diez años de juego',async()=>{
-    const {episode,beginPost,visitor,plans,tasks,offers,markPost}=await import('./src/airmail.js');
+    const {episode,beginPost,visitor,plans,tasks,visita,ayuda,OFICIO,markPost}=await import('./src/airmail.js');
     const days=new Set();
     const s={};
     for(let i=1;i<=280;i++){
       s.day=i;
       const d=beginPost(s),v=visitor(i);
       if(!v||!plans[v.gift]||!tasks[v.key]||d.target[v.key])return false;
-      const opts=offers(i+1,true,v.gift);
-      if(opts.includes(v.gift)||new Set(opts).size!==3||offers(i+1,false).length!==2)return false;
+      // Quien viene de noche trae siempre algo suyo, y nunca lo que ya se ha ganado de día.
+      for(const nb in OFICIO){const a=ayuda(nb,i+1,v.gift);if(!plans[a]||a===v.gift||![...OFICIO[nb],'bulk','charm'].includes(a))return false;}
       const t=episode(i);
       days.add(t.title);
       for(const [key,n] of Object.entries(d.target)){
@@ -54,12 +54,13 @@ export async function postChecks({p,load,press,step,check}){
   await check('El trato con Don Ulular se resuelve en el horno',()=>game.R.carry?.q===3 && game.S.post.visit?.stage==='won');
   await press('h');await p.click('.air-early');await p.click('.aim .main');
   await p.waitForSelector('[data-sleep]');
-  await check('El cierre ofrece tres planes, además del trato ganado',()=>document.querySelectorAll('[data-help]').length===3&&!document.querySelector('[data-help=rise]'));
-  await press('2');
-  const chosen=await p.locator('[data-help].sel').getAttribute('data-help');
+  await check('El cierre solo pide dormir: la ayuda ya no se elige de una lista',()=>!document.querySelector('[data-help]')&&document.querySelectorAll('[data-sleep]').length===1);
   await press('e');
   await p.waitForFunction(()=>game.S.day===3);
-  assert.deepEqual(await p.evaluate(()=>game.R.air.active),[chosen,'rise']);
+  await check('Lo que se deja en el banco trae a alguien, y ese alguien ayuda',async()=>{
+    const {OFICIO}=await import('./src/airmail.js'),{S,R}=game,c=S.post.cena;
+    return c&&OFICIO[c.nb].includes(S.post.plan)&&R.air.active[0]===S.post.plan&&R.air.active[1]==='rise'&&R.air.active.length===2;
+  });
   await check('El segundo vuelo conserva las dos ayudas al reanudar',async()=>{
     const {beginPost}=await import('./src/airmail.js');
     const copy=JSON.parse(JSON.stringify(game.S));

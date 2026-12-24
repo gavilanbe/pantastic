@@ -30,6 +30,13 @@ function campoLocal(c){
     return r?r(d,x,y,z):d;
   };
 }
+/** A qué miembro pertenece un punto de una capa: un brazo, una pierna o lo demás. */
+function miembro(porId,c,x,y,z){
+  const T=c.T,q=T?[(x-T.d[0]-T.c[0])/T.k+T.c[0],(y-T.d[1]-T.c[1])/T.k+T.c[1],(z-T.d[2]-T.c[2])/T.k+T.c[2]]:[x,y,z];
+  let dm=1e9,b=null;for(const p of porId[c.pesos]?.partes||c.partes){const d=p.s.f(...q);if(d<dm){dm=d;b=p.b;}}
+  const n=typeof b==='function'?b(...q).reduce((a,e)=>e[1]>a[1]?e:a)[0]:b,m=/^(brazo|mano|palma|pierna|pie)([01])/.exec(n);
+  return m?(m[1][0]==='p'&&m[1]!=='palma'?'p':'b')+m[2]:'t';
+}
 /** Trabajos independientes: una capa de una figura. */
 export const trabajos=fig=>fig.capas.map((c,i)=>({i,peso:c.partes.reduce((a,p)=>a+p.s.r**2,0)/(c.h||.028)**2*(c.grupo?2:1)}));
 
@@ -48,10 +55,11 @@ export async function hornearCapa(fig,ci){
   if(c.caja)for(let i=0;i<3;i++){lo[i]=max(lo[i],c.caja[0][i]);hi[i]=min(hi[i],c.caja[1][i]);}
   const {pos,nor,idx}=mallar(c.f,lo,hi,h);
   const nv=pos.length/3;
-  // Lo que tapa otra capa no hace falta dibujarlo. Lo opcional nunca recorta al cuerpo.
+  // Lo que tapa otra capa no hace falta dibujarlo. Lo opcional nunca recorta al cuerpo,
+  // y lo que solo tapa un brazo o una pierna se queda: en cuanto se mueva, se ve.
   const otras=capas.filter(o=>o!==c&&!o.fina&&(!o.grupo||o.grupo===c.grupo));
   const dentro=new Uint8Array(nv);
-  for(let v=0;v<nv;v++)for(const o of otras)if(o.f(pos[v*3],pos[v*3+1],pos[v*3+2])<-(c.hundido||.013)){dentro[v]=1;break;}
+  for(let v=0;v<nv;v++)for(const o of otras)if(o.f(pos[v*3],pos[v*3+1],pos[v*3+2])<-(c.hundido||.013)&&miembro(porId,c,pos[v*3],pos[v*3+1],pos[v*3+2])===miembro(porId,o,pos[v*3],pos[v*3+1],pos[v*3+2])){dentro[v]=1;break;}
   const fuera=[];
   for(let i=0;i<idx.length;i+=3)if(!(dentro[idx[i]]&&dentro[idx[i+1]]&&dentro[idx[i+2]]))fuera.push(idx[i],idx[i+1],idx[i+2]);
   if(!fuera.length)return null;

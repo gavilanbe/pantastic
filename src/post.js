@@ -4,7 +4,7 @@ import { $, ui, coin, ICON, XI } from './ui.js';
 import { sfx } from './audio.js';
 import { pulse, chime, sparkle, reduced, stamp, shower } from './feel.js';
 import { burst } from './gfx.js';
-import { beginPost, episode, tally, offers, upgrades, plans, rules, routes, tasks, markPost, parcel } from './airmail.js';
+import { beginPost, episode, tally, upgrades, plans, rules, routes, tasks, markPost, parcel } from './airmail.js';
 import { rays, landscape, airIcon, dressSky, floatSky, locationFor } from './skyArt.js';
 
 const pic=k=>`<img src="${XI.up[k]||XI.ing[k]||XI.item[k]||ICON[k]}" alt="">`;
@@ -317,10 +317,9 @@ export function openPost(S,R,ctx,view=S.post.visit?.stage==='ask'?'visit':'lette
 }
 
 // Dos papeles colgados sobre el pueblo de noche: lo de hoy y lo de mañana.
-export function preview(S,R,receipt,go,save=()=>{},tom=[]){
+export function preview(S,R,receipt,go,tom=[]){
   const p=S.post,day=S.day+1,d=episode(day);
   const bonus=p.visit?.stage==='won'?R.air.guest.gift:null;
-  const opts=offers(day,p.won,bonus);
   const perk=upgrades.find(([n])=>p.won&&n===p.count);
   const el=ui.modal(`<div class="air-ledger">
       <section class="air-slip">${p.won?`<div class="air-seal">★<small>${String(p.count).padStart(2,'0')}</small>POSTAL</div>`:''}${receipt}</section>
@@ -329,28 +328,11 @@ export function preview(S,R,receipt,go,save=()=>{},tom=[]){
         ${tom.length?`<div class="avisos">${tom.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
         <div class="air-tease">${face(d.who,false)}<span><b>${NEIGH[d.who].n} · ${Object.keys(d.target).map(k=>objective(d,k,d.target[k])).join(' · ')}</b>${rules[d.rule]}</span></div>
         ${bonus?`<div class="air-pay">✓ ${NEIGH[R.air.guest.who].n} te regala «${plans[bonus][0]}» · ${plans[bonus][1]}</div>`:''}
-        <h3>${bonus?'Y además':'Una ayuda para mañana'}</h3>
-        <div class="air-offers">${opts.map((k,i)=>`<button data-help="${k}">${pic(plans[k][2])}<span><b>${plans[k][0]}</b>${plans[k][1]}</span><i>${i+1}</i></button>`).join('')}</div>
         ${perk?`<div class="air-pay">¡Para siempre! ${perk[1]} · ${perk[2]}</div>`:rewardLine(p)}
       </div></section></div><div class="air-controls">
       <button class="btn main" data-sleep>A dormir <kbd>E</kbd></button></div>`,'air-panel night');
-  const choices=Array.from(el.querySelectorAll('[data-help]'));
-  function choose(i,sound=true){
-    if(!choices[i])return;
-    p.booking={day,plan:opts[i],bonus};
-    choices.forEach((b,j)=>{
-      b.classList.toggle('sel',i===j);b.setAttribute('aria-pressed',String(i===j));
-      b.querySelector('i').textContent=i===j?'✓':j+1;
-    });
-    if(sound){save();pulse(choices[i],1.035);chime(i+2);}
-  }
-  choices.forEach((b,i)=>b.onclick=()=>choose(i));
-  choose(Math.max(0,opts.indexOf(p.booking?.plan)),false);
   el.querySelector('[data-sleep]').onclick=go;
-  ui.onKey=k=>{
-    if(k==='e'||k==='enter'||k===' ')go();
-    else if(['1','2','3'].includes(k))choose(+k-1);
-  };
+  ui.onKey=k=>{ if(k==='e'||k==='enter'||k===' ')go(); };
   sfx('stamp');
   if(p.won)sparkle(innerWidth*.32,innerHeight*.37,'fiesta',23);
   return el;
@@ -401,6 +383,7 @@ const HOY={
 };
 /** El día que empieza: su título, su dibujo y lo que dice Madre. */
 export function buenosDias(S,R){
-  const d=R.air,mas=d.active.map(k=>plans[k][0]);
+  // De lo que hayan dejado por la noche ya habla el plato del banco.
+  const d=R.air,mas=d.active.filter(k=>!(S.post.cena&&k===S.post.plan)).map(k=>plans[k][0]);
   return {titulo:d.title,dibujo:d.index,dice:HOY[d.rule]+(mas.length?` Y llevas <b>${mas.join(' y ')}</b>.`:'')};
 }

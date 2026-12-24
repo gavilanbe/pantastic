@@ -137,14 +137,7 @@
 .air-book h3{margin:8px 0}
 .air-book .air-body{padding-top:12px}
 .air-book .air-pay{margin:15px 0 4px}
-.air-offers{display:flex;flex-direction:column;gap:8px;padding-bottom:3px}
-.air-offers button{display:flex;align-items:center;text-align:left;gap:12px;padding:6px 11px;background:#fffbef;border:2px solid #e8c99a;border-radius:14px;cursor:pointer;font:600 15px/1.1 var(--font);box-shadow:0 3px #d6ad75;color:inherit}
-.air-offers b{font-size:17px;display:block;margin-bottom:3px}
-.air-offers img{width:45px;height:45px;object-fit:contain}
-.air-offers i{margin-left:auto;font:800 16px var(--font);border-radius:100%;width:26px;height:26px;flex:none;display:grid;place-items:center;background:#f8e6bf}
-.air-offers button:hover{border-color:var(--pine)}
-.air-offers button.sel{border-color:#518b64;background:#dcedc5;color:#2a664c;box-shadow:0 3px #49845d}
-.air-offers button.sel i{background:#338059;color:white}
+
 .air-book .air-progress{margin-top:10px;padding:9px 0 0}
 .air-book .air-progress img{width:40px;height:40px}
 .night .air-controls{color:var(--deep)}
@@ -178,9 +171,8 @@
   .air-book .air-body{overflow-y:visible}
   .air-book,.air-slip{overflow:visible}
   .air-ledger{overflow-y:auto}
-  .air-offers button{padding:5px 8px;gap:7px;font-size:14px}
-  .air-offers img{width:38px;height:38px}
-  .air-offers b{font-size:16px}
+
+
   .air-book h3{font-size:18px}
   .night .air-controls{font-size:13px}
   .air-controls .btn{flex:none}
@@ -242,6 +234,4 @@ body:has(#modal:not(.hide)) .air-won{display:none}
 @media(pointer:coarse){.air-choice kbd,#air-day kbd{display:none}}
 @media(max-width:720px){.air-seal{scale:.82;top:3px}}
 @media(prefers-reduced-motion:reduce){.air-seal{animation:none}}
-
-
 

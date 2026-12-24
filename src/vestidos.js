@@ -112,11 +112,11 @@ export const VESTIDOS = [
   { de: '.air-panel.night', sinFondo: 1, giro: .8, piezas: [
     ['.air-slip', { ...NOTA, z: -28, comba: 16, quieto: 1, m: [6, 6], con: (w, h) => pinzas(w, h, { n: 1, s: 30 }) }], ['.neto', { ...TIT, z: -18, k: 1.15 }], ['.cuenta summary', { ...BOTON, r: 10, g: 6, tueste: .1 }],
     ['.air-book', { ...PAPEL, z: -30, comba: 10, quieto: 1, m: [6, 6], con: pinzas }], ['.air-body > h2', { ...TIT, z: -20 }], ['.avisos span', { ...KRAFT, z: -20, quieto: 1, comba: 1, m: [2, 1] }],
-    ['.air-tease,.thread-card', { ...NOTA, c1: '#fdf0c6', c2: '#f0d894', z: -20, quieto: 1, comba: 2 }], ['.two-tastes button,.air-offers button', { ...BOTON, r: 16, g: 10 }], ['.air-meter', { t: 'haz', haz: barra, z: -16, quieto: 1 }], ['.air-controls .btn', { ...BOTON, z: 0, g: 16, m: [4, 3] }],
+    ['.air-tease,.thread-card', { ...NOTA, c1: '#fdf0c6', c2: '#f0d894', z: -20, quieto: 1, comba: 2 }], ['.two-tastes button', { ...BOTON, r: 16, g: 10 }], ['.air-meter', { t: 'haz', haz: barra, z: -16, quieto: 1 }], ['.air-controls .btn', { ...BOTON, z: 0, g: 16, m: [4, 3] }],
   ] },
   // Correo del cielo: papel fino con su cenefa.
   { de: '.air-panel', piezas: [[':hoja', { ...HOJA, t: 'papel', c1: '#fffaf0', c2: '#f0e2c4', r: 10, g: 5, bis: 1.5, onda: .8, comba: 6, si: (el) => !el.querySelector('.air-ledger'), m: [4, 4] }], ['.air-book', { ...PAPEL, z: -32, comba: 6, quieto: 1, m: [4, 4] }], ['.air-slip', { ...NOTA, z: -20, comba: 14, quieto: 1, m: [2, 0], con: (w, h) => pinzas(w, h, { n: 1 }) }],
-    ['.air-hero', { ...NOTA, z: -30, quieto: 1, m: [7, 7] }], ['.air-body > h2', TIT], ['.air-tabs button', BOTON], ['.air-check,.air-tease,.air-conditions,.thread-card', { ...NOTA, c1: '#fdf0c6', c2: '#f0d894', z: -22, quieto: 1, comba: 2 }], ['.two-tastes button,.air-offers button', { ...BOTON, r: 14, g: 9 }], ['.air-meter', { t: 'haz', haz: barra, z: -18, quieto: 1 }], ['.air-offers button img', { t: 'haz', haz: () => null }] ] },
+    ['.air-hero', { ...NOTA, z: -30, quieto: 1, m: [7, 7] }], ['.air-body > h2', TIT], ['.air-tabs button', BOTON], ['.air-check,.air-tease,.air-conditions,.thread-card', { ...NOTA, c1: '#fdf0c6', c2: '#f0d894', z: -22, quieto: 1, comba: 2 }], ['.two-tastes button', { ...BOTON, r: 14, g: 9 }], ['.air-meter', { t: 'haz', haz: barra, z: -18, quieto: 1 }] ] },
   { de: '.lettersheet', suyo: 0, fija: 1, piezas: [['.pliego', { t: 'haz', haz: cartaCuerpo, z: -30, quieto: 1 }], ['.btn', { ...BOTON, z: 24, tarda: .9 }]] },
   // Una ficha de la abuela: el papel es de quien la guardaba y llega a su manera.
   { de: '.unlock', suyo: 0, fija: 1, piezas: [

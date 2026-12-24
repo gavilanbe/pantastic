@@ -1,7 +1,7 @@
 // La víspera de una obra: un caballete, las herramientas y un plato vacío. Quien
 // viene de noche no ha dicho que venga. Si encuentra un pan se lo come, y deja
 // las vueltas. A veces, sin querer, deja algo más.
-import { THREE, scene, clamp, lerp, Spring, burst, mat, mesh, G, toScreen } from './gfx.js';
+import { THREE, scene, clamp, lerp, Spring, burst, mat, mesh, G, toScreen, canvasTex } from './gfx.js';
 import { ponte } from './faena.js';
 import { ocupa, asas, sinAsas, consejo, calla, madre, v3, suave, alta, novato, golpe, anda } from './oficio.js';
 import { pieza, abreLibro } from './pueblo.js';
@@ -9,7 +9,7 @@ import { COSAS } from './colgadero.js';
 import { Mantel, caja, tubo } from './mantel.js';
 import { W, walkingHeight } from './world.js';
 import { makeBread, releaseSprinkles } from './breads.js';
-import { prenda, dondeVa } from './ropero.js';
+import { prenda, dondeVa, sinPrenda } from './ropero.js';
 import { conFrases } from './historia.js';
 import { rumbo } from './olores.js';
 import { NEIGH } from './data.js';
@@ -59,11 +59,18 @@ const PAGA = ['Se lo han comido. <b>Y han dejado las vueltas.</b>', 'Han fregado
 const tajos = {}, DENTRO = ['bandeja', 'fermenta', 'horno2', 'reforma'];
 const loc = (T, x, y, z, v = v3()) => { T.g.updateMatrixWorld(true); return v.set(x, y, z).applyMatrix4(T.g.matrixWorld); };
 const PLATO = [-.40, .800, .02], EJE = v3(0, 1, 0);
-/** Un pan del tamaño del plato, con el pie en el origen. */
-function panDeCena(id) {
-  const g = new THREE.Group(), m = makeBread(id), c = new THREE.Box3(), s = v3(); g.add(m); m.updateMatrixWorld(true); c.setFromObject(m); c.getSize(s); const e = min(1.05, .44 / max(s.x, .001), .34 / max(s.z, .001)), q = c.getCenter(v3()).multiplyScalar(e); m.scale.multiplyScalar(e); m.position.set(-q.x, -c.min.y * e, -q.z); g.traverse(x => { x.frustumCulled = false; }); g.userData.talla = s.multiplyScalar(e); return g;
+/** La punta que queda cuando no queda nada. */
+function currusco() {
+  const g = new THREE.Group(), p = [[.112, 0], [.118, .04], [.110, .098], [.088, .150], [.052, .181], [.001, .190]].map(q => new THREE.Vector2(...q)), c = mesh(new THREE.LatheGeometry(p, 26), mat('#bd7431', { rough: .82 }), { parent: g, p: [0, .10, 0], r: [0, 0, -PI / 2] }); c.scale.set(.86, 1, 1);
+  mesh(new THREE.CircleGeometry(.110, 26), mat('#ffffff', { rough: 1, map: canvasTex(128, 128, (k) => { k.fillStyle = '#f6e2b8'; k.fillRect(0, 0, 128, 128); for (let i = 0; i < 46; i++) { k.fillStyle = i % 3 ? 'rgba(206,158,96,.55)' : 'rgba(255,248,226,.8)'; k.beginPath(); k.ellipse((i * 47) % 128, (i * 71) % 128, 3 + i % 6, 2 + i % 4, i, 0, 7); k.fill(); } }) }), { parent: g, p: [-.001, .10, 0], r: [0, -PI / 2, 0] }).scale.y = .86; g.rotation.y = PI / 2 + .45; const f = new THREE.Group(); f.add(g); return f;
 }
-const pano = () => new Mantel({ w: .50, h: .50, paso: .034, cuadro: .056, grosor: .008, px: 900, borde: .024 });
+/** Un pan del tamaño del plato, con el pie en el origen. Sin nombre, el currusco. */
+export function panDeCena(id, tono = 0) {
+  const g = new THREE.Group(), m = id ? makeBread(id, tono) : currusco(), c = new THREE.Box3(), s = v3(); g.add(m); m.updateMatrixWorld(true); c.setFromObject(m); c.getSize(s); const e = min(1.05, .44 / max(s.x, .001), .34 / max(s.z, .001)), q = c.getCenter(v3()).multiplyScalar(e); m.scale.multiplyScalar(e); m.position.set(-q.x, -c.min.y * e, -q.z); g.traverse(x => { x.frustumCulled = false; }); g.userData.talla = s.multiplyScalar(e); return g;
+}
+/** Quien haya perdido algo va sin ello, esté donde esté, hasta que se lo devuelvan. */
+export const comoVa = (ch, nb, S) => { const f = S.pistas?.[nb] === 1; if (!!ch.falta !== f) sinPrenda(ch.F, ch.L, ch.falta = f); return ch; };
+export const pano = () => new Mantel({ w: .50, h: .50, paso: .034, cuadro: .056, grosor: .008, px: 900, borde: .024 });
 const topes = (T, s) => { const p = loc(T, ...PLATO), a = TAJO[T.id][2], b = loc(T, 0, .735, 0); return [tubo(p.x, p.y - .012, p.z, .205, .014, .012), caja(b.x, b.y, b.z, .68, .045, .075, .02, a), ...(s ? [caja(p.x, p.y + s.y * .5, p.z, s.x * .5, s.y * .5, s.z * .5, min(s.x, s.y, s.z) * .46, a)] : [])]; };
 /** Monta la víspera de una obra; `cena` es el pan que ya le han dejado. Dentro del obrador hay un solo caballete para todas. */
 export function monta(id, cena) {

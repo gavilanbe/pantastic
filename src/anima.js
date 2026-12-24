@@ -119,9 +119,14 @@ function brazo(ch, i, P) {
   A.rotation.set(-P['f' + i], P['t' + i] * s, P['o' + i] * s, 'XYZ'); E.rotation.set(-max(0, P['e' + i]), 0, 0);
   E.position.copy(E.userData.p0); const w = clamp(P['w' + i], 0, 1); if (w < .004) return;
   const g = ch.meta[i], pe = H.pecho;
-  if (g.mundo) _a.copy(g.mundo); else { const b = H[g.marco || 'pecho'], r = med.reposo[g.marco || 'pecho']; _a.set(g.x - r[0], g.y - r[1], g.z - r[2]).applyMatrix4(b.matrixWorld); }
-  // Se persigue el punto en el espacio de la figura, para que la mano no salte.
-  ch.root.worldToLocal(_a); if (!g.hay) g.p.copy(_a); else g.p.lerp(_a, g.paso); g.hay = true;
+  // Al soltar algo del mundo, la mano se relaja desde donde estaba: ya no tiene adónde ir.
+  if (g.mundo || g.w > 0) g.queda = !!g.mundo;
+  if (g.mundo || !g.queda) {
+    if (g.mundo) _a.copy(g.mundo); else { const b = H[g.marco || 'pecho'], r = med.reposo[g.marco || 'pecho']; _a.set(g.x - r[0], g.y - r[1], g.z - r[2]).applyMatrix4(b.matrixWorld); }
+    // Se persigue el punto en el espacio de la figura, para que la mano no salte.
+    ch.root.worldToLocal(_a); if (!g.hay) g.p.copy(_a); else g.p.lerp(_a, g.paso);
+  }
+  g.hay = true;
   _a.copy(g.p); ch.root.localToWorld(_a); pe.worldToLocal(_a);
   const v = _b.copy(_a).sub(A.position), b = med.b, da = ch.goma ? clamp(v.length() - (med.a + b - .012), 0, ch.goma) * w : 0, a = med.a + da; E.position.multiplyScalar(a / med.a);
   const d = clamp(v.length(), abs(a - b) + .012, a + b - .004); v.normalize();

@@ -16,6 +16,8 @@ import { nace, muere, tinta, papel, letra, recorte, px, py, ancho, alto, K, viva
 import { dicho } from './repisa.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { G } from './oficio.js';
+import { comoVa } from './cena.js';
 
 const { sin, cos, abs, min, max, PI, exp, random, atan2, hypot, floor, round } = Math;
 /** Dónde está plantada: lejos de todo, para que la curva del mundo esconda el pueblo de día. */
@@ -156,7 +158,7 @@ const PINTA = (id) => id === 'espino' ? ESPINO.look : NEIGH[id].look;
 /** Quien va llegando según se enciende la feria: desde cuántos farolillos, dónde y mirando a dónde. */
 const PUBLICO = [[2, -7.75, .95, .5, 0], [3, 4.2, 1.15, .9, 1], [4, -2.55, 1.0, -.5, 0], [5, 3.35, .85, 1.1, 1], [6, 10.75, 1.0, -.4, 0], [7, 4.75, 1.45, .3, 1], [9, -8.35, 1.25, .8, 1]];
 export function gente(si = true) {
-  for (const id in SITIO) { const c = V.ch[id] ||= makeChar(PINTA(id)); if (!si) { c.root.removeFromParent(); continue; } scene.add(c.root); alPuesto(id); }
+  for (const id in SITIO) { const c = V.ch[id] ||= makeChar(PINTA(id)); if (!si) { c.root.removeFromParent(); continue; } if (NEIGH[id]) comoVa(c, id, G.S); scene.add(c.root); alPuesto(id); }
   if (!si) for (const p of V.pub || []) p?.c.root.removeFromParent();
 }
 /** Trae a los que ya toca, y los anima: uno mira, otro baila, otro da palmas. */

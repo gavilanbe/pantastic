@@ -108,4 +108,8 @@ export function anda(pts, seg, yaw) {
     P.speed = t >= seg || L < .1 ? 0 : 2.2; P.yawTo = L - s > .25 ? Math.atan2(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) : yaw; P.x = x; P.z = z; return t >= seg;
   };
 }
+/** Un guion escrito de corrido: cada `yield` espera unos segundos, o a que algo se cumpla. Devuelve quién lo hace avanzar. */
+export function hilo(g) {
+  let w = 0, fin = false; return (dt) => { for (let i = 0; i < 24 && !fin; i++) { if (typeof w === 'function') { if (!w(dt)) return false; } else if ((w -= dt) > 0) return false; const r = g.next(); if (r.done) { fin = true; break; } w = r.value ?? 0; dt = 0; if (typeof w === 'number' && w > 0) return false; } return fin; };
+}
 export function pasoOficio(dt) { pasoGolpes(dt); }

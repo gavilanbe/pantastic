@@ -67,8 +67,8 @@ varying vec3 vRest; varying vec3 vRestN; varying vec4 vDat; varying vec4 vDat2;
 uniform vec3 uPal[16]; uniform vec3 uPal2[16]; uniform vec4 uMat[16]; uniform float uSuave[16];
 uniform vec4 uCara; uniform vec4 uOjo; uniform vec4 uOjo2; uniform vec3 uColOjo; uniform vec3 uColIris; uniform vec3 uColCeja;
 uniform vec4 uAb; uniform vec4 uPar; uniform vec4 uMira; uniform vec4 uCeja; uniform vec4 uCeja2;
-uniform vec4 uBoca; uniform vec4 uBoca2; uniform vec4 uMej; uniform vec3 uColMej; uniform vec4 uExt; uniform float uHarina; uniform vec3 uColLab; uniform float uSombra; uniform vec3 uSombraC, uSombraL;
-float gRug; float gMet; vec3 gN; float gNk; float gBri;
+uniform vec4 uBoca; uniform vec4 uBoca2; uniform vec4 uMej; uniform vec3 uColMej; uniform vec4 uExt; uniform float uHarina; uniform vec3 uColLab; uniform float uSombra, uOjos; uniform vec3 uSombraC, uSombraL;
+float gRug; float gMet; vec3 gN; float gNk; float gBri; float gOjo;
 float hz(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float rz(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hz(i),hz(i+vec3(1,0,0)),f.x),mix(hz(i+vec3(0,1,0)),hz(i+vec3(1,1,0)),f.x),f.y),mix(mix(hz(i+vec3(0,0,1)),hz(i+vec3(1,0,1)),f.x),mix(hz(i+vec3(0,1,1)),hz(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -103,6 +103,8 @@ void ojo(inout vec3 c,vec2 p,float lado,float ab,float arc,float par,float inc){
   float hl=cubre((length(h1)-1.)*.03)*vivo+cubre((length(h2)-1.)*.02)*.72*vivo;
   c=mix(c,vec3(1.,.985,.95),clamp(hl,0.,1.)*k);
   gBri=max(gBri,clamp(hl,0.,1.)*k);
+  // De noche solo se ven dos ojos: el blanco, con la pupila adonde mire.
+  gOjo=max(gOjo,k*vivo*smoothstep(.40,.52,length(e-uMira.xy*.42)));
   gRug=mix(gRug,.24,k*(1.-cierre));gN=mix(gN,vec3(e*vec2(.42,.42),0.),k*(1.-cierre));gNk=max(gNk,k*(1.-cierre));
   // Línea del párpado y pestañas.
   float borde=abs(tapa)-.017;borde=max(borde,abs(q.x)-rx*1.16);borde=max(borde,d-.02);
@@ -190,7 +192,7 @@ vec3 tela(vec3 c,vec3 c2,float id,float e){
 `;
 const COLOR = `
   int ran=int(vDat.x*255.+.5);vec4 ma=uMat[ran];
-  gRug=ma.x;gMet=ma.y;gN=vec3(0.);gNk=0.;gBri=0.;
+  gRug=ma.x;gMet=ma.y;gN=vec3(0.);gNk=0.;gBri=0.;gOjo=0.;
   vec3 co=uPal[ran];
   if(ma.z>.5)co=tela(co,uPal2[ran],ma.z,ma.w);
   // La mezcla se corta limpia salvo que la capa pida un degradado.
@@ -216,7 +218,7 @@ function material() {
     uMat: { value: RANURAS.map(() => new THREE.Vector4(.82, 0, 0, 14)) }, uSuave: { value: RANURAS.map(() => 0) },
     uCara: v4(0, 1.05, 0, .36), uOjo: v4(.42, .03, .115, .19), uOjo2: v4(0, 0, .4, 0), uColOjo: col('#2b1a17'), uColIris: col('#8a4f2c'), uColCeja: col('#3a2620'),
     uAb: v4(1, 1, 0, 0), uPar: v4(0, 0, 0, 0), uMira: v4(0, 0, 0, 0), uCeja: v4(0, 0, 0, 0), uCeja2: v4(.1, .024, .36, .5),
-    uBoca: v4(0, 1, .6, 0), uBoca2: v4(-.29, .15, 0, 0), uMej: v4(.6, .62, -.17, .2), uColMej: col('#ee8d6c'), uExt: v4(0, 0, 0, 0), uHarina: { value: 0 }, uColLab: col('#8a3b30'), uSombra: { value: 0 }, uSombraC: col('#2a1530'), uSombraL: col('#ffe6b8'),
+    uBoca: v4(0, 1, .6, 0), uBoca2: v4(-.29, .15, 0, 0), uMej: v4(.6, .62, -.17, .2), uColMej: col('#ee8d6c'), uExt: v4(0, 0, 0, 0), uHarina: { value: 0 }, uColLab: col('#8a3b30'), uSombra: { value: 0 }, uOjos: { value: 0 }, uSombraC: col('#2a1530'), uSombraL: col('#ffe6b8'),
   };
   const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: .8 });
   patch(m, { rim: .26 });
@@ -230,7 +232,7 @@ function material() {
       .replace('#include <color_fragment>', COLOR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMet;')
       .replace('#include <normal_fragment_maps>', `if(gNk>.01){vec3 tx=normalize(dFdx(vRest.x)*vec3(0.)+cross(vec3(0.,1.,0.),normal)+vec3(1e-5)),ty=cross(normal,tx);normal=normalize(normal+(tx*gN.x+ty*gN.y)*gNk);}`)
-      .replace('#include <opaque_fragment>', `outgoingLight+=vec3(1.,.97,.9)*gBri*.55;\nif(uSombra>.001){float fs=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),4.2);outgoingLight=mix(outgoingLight,uSombraC*.72+uSombraL*fs*.62+outgoingLight*.010,uSombra);}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `outgoingLight+=vec3(1.,.97,.9)*gBri*.55;\nif(uSombra>.001){float fs=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),4.2);outgoingLight=mix(outgoingLight,uSombraC*.72+uSombraL*fs*.62+outgoingLight*.010,uSombra);outgoingLight=mix(outgoingLight,vec3(1.,.95,.78),gOjo*uOjos);}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'mazapan';
   m.userData.u = u; m.userData.noPack = true;

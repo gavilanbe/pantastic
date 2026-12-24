@@ -1,5 +1,5 @@
 // El calendario avanza con la libreta. Nada depende del reloj del dispositivo.
-import { BREADS } from './data.js';
+import { BREADS, NEIGH, NEIGH_ORDER } from './data.js';
 
 export const routes=['El molino del aire','Las islas de sal','El bosque del eco','El faro de nieve'];
 // Remitente, título, mensaje de ida y vuelta, regla local y objetivos simultáneos.
@@ -62,7 +62,7 @@ export const plans={
  charm:['Flor en la solapa','Dos monedas más por venta perfecta.','girasol'],
  speed:['Botas de siete leguas','Te mueves un 30 % más rápido.','t_fama'],
  fuel:['Brasas eternas','El fuego nunca baja del 80 %.','t_lena'],
- pride:['Mesa de gala','Dos monedas de propina extra por pan de 3 estrellas.','farolillos'],
+ pride:['Suerte de pato','Dos monedas de propina extra por pan de 3 estrellas.','farolillos'],
  friends:['Puertas abiertas','Cuatro clientes más y un 50 % más de paciencia.','terraza'],
 };
 export const upgrades=[
@@ -113,24 +113,32 @@ export function visitor(day){
 function conflict(d,k){
   return d.rule==='light'&&k==='rise'||d.rule==='speed'&&k==='speed'||d.rule==='gold'&&k==='care';
 }
-export function offers(day,success,bonus){
-  const d=episode(day), options=Object.keys(plans).filter(k=>
-    !(conflict(d,k)||k===bonus||day<3&&k==='fuel'));
-  let seed=(day*30991)>>>0;
-  for(let i=options.length-1;i>0;i--){
-    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-    const j=seed%(i+1);
-    [options[i],options[j]]=[options[j],options[i]];
-  }
-  return options.slice(0,success?3:2);
+
+// ---------- quien pasa de noche ----------
+// Lo que cada cual deja hecho a cambio de un pan. El segundo es para las noches
+// en que el primero no serviría de nada al día siguiente.
+export const OFICIO={
+  lana:['charm','pride'],tejo:['bulk','fuel'],brinco:['speed','friends'],charca:['care','bulk'],
+  pua:['rise','charm'],zarza:['friends','speed'],ulular:['fuel','care'],patos:['pride','charm'],
+};
+export function ayuda(nb,day,bonus){
+  const d=episode(day);
+  return [...OFICIO[nb],'bulk','charm'].find(k=>!(conflict(d,k)||k===bonus||day<3&&k==='fuel'));
+}
+/** Quién pasa a por ese pan: de los que lo adoran, quien lleve más noches sin venir. Lo que no quiere nadie, los patos. */
+export function visita(S,pan,day,ocupados=[]){
+  const vino=S.velada?.vino||{};
+  const l=NEIGH_ORDER.filter(id=>pan&&S.met[id]&&NEIGH[id].favs.includes(pan)&&!ocupados.includes(id));
+  const turno=id=>(vino[id]||0)*10+(NEIGH_ORDER.indexOf(id)+day)%7;
+  return l.sort((a,b)=>turno(a)-turno(b))[0]||'patos';
 }
 export function beginPost(S){
   const post=S.post ||= {count:0,album:{}};
   const d=episode(S.day);
   if(post.day!==S.day){
-    const plan=post.booking?.day===S.day?post.booking.plan:null;
-    const bonus=post.booking?.day===S.day?post.booking.bonus:null;
-    Object.assign(post,{day:S.day,plan,bonus,visit:null,power:post.count,progress:{},kinds:[],sales:[],called:0,won:false,booking:null});
+    const cita=post.booking?.day===S.day?post.booking:{};
+    const plan=cita.plan||null,bonus=cita.bonus||null,cena=cita.nb?{nb:cita.nb,pan:cita.pan}:null;
+    Object.assign(post,{day:S.day,plan,bonus,cena,visit:null,power:post.count,progress:{},kinds:[],sales:[],called:0,won:false,booking:null});
   }
   const active=[post.plan,post.bonus].filter(k=>Object.hasOwn(plans,k));
   return {...d,active,guest:visitor(S.day),keep:d.rule==='gold'||active.includes('care'),
