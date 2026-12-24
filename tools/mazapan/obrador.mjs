@@ -77,4 +77,28 @@ function boteutensilios(){
   for(let i=0;i<10;i++){const a=i/10*TAU;gr.push({p:[cos(a)*.1005,.170,sin(a)*.1005],n:[cos(a),0,sin(a)],r:[.0125,.0042,.0125],col:ROJO,rug:.5});}
   return suelto([{id:'v',h:.0112,error:.0011,rug:.36,col:(x,y,z)=>y>.140&&y<.200?CREMA:MARC,partes:[P(v,0,0)]},{id:'m',h:.0098,error:.0010,rug:.62,col:MIEL,partes:made},{id:'b',h:.0064,error:.0008,rug:.28,col:(x,y,z,nx,ny)=>mez(hx('#a9a5ab'),hx('#f1edec'),clamp(.5+ny*.5,0,1)),partes:[0,1,2].map(var_)}],gr,{luz:.28});
 }
-export const OBRADOR={mesaobrador,tablamasa,gradilla,amasadora,amasadoragancho,bascula,basculaaguja,basculaplato,cuencoharina,boteutensilios};
+// ---------- la pizarra de la entrada ----------
+/** El caballete, visto de frente y sin inclinar: patas, marco, el cajetín de las tizas y una barra de pan por cornisa. */
+function pizarra(){
+  const pata=s=>P(dedo([s*.742,.030,0],[s*.742,1.500,0],.040,.037),0,0),pie=s=>P(huevo([s*.742,.030,.004],[.062,.034,.066]),0,0);
+  const marco=[P(dedo([-.735,.335,.010],[.735,.335,.010],.034),0,0),P(dedo([-.735,1.385,.010],[.735,1.385,.010],.032),0,0)];
+  const cajetin=junta(.012,bloque([0,.268,.090],[.690,.015,.072],.012),dedo([-.685,.288,.156],[.685,.288,.156],.017)),men=s=>P(junta(.02,dedo([s*.56,.262,.030],[s*.56,.196,.006],.022,.016)),0,0);
+  // La barra: cuatro greñas y las puntas tostadas.
+  const TA=[-.45,-.15,.15,.45],barra=rugoso(junta(.05,huevo([0,1.508,.002],[.700,.094,.094]),dedo([-.52,1.506,0],[.52,1.506,0],.083)),(x,y,z)=>{let g=0;for(const t of TA){const u=(x-t)*.86+(z-.02)*.62+(y-1.55)*.25,v=(z-.02)*.86-(x-t)*.5;g=max(g,(1-paso(.012,.036,abs(u)))*(1-paso(.070,.110,abs(v)))*paso(1.50,1.56,y));}return .024*g+.0018*ruido(x*22,y*22,z*22);},.03);
+  const cb=(x,y,z,nx,ny)=>{let g=0;for(const t of TA){const u=(x-t)*.86+(z-.02)*.62+(y-1.55)*.25,v=(z-.02)*.86-(x-t)*.5;g=max(g,(1-paso(.016,.034,abs(u)))*(1-paso(.070,.105,abs(v)))*paso(1.50,1.555,y));}return mez(mez(hx('#e79a45'),hx('#b4602a'),clamp(paso(.36,.70,abs(x))*.75+(.5-ny*.5)*.5,0,1)),hx('#ffe2ab'),g*.92);};
+  const gr=[];for(const s of [-1,1])for(const [y,r] of [[.335,.0165],[1.385,.0165]])gr.push({p:[s*.742,y,.040],n:[0,0,1],r:[r,.010,r],col:ORO,rug:.3,fino:1});
+  // Una espiga tallada en cada pata y harina en el pan.
+  for(const s of [-1,1])for(let i=0;i<5;i++)for(const k of [-1,1])gr.push({p:[s*.742+k*.0125,.80+i*.030,.0385],n:[k*.2,0,1],giro:k*.55,r:[.0070,.0035,.0140],col:hx('#ffd58c'),rug:.7});
+  return suelto([{id:'p',h:.0215,error:.0017,rug:.62,col:(x,y,z)=>NOGALY(x,y,z),partes:[pata(-1),pata(1),pie(-1),pie(1)]},{id:'m',h:.0175,error:.0014,rug:.58,col:MIEL,partes:[...marco,P(cajetin,0,0),men(-1),men(1)]},{id:'t',h:.0260,error:.0014,rug:.92,col:hx('#35503f'),partes:[P(bloque([0,.860,-.002],[.712,.512,.024],.010),0,0)]},{id:'b',h:.0170,error:.0014,rug:.70,col:cb,partes:[P(barra,0,0)]}],gr,{luz:.42});
+}
+/** Las patas de atrás. Cuelgan de la bisagra, que es el origen. */
+const pizarratras=()=>suelto([{id:'p',h:.0215,error:.0017,rug:.62,col:(x,y,z)=>NOGALY(x,y,z),partes:[...[-1,1].map(s=>P(dedo([s*.60,0,0],[s*.60,-1.545,0],.032,.034),0,0)),P(dedo([-.60,-.92,0],[.60,-.92,0],.025),0,0),P(dedo([-.66,-.01,0],[.66,-.01,0],.028),0,0)]}],[],{luz:.42});
+/** Una tiza gastada por la punta. El origen está en la punta, que mira hacia abajo. */
+const barrita=col=>()=>suelto([{id:'t',h:.0066,error:.0007,rug:.96,col:(x,y,z)=>mez(col,CREMA,.25*ruido(x*60,y*60,z*60)+.12),partes:[P(rugoso(dedo([0,.012,0],[.002,.118,0],.0135,.0165),(x,y,z)=>.0012*ruido(x*90,y*90,z*90)),0,0)]}],[]);
+/** El currusco que hace de borrador: la corteza en la palma, la miga contra la pizarra. */
+function currusco(){
+  const pan=rugoso(corta(huevo([0,0,.012],[.108,.082,.098]),forma((x,y,z)=>-z-.004,[0,0,0],9),.014),(x,y,z,k)=>z<.012?.0045*ruido(x*34,y*34,3)+.004*max(0,ruido(x*70,y*70,8)):.0016*ruido(x*24,y*24,z*24),.01),gr=[];
+  for(let i=0;i<9;i++){const a=i*2.4,r=.018+.058*((i*37%10)/10);gr.push({p:[cos(a)*r*1.15,sin(a)*r*.86,-.006],n:[0,0,-1],giro:a,r:[.010+.005*(i%3),.0032,.0075],col:hx('#e9c78e'),rug:.95});}
+  return suelto([{id:'c',h:.0085,error:.0009,rug:.78,col:(x,y,z,nx,ny,nz)=>{const m=1-paso(.004,.022,z);return mez(mez(mez(hx('#df9142'),hx('#a2531f'),clamp(paso(.03,.105,z)+.2*ruido(x*20,y*20,z*20),0,1)),hx('#ffe0a6'),(1-paso(.006,.016,abs(abs(x+y*.35)-.036)))*paso(.045,.07,z)*(1-paso(.045,.066,abs(y)))*.9),hx('#fff0cf'),m*(.75+.25*clamp(-nz,0,1)));},partes:[P(pan,0,0)]}],gr,{luz:.30});
+}
+export const OBRADOR={mesaobrador,tablamasa,gradilla,amasadora,amasadoragancho,bascula,basculaaguja,basculaplato,cuencoharina,boteutensilios,pizarra,pizarratras,tizab:barrita(hx('#fbf6e8')),tizaa:barrita(hx('#ffd15e')),tizar:barrita(hx('#ff9384')),tizav:barrita(hx('#9fdcb6')),currusco};

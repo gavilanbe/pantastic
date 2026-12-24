@@ -9,7 +9,12 @@ import { untar, GUSTOS } from './untar.js';
 import { atar } from './atar.js';
 import { ofrecer } from './ofrecer.js';
 
-export const dealPrice=(S,R,id,loaf,priceOf,toqueK)=>Math.round(priceOf(id)*(loaf.burnt?.5:loaf.old?.6:1)*(R.antojo===id?1.25:1)*(R.fair?1.1:1)*(R.oferta===id?.9:1)*toqueK(loaf.tq))+(loaf.crisp?1:0)+(loaf.signature===true?2:loaf.signature||0);
+export function dealPrice(S,R,id,loaf,priceOf,toqueK){
+  let p=Math.round(priceOf(id)*(loaf.burnt?.5:loaf.old?.6:1)*(R.antojo===id?1.25:1)*(R.fair?1.1:1)*toqueK(loaf.tq));
+  // Una rebaja se nota: por barato que sea el pan, baja al menos una moneda.
+  if(R.oferta===id&&(R.reclamo||'rebaja')==='rebaja'&&p>1)p=Math.min(p-1,Math.round(p*.9));
+  return p+(loaf.crisp?1:0)+(loaf.signature===true?2:loaf.signature||0);
+}
 
 /** Se atiende siempre en el centro del mostrador: quien ocupe ese sitio lo cede. */
 function alCentro(R, c) {

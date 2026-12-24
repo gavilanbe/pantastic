@@ -59,6 +59,7 @@ const FX = {
   meh: () => tone({ f: 300, to: 230, d: 0.18, g: 0.12, type: 'triangle' }),
   coin: () => { tone({ f: M(88), d: 0.09, g: 0.13, type: 'square', lp: 5000 }); tone({ f: M(93), t: ac.currentTime + 0.07, d: 0.4, g: 0.14, type: 'square', lp: 5000 }); },
   ding: () => { for (const [f, g] of [[M(84), 0.25], [M(84) * 2.76, 0.1], [M(84) * 5.4, 0.05]]) tone({ f, d: 1.6, g }); },
+  tiza: () => { noise({ f: 2500 + Math.random() * 1500, fTo: 1900, q: 1.6, d: 0.06 + Math.random() * 0.04, g: 0.05 }); noise({ f: 700, d: 0.03, g: 0.035 }); },
   tick: () => tone({ f: M(96), d: 0.05, g: 0.1, type: 'square', lp: 4000 }),
   bell: () => { tone({ f: M(86), d: 0.9, g: 0.12 }); tone({ f: M(91), t: ac.currentTime + 0.14, d: 1.1, g: 0.12 }); },
   page: () => noise({ f: 2500, fTo: 900, d: 0.16, g: 0.1, q: 0.7 }),

@@ -114,7 +114,22 @@ no han vuelto dejan la silueta en la madera, y así se ve lo que falta sin decir
 - La amasadora tiene cara y sitio en la mesa. Si trabaja ella, los ingredientes saltan a
   su cuenco y Pan no se mueve de allí.
 
-**Decisiones que importan**: qué pan, con qué olor, para quién; si aguantas una
+### La pizarra
+
+Por la mañana dice el día, lo que apetece y lo que pasa en el pueblo. A la pata van
+pinchados los encargos, en papel, y se quitan al entregarlos. Lo que se dibujó ayer se
+adivina debajo.
+
+- La oferta se hace a mano: Pan borra con un currusco, dibuja el pan y tú pintas encima.
+  Lo que pintes se queda todo el día, y se puede volver a pintar cuando no hay nadie.
+- Tres reclamos, y ninguno es el bueno siempre:
+  - **Más barato.** Menos dinero por pan y dos clientes más.
+  - **Recién hecho.** Mismo precio. El que aún humea deja propina y cariño; dura hora y
+    media en la cesta, así que pide hornadas cortas y seguidas.
+  - **El 2.º, a mitad.** Se llevan dos si hay de sobra. Lo encargado no se toca.
+- Los tres primeros que pasan por delante dicen algo del dibujo. Solo si lo hay.
+
+**Decisiones que importan**: qué pan, con qué olor, para quién; con qué reclamo; si aguantas una
 bocanada más; si sales ahora o esperas al horno.
 
 **Lo que se quita de en medio**: Verbena, Retos, Correo y Mapa dejan de ser botones

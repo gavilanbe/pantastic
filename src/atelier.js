@@ -261,7 +261,7 @@ function equipment(W,F,H,D,K,print){
   block(K,[.378,1.637,.145],[.051,.394,.387,.019],cream);
   print(K,2,[.354,1.64,.148],.359,.38,[0,-PI/2,0]);
 }
-function shop(B,sh,bd,ck,print,deco){
+function shop(B,sh,ck,print,deco){
   // Aparador de listones, tarros de mermelada y encajes de los estantes.
   for(let k=0;k<16;k++)block(sh,[-1.685+.225*k,1.584,-.044],[.223,2.493,.051,.019],k%2?green:'#348376');
   block(sh,[0,.619,.13],[3.61,.746,.48,.036],wood);
@@ -294,7 +294,6 @@ function shop(B,sh,bd,ck,print,deco){
   }
   ring(ck,[0,0,.072],.368,.022,honey);
   pole(ck,[0,0,.115],.039,.044,red,front);
-  for(const x of [-.662,.662])for(const y of [.348,1.359])bead(bd,[x,y,.043],[.027,.028,.017],gold);
   print(B,0,[-4.3,.132,-2.9],2.386,3.18,up);
   for(const s of [-1,1])for(let i=0;i<20;i++)
     block(B,[-5.427+i*.118,.117,-2.9+s*1.644],[.066,.018,.116,.007],i%2?cream:honey);
@@ -305,9 +304,9 @@ function shop(B,sh,bd,ck,print,deco){
     block(B,[x,1.089,-2.641],[.13,.052,6.592,.02],maple);
   }
 }
-export function fitWorkshop(B,W,{C,reg,M,F,H,D,K,sh,front,ck,deco}){
+export function fitWorkshop(B,W,{C,reg,M,F,H,D,K,sh,ck,deco}){
   const print=prints();
   floorShade(B);counter(W,C,reg,print);bench(M,print);
-  equipment(W,F,H,D,K,print);shop(B,sh,front,ck,print,deco);
+  equipment(W,F,H,D,K,print);shop(B,sh,ck,print,deco);
 }
 

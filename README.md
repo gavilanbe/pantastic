@@ -14,8 +14,9 @@ Cada mañana Pan escribe el día con el dedo en la harina de la mesa: un dibujo,
 2. **Sal mientras duerme.** Hay leña, molino, huerta, colmena, río, patos y un gato. Y olores.
 3. **Corta y hornea.** El corte lo dibujas tú el primer día y es tuyo para siempre: sale en tus panes, en el papel y en el tejado. Desde dentro del horno mueves la pala, echas vapor y sacas la bandeja en su punto.
 4. **Que huela.** El olor sale por la chimenea y trae a quien le gusta. Nadie dice cuál es el suyo: hay que escucharles y probar.
-5. **Vende y cierra.** Atiende el mostrador, haz caja y mira por la ventana cuánto pueblo hay hecho.
-6. **Deja un pan en el banco.** Quien venga a por él te dejará algo hecho para mañana.
+5. **Escribe la pizarra.** Elige pan y reclamo: más barato, recién hecho o el segundo a mitad. Pan lo dibuja con tiza y tú pintas encima lo que quieras.
+6. **Vende y cierra.** Atiende el mostrador, haz caja y mira por la ventana cuánto pueblo hay hecho.
+7. **Deja un pan en el banco.** Quien venga a por él te dejará algo hecho para mañana.
 
 ### El mostrador
 

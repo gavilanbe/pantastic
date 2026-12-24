@@ -91,12 +91,7 @@ body:has(#dialog:not(.hide)) #tools { visibility:hidden }
 .club-seals i { display:grid; place-items:center; width:10%; aspect-ratio:1; border-radius:50%; font:700 15px var(--font); color:#f1ddaf; border:2px dashed #c3bb91 }
 .club-seals .ink { background:#ffdf7b; color:#93402c; border:2px solid #fff0c1 }
 .paper .troph { grid-template-columns:repeat(8,1fr) }
-.rcard .nm { font-size:19px; height:28px; white-space:normal; line-height:1.05 }
-.rcard { background-image:var(--grain),linear-gradient(transparent 0 44px,#efb8a8 44px 46px,transparent 46px) }
-.rcards { padding-top:40px }
-.rcard img.b { margin-top:0; width:104px; height:104px }
-.rcard.sel { transform:translateY(-9px) scale(1.05) }
-.rcard .out { font-size:15px; color:#81573a }
+
 @media (max-width:740px) {
   .club-body { grid-template-columns:1fr }
   .club-body section { gap:8px }
@@ -123,7 +118,7 @@ body:has(#dialog:not(.hide)) #tools { visibility:hidden }
 
 /* Un mismo tamaño útil para el papel en todos los niveles de zoom. */
 .paper { width:min(900px,calc(93 * var(--vw))) }
-.board { width:min(1100px,calc(94 * var(--vw))) }
+
 .shop { width:min(1080px,calc(94 * var(--vw))) }
 .paper.pause { width:min(760px,calc(92 * var(--vw))); max-height:none }
 #modal:has(.pause) { overflow:auto; align-items:safe center; padding:24px 0 }
@@ -135,16 +130,13 @@ body:has(#dialog:not(.hide)) #tools { visibility:hidden }
 .pause .ctl { margin:7px 0 }
 .pause .bfoot { border-top:2px dashed var(--line); margin-top:10px }
 .pause .psave .pb { flex-wrap:wrap }
-.rcard.no { filter:none }
-.rcard.no img.b { filter:saturate(.6) }
-.rcard.no .out { color:#a83221; background:#ffe5cb; border-radius:20px; padding:3px; margin:5px -5px 0 }
-.rcard { scroll-margin-block:40px }
+
 .shop #pay:disabled { filter:grayscale(.45); cursor:default; opacity:.72 }
-body.small .rcards { padding:34px 14px; gap:32px 15px }
+
 @media (max-width:650px) and (orientation:portrait) {
-  body.small .sheet.pause, body.small .book, body.small .board { zoom:.72; width:126vw }
+  body.small .sheet.pause, body.small .book{ zoom:.72; width:126vw }
   body.small .sheet.pause { padding:21px 18px }
-  .pause .bfoot .grow,.pause .psave .ph,.book .rings,.book .hint-keys,.board .hint-keys,.shop .hint-keys { display:none }
+  .pause .bfoot .grow,.pause .psave .ph,.book .rings,.book .hint-keys,.shop .hint-keys { display:none }
   .pause .ctl { grid-template-columns:auto 1fr }
   .pause .btn.sm { padding:9px 13px; margin-bottom:4px }
   .pause .bfoot button { flex:1; font-size:18px; padding-inline:10px }
@@ -165,18 +157,14 @@ body.small .rcards { padding:34px 14px; gap:32px 15px }
   .shop .prod .pi { width:107px; height:107px }
   .shop .prod .pn,.shop .ksay { font-size:19px }
   .shop .prod .minus { width:36px; height:36px; font-size:28px; line-height:36px }
-  body.small .board .rcards { max-height:100dvh; gap:35px 20px }
+
   #ui:has(#batches:not(:empty)) #toasts { bottom:auto; top:190px }
 }
 @media (prefers-reduced-motion:reduce) {
   .duckling,.sails,#next-stop,.bpage.r.turn,.sheet { animation:none!important }
-  .rcard,#tools button { transition:none }
+  #tools button { transition:none }
 }
 
-@media (max-aspect-ratio:1/1) {
-
-  .board .x { top:-22px; right:-8px }
-}
 @media(min-width:651px) {
   .pause.paper { padding:15px 26px 18px }
   .pause.paper .sub { margin:0 0 7px }

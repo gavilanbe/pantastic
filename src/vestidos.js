@@ -26,14 +26,6 @@ export const VESTIDOS = [
     ['.te-dias button', { ...KRAFT, z: -10, comba: 2, r: 4, alza: si('.on'), c1: (el) => el.matches('.on') ? '#ffd98c' : '#ecd0a0', c2: (el) => el.matches('.on') ? '#eaa945' : '#cfa56a', clave: (el) => el.className, con: (w, h) => pinzas(w, h, { n: 1, s: 17, x: 0 }) }],
     ['.te-tira', { ...BOTON, z: 4, claro: FRESA, canto: FRESA2, tueste: (el) => el.matches('.va') ? 1 : .16, clave: (el) => el.className }], ['footer .btn', { ...BOTON, z: 4 }],
   ] },
-  // Mesa de amasar.
-  { de: '.recipe-board', giro: -1.4, piezas: [
-    [':hoja', { ...HOJA, t: 'madera', ...M.clara, tam: 118, r: 30, g: 30, bis: 7, onda: 1.2, m: [10, 10] }],
-    ['.folio-head', { t: 'madera', ...M.verde, ...TIZA, tam: 200, r: 16, g: 14, bis: 5, onda: 1.4, z: -14, quieto: 1, m: [-6, -2, 0, -2], con: (w, h) => clavos(w, h, 15) }], ['.folio-head h2', TIT2],
-    ['.rcard', { t: 'bollo', r: 20, g: 13, claro: DORADO, canto: CANTO, z: -28, alza: si('.sel'), tueste: (el) => el.matches('.sel') ? .95 : el.matches('.no') ? 0 : .16, hincha: hinchado }],
-    ['.rcard img.b', { t: 'pan', z: -2, k: 1.15, alza: dentro('.rcard', '.sel'), sel: dentro('.rcard', '.sel'), crudo: dentro('.rcard', '.no'), quieto: 1 }],
-    ['.rcard .tag', { t: 'bollo', r: 9, g: 6, claro: FRESA, canto: FRESA2, tueste: .9, z: -6, quieto: 1, m: [2, 1], tinta: '#fff6e0' }],
-  ] },
   // El puesto de Pipa: cajones de madera bajo un toldo.
   { de: '.shop', giro: 1.2, piezas: [
     [':hoja', { ...HOJA, t: 'madera', ...M.nogal, tam: 104, r: 18, g: 34, bis: 7, onda: 1, m: [12, 8] }],

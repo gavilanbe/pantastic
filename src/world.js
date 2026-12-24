@@ -20,6 +20,7 @@ import { hazHorno, llamas } from './horno.js';
 import { butterfly } from './wildlife.js';
 import { makeItem } from './items.js';
 import { levantaObras, hazReforma, hazCarrete, hazRincon } from './obras.js';
+import { hazCaballete, pasoCaballete } from './pizarra.js';
 import { hazGradilla } from './gradilla.js';
 
 abreLibro(COSAS);
@@ -293,19 +294,8 @@ function bakery() {
   for (const [id, x, row, up] of deco) { const b = makeBread(id); b.position.set(x, 1.135 + row * 0.72, 0.12); b.scale.setScalar(0.9); if (up) { b.scale.setScalar(0.78); b.rotation.y = 0.12; } else b.rotation.y = x; sh.add(b); }
   for (let i = 0; i < 4; i++) { const j = group({ parent: sh, p: [-1.35 + i * 0.9, 2.53, 0.1] }); mesh(G.cyl(0.15, 0.13, 0.3, 12), mat(['#e9785e', '#ffd166', '#9ad1c0', '#c9a0dc'][i], { rough: 0.35, transparent: true, opacity: 0.92 }), { parent: j, p: [0, 0.15, 0] }); mesh(G.cyl(0.16, 0.16, 0.06, 12), woodD, { parent: j, p: [0, 0.32, 0] }); }
   { const r = rotuloFijo('Pantastic!', { alto: .46, arco: .05 }); r.position.set(-4.4, 3.12, -6.0); Tr.add(r); }
-  // pizarra del día: caballete de cara a la entrada, con sus cuatro patas en el suelo
-  W.boardTex = canvasTex(512, 384, (g) => { g.fillStyle = '#3d5a4c'; g.fillRect(0, 0, 512, 384); });
-  W.boardPos = [-5.15, -0.55];
-  const bd = group({ parent: B, p: [W.boardPos[0], 0.1, W.boardPos[1]], r: [0, 0.38, 0] });
-  const front = group({ parent: bd, r: [-0.2, 0, 0] });
-  mesh(G.box(1.5, 1.14, 0.06, 0.03), woodD, { parent: front, p: [0, 0.86, 0] });
-  mesh(G.plane(1.36, 1.0), basic('#ffffff', { map: W.boardTex }), { parent: front, p: [0, 0.86, 0.034], cast: false });
-  for (const sx of [-1, 1]) mesh(G.box(0.075, 1.52, 0.075, 0.02), woodM, { parent: front, p: [sx * 0.73, 0.74, -0.01] });
-  mesh(G.box(1.42, 0.05, 0.13, 0.02), woodM, { parent: front, p: [0, 0.27, 0.07] });
-  mesh(G.box(0.12, 0.03, 0.03, 0.01), cream, { parent: front, p: [-0.3, 0.31, 0.09], r: [0, 0.3, 0] }); mesh(G.box(0.09, 0.03, 0.03, 0.01), mat('#ffb3c9'), { parent: front, p: [0.25, 0.31, 0.08], r: [0, -0.4, 0] });
-  const back = group({ parent: bd, p: [0, 1.47, -0.3], r: [0.3, 0, 0] });
-  for (const sx of [-1, 1]) mesh(G.box(0.07, 1.54, 0.07, 0.02), woodD, { parent: back, p: [sx * 0.6, -0.77, 0] });
-  mesh(G.box(1.27, 0.06, 0.06, 0.02), woodD, { parent: back, p: [0, -0.9, 0] }); mesh(G.box(1.5, 0.08, 0.1, 0.03), woodM, { parent: bd, p: [0, 1.47, -0.3] });
+  // la pizarra: caballete de cara a la entrada
+  W.boardPos = [-5.15, -0.55]; W.pizarra = hazCaballete(B, [W.boardPos[0], 0.1, W.boardPos[1]], .38);
   W.circles.push([W.boardPos[0], W.boardPos[1] - 0.3, 0.62]);
   // reloj
   const ck = group({ parent: Tr, p: [-1.9, 3.25, -6.0] });
@@ -398,7 +388,7 @@ function bakery() {
   for (let i = 0; i < 3; i++) { for (const sx of [-1, 1]) mesh(G.box(0.04, 0.04, 1.0, 0.012), steel, { parent: K, p: [sx * 0.33, 0.42 + i * 0.5, 0] }); mesh(G.box(0.66, 0.015, 1.0, 0.005), mat('#cfd8df', { rough: 0.4, metal: 0.4 }), { parent: K, p: [0, 0.425 + i * 0.5, 0] }); W.cartSlots.push({ p: [5.9, 0.56 + i * 0.5, -0.45], holder: group({ parent: B, p: [5.9, 0.545 + i * 0.5, -0.45], r: [0, Math.PI / 2, 0], s: 0.98 }) }); }
   for (const sz of [-1, 1]) mesh(G.box(0.76, 0.04, 0.04, 0.012), steel, { parent: K, p: [0, 1.88, sz * 0.5] });
   W.obstacles.push([5.45, -1.0, 6.4, 0.12]);
-  fitWorkshop(B,W,{C,reg,M,F,H,D,K,sh,front,ck,deco});
+  fitWorkshop(B,W,{C,reg,M,F,H,D,K,sh,ck,deco});
   W.muestras = hazGradilla(Tr);
   hazReforma(W, B); hazCarrete(W, B);
   // paredes
@@ -913,20 +903,9 @@ export function updateWorld(dt, hour, o = {}) {
   if (W.mixerSpin > 0) { W.mixerSpin -= dt; W.mixerHook.rotation.y += dt * 22; W.mixer.rotation.z = Math.sin(t * 40) * 0.012; } else W.mixer.rotation.z = 0;
   for (const m of W.findMesh) if (m.visible) { m.rotation.y = t * 2; m.position.y = 0.35 + Math.sin(t * 3 + m.position.x) * 0.08; }
   W.hh.rotation.z = -(hour % 12) / 12 * Math.PI * 2; W.mh.rotation.z = -(hour % 1) * Math.PI * 2;
-  moverCielo(W, dt, hour, o);
+  moverCielo(W, dt, hour, o); pasoCaballete(W.pizarra, dt, o.wind ? 1 : 0);
   // La chimenea no miente: si no hay lumbre, no hay humo.
   { const f = W.sinHumo ? 0 : Math.min(1, o.fire ?? 1); smokeT -= dt; if (f > .06 && smokeT < 0) { smokeT = .62 - .36 * f; burst('steam', W.chimney[0], W.chimney[1], W.chimney[2], 1, { spread: .3, tam: 1 + f }); } }
-}
-/** Dibuja la pizarra del día. */
-export function drawBoard(title, lines) {
-  const g = W.boardTex.userData.g;
-  g.fillStyle = '#3d5a4c'; g.fillRect(0, 0, 512, 384);
-  g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % 512, (i * 53) % 384, 90, 8);
-  g.textAlign = 'center'; g.fillStyle = '#fff6da'; g.font = '800 50px "Baloo 2", ui-rounded, "Arial Rounded MT Bold", sans-serif'; g.fillText(title, 256, 70, 470);
-  g.strokeStyle = '#ffd98a'; g.lineWidth = 5; g.setLineDash([14, 10]); g.beginPath(); g.moveTo(70, 96); g.lineTo(442, 96); g.stroke(); g.setLineDash([]);
-  g.font = '700 38px "Baloo 2", ui-rounded, "Arial Rounded MT Bold", sans-serif';
-  lines.forEach((l, i) => { g.fillStyle = ['#ffd98a', '#ffffff', '#ffc2c2', '#c9f0d0'][i % 4]; g.fillText(l, 256, 160 + i * 62, 470); });
-  W.boardTex.needsUpdate = true;
 }
 /** Colisión de un círculo (radio r) contra el decorado; devuelve posición corregida. */
 export function collide(x, z, r = 0.3, zone = null) {

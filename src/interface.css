@@ -41,7 +41,7 @@ body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#
 @media(max-width:365px){#hud #tools{zoom:.62}}
 @media(max-height:500px){#hud #tools{zoom:.63}}
 /* Encabezados y pie fijo de las hojas de trabajo */
-#modal .sheet:is(.agenda,.pause,.atlas,.shop,.recipe-board,.closing){
+#modal .sheet:is(.agenda,.pause,.atlas,.shop,.closing){
  zoom:1;display:flex;flex-direction:column;width:min(820px,100vw - 32px);max-height:calc(100dvh - 38px);max-width:unset;box-sizing:border-box;
  border:3px solid #fffae7;border-radius:23px;background:var(--sheet) var(--grain);box-shadow:0 5px #d79b5f,0 9px #673825,0 22px 48px #36160870;padding:0;color:var(--ink);font:600 16px/1.26 var(--font)
 }
@@ -51,7 +51,7 @@ body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#
 .folio-head small{color:#953f28;letter-spacing:1px;font:800 13px/1.2 var(--font);text-transform:uppercase}
 #modal .folio-head h2{color:inherit;text-align:left;font:800 32px/1.04 var(--font);margin:0}
 .folio-head>b{margin-left:auto;background:#ffe0a2;border:2px solid #f3c172;padding:6px 12px;border-radius:99px;white-space:nowrap;font-size:19px}
-#modal .sheet:is(.agenda,.pause,.atlas,.shop,.recipe-board,.closing)>.x{top:13px;right:13px;width:40px;height:40px;font-size:18px}
+#modal .sheet:is(.agenda,.pause,.atlas,.shop,.closing)>.x{top:13px;right:13px;width:40px;height:40px;font-size:18px}
 .agenda footer,.pause .bfoot,.closing footer{border-top:2px dashed var(--fold);padding-block:12px 17px}
 .agenda footer button:last-child,.pause .bfoot button:last-child{margin-left:auto}
 .agenda-body{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;overflow:auto;min-height:0;padding:16px 22px 22px}
@@ -73,147 +73,40 @@ body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#
 .in-stock img{width:36px;height:36px}
 .agenda p{color:var(--nut);margin:4px 0}
 @media(max-width:650px),(max-height:500px){
- #modal .sheet:is(.agenda,.pause,.atlas,.shop,.recipe-board,.closing){width:calc(100vw - 16px);max-height:calc(100dvh - 22px);border-radius:16px;font-size:14px}
+ #modal .sheet:is(.agenda,.pause,.atlas,.shop,.closing){width:calc(100vw - 16px);max-height:calc(100dvh - 22px);border-radius:16px;font-size:14px}
  .folio-head,.agenda footer,.pause .bfoot,.closing footer{padding:9px 10px 12px;gap:7px}
  .folio-head{padding-right:57px}
  #modal .folio-head h2{font-size:23px}
  .folio-head>b{font-size:15px;padding:4px 7px}
  .folio-head small{font-size:11px}
  .folio-head .motif{width:34px;height:34px}
- #modal .sheet:is(.agenda,.pause,.atlas,.shop,.recipe-board,.closing)>.x{right:7px;top:7px}
+ #modal .sheet:is(.agenda,.pause,.atlas,.shop,.closing)>.x{right:7px;top:7px}
  .agenda-body{padding:12px;gap:16px}
  .job{padding:8px;gap:8px}
  .job img{width:38px;height:38px}
  .job b{font-size:15px}
  .job small,.job strong{font-size:13px}
- #modal :is(.agenda,.pause,.atlas,.shop,.recipe-board,.closing) .btn{font-size:16px;padding:10px 14px;min-height:41px}
+ #modal :is(.agenda,.pause,.atlas,.shop,.closing) .btn{font-size:16px;padding:10px 14px;min-height:41px}
 }
 @media(max-width:620px){.agenda-body{display:block}.agenda-body aside{margin-top:18px}}
 
-/* Recetario de trabajo. Las existencias, el método y la acción siguen visibles. */
 #modal [hidden]{display:none!important}
-#modal .sheet.recipe-board{width:min(1070px,100vw - 32px);text-align:left}
-#modal .sheet.recipe-board.few{width:min(670px,100vw - 32px)}
-.recipe-board .folio-head{background:#285e53 var(--grain);color:#fff5d8;border-radius:20px 20px 0 0;border-bottom:4px solid #e8ad66}
-.recipe-board .folio-head small{color:#ffd47c}
-.categories,.styles>div{display:flex;align-items:center;margin-left:auto;gap:6px}
-.categories button,.recipe-board .styles button,.recipe-board .tq,.back-table,.atlas-switch button{
+
+.back-table,.atlas-switch button{
  border:0;background:#f2d9a8;border-radius:12px;font:800 16px/1.2 var(--font);padding:9px 14px;cursor:pointer;color:var(--ink);box-shadow:0 2px #c28f5b;white-space:nowrap;transition:background .16s,translate .16s
 }
-.categories button{background:#214d42;color:#ffedc5;box-shadow:0 0 0 1px #fff3cc5c}
-.categories button[aria-pressed=true]{background:#fff1cf;color:var(--ink);box-shadow:0 3px #d3974c}
-:is(.categories,.recipe-board .styles,.atlas-switch) button:hover,.recipe-board .tq:hover,.back-table:hover{translate:0 -2px}
-#modal .recipe-board .styles{display:flex;align-items:center;gap:16px;margin:0;padding:13px 20px;width:auto;max-width:none;flex:none;box-shadow:none;border-radius:0;background-color:#f8e6bf;border-bottom:1px solid var(--fold)}
-.recipe-board .styles>div{margin:0;gap:8px}
-.recipe-board .styles p{margin:0;color:#7a422d;font:650 15px/1.17 var(--font)}
-.recipe-board .styles button.on,.recipe-board .tq.on,.atlas-switch button.on{background:#246858;color:#fff4d8;box-shadow:0 3px #17473d}
-.recipe-board .toques{flex-shrink:0;margin:0;padding:9px 18px;max-width:100%;overflow:auto}
-.recipe-board .tq{font-size:14px;padding:5px 10px}
-#modal .recipe-board .rcards{--cols:5;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));align-content:start;max-height:none;min-height:0;overflow:auto;gap:18px 13px;padding:20px 20px 16px;margin:0;scroll-padding-block:16px}
-#modal .recipe-board.few .rcards{--cols:2}
-#modal .recipe-board.few .rcards:has(.rcard:nth-child(3)){--cols:3}
-.recipe-board .rcards .rcard{
- background:#fffcf0 var(--grain);display:flex;flex-direction:column;justify-content:center;align-items:center;
- width:100%;height:auto;margin:0;padding:10px 6px 8px;gap:3px;scroll-margin:0;rotate:0deg;transform:none;
- border-radius:14px;border:2px solid #edcd96;box-shadow:0 4px #dcb074;position:relative;color:var(--ink);line-height:1.1
-}
-.recipe-board .rcards .rcard.sel{background-color:#fff8df;border-color:#d97b32;box-shadow:0 4px #ad592f,0 0 0 3px #fac05c;transform:translateY(-2px)}
-.recipe-board .rcard:before{display:none}
-.recipe-board .rcard .nm{font:800 17px/1.05 var(--font);white-space:normal;height:34px;display:grid;align-items:center}
-.recipe-board .rcard .tag{font:800 12px/1.3 var(--font);padding:3px 8px;position:absolute;top:-11px;right:5px;color:white;background:#c14e30;rotate:3deg;border-radius:6px;box-shadow:0 2px #92372c}
-.recipe-board .rcard[data-tag=Encargo] .tag{background:#217363;box-shadow:0 2px #124238}
-.recipe-board .rcard img.b{height:82px;width:95%;object-fit:contain;display:block;margin:-6px 0;filter:drop-shadow(0 5px 3px #78381325)}
-.recipe-board.few .rcard img.b{height:145px;margin:0}
-.recipe-board.few .rcard .nm{font-size:22px}
-.recipe-board .rcard .skills{display:grid;place-items:center;white-space:normal;font:700 13px/1.04 var(--font);color:#885332;min-height:27px}
-.recipe-board .rcard .need{min-height:30px;flex-wrap:nowrap;align-items:center;gap:4px}
-.recipe-board .rcard .need .nd{flex:none;width:29px;height:29px}
-.recipe-board .nd img{width:100%;height:100%}
-.recipe-board .nd b{font-size:12px}
-.recipe-board .rcard .out{padding:5px 7px;margin:6px 0 0;font:800 14px/1.1 var(--font);border-radius:8px;color:#245d50;background:#e4eed0}
-.recipe-board .rcard .out .coin{width:16px;height:16px}
-.recipe-board .rcard.no .out{color:#a03928;background:#ffe0c0}
-.recipe-board .rcard.incompatible{opacity:.58}
-.recipe-board footer{display:flex;align-items:center;gap:12px;padding:12px 19px 16px;border-top:2px dashed var(--fold);flex:none}
-.pantry{flex:1}
-.pantry>b{font:800 18px/1.2 var(--font)}
-.pantry>div{display:flex;gap:2px 12px;flex-wrap:wrap;font-size:14px;color:var(--nut)}
-.pantry strong{color:var(--leaf)}
-.pantry .short,.pantry .short strong{color:#b03120}
-#modal .start-recipe.buy{background:#246858;box-shadow:0 4px #18433e}
-.empty-board{padding:32px;text-align:center}
-@media(max-width:980px){#modal .recipe-board .rcards{--cols:4}}
-@media(max-width:815px){
- #modal .recipe-board .rcards{--cols:3}
- .recipe-board .folio-head{flex-wrap:wrap;padding:9px 14px;gap:7px}
- #modal .recipe-board h2{font-size:24px}
- .categories{margin:0 47px 0 auto}
- .recipe-board .styles button,.categories button{padding:8px 10px;font-size:14px}
- .recipe-board .styles p{font-size:13px}
-}
-@media(max-width:630px),(max-height:490px){
- #modal .sheet.recipe-board,#modal .sheet.recipe-board.few{width:calc(100vw - 16px)}
- .recipe-board .folio-head{padding:6px 10px 9px;border-radius:12px 12px 0 0}
- .recipe-board .folio-head .motif{width:32px;height:32px}
- .recipe-board .folio-head small{display:none}
- #modal .recipe-board h2{font-size:21px}
- .recipe-board .styles button,.categories button{font-size:13px;flex:auto;padding:8px 5px}
- #modal .recipe-board .styles{padding:9px 11px;gap:8px}
- .recipe-board .styles p{font-size:13px;line-height:1.12}
- #modal .recipe-board .rcards{gap:16px 10px;padding:16px 11px 12px}
- .recipe-board .rcards .rcard{gap:2px;padding:6px 3px}
- .recipe-board .rcard .nm,.recipe-board.few .rcard .nm{font-size:15px;height:30px}
- .recipe-board .rcard .skills{font-size:12px;min-height:25px}
- .recipe-board .rcard img.b{height:68px}
- .recipe-board.few .rcard img.b{height:88px}
- .recipe-board .rcard .need .nd{width:23px;height:23px}
- .recipe-board .rcard .out{font-size:13px;padding:4px}
- .recipe-board .rcard .tag{font-size:11px;padding:2px 6px}
- .recipe-board footer{padding:9px 10px 12px;gap:7px;flex-wrap:wrap}
- .pantry>b{font-size:15px}
- .pantry>div{font-size:13px;gap:2px 7px}
- .recipe-board .toques{padding:6px 12px}
- .recipe-board .toques>b{display:none}
-}
-@media(max-width:630px){
- #modal .recipe-board .rcards,#modal .recipe-board.few .rcards:has(.rcard:nth-child(3)){--cols:2}
- .categories,.recipe-board .styles>div{width:100%;margin:0;gap:6px}
- #modal .recipe-board .styles{display:grid}
- .pantry{flex-basis:100%}
- .recipe-board footer .btn{flex:1}
-}
-@media(max-height:490px){
- .recipe-board .folio-head{flex-wrap:nowrap;gap:7px}
- .recipe-board .folio-head>.motif{display:none}
- .recipe-board .folio-head .categories{margin-right:44px}
- .recipe-board .styles>div{min-width:273px}
- .recipe-board .rcard .skills,.recipe-board .rcard .need{display:none}
- #modal .recipe-board .rcards{--cols:4}
- .recipe-board .rcard img.b,.recipe-board.few .rcard img.b{height:56px}
- .recipe-board .styles p{font-size:12px}
- .recipe-board footer{padding-block:5px 10px}
- .recipe-board .rcards .rcard{scroll-margin:0}
-}
-@media(max-width:358px){
- .recipe-board .rcard .need .nd{width:20px;height:20px}
- .recipe-board .rcard .out{font-size:12px}
-}
 
-.recipe-board .rcard .need .nd{display:flex;align-items:center;width:auto;height:28px;gap:0;min-width:0;flex-shrink:1}
-.recipe-board .rcard .need .nd img{width:24px;height:26px;object-fit:contain;min-width:0}
-.recipe-board .rcard .need .nd b{position:static;transform:none;width:auto;height:auto;background:none;box-shadow:none;padding:0;min-width:unset;color:#693722;font:800 14px/1 var(--font)}
-.recipe-board .rcard .need .nd.miss b{color:#b22816}
-@media(min-height:600px) and (max-height:765px) and (min-width:900px){
- #modal .recipe-board:not(.few) .folio-head{padding-block:10px}
- .recipe-board:not(.few) .rcard img.b{height:66px}
- .recipe-board:not(.few) .rcard .skills{min-height:17px}
- .recipe-board:not(.few) .rcard .out{margin-top:2px}
-}
+.back-table{position:absolute;left:11px;top:7px;background:#fff2d6}
+:is(.back-table,.atlas-switch button):hover{translate:0 -2px}
+
+.atlas-switch button.on{background:#246858;color:#fff4d8;box-shadow:0 3px #17473d}
+
+
 /* Las baldas se desplazan, el tique se queda a mano. */
 #modal .sheet.shop{width:min(1060px,100vw - 32px);background:#f3ddb6 var(--grain);height:min(800px,100dvh - 38px);border-color:#ffe8b6}
 #modal .shop .awning{height:51px;flex-shrink:0;margin:0;border-radius:20px 20px 0 0}
 #modal .awning>span{font-size:23px;transform:rotate(-1deg);padding:5px 22px}
-.back-table{position:absolute;left:11px;top:7px;background:#fff2d6}
+
 #modal .shop .shop-in{display:flex;flex-direction:row;align-items:stretch;min-height:0;flex:1;background:repeating-linear-gradient(90deg,transparent 0 65px,#b46c3130 65px 66px);margin:0;gap:14px;border:0;box-shadow:none;padding:28px 14px 10px}
 #modal .shop .shelves{min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;gap:1px;padding:0 6px 6px;scrollbar-width:thin;scrollbar-color:#b17c48 #68332415}
 .shop .shelves>*{flex-shrink:0}
@@ -266,6 +159,7 @@ body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#
  #modal .shop .awning{height:45px;border-radius:13px 13px 0 0}
  #modal .shop .awning>span{font-size:17px;padding:6px 9px}
  #modal .shop .back-table{left:4px;font-size:14px;padding:8px;top:5px}
+
  #modal .shop .shop-in{gap:6px;padding:18px 5px 3px}
  #modal .shop .shelves{padding:4px 2px}
  #modal .shop .hint-keys{display:none}
@@ -522,9 +416,7 @@ body.shoot #modal{background:none;backdrop-filter:none}
 #modal .book .doily img,#modal .book .blue img{width:91%;height:91%;object-fit:contain;min-width:0;min-height:0}
 #modal .book .doily,#modal .book .blue{grid-template-columns:100%;grid-template-rows:100%}
 #modal .offer-copy{margin:0;flex:none;padding:11px 20px;background:#ffe6b3;font-size:16px}
-#modal .recipe-board.offer-board .rcard img.b{height:88px;margin:0}
-#modal .offer-board .rcard .out{font-size:14px}
-#modal .offer-board footer .pantry>div{color:var(--nut)}
+
 #modal .paper:not(.pause,.atlas,.club,.market){--soft:#815237;border:3px solid #fff9e6;box-shadow:0 6px #d2975b,0 9px #713d25,0 24px 44px #35160970}
 #modal .paper:not(.pause,.atlas,.club,.market) h2{color:#783d24}
 #modal .paper.side .wt.on{background:#286c5d;color:#fff4d8;box-shadow:0 3px #154e42}
@@ -536,15 +428,14 @@ body.shoot #modal{background:none;backdrop-filter:none}
  #modal .book .big .blue img{width:87%;height:87%}
  #modal .book .bpage .det .big>div:last-child{min-width:0}
  #modal .offer-copy{font-size:14px;padding:8px 11px}
- #modal .recipe-board.offer-board .rcard img.b{height:60px;margin:-4px 0}
- #modal .offer-board .rcard .out{font-size:13px;padding:4px 6px}
+
 }
 @media(max-width:390px){#modal .book .big .blue{width:89px;height:79px}}
 @media(max-height:460px){
  #hud #cal #chalks{gap:7px;top:118px}
  #hud #cal #orders .deliveries{padding:4px 9px;min-height:48px}
  #modal .offer-copy{font-size:13px;padding-block:6px}
- #modal .offer-board .pantry>div{font-size:12px}
+
 }
 
 #modal .sheet.market>.x{z-index:5}

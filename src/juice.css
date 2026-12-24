@@ -6,7 +6,7 @@
 .juice-stamp { translate:-50% -50%; font:800 clamp(24px,4.2vmin,44px)/1 var(--font); color:#ffea85; -webkit-text-stroke:.16em #904425; paint-order:stroke fill; filter:drop-shadow(0 3px #692e20); white-space:nowrap; text-align:center }
 .juice-stamp.soft { color:white; -webkit-text-stroke-color:#3e6657;filter:drop-shadow(0 3px #2b493e) }
 .skills { display:block; font-size:12px; font-weight:800; color:#966038; line-height:1.04; margin:4px -6px 0; min-height:24px }
-.rcard img.b { margin:-5px auto -4px; height:97px }
+
 .pause .classic { cursor:pointer; font-weight:700; display:flex; gap:9px; align-items:center; justify-content:center; padding-top:9px }
 .pause .classic input { height:19px;width:19px; accent-color:#56845b }
 
@@ -30,22 +30,4 @@ body.kneading #call-line { display:none }
 #keys { right:366px }
 #btn-fair { --edge:#873456; background:#cc546a }
 #fair-total { background:#68374a; color:#ffe673; position:absolute; left:-9px; top:-7px; padding:4px 8px; border-radius:12px; font-size:15px }
-
-.styles { background:#fff1cf; color:#7e422d; font:700 17px/1.2 var(--font); padding:10px 20px; margin:13px auto 0; width:max-content; max-width:94%; border-radius:20px; box-shadow:0 4px #b87944 }
-.styles>div { display:flex; gap:9px;justify-content:center }
-.styles button { font:800 18px var(--font); padding:4px 17px; background:#ebd5aa; color:inherit; border:none; border-radius:26px; cursor:pointer }
-.styles button.on { color:#fff9dc; background:#2c7964; box-shadow:0 3px #145044 }
-.styles p { margin:10px 0 0 }
-.board:has(.styles) .rcards { max-height:calc(89 * var(--vh) - 240px) }
-#modal:has(.board) { overflow:auto; align-items:safe center }
-@media(max-width:620px) and (orientation:portrait){
-
-  .board:has(.styles) .rcards { max-height:none }
-}
-@media(max-height:540px) and (orientation:landscape) {
-  .board:has(.styles) .rcards { max-height:none }
-  .board:has(.styles) .head {display:none}
-}
-
-.rcard .hot { top:-10px; right:-8px; rotate:7deg }
 

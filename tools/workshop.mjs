@@ -23,6 +23,7 @@ import {albaChecks} from './alba-checks.mjs';
 import {obrasChecks,veladaChecks,dormidosChecks} from './noche-checks.mjs';
 import {mostradorChecks,atiende} from './mostrador-checks.mjs';
 import {muestrasChecks,muestrasDedo} from './muestras-checks.mjs';
+import {pizarraChecks,pizarraDedo} from './pizarra-checks.mjs';
 import {truequeChecks,ollaChecks,cestasChecks,sacosChecks,zurronDedo} from './zurron-checks.mjs';
 import {amasa,aMaquina,elige,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
@@ -186,6 +187,8 @@ const pruebas={
  zurrondedo:zurronDedo,
  muestras:muestrasChecks,
  muestrasdedo:muestrasDedo,
+ pizarra:pizarraChecks,
+ pizarradedo:pizarraDedo,
  alba:albaChecks,
  verbena:verbenaChecks,
  tombola:tombolaChecks,
