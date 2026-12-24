@@ -508,6 +508,8 @@ function outside() {
   // farolas, bancos, buzón
   lamp(-9.5, 2.55, 0); lamp(9.2, 2.7, Math.PI); lamp(-15.6, 6.5, 0); lamp(17.2, 6.3, Math.PI); lamp(-8.6, -10.4, 0); lamp(19.9, 2.45, Math.PI);
   bench(-10.2, 10.75, Math.PI); bench(-13.9, 7.0, Math.PI / 2); bench(4.2, 6.75, Math.PI);
+  // El banco de la puerta. Un lado tiene cojín y nadie se sienta en él: es el de Hogaza.
+  bench(2.66, 1.14, 0); W.benchSeats.splice(-2, 2); W.banco = { x: 2.66, z: 1.14, suyo: 2.25, pan: 3.09, y: .43 }; pieza('cojin', { p: [2.25, .425, 1.14], r: .08 });
   pieza('buzon', { p: [8.5, 0, 1.5], r: -.3, s: 1.08 });
   W.circles.push([8.5, 1.5, 0.3]);
   // cartel de la panadería

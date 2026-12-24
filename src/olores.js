@@ -58,6 +58,9 @@ let G = null, C = null, T = 0, mano = null; const viajes = new Set(), perennes =
 /** Se monta una vez, con lo que necesita de la partida. */
 export function montaOlores(g) { G = g; C = new Cintas(40); scene.add(C.malla); }
 export const cintas = () => C;
+let callados = false;
+/** Las cintas del pueblo se recogen mientras manda otro olor. */
+export const callaOlores = (v) => { callados = v; };
 export const tengo = (S = G.S) => S.olor ||= [];
 const hora = () => G.R.time / 60;
 /** ¿Está saliendo ahora ese olor en ese sitio? */
@@ -69,7 +72,7 @@ function sale(f) {
 // ---------- las cintas sueltas por el pueblo ----------
 const cerca = (f, d) => abs(f.x - cam.libreX()) < d; cam.libreX = () => cam.libre ? lerp(G.pan.x, cam.libre.mx, cam.libre.mezcla ?? 1) : G.pan.x;
 function pasoFuentes(dt) {
-  const { R, pan } = G, fuera = R && !R.zone && !R.inHome;
+  const { R, pan } = G, fuera = R && !R.zone && !R.inHome && !callados;
   for (const f of FUENTES) {
     f.on = !!fuera && sale(f); const q = f.on && f !== mano?.f ? 1 : 0; f.k = clamp(f.k + (q - f.k > 0 ? dt * .9 : -dt * 1.5), 0, 1);
     const ve = f.k > .01 && cerca(f, 21); if (!ve) { for (const c of f.c) c.suelta(); f.c.length = 0; continue; }
@@ -233,7 +236,9 @@ export function vuela(c, dt) {
 export const soltarVuelo = (c) => { if (c.vuelo) { for (const k of c.vuelo.c || []) k.suelta(); c.vuelo = null; c.ch.flotando = false; } };
 
 // ---------- cada fotograma ----------
-export function pasoOlores(dt) { if (!G || !C) return; T += dt; if (G.R) pasoFuentes(dt); pasoPerennes(dt); for (const v of [...viajes]) v.paso(dt); C.pinta(dt); }
+export function pasoOlores(dt) { if (!G || !C) return; T += dt; if (G.R) pasoFuentes(dt); pasoPerennes(dt); for (const v of [...viajes]) v.paso(dt);
+  // De cerca y en las escenas no se cuela ningún hilo por delante de una cara.
+  C.k = cam.libre && !document.body.classList.contains('en-olor') ? Math.max(0, 1 - cam.libre.mezcla * 1.7) : 1; C.pinta(dt); }
 /** Al empezar el día o cambiar de partida. */
 export function limpiaOlores() { for (const v of [...viajes]) v.quita(); for (const p of perennes.values()) p.c.suelta(); perennes.clear(); for (const f of FUENTES) { for (const c of f.c) c.suelta(); f.c.length = 0; f.k = 0; } }
 export { FUENTES, FORMA, GORDO, TONOS };

@@ -11,7 +11,7 @@ export const TEX = { value: texCorte };
 /** Cada trazo, más fino en las puntas, como lo deja la cuchilla. */
 const punta = (u) => .10 + .90 * Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** .55;
 /** Los pocos puntos guardados, otra vez hechos curva. */
-function curva(t, n = 34) {
+export function curva(t, n = 34) {
   if (t.length < 3) return Array.from({ length: n }, (_, i) => [0, 1].map(k => t[0][k] + (t[1][k] - t[0][k]) * i / (n - 1)));
   const out = [], P = (i) => t[Math.max(0, Math.min(t.length - 1, i))]; for (let i = 0; i < n; i++) { const s = i / (n - 1) * (t.length - 1), j = Math.min(t.length - 2, Math.floor(s)), u = s - j, [a, b, c, d] = [P(j - 1), P(j), P(j + 1), P(j + 2)]; out.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u))); }
   return out;

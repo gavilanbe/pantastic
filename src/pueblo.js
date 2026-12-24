@@ -10,6 +10,8 @@ export const PIEZAS = LIBRO.ids, geometria = LIBRO.geometria;
 const mats = new Map();
 /** Brillo de brasa del horno: 0 apagado, 1 a pleno fuego. */
 export const hornoU = { value: .7 }, dentroU = { value: 1 };
+/** Hasta dónde llega el olor de la llamada: x, z, radio y cuánto manda. Dentro, ventanas encendidas; fuera, a oscuras. */
+export const alcance = new THREE.Vector4(0, 0, 0, 0);
 const LISO = { value: 0 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
 /** Un material por papel (casa, copa, lejos, cielo…): comparten programa y solo cambia el tinte. */
 export function materia(rol = 'cosa') {
@@ -19,16 +21,16 @@ export function materia(rol = 'cosa') {
   m.userData.pieza = true; if (!arriba) m.userData.crudo = true;
   const antes = m.onBeforeCompile;
   m.onBeforeCompile = function (sh) {
-    antes.call(this, sh); sh.uniforms.uNoche = hornal ? hornoU : calorU.noche; sh.uniforms.uBruma = BRUMA; if (arriba) sh.uniforms.uBendK = LISO;
+    antes.call(this, sh); sh.uniforms.uNoche = hornal ? hornoU : calorU.noche; sh.uniforms.uBruma = BRUMA; sh.uniforms.uAlcance = { value: alcance }; if (arriba) sh.uniforms.uBendK = LISO;
     if (tejado) { sh.uniforms.uFirma = TEX; sh.uniforms.uFirmaK = FIRMAK; }
     sh.vertexShader = `attribute vec4 aCol; attribute vec4 aDat; varying vec4 vCol; varying vec4 vDat;${tejado ? 'varying vec3 vObj;' : ''}\n` + sh.vertexShader
       .replace('void main() {', `void main() { vCol=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vDat=aDat;${tejado ? 'vObj=position;' : ''}`)
       .replace('float bd = bw.z - uBendZ;', `if(aDat.z>.01){float sv=aDat.z*.11;bw.x+=sin(uWind*1.7+bw.x*.8+bw.z*.6)*sv;bw.z+=cos(uWind*1.3+bw.x*.5)*sv*.6;}
       float bd = bw.z - uBendZ;`);
-    sh.fragmentShader = `varying vec4 vCol; varying vec4 vDat; uniform float uNoche; uniform vec3 uBruma;${tejado ? 'varying vec3 vObj; uniform sampler2D uFirma; uniform float uFirmaK; float hzt(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vzt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hzt(i),hzt(i+vec2(1,0)),f.x),mix(hzt(i+vec2(0,1)),hzt(i+vec2(1,1)),f.x),f.y);}' : ''}\n` + sh.fragmentShader
+    sh.fragmentShader = `varying vec4 vCol; varying vec4 vDat; uniform float uNoche; uniform vec3 uBruma; uniform vec4 uAlcance;${tejado ? 'varying vec3 vObj; uniform sampler2D uFirma; uniform float uFirmaK; float hzt(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vzt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hzt(i),hzt(i+vec2(1,0)),f.x),mix(hzt(i+vec2(0,1)),hzt(i+vec2(1,1)),f.x),f.y);}' : ''}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', 'diffuseColor.rgb*=vCol.rgb;' + (tejado ? TAJO : ''))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vDat.x;')
-      .replace('#include <emissivemap_fragment>', arriba ? 'totalEmissiveRadiance+=diffuseColor.rgb*vDat.y*.75;' : hornal ? 'totalEmissiveRadiance+=vDat.y*uNoche*mix(vec3(1.,.20,.03),vec3(1.,.55,.14),vDat.y*uNoche)*2.1;' : 'totalEmissiveRadiance+=vDat.y*uNoche*vec3(1.,.60,.22)*1.9;')
+      .replace('#include <emissivemap_fragment>', arriba ? 'totalEmissiveRadiance+=diffuseColor.rgb*vDat.y*.75;' : hornal ? 'totalEmissiveRadiance+=vDat.y*uNoche*mix(vec3(1.,.20,.03),vec3(1.,.55,.14),vDat.y*uNoche)*2.1;' : 'totalEmissiveRadiance+=vDat.y*mix(uNoche,smoothstep(uAlcance.z,uAlcance.z-2.6,distance(vMundo.xz,uAlcance.xy))*1.15,uAlcance.w)*vec3(1.,.60,.22)*1.9;')
       // Lo hundido se va a malva, no a gris: es luz de horno, no de laboratorio.
       .replace('#include <lights_physical_fragment>', `diffuseColor.rgb*=mix(vec3(.50,.34,.36),vec3(1.),pow(clamp(vCol.a,0.,1.),.82));
       #include <lights_physical_fragment>`);

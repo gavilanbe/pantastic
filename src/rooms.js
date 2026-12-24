@@ -104,6 +104,17 @@ export function familyPortrait(){
   if(portrait.complete)draw();else portraitReady.then(draw);
   return tx;
 }
+/** La foto de la última Hornada, encima de la cama. Sin foto, se queda el paisaje. */
+export function cuelgaFoto(W,url){
+  const H=W.home;if(!url){if(H.foto)H.foto.visible=false;return;}
+  if(!H.foto){
+    const g=H.foto=place(H.g,2.74,2.23,-2.925,0);g.rotation.z=-.045;block(g,0,-.03,0,1.42,1.06,.022,'#fff6e2',.02);
+    H.fotoT=canvasTex(768,480,c=>paint(c,'#e8b78a',0,0,768,480));panel(g,0,.045,.013,1.28,.80,H.fotoT);
+    panel(g,0,-.455,.014,1.1,.15,canvasTex(512,70,c=>{paint(c,'#fff6e2',0,0,512,70);c.fillStyle='#6a4330';c.font='700 56px Caveat,"Patrick Hand",cursive';c.textAlign='center';c.textBaseline='middle';c.fillText('La Hornada',256,37);}));
+    for(const x of [-.5,.5]){block(g,x,.50,.03,.055,.17,.05,oak,.012);}
+  }
+  H.foto.visible=true;if(H.fotoU===url)return;H.fotoU=url;const im=new Image();im.onload=()=>{H.fotoT.userData.g.drawImage(im,0,0,768,480);H.fotoT.needsUpdate=true;};im.src=url;
+}
 export function furnishHome(W,H,B,F,V,Ar){
   roomBase(H,-3.065,4);
   roomLights(W,H);

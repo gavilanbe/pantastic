@@ -94,14 +94,24 @@ export async function migasFiesta({p,load,press,step,check}){
   await check('Las roscas de la fiesta no se liquidan en el puesto',()=>game.S.night.stall===0&&game.S.platter===4);
   await p.click('[data-sleep]');await p.waitForTimeout(1100);
   await check('El mantel se conserva al día siguiente',()=>game.S.day===14&&game.S.platter===4);
-  await load('?test&rich&up&day=14');
-  await p.evaluate(()=>{
+  // La llamada: se deja a medias sin gastar nada, y girando se convoca a todos.
+  const roscas=async(q)=>{await load(q);await p.evaluate(()=>{
     const {R}=game;R.spawns=[];R.repT=[];R.migaT=100;R.levaT=100;
     game.time(17.51);game.stock('rosca',8);game.stock('hogaza',5);game.step(.04);
-  });
-  await p.click('.later');await step(.15);
-  await check('La fiesta se puede aplazar sin vaciar las cestas',()=>game.mode==='play'&&game.R.shelf.rosca.length===8&&game.R.shelf.hogaza.length===5);
-  await press('y');await p.click('.celebrate');
+  });};
+  const espera=async(f,seg=20)=>{for(let i=0;i<seg*4;i++){if(await p.evaluate(f))return true;await step(.25);}return false;};
+  await roscas('?test&rich&up&day=14&tomas');await step(.3);
+  await check('Con las ocho hechas, Madre manda a la puerta y no se abre ninguna ventana',()=>game.mode==='play'&&!game.ui.modalOpen&&!!document.querySelector('#fiesta-ready')&&game.R.senala?.label==='Llamar a la Hornada');
+  await p.evaluate(()=>game.carry('barra','baked',3));await press('y');await espera(()=>game.faena.a?.nombre==='convoca'&&game.faena.a.fase()==='gira');
+  await p.keyboard.down('e');await step(.9);await p.keyboard.up('e');await step(.1);
+  await check('Girar enciende el pueblo poco a poco',()=>game.faena.a.nivel()>.03&&game.faena.a.nivel()<.9&&!game.R.carry);
+  await press('q');await step(1.2);
+  await check('Dejarlo para luego no gasta roscas y devuelve la bandeja',()=>!game.faena.a&&game.mode==='play'&&game.R.shelf.rosca.length===8&&game.R.shelf.hogaza.length===5&&game.R.carry?.id==='barra'&&!game.S.hornadas);
+  await p.evaluate(()=>{game.tp(.5,2.6,0);game.step(.2);});await press('e');await espera(()=>game.faena.a?.fase?.()==='gira');
+  await p.keyboard.down('e');await espera(()=>game.faena.a?.fase?.()!=='gira',12);await p.keyboard.up('e');
+  assert.ok(await espera(()=>game.rodando?.nombre==='hornada',12),'La llamada acaba en la mesa');
+  await check('Los vecinos no se quedan en sus puertas',()=>game.S.hornadas===1&&!game.R.shelf.rosca.length);
+  await roscas('?test&rich&up&day=14');await press('y');
   await check('La Hornada consume exactamente ocho roscas',()=>game.S.hornadas===1&&!game.R.shelf.rosca.length&&game.R.shelf.hogaza.length===5);
   await p.waitForSelector('[data-sleep]');
   await check('El cierre de fiesta paga el sobrante y concilia caja',()=>game.mode==='summary'&&game.S.night.left===5&&game.S.night.stall>0&&game.S.night.net===game.S.money-3000);

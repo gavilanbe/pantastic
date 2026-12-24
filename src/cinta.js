@@ -3,13 +3,15 @@
 import { THREE, bend, light } from './gfx.js';
 
 export const SEG = 200;
+/** Tramos dibujados: más que puntos, que entre punto y punto la cinta se curva. */
+const VER = 380;
 /** Orden de los dibujos: es el índice que recibe el sombreador. */
-export const TRAZOS = ['lavanda', 'lluvia', 'monte', 'guiso', 'canela', 'tinta', 'noche', 'azahar', 'humo'];
+export const TRAZOS = ['lavanda', 'lluvia', 'monte', 'guiso', 'canela', 'tinta', 'noche', 'azahar', 'humo', 'rosca'];
 // Cara, revés y detalle de cada olor.
 export const TONOS = {
   lavanda: ['#b9a2ff', '#7c5ed6', '#f7efff'], lluvia: ['#8fd4ec', '#4590bb', '#f0feff'], monte: ['#93cf62', '#4c9147', '#f0ffb4'],
   guiso: ['#ffab4a', '#d9622a', '#ffecb0'], canela: ['#d98346', '#94431f', '#ffdfae'], tinta: ['#4c63c8', '#28357e', '#c6d2ff'],
-  noche: ['#5850be', '#2c2775', '#ffe99a'], azahar: ['#fff0cf', '#f58a35', '#ff9a3c'], humo: ['#8b8086', '#5a5058', '#c9bfc4'],
+  noche: ['#5850be', '#2c2775', '#ffe99a'], azahar: ['#fff0cf', '#f58a35', '#ff9a3c'], humo: ['#8b8086', '#5a5058', '#c9bfc4'], rosca: ['#f7b456', '#b9561f', '#fff3dc'],
 };
 const VERT = `
 precision highp sampler2D;
@@ -17,12 +19,13 @@ uniform sampler2D uP; uniform float uBendK, uBendZ, uT, uCurva;
 attribute vec4 a0, a1, a2; attribute float fila;
 varying vec2 vL; varying vec2 vN2; varying vec4 vK; varying float vC, vS, vF;
 vec3 punto(float u){
-  float n=a2.x, x=clamp(u,0.,1.)*n, k=floor(min(x,n-1.));
-  vec3 p=mix(texelFetch(uP,ivec2(int(k),int(fila)),0).xyz,texelFetch(uP,ivec2(int(k)+1,int(fila)),0).xyz,x-k);
+  float n=a2.x, x=clamp(u,0.,1.)*n, k=floor(min(x,n-1.)), f=x-k; int i=int(k), j=int(fila), N=int(n);
+  vec3 a=texelFetch(uP,ivec2(max(i-1,0),j),0).xyz, b=texelFetch(uP,ivec2(i,j),0).xyz, c=texelFetch(uP,ivec2(i+1,j),0).xyz, e=texelFetch(uP,ivec2(min(i+2,N),j),0).xyz;
+  vec3 p=b+.5*f*(c-a+f*(2.*a-5.*b+4.*c-e+f*(3.*(b-c)+e-a)));
   p=(modelMatrix*vec4(p,1.)).xyz; float d=p.z-uBendZ; p.y-=d*d*uBendK*uCurva; return p;
 }
 void main(){
-  float t=position.x, lado=position.y, u=mix(a1.x,a1.y,t), e=(a1.y-a1.x)/${SEG}.+.0008;
+  float t=position.x, lado=position.y, u=mix(a1.x,a1.y,t), e=(a1.y-a1.x)/${VER}.+.0008;
   vec3 v=(viewMatrix*vec4(punto(u),1.)).xyz, q=(viewMatrix*vec4(punto(u+e),1.)).xyz, r=(viewMatrix*vec4(punto(u-e),1.)).xyz;
   vec2 g=q.xy/-q.z-r.xy/-r.z; g=length(g)>1e-7?normalize(g):vec2(1.,0.);
   vec2 n=vec2(-g.y,g.x);
@@ -53,6 +56,9 @@ void main(){
   else if(k==5){ col=mix(col,C,smoothstep(.16,.04,abs(v+.42))*.8*cara); }
   else if(k==6){ float f=floor(u*.9), y=(h1(f*5.3)-.5)*1.3; vec2 g=vec2((fract(u*.9)-.5)*1.15,v-y); float d=length(g)*(1.+.45*cos(atan(g.y,g.x)*4.)), b=.55+.45*sin(uT*2.6+f*2.4); col=mix(col,C,smoothstep(.26,.12,d)*b); }
   else if(k==7){ float z=abs(sin(u*1.05)); if(vF<.5&&av>.74+.26*z)discard; col=mix(col,C,smoothstep(.15,.08,av)*.9*cara); col=mix(col,B,smoothstep(.10,.02,z)*.6*cara); }
+  else if(k==9){ // caramelo con su azúcar perlado y sus trozos de fruta
+    float f=floor(u*1.15), y=(h1(f*3.7)-.5)*1.05, q=h1(f*9.1); vec2 g=vec2((fract(u*1.15)-.5)/1.15,(v-y)*.62); vec3 fr=q<.36?vec3(.62,.03,.03):q<.68?vec3(.90,.28,.02):vec3(.10,.34,.07); col=mix(col,fr,smoothstep(.155,.125,length(g*vec2(1.,1.35)))*step(.24,h1(f*1.7)));
+    vec2 gp=vec2(u*3.1,(v+1.)*2.6), ip=floor(gp); float ph=h1(ip.x+ip.y*31.7); col=mix(col,C,smoothstep(.24,.15,length(fract(gp)-.5+.22*(vec2(h1(ph*7.),h1(ph*13.))-.5)))*step(.58,ph)*.95); }
   // Filo: cuando la cinta es letra, un borde tostado la separa del cielo.
   col=mix(col,B*.74,smoothstep(.60,.72,av)*vF);
   // Volumen: la luz viene de arriba a la izquierda, como en todo el pueblo.
@@ -70,9 +76,9 @@ const tono = (i) => TRAZOS.map(k => new THREE.Color(TONOS[k][i]));
 export class Cintas {
   /** plana: para la capa de delante, donde el mundo no se curva. */
   constructor(max = 16, o = {}) {
-    this.max = max; this.vivas = []; this.t = 0; const W = SEG + 1; this.W = W; this.d = new Float32Array(W * max * 4);
+    this.max = max; this.vivas = []; this.t = 0; this.k = 1; const W = SEG + 1; this.W = W; this.d = new Float32Array(W * max * 4);
     this.tex = new THREE.DataTexture(this.d, W, max, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
-    const g = new THREE.InstancedBufferGeometry(), p = new Float32Array(W * 6), ix = []; for (let i = 0; i < W; i++) { p[i * 6] = p[i * 6 + 3] = i / SEG; p[i * 6 + 1] = -1; p[i * 6 + 4] = 1; if (i < SEG) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+    const g = new THREE.InstancedBufferGeometry(), p = new Float32Array((VER + 1) * 6), ix = []; for (let i = 0; i <= VER; i++) { p[i * 6] = p[i * 6 + 3] = i / VER; p[i * 6 + 1] = -1; p[i * 6 + 4] = 1; if (i < VER) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(ix); this.at = {};
     for (const [k, n] of [['a0', 4], ['a1', 4], ['a2', 4], ['fila', 1]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); this.at[k] = a; }
     g.instanceCount = 0;
@@ -92,8 +98,8 @@ export class Cintas {
   pinta(dt) {
     this.t += dt; const { a0, a1, a2, fila } = this.at; let n = 0;
     for (const c of this.vivas) {
-      if (!c.pts || c.alfa <= .004 || c.punta - c.cabo < .002) continue; const o = n * this.W * 4, p = c.pts; for (let i = 0; i <= c.n; i++) { this.d[o + i * 4] = p[i * 3]; this.d[o + i * 4 + 1] = p[i * 3 + 1]; this.d[o + i * 4 + 2] = p[i * 3 + 2]; }
-      a0.setXYZW(n, c.tipo, c.alfa, c.ancho, c.semilla); a1.setXYZW(n, c.cabo, c.punta, c.giros, c.vel); a2.setXYZW(n, c.n, c.largo, c.afila, c.filo || 0); fila.setX(n, n); n++;
+      if (!c.pts || c.alfa * this.k <= .004 || c.punta - c.cabo < .002) continue; const o = n * this.W * 4, p = c.pts; for (let i = 0; i <= c.n; i++) { this.d[o + i * 4] = p[i * 3]; this.d[o + i * 4 + 1] = p[i * 3 + 1]; this.d[o + i * 4 + 2] = p[i * 3 + 2]; }
+      a0.setXYZW(n, c.tipo, c.alfa * this.k, c.ancho, c.semilla); a1.setXYZW(n, c.cabo, c.punta, c.giros, c.vel); a2.setXYZW(n, c.n, c.largo, c.afila, c.filo || 0); fila.setX(n, n); n++;
     }
     this.g.instanceCount = n; this.malla.visible = n > 0; if (!n) return; this.m.uniforms.uT.value = this.t; this.m.uniforms.uNoche.value = light.night; this.tex.needsUpdate = true; for (const a of [a0, a1, a2, fila]) a.needsUpdate = true;
   }

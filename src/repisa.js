@@ -45,7 +45,7 @@ const haz = (s, id) => { if (!s.hecho) { COSA[id](s.p); s.hecho = true; } };
 export function ponRepisa(S) { if (!g0) return; for (const id of ORDEN) { const s = sitios[id], v = !!S.rec?.[id]; if (v) haz(s, id); s.p.visible = v; s.vuelo = null; s.on = 0; s.s.v = s.s.t = 1; s.p.position.set(X(s.i), 0, Z); s.p.rotation.set(0, 0, 0); } }
 /** Devuelve algo a su sitio volando desde las manos de alguien. */
 export function vuelve(id, desde, llega) { const s = sitios[id]; haz(s, id); s.p.visible = true; W.aparador.worldToLocal(_v.set(...desde)); s.vuelo = { a: [_v.x - 0, _v.y - Y, _v.z], t: 0, llega }; }
-export function pasoRepisa(dt, t) {
+export function pasoRepisa(dt, t) { // también durante las tomas en que se ve
   if (!g0) return;
   for (const id of ORDEN) {
     const s = sitios[id]; if (!s.p.visible) continue; s.s.step(dt); s.h.t = s.on ? .10 : 0; s.h.step(dt);
@@ -54,6 +54,8 @@ export function pasoRepisa(dt, t) {
     s.p.scale.set(2 - s.s.v, s.s.v, 2 - s.s.v); if (s.p.userData.baila) s.p.userData.baila.rotation.y = .25 * sin(t * 2.1);
   }
 }
+/** Una da un saltito en su sitio y suelta algo de harina. */
+export function brinca(id) { const s = sitios[id]; if (!s.p.visible) return; s.s.v = .74; s.s.kick(5); s.h.v = 0; s.h.kick(1.5); const q = s.p.getWorldPosition(_v); burst('flour', q.x, q.y + .05, q.z + .1, 5, { spread: .4, tam: .34 }); }
 const mundo = (id) => sitios[id].p.getWorldPosition(_v).clone();
 
 /** Encuadre de la repisa; `lejos` deja sitio a quien ha venido a traer algo. */

@@ -17,6 +17,7 @@ import {characterChecks} from './character-checks.mjs';
 import {craftChecks,fieldChecks,fingerChecks} from './craft-checks.mjs';
 import {postChecks} from './post-checks.mjs';
 import {oloresChecks} from './olores-checks.mjs';
+import {domingosChecks} from './domingos-checks.mjs';
 import {amasa,aMaquina,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -335,6 +336,7 @@ const pruebas={
  papel:paperChecks,
  hilos:trailsChecks,
  olores:oloresChecks,
+ domingos:domingosChecks,
  agenda:agendaChecks,
  pueblo:villageChecks,
  bandejas:trayChecks,

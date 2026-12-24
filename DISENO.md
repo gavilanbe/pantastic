@@ -36,9 +36,13 @@ rara y pensó que era suya. Quien juega lo va juntando.
 - **La firma.** El primer día haces tu corte en la primera hogaza. Es tuyo y sale
   en todos tus panes, en el papel de envolver y en el tejado del obrador. Cada
   domingo le mandas un pan a Hogaza.
+- **La llamada.** Con ocho roscas hechas, Pan sale a la puerta, se las echa al
+  hombro y gira. No hay campana: el olor sale en espiral, las ventanas se encienden
+  por donde pasa y los vecinos se van detrás. Se puede dejar a medias sin gastar nada.
 - **El final.** En la Hornada vuelve Hogaza. No conoce a nadie. Huele, se sienta a
   la mesa, coge la cuchilla y, sin decir nada, dibuja **tu corte**. Las manos saben.
-  Después el juego sigue, y los domingos ella está en la plaza. Unos días se acuerda
+  Después el juego sigue, y los domingos ella está en el banco de la puerta, en el cojín que ha estado vacío
+  desde el primer día. Unos días se acuerda
   y otros no. El pan se lo come siempre.
 
 Tono: humor de vecindario, cosas concretas, ninguna frase de taza. La enfermedad no
