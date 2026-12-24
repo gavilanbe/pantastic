@@ -128,8 +128,8 @@ export function abreRadio(o) {
   const calla1 = () => { if (oye) { oye.fuera(); viejos.push(oye); oye = null; } }, di1 = (html, quien, tit) => { calla1(); oye = voz(html, quien, tit); return oye; };
   const senal = () => radioAt(r.f, o.abierta), a0 = () => ({ ...senal(), on: !r.off });
   const botones = () => fase === 'nota' ? asas([{ tx: 'Que suene', te: 'E', fn: echa }, { tx: 'Volver', te: 'Q', fn: vuelveDial, claro: 1 }], '¿Para quién?') : fase === 'dial' ? asas([{ tx: 'Dedicar un disco', te: 'E', fn: escribe, ok: () => !gastado(S) && !r.off && senal().sig > .9 && oyentes(S, senal().st?.id).length > 0 }, { tx: r.off ? 'Encender' : 'Apagar', te: 'X', fn: power, claro: 1 }, { tx: 'Irse', te: 'Q', fn: () => F.deja(), claro: 1 }], 'La radio') : sinAsas();
-  const power = () => { r.off = !r.off; sfx('tiza', { pitch: .7, v: .6 }); sfx('place', { pitch: 1.5 }); RA.s.kick(-1); if (r.off) { calla1(); dicha = null; P.di?.('duda', 1); } else P.di?.('sonrie', 1.2); botones(); };
-  const ir = (i) => { const s = RADIO[i]; if (!s || !r.found[s.id] || !o.abierta(s)) { sfx('no', { v: .5 }); RA.teclas[i]?.z.kick(-1.2); return; } if (r.off) power(); RA.teclas[i].z.kick(-2.5); sfx('place', { pitch: 1.7, v: .6 }); meta = s.f; };
+  const power = () => { r.off = !r.off; sfx('dial', { pitch: r.off ? .83 : 1.12 }); RA.s.kick(-1); if (r.off) { calla1(); dicha = null; P.di?.('duda', 1); } else P.di?.('sonrie', 1.2); botones(); };
+  const ir = (i) => { const s = RADIO[i]; if (!s || !r.found[s.id] || !o.abierta(s)) { sfx('no', { v: .5 }); RA.teclas[i]?.z.kick(-1.2); return; } if (r.off) power(); RA.teclas[i].z.kick(-2.5); sfx('dial', { pitch: 1.36, v: .75 }); meta = s.f; };
   /** La emisora acaba de entrar limpia. */
   function entra(s) {
     dicha = s.id; r.last = s.id; const i = RADIO.indexOf(s), nueva = !r.found[s.id]; RA.y0.kick(5); lento = 1;

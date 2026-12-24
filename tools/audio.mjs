@@ -26,6 +26,16 @@ const late = () => page.evaluate(async () => { const { nivelRadio } = await impo
 { const [a, b] = await late(); check(b > .05 && b - a > .01, `la radio late con lo que suena (${a.toFixed(2)} a ${b.toFixed(2)})`); }
 await pulsa('x', 1500); { const [, b] = await late(); check(b < .05, `apagada, no late (${b.toFixed(2)})`); } await pulsa('x'); await pulsa('q', 900);
 await page.evaluate(() => window.game.travel('fonda')); await page.waitForTimeout(3200); check(loaded.has('mus_fonda.mp3'), 'en la fonda suena lo que emite la fonda');
-await page.goto(`http://127.0.0.1:${port}/escucha.html`); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(root, 'shots/escucha.png') });
+await page.goto(`http://127.0.0.1:${port}/escucha.html`); await page.waitForTimeout(1200); fs.mkdirSync(path.join(root, 'shots'), {recursive:true}); await page.screenshot({ path: path.join(root, 'shots/escucha.png') });
 check(await page.locator('.snd').count() >= 40, 'la sala de escucha lista los sonidos');
+check(['mus_firma','mus_vuelta','tensa_a','cruje_a','vapor_b','espiga_c','stone_b'].every(id=>loaded.has(id+'.mp3')), 'el motivo de Hogaza, el obrador y el molino tienen sus tomas');
+const pistas = page.locator('#pistas button');
+check(await pistas.count() === 12, 'diez temas y dos fragmentos en la sala de escucha');
+await page.setViewportSize({width:360,height:800});
+check(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), 'el disco cabe en vertical');
+await pistas.nth(2).click();
+await page.waitForFunction(()=>document.querySelector('#tocadiscos').currentTime > .1);
+await page.evaluate(()=>{ const a=document.querySelector('#tocadiscos'); a.currentTime=a.duration-.3; });
+const siguiente = await page.waitForFunction(()=>document.querySelector('#tocadiscos').src.endsWith('mus_fonda.mp3') && !document.querySelector('#tocadiscos').paused, null, {timeout:5000}).catch(()=>null);
+check(!!siguiente, 'adelantar y pasar a la pista siguiente');
 console.log(bad ? `${bad} problema(s)` : 'todo bien'); await browser.close(); srv.kill(); process.exit(bad ? 1 : 0);

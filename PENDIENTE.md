@@ -45,7 +45,8 @@ polígonos, y la orilla de enfrente no cambia con las estaciones ni se nieva.
 
 ## 6. Escucharlo
 
-- [ ] Nadie ha oído el juego: ni la música, ni las emisoras de la radio, ni los efectos nuevos. Está medido, pero no escuchado.
+- [x] Escuchadas las ocho piezas nuevas, las dos citas de Hogaza y las tomas de efectos nuevas. Comprobados los archivos, la sintonización y el silencio en el navegador.
+- [ ] Probar la mezcla en los altavoces de un teléfono real.
 
 ## 7. Sin comprobar
 

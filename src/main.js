@@ -98,7 +98,7 @@ import { ING, BREADS, BREAD_ORDER, PRICE_LV, REP, NEIGH, NEIGH_ORDER, HEART_AT, 
 import { renderExtras } from './icons.js';
 import { initLife, updateLife, cat, alVuelo, espanta } from './life.js';
 import { ui, img, coin, stars, ingChip, $, ICON, XI } from './ui.js';
-import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './audio.js';
+import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute, recuerdoSonoro } from './audio.js';
 import { partir } from './lena.js';
 import { barrer } from './barrer.js';
 import * as harina from './harina.js';
@@ -534,7 +534,7 @@ function vapor(i, dentro) {
   const b = i == null ? R.oven.filter(steamable).sort((a,b) => Math.abs(a.t-7)-Math.abs(b.t-7))[0] : R.oven[i];
   if (!steamable(b)) return;
   b.steam = perfect(b,R) ? 2 : 1;
-  sfx(b.steam === 2 ? 'perfect' : 'splash'); if (!dentro) { pan.act('give'); burst('steam', 5.1, R.oven.indexOf(b) ? .45 : 1.42, -3.65, 20, {spread:1}); W.horno.contento(1.2); }
+  sfx('vapor'); if (b.steam === 2) sfx('perfect', { v: .72 }); if (!dentro) { pan.act('give'); burst('steam', 5.1, R.oven.indexOf(b) ? .45 : 1.42, -3.65, 20, {spread:1}); W.horno.contento(1.2); }
   if (b.steam === 2) { postal(S,R,'steam'); earnStamp(S,R,'steam'); if(!dentro)golpe('¡CRUJIENTE!',[5.1,2.6,-3.6],{capa:1,alto:56,dura:.9}); }
   else if(!dentro) golpe('¡PSSSH!',[5.1,2.6,-3.6],{capa:1,alto:48,tueste:.3});
 }
@@ -565,7 +565,7 @@ function useOven(target) {
   if (c && c.stage === 'proofed') {
     const i = R.oven.findIndex((x, k) => !x && k < max); if (i < 0) return ui.toast((max === 1 ? 'El horno está ocupado' : 'Las dos bocas están ocupadas') + ': deja la bandeja en el carro'), sfx('no');
     if (!c.scored && mode === 'play') return corta(c);
-    R.oven[i] = { ...c, stage: 'baking', t: 0, look: 0 }; holderTray(W.ovenSlots[i], R.oven[i]); slide(W.ovenSlots[i], 1, () => { sfx('place'); sfx('fire'); W.horno.traga(); burst('spark', W.ovenSlots[i].p[0], W.ovenSlots[i].p[1] + 0.2, W.ovenSlots[i].p[2] - 0.2, 10, { color: 0xffa040 }); cam.shake = 0.2; }); setCarry(null); sfx('whoosh'); pan.act('give');
+    R.oven[i] = { ...c, stage: 'baking', t: 0, look: 0 }; holderTray(W.ovenSlots[i], R.oven[i]); slide(W.ovenSlots[i], 1, () => { sfx('lata'); sfx('fire', { v: .78 }); W.horno.traga(); burst('spark', W.ovenSlots[i].p[0], W.ovenSlots[i].p[1] + 0.2, W.ovenSlots[i].p[2] - 0.2, 10, { color: 0xffa040 }); cam.shake = 0.2; }); setCarry(null); sfx('whoosh'); pan.act('give');
     return;
   }
   if (c) return ui.toast(c.stage === 'dough' ? 'Primero tiene que subir en la fermentadora' : c.stage === 'order' ? 'Eso es un encargo: llévalo a su casa' : 'Eso ya está hecho: al mostrador'), sfx('no');
@@ -1960,7 +1960,7 @@ function presentClose(summary,yaVisto=false){
 
 // ---------- la Hornada ----------
 function motif(){
-  if(CFG.snd==='off')return;
+  if(CFG.snd==='off'||recuerdoSonoro())return;
   [0,2,4].forEach((n,i)=>setTimeout(()=>note(n,.13),i===2?470:i*190));
 }
 function readyFiesta(){
@@ -3082,7 +3082,7 @@ function updatePlay(dt) {
   if(R.crackle>0){
     R.crackle-=dt;
     if(R.crackle<=0&&R.carry?.stage==='baked'&&pan.action==='aroma'){
-      sfx('cut',{pitch:1.35});note(isI()?1:3,.08);
+      sfx('cruje');note(isI()?1:3,.08);
       if(!reduced())burst('crumb',pan.x-.41,.86,pan.z+.44,4);
     }
   }

@@ -2,30 +2,49 @@
 // y sintetizado (lo de siempre: osciladores y «Masa madre», el tema del obrador en 6/8), que además hace de reserva mientras carga lo grabado.
 import { SFX_LIST, PICK, GAIN } from './snd.js';
 let ac, master, musicBus, sfxBus, ambBus, radioF, radioG, delay, started = false, muted = false, volM = 0.5, volS = 0.8, real = true, station = 'migas', stFiles = { day: ['mus_day'], eve: ['mus_eve'] }, staticG = null; const tune = { sig: 1, noise: 0 };
-export function setVolume(m, s) { volM = m; volS = s; if (musicBus) { musicBus.gain.value = m; sfxBus.gain.value = s; ambBus.gain.value = s; } }
+let memoriaBus, recuerdo = null, estirando = null;
+export function setVolume(m, s) {
+  volM = m; volS = s;
+  if (!ac) return;
+  mezclaMusica();
+  level(sfxBus.gain, s, ac.currentTime, .02);
+  level(ambBus.gain, s, ac.currentTime, .04);
+}
 const M = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const N = { C: 0, 'C#': 1, Db: 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 const n = (s) => { const m = s.match(/^([A-G][b#]?)(\d)$/); return 12 * (Number(m[2]) + 1) + N[m[1]]; };
 
 export function initAudio() {
-  if (started) return; started = true;
-  ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (started) return;
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return;
+  try { ac = new Context(); } catch { return; }
+  started = true;
   master = ac.createGain(); master.gain.value = muted ? 0 : 0.9;
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
   master.connect(comp); comp.connect(ac.destination);
   musicBus = ac.createGain(); musicBus.gain.value = volM; sfxBus = ac.createGain(); sfxBus.gain.value = volS;
+  memoriaBus = ac.createGain(); memoriaBus.gain.value = volM; memoriaBus.connect(master);
   delay = ac.createDelay(1); delay.delayTime.value = 0.34; const fb = ac.createGain(); fb.gain.value = 0.28; const lp = ac.createBiquadFilter(); lp.frequency.value = 2200;
-  delay.connect(lp); lp.connect(fb); fb.connect(delay); const wet = ac.createGain(); wet.gain.value = 0.22; lp.connect(wet); wet.connect(master);
+  delay.connect(lp); lp.connect(fb); fb.connect(delay); const wet = ac.createGain(); wet.gain.value = 0.07; lp.connect(wet); wet.connect(master);
   // la música pasa por «la radio»: un filtro y un volumen que dependen de dónde esté Pan
   radioF = ac.createBiquadFilter(); radioF.type = 'lowpass'; radioF.frequency.value = 18000; radioF.Q.value = 0.4; radioG = ac.createGain();
   musicBus.connect(radioF); radioF.connect(radioG); radioG.connect(master); radioG.connect(delay); sfxBus.connect(master);
   ambBus = ac.createGain(); ambBus.gain.value = volS; ambBus.connect(master);
   // el ruido entre emisoras: sale por la misma radio que la música
   { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = l * 0.6 + w * 0.4; d[i] = l * (0.7 + 0.3 * Math.sin(i / 900)) + (Math.random() < 0.0006 ? (Math.random() - 0.5) * 3 : 0); }
-    const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.35; staticG = ac.createGain(); staticG.gain.value = 0; src.connect(bp); bp.connect(staticG); staticG.connect(radioF); src.start(); }
-  setInterval(tick, 50); if (real) preload();
+    const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.35; staticG = ac.createGain(); staticG.gain.value = 0; src.connect(bp); bp.connect(staticG); staticG.connect(musicBus); src.start(); }
+  if (mood) { playing = true; nextT = ac.currentTime + .12; }
+  setInterval(tick, 50);
+  if (real) preload();
+  addEventListener('storage', e => {
+    if (e.key !== 'pantastic-snd-pick') return;
+    try { picks = JSON.parse(e.newValue) || {}; } catch { picks = {}; }
+    if (real) preload();
+  });
+  addEventListener('blur', () => tirante(0));
 }
-export function toggleMute() { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; }
+export function toggleMute() { muted = !muted; if (muted) tirante(0); if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; }
 export function resumeAudio() { if (ac && ac.state === 'suspended') ac.resume(); }
 
 // Lo que se pide al sonar (más bajo, más agudo) también vale para lo sintetizado.
@@ -98,22 +117,68 @@ const FX = {
   fanfare: () => [[72, 0], [76, 0.12], [79, 0.24], [84, 0.36], [81, 0.56], [84, 0.68], [88, 0.8]].forEach(([m, d]) => { tone({ f: M(m), t: ac.currentTime + d, d: 0.5, g: 0.14, type: 'triangle' }); tone({ f: M(m - 12), t: ac.currentTime + d, d: 0.5, g: 0.08 }); }),
   day: () => [[69, 0], [72, 0.16], [77, 0.32], [81, 0.56]].forEach(([m, d]) => tone({ f: M(m), t: ac.currentTime + d, d: 0.9, g: 0.12 })),
 };
-const ALT = { step_wood: 'step', step_stone: 'step', step_grass: 'step', sweep: 'whoosh', cut: 'squish', knock: 'tick', splash: 'pop' };
+const ALT = { step_wood: 'step', step_stone: 'step', step_grass: 'step', sweep: 'whoosh', cut: 'squish', knock: 'tick', splash: 'pop', lata: 'place', vapor: 'whoosh', cruje: 'split', nudillo: 'tick', bolsa: 'page', espiga: 'whoosh', dial: 'tick' };
 let surface = 'wood'; export function setSurface(s) { surface = s; }
+// Una ráfaga de migas o una hoz atravesando muchas espigas en un mismo fotograma
+// solo necesitan un ataque. Las tomas rotan sin consumir el azar de la partida.
+const ultimo = Object.create(null), turno = Object.create(null);
+const pausa = { espiga: .075, stone: .086, bolsa: .053, tick: .027, cut: .032, squish: .032, pop: .024, cruje: .055 };
+const toma = (id) => picks[id] === 'a' || (picks[id] === 'b' && SFX_LIST[id][1] > 1) ? picks[id] : PICK[id] || 'a';
 export function sfx(name, o = {}) {
-  if (!ac || muted) return; if (name === 'step') name = 'step_' + surface; if (o.pitch) o.rate = o.pitch; if (o.v != null) o.g = o.v;
-  try {
-    const L = real && SFX_LIST[name]; let b = null;
-    if (L) { const v = L[2] ? 'abc'[Math.floor(Math.random() * L[1])] : picks[name] || PICK[name] || 'a'; b = bufs[name + '_' + v]; }
-    if (!b) { fV = o.g ?? 1; fT = o.rate || 1; try { (FX[name] || FX[ALT[name]])?.(); } finally { fV = fT = 1; } return; }
-    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (L[2] ? 0.94 + Math.random() * 0.12 : 1); g.gain.value = (GAIN[name] ?? 0.6) * (o.g ?? 1) * (L[2] ? 0.8 + Math.random() * 0.4 : 1); s.connect(g); g.connect(sfxBus); s.start();
-  } catch (e) { /* sin sonido */ }
+  if (!ac || muted || !volS) return;
+  if (name === 'step') name = 'step_' + surface;
+  const t = ac.currentTime;
+  if (t - ultimo[name] < (pausa[name] || .012)) return;
+  ultimo[name] = t;
+  const pitch = o.pitch || o.rate || 1, volumen = o.v ?? o.g ?? 1;
+  const L = real && SFX_LIST[name];
+  let b;
+  if (L) {
+    const i = turno[name] || 0;
+    const v = L[2] ? 'abc'[i % L[1]] : toma(name);
+    turno[name] = i + 1;
+    b = bufs[name + '_' + v] || bufs[name + '_a'];
+  }
+  if (!b) {
+    fV = volumen; fT = pitch;
+    try { (FX[name] || FX[ALT[name]])?.(); } finally { fV = fT = 1; }
+    return;
+  }
+  const s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = b;
+  s.playbackRate.value = pitch * (L[2] ? 1 + .012 * (turno[name] % 5 - 2) : 1);
+  g.gain.value = (GAIN[name] ?? .6) * volumen;
+  s.connect(g); g.connect(sfxBus); s.start();
+}
+
+// El tirón real es una grabación continua. La tensión mueve su velocidad y
+// su volumen. Soltar, silenciar o perder el foco siempre para la fuente.
+function paraTiron(t) {
+  if (!goma) return;
+  goma.g.gain.setTargetAtTime(0, t, .011);
+  for (const s of goma.src ? [goma.src] : [goma.o1, goma.o2, goma.lf]) s.stop(t + .06);
+  goma = null; estirando = false; mezclaMusica();
 }
 // La masa cuando se estira: una goma grave que sube con la tensión y, cerca
 // del límite, empieza a dar tironcitos.
 let goma = null;
 export function tirante(k = 0, corre = 1) {
-  if (!ac || muted) return; const t = ac.currentTime;
+  if (!ac) return;
+  const t = ac.currentTime;
+  if (muted || !volS || k <= 0) return paraTiron(t);
+  if (!goma) {
+    estirando = true; mezclaMusica();
+    if (real && bufs.tensa_a) {
+      const src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = bufs.tensa_a; src.loop = true; g.gain.value = 0;
+      src.connect(g); g.connect(sfxBus); src.start(); goma = { src, g };
+    }
+  }
+  if (goma?.src) {
+    level(goma.src.playbackRate, (.61 + k * k * .92) * corre ** .35, t, .024);
+    level(goma.g.gain, GAIN.tensa * (.33 + k * .72), t, .024);
+    return;
+  }
   if (!goma) { if (k <= 0) return; const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain(), tr = ac.createGain(); o1.type = 'triangle'; o2.type = 'sine'; lf.type = 'square'; f.type = 'lowpass'; f.Q.value = 3; g.gain.value = 0; tr.gain.value = 1; o1.connect(f); o2.connect(f); f.connect(tr); tr.connect(g); g.connect(sfxBus); lf.connect(lg); lg.connect(tr.gain); lg.gain.value = 0; o1.start(); o2.start(); lf.start(); goma = { o1, o2, lf, lg, f, g, off: 0 }; }
   const f0 = 92 * corre ** .4 * (1 + k * 1.15); goma.o1.frequency.setTargetAtTime(f0, t, .03); goma.o2.frequency.setTargetAtTime(f0 * 1.503, t, .03); goma.f.frequency.setTargetAtTime(240 + 900 * k * k, t, .04); goma.g.gain.setTargetAtTime(k > 0 ? .035 + .075 * k : 0, t, k > 0 ? .03 : .015);
   goma.lf.frequency.setTargetAtTime(9 + 26 * k, t, .05); goma.lg.gain.setTargetAtTime(Math.max(0, k - .62) * .9, t, .05);
@@ -121,7 +186,30 @@ export function tirante(k = 0, corre = 1) {
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 export function note(i, g = 0.16) { if (!ac || muted) return; const f = M(72 + PENTA[Math.max(0, Math.min(PENTA.length - 1, Math.round(i)))]); tone({ f, d: 0.35, g, type: 'triangle' }); tone({ f: f * 2, d: 0.18, g: g * 0.35 }); }
 let ducked = false;
-export function duck(on) { ducked = on; if (musicBus) musicBus.gain.setTargetAtTime(on ? volM * 0.4 : volM, ac.currentTime, 0.15); }
+function mezclaMusica() {
+  if (!ac) return;
+  const sig = real && synthOn() ? tune.sig ** 1.5 : 1;
+  const prioridad = recuerdo ? .11 : ducked ? .4 : estirando ? .63 : 1;
+  level(musicBus.gain, volM * sig * prioridad, ac.currentTime, recuerdo || estirando ? .06 : .15);
+  level(memoriaBus.gain, volM * (ducked ? .67 : 1), ac.currentTime, .08);
+}
+export function duck(on) { ducked = on; mezclaMusica(); }
+
+/** Dos fragmentos del clarinete de la portada. La radio se retira debajo de la
+ * firma y de la respuesta de Hogaza. Obedecen al volumen de música. */
+export function recuerdoSonoro(vuelta = false) {
+  if (!real) return false;
+  if (!ac || muted || volM === 0 || recuerdo) return true;
+  const file = vuelta ? 'mus_vuelta' : 'mus_firma';
+  const buffer = bufs[file];
+  if (!buffer) { load(file); return false; }
+  const s = ac.createBufferSource(); s.buffer = buffer;
+  recuerdo = s; mezclaMusica();
+  s.connect(memoriaBus);
+  s.onended = () => { s.disconnect(); if (recuerdo === s) { recuerdo = null; mezclaMusica(); } };
+  s.start(ac.currentTime + .08);
+  return true;
+}
 export function ambient(kind) { if (!ac || muted || real) return; if (kind === 'chirp') { const f = 2600 + Math.random() * 1400, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone({ f, to: f * (1.15 + Math.random() * 0.2), t: ac.currentTime + i * 0.11, d: 0.07, g: 0.035 }); } else if (kind === 'crackle') noise({ f: 1800 + Math.random() * 2500, q: 3, d: 0.03 + Math.random() * 0.04, g: 0.05 }); else if (kind === 'water') noise({ f: 900 + Math.random() * 600, q: 0.8, d: 0.5, g: 0.012, a: 0.2 }); }
 export function blip(pitch = 1) { if (!ac || muted) return; tone({ f: (380 + Math.random() * 90) * pitch, to: (430 + Math.random() * 60) * pitch, d: 0.055, g: 0.09, type: 'triangle', lp: 2600 }); }
 
@@ -163,6 +251,7 @@ function lead(kind, m, t, d) {
 }
 function tick() {
   if (!ac) return; pumpLoops();
+  if (nextT < ac.currentTime - .5) nextT = ac.currentTime + .04;
   if (!playing || !mood) return; if (!synthOn()) { nextT = ac.currentTime + 0.1; return; }
   const md = MOODS[mood], e = 60 / md.bpm;             // duración de la corchea
   while (nextT < ac.currentTime + 0.25) {
@@ -198,54 +287,82 @@ async function audioBytes(file){
   if(!response.ok)throw new Error(file);
   return response.arrayBuffer();
 }
-function load(file){
-  return loading[file] ||= audioBytes(file).then(a=>ac.decodeAudioData(a))
-    .then(b=>(bufs[file]=b)).catch(()=>{delete loading[file];return null;});
+// Al cambiar deprisa de emisora puede terminar una descarga ya descartada.
+// Solo la petición todavía en uso puede volver a poblar la caché PCM.
+const retry = Object.create(null);
+function load(file) {
+  if (loading[file]) return loading[file];
+  if (retry[file] > ac.currentTime) return;
+  const job = audioBytes(file)
+    .then(data => loading[file] === job ? ac.decodeAudioData(data) : null)
+    .then(b => { if (b && loading[file] === job) bufs[file] = b; })
+    .catch(() => {
+      if (loading[file] === job) { delete loading[file]; retry[file] = ac.currentTime + 10; }
+    });
+  return loading[file] = job;
 }
-function preload() { for (const [id, L] of Object.entries(SFX_LIST)) { if (L[2]) for (let i = 0; i < L[1]; i++) load(id + '_' + 'abc'[i]); else load(id + '_' + (picks[id] || PICK[id] || 'a')); } }
-/** Bucle sin costuras: cada vuelta entra fundiéndose con el final de la anterior. Con varias pistas, se van turnando. */
+function preload() {
+  for (const [id, L] of Object.entries(SFX_LIST)) {
+    if (L[2]) for (let i = 0; i < L[1]; i++) load(id + '_' + 'abc'[i]);
+    else load(id + '_' + toma(id));
+  }
+  load('mus_firma'); load('mus_vuelta');
+}
+
+// El silencio final y el ataque pertenecen a cada interpretación. Al repetir
+// se solapa solo su cola. Los ambientes llevan fundidos más largos.
+const colas = { mus_title: .63, mus_fiesta: .68, mus_eve: .52, mus_molino: .31,
+  mus_fonda: .17, mus_swing: .22, mus_charanga: .39, mus_nocturno: .94 };
+const ajustes = { mus_day: .61, mus_day2: .74 };
 const loops = {};
-function loop(key, files, bus, xf = 1.6) {
+function loop(key, files, bus) {
   if (loops[key]) return loops[key];
-  const L={files,i:0,want:0,next:0,g:ac.createGain(),until:0};
-  L.g.gain.value=0;L.g.connect(bus);
-  const sources=new Set();
-  L.set=(v,tc=.5)=>{
-    if(Math.abs(v-L.want)<.004 && (v>.004)===(L.want>.004))return;
-    L.want=v;
-    L.g.gain.setTargetAtTime(v,ac.currentTime,tc);
-    if(v>.004){L.until=0;load(files[L.i%files.length]);}
-    else L.until=ac.currentTime+10;
+  const disco = key.startsWith('m_');
+  const L = { files, i: 0, want: 0, next: 0, g: ac.createGain(), until: 0, inicio: 0 };
+  L.g.gain.value = 0; L.g.connect(bus);
+  const sources = new Set();
+  L.set = (v, tc = .5) => {
+    const activo = v > .004, antes = L.want > .004;
+    if (Math.abs(v - L.want) < .004 && activo === antes) return;
+    L.want = v;
+    L.g.gain.setTargetAtTime(v, ac.currentTime, tc);
+    if (activo) {
+      L.until = 0;
+      // Evita descargar una canción entera al pasar de largo por el dial.
+      if (!antes) L.inicio = ac.currentTime + (disco && tune.sig < .95 ? .16 : 0);
+    } else if (antes) L.until = ac.currentTime + (disco ? Math.max(1.25, tc * 6) : 6);
   };
-  L.pump=()=>{
-    if(L.want<=.004){
-      if(L.next&&L.next<ac.currentTime-2)L.next=0;
-      // Tras el fundido, soltar también la promesa que retenía el audio PCM.
-      if(L.until&&ac.currentTime>L.until){
-        L.until=L.next=0;
-        for(const s of sources)s.stop();
-        for(const file of files){
-          if(!Object.values(loops).some(other=>other!==L&&(other.want>.004||other.until)&&other.files.includes(file))){
-            delete bufs[file];delete loading[file];
+  L.pump = () => {
+    const ahora = ac.currentTime;
+    if (L.want <= .004) {
+      if (L.until && ahora > L.until) {
+        L.until = L.next = 0;
+        for (const s of sources) s.stop();
+        for (const file of files) {
+          if (!Object.values(loops).some(other => other !== L && (other.want > .004 || other.until) && other.files.includes(file))) {
+            delete bufs[file]; delete loading[file];
           }
         }
       }
       return;
     }
-    if(L.next>ac.currentTime+.35)return;
-    const b=bufs[files[L.i%files.length]];
-    if(!b)return;
-    const t=Math.max(ac.currentTime+.03,L.next),s=ac.createBufferSource(),e=ac.createGain();
-    const end=t+b.duration,x=Math.min(xf,b.duration/4);
-    s.buffer=b;
-    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+x);
-    e.gain.setValueAtTime(1,end-x);e.gain.linearRampToValueAtTime(0,end);
-    s.connect(e);e.connect(L.g);sources.add(s);
-    s.onended=()=>{sources.delete(s);s.disconnect();e.disconnect();};
-    s.start(t);L.next=end-x;L.i++;
-    if(files.length>1)load(files[L.i%files.length]);
+    const file = files[L.i % files.length];
+    if (ahora < L.inicio || L.next > ahora + 5) return;
+    if (!bufs[file]) { load(file); return; }
+    if (L.next > ahora + .45) return;
+    const b = bufs[file], t = Math.max(ahora + .015, L.next);
+    const s = ac.createBufferSource(), e = ac.createGain(), v = ajustes[file] || 1;
+    const end = t + b.duration, x = Math.min(disco ? colas[file] || 1.9 : 1.6, b.duration / 4);
+    s.buffer = b;
+    // El disco ya tiene entrada y salida naturales. No comerse el primer pulso.
+    const ataque = disco ? .03 : x;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + ataque);
+    e.gain.setValueAtTime(v, end - x); e.gain.linearRampToValueAtTime(0, end);
+    s.connect(e); e.connect(L.g); sources.add(s);
+    s.onended = () => { sources.delete(s); s.disconnect(); e.disconnect(); };
+    s.start(t); L.next = end - x; L.i++;
   };
-  return (loops[key] = L);
+  return loops[key] = L;
 }
 function pumpLoops() { for (const k in loops) loops[k].pump(); }
 const TRACKS = { title: ['mus_title'], day: ['mus_day', 'mus_day2'], eve: ['mus_eve'], fiesta: ['mus_fiesta'] };
@@ -268,10 +385,14 @@ export function audioScene(o) {
   const sig = diegetic ? tune.sig : 1; if (diegetic) rf = Math.min(rf, 500 + sig * sig * 9000);
   if (diegetic && off) rg = 0; level(radioG.gain,rg,t,.25);level(radioF.frequency,rf,t,.12);
   level(staticG.gain,diegetic && !off && real ? tune.noise * 0.2 : 0, t, 0.08);
-  const want = !real || synthOn() ? null : diegetic ? (off || !stFiles ? null : stFiles[mood] || stFiles.day) : TRACKS[mood], key = want ? 'm_' + want.join('+') : null;
-  if (key) loop(key, want, musicBus, 2.5); for (const k in loops) if (k[0] === 'm') loops[k].set(k === key ? 0.85 * (diegetic ? Math.pow(sig, 1.5) : 1) : 0, diegetic ? 0.12 : 0.8);
-  if (playing && synthOn() && real) musicBus.gain.setTargetAtTime(volM * Math.pow(sig, 1.5), t, 0.1); else if (real && !ducked) musicBus.gain.setTargetAtTime(volM, t, 0.2);
-  if (!real) { for (const k in loops) if (k[0] === 'a') loops[k].set(0); return; }
+  const want = !real || synthOn() || rg === 0 || volM === 0 ? null : diegetic ? (off || !stFiles ? null : stFiles[mood] || stFiles.day) : TRACKS[mood], key = want ? 'm_' + want.join('+') : null;
+  if (key) loop(key, want, musicBus);
+  for (const k in loops) if (k[0] === 'm') {
+    const activo = k === key;
+    loops[k].set(activo ? .92 * (diegetic ? sig ** 1.5 : 1) : 0, diegetic ? .11 : activo ? .09 : .3);
+  }
+  mezclaMusica();
+  if (!real || !volS) { for (const k in loops) if (k[0] === 'a') loops[k].set(0); return; }
   // ambiente: el pueblo se cuela en el obrador, que está abierto a la calle, pero no en casa
   const play = !o.free, out = !play ? 0 : o.home ? 0.06 : o.inside ? 0.3 : 1, n = o.night || 0, dry = o.rain ? 0.2 : 1;
   loop('a_day', ['amb_day'], ambBus).set(0.5 * out * (1 - n) * dry); loop('a_eve', ['amb_eve'], ambBus).set(0.45 * out * n * dry);
@@ -286,4 +407,9 @@ export function nivelRadio() {
   if (!ac || muted || ac.state !== 'running') return null; if (station === 'off') return 0; if (!oido) { oido = ac.createAnalyser(); oido.fftSize = 512; oido.smoothingTimeConstant = .35; radioF.connect(oido); oidoD = new Uint8Array(oido.frequencyBinCount); }
   if (ac.currentTime !== oidoT) { oidoT = ac.currentTime; oido.getByteFrequencyData(oidoD); let s = 0; for (let i = 1; i < 9; i++) s += oidoD[i]; oidoV = s / 2040; } return oidoV;
 }
-export function setStyle(isReal) { real = isReal; if (ac && real) preload(); }
+export function setStyle(isReal) {
+  if (real === isReal) return;
+  tirante(0); real = isReal;
+  if (ac && real) preload();
+  if (!real && recuerdo) recuerdo.stop();
+}
