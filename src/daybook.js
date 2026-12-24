@@ -9,6 +9,8 @@ import {portrait} from './portraits.js';
 import {postStatus} from './post.js';
 import {BAKE} from './batches.js';
 import {village,deskArt} from './deskArt.js';
+import {SUENO} from './antojos.js';
+import {OLORES} from './olores.js';
 
 // La hoja solo existe mientras está abierta. Todos los destinos se calculan
 // desde la misma partida que usa la panadería, nunca a partir del texto del HUD.
@@ -69,6 +71,7 @@ export function daybook(S,R,{nav,post,book,thread,basket,ordHave,ordPay,hhmm,foc
     now+=row(ICON[id]||signs.basket,label,c.wish?'Pregunta por una receta':BREADS[id].n+(missing?(baking?' · en preparación':' · sin existencias'):''),
       make?'Amasar':c.wish?'Hablar':'Atender',make?station('mesa',id):counter(c),make?'urgent':'');
   }
+  for(const a of R.antojos||[])if(!a.hecho)tickets+=row(portrait(a.quien),NEIGH[a.quien].n+' ha soñado',a.rec?SUENO[a.quien].replace(/<\/?b>/g,''):`${BREADS[a.pan].n}, con olor a ${OLORES[a.ol].n}`,'Mesa',station('mesa',a.pan),'dream-job');
   for(const o of orders){
     const home=W.homes[o.who],have=o.out?o.n:Math.min(o.n,ordHave(o)),ready=have===o.n;
     const where=o.out?walk({x:home.out[0],z:home.out[1]}):ready?walk({x:-4,z:-.55}):station('mesa',o.bread);
@@ -97,7 +100,7 @@ export function daybook(S,R,{nav,post,book,thread,basket,ordHave,ordPay,hhmm,foc
     <header class="village-head">${village(R.time,R.weather)}<div><small>${$('#dc-wd').textContent} · día ${S.day} · ${$('#dc-se').textContent}</small>
       <h2>Hoy en Migas</h2></div></header>
     <div class="agenda-body">
-      <section>${now}${visit}${tickets?'<h3>Encargos</h3>'+tickets:''}${town?'<h3>En el pueblo</h3>'+town:''}</section>
+      <section>${now}${visit}${tickets?'<h3>Para quién</h3>'+tickets:''}${town?'<h3>En el pueblo</h3>'+town:''}</section>
       <aside><div class="day-ledger"><h3>Obrador</h3>
         <div><span>Ventas</span><b>${t.sold}</b></div>
         <div><span>Fuego</span><b>${Math.round(R.fire*100)} %</b></div>

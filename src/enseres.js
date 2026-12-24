@@ -8,6 +8,7 @@ import { ICON, XI, ui } from './ui.js';
 import { reduced } from './feel.js';
 import { sfx, note } from './audio.js';
 import { BAKE, steamable, perfect } from './batches.js';
+import { remolino } from './cinta.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, floor, random, round } = Math;
 const $ = (s) => document.querySelector(s);
@@ -86,6 +87,7 @@ function cuerda() {
       recorte(c, 2, 2, w - 4, h - 4, 6, 1.4, d.k.length); c.fillStyle = d.tono || '#f6e2bd'; c.fill(); granos(c, w, h, .07);
       if (d.hecho) { c.save(); c.globalAlpha = .9; c.fillStyle = '#4d8b5a'; recorte(c, 2, 2, 9, h - 4, 3, .6, 2); c.fill(); c.restore(); } else if (d.tarde) { c.fillStyle = ROJO; recorte(c, 2, 2, 9, h - 4, 3, .6, 2); c.fill(); }
       const f = foto(d.cara, () => t.pinta()), b = foto(d.pan, () => t.pinta()); if (f) c.drawImage(f, 13, 3, 38, 38); if (b) c.drawImage(b, 50, 5, 35, 35);
+      if (d.olor) { remolino(c, d.olor, 111, 21, 17.5); if (d.olor === 'humo') letra(c, '?', 109, 25, 23, { c: MARRON }); return; }
       letra(c, d.n, 88, h / 2 - (d.pie ? 7 : -1), 19, { al: 'left', c: MARRON }); if (d.pie) letra(c, d.pie, 88, h / 2 + 11, 14.5, { al: 'left', c: d.tarde ? '#b8322a' : '#96583c', mano: 1, p: 400 });
     });
     const m = papel(CW, CH, t, { comba: 4, y0: -CH / 2 - 3, s: random() * 5 }); m.userData.suelta = 1; o.add(m, cosa('pinza', 17, { p: [-CW * .30, -1, 6], r: [0, 0, (random() - .5) * .3] }));
@@ -93,7 +95,7 @@ function cuerda() {
   }
   const lista = () => {
     const { R, S: P } = contexto(); if (!R) return []; const l = [];
-    for (const a of R.antojos || []) if (!a.hecho) l.push({ k: 'a' + a.id, cara: XI.face[a.quien]?.idle, pan: a.pan ? ICON[a.pan] : null, n: a.txt || '?', pie: a.pie, tono: '#fff3d8' });
+    for (const a of R.antojos || []) if (!a.hecho) l.push({ k: 'a' + a.id + (P.sabe?.[a.quien] ? 1 : 0), cara: XI.face[a.quien]?.idle, pan: ICON[a.pan], olor: P.sabe?.[a.quien] || 'humo', tono: '#fff3d8' });
     for (const o of R.orders || []) if (!o.done) { const st = contexto().pedido?.(o); l.push({ k: o.who + o.bread + o.n + st, cara: XI.face[o.who]?.idle, pan: ICON[o.bread], n: '×' + o.n, pie: st === 'out' ? 'de camino' : st === 'ready' ? '¡listo!' : floor(o.by) + ':' + String(round(o.by % 1 * 60)).padStart(2, '0'), hecho: st === 'ready' || st === 'out', tarde: st === 'late' }); }
     return l.slice(0, 4);
   };

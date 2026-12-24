@@ -39,7 +39,7 @@ async function worker() {
       await page.waitForTimeout(Number(s.wait ?? 200));
       await page.screenshot({ path: path.join(dir, s.name + '.png') });
     } catch (e) { bad++; log.push('FALLO ' + e.message.split('\n')[0]); }
-    console.log((Date.now() - t0) + 'ms', s.name, log.slice(0, 6).join('\n   '));
+    console.log((Date.now() - t0) + 'ms', s.name, log.slice(0, flags.log ? 60 : 6).join('\n   '));
     await ctx.close();
   }
 }

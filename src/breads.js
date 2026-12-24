@@ -243,7 +243,7 @@ const MAKE = {
 };
 
 const protos = {};
-const FIRMADOS = ['barra', 'hogaza', 'mollete', 'centeno', 'semillas', 'chapata', 'nueces'];
+export const FIRMADOS = ['barra', 'hogaza', 'mollete', 'centeno', 'semillas', 'chapata', 'nueces'];
 /** Desde ahora los panes salen con este corte (o con el de siempre, si no hay). */
 export function firma(trazos) {
   // Una lista vacía es masa lisa, a medio firmar; nada, el corte que ya traía el horno.
@@ -267,7 +267,8 @@ function toasted(src,tone){
 }
 /** Devuelve un pan nuevo (clonado). tone: 0 normal, 1 muy tostado. */
 export function makeBread(id, tone = 0) {
-  if (!protos[id]) protos[id] = MAKE[id]();
+  // El pan ya sale hecho: si adorna el pueblo, no se vuelve masa con él.
+  if (!protos[id]) { protos[id] = MAKE[id](); protos[id].traverse(o => { if (o.isMesh) o.material.userData.cocido = true; }); }
   const b = protos[id].clone(true);
   b.traverse(o=>{
     if(!o.isMesh)return;

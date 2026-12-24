@@ -63,7 +63,7 @@ varying vec3 vRest; varying vec3 vRestN; varying vec4 vDat; varying vec4 vDat2;
 uniform vec3 uPal[16]; uniform vec3 uPal2[16]; uniform vec4 uMat[16]; uniform float uSuave[16];
 uniform vec4 uCara; uniform vec4 uOjo; uniform vec4 uOjo2; uniform vec3 uColOjo; uniform vec3 uColIris; uniform vec3 uColCeja;
 uniform vec4 uAb; uniform vec4 uPar; uniform vec4 uMira; uniform vec4 uCeja; uniform vec4 uCeja2;
-uniform vec4 uBoca; uniform vec4 uBoca2; uniform vec4 uMej; uniform vec3 uColMej; uniform vec4 uExt; uniform float uHarina; uniform vec3 uColLab;
+uniform vec4 uBoca; uniform vec4 uBoca2; uniform vec4 uMej; uniform vec3 uColMej; uniform vec4 uExt; uniform float uHarina; uniform vec3 uColLab; uniform float uSombra; uniform vec3 uSombraC, uSombraL;
 float gRug; float gMet; vec3 gN; float gNk; float gBri;
 float hz(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float rz(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
@@ -199,6 +199,7 @@ const COLOR = `
   float luz=vDat.z;co*=mix(vec3(.56,.40,.40),vec3(1.),smoothstep(.0,1.,luz*1.12));
   // Harina pegada, más cuanto más se trabaja.
   if(uHarina>.004){float n=rz(vRest*15.)*.6+rz(vRest*41.)*.4;float z=max(vDat2.y,smoothstep(.5,1.,vRestN.y)*.35);
+    z=max(z,clamp(uHarina-1.,0.,1.)*smoothstep(-.15,.55,vRestN.z)*.92);
     float h=smoothstep(.98-uHarina*.62*z,1.04-uHarina*.5*z,n+z*.32);co=mix(co,vec3(1.,.975,.93),h*.82*step(.02,z));gRug=mix(gRug,.98,h);}
   diffuseColor.rgb=co;
 `;
@@ -211,7 +212,7 @@ function material() {
     uMat: { value: RANURAS.map(() => new THREE.Vector4(.82, 0, 0, 14)) }, uSuave: { value: RANURAS.map(() => 0) },
     uCara: v4(0, 1.05, 0, .36), uOjo: v4(.42, .03, .115, .19), uOjo2: v4(0, 0, .4, 0), uColOjo: col('#2b1a17'), uColIris: col('#8a4f2c'), uColCeja: col('#3a2620'),
     uAb: v4(1, 1, 0, 0), uPar: v4(0, 0, 0, 0), uMira: v4(0, 0, 0, 0), uCeja: v4(0, 0, 0, 0), uCeja2: v4(.1, .024, .36, .5),
-    uBoca: v4(0, 1, .6, 0), uBoca2: v4(-.29, .15, 0, 0), uMej: v4(.6, .62, -.17, .2), uColMej: col('#ee8d6c'), uExt: v4(0, 0, 0, 0), uHarina: { value: 0 }, uColLab: col('#8a3b30'),
+    uBoca: v4(0, 1, .6, 0), uBoca2: v4(-.29, .15, 0, 0), uMej: v4(.6, .62, -.17, .2), uColMej: col('#ee8d6c'), uExt: v4(0, 0, 0, 0), uHarina: { value: 0 }, uColLab: col('#8a3b30'), uSombra: { value: 0 }, uSombraC: col('#2a1530'), uSombraL: col('#ffe6b8'),
   };
   const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: .8 });
   patch(m, { rim: .26 });
@@ -225,7 +226,7 @@ function material() {
       .replace('#include <color_fragment>', COLOR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRug;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMet;')
       .replace('#include <normal_fragment_maps>', `if(gNk>.01){vec3 tx=normalize(dFdx(vRest.x)*vec3(0.)+cross(vec3(0.,1.,0.),normal)+vec3(1e-5)),ty=cross(normal,tx);normal=normalize(normal+(tx*gN.x+ty*gN.y)*gNk);}`)
-      .replace('#include <opaque_fragment>', `outgoingLight+=vec3(1.,.97,.9)*gBri*.55;\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `outgoingLight+=vec3(1.,.97,.9)*gBri*.55;\nif(uSombra>.001){float fs=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),4.2);outgoingLight=mix(outgoingLight,uSombraC*.72+uSombraL*fs*.62+outgoingLight*.010,uSombra);}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'mazapan';
   m.userData.u = u; m.userData.noPack = true;

@@ -23,3 +23,21 @@ export const amasa=(p,o={})=>p.evaluate(async o=>{
 },o);
 /** Corta por lo sano con la amasadora (Esc) y acepta la forma. */
 export const aMaquina=async(p)=>{await p.evaluate(()=>game.step(.9));await p.keyboard.press('Escape');await p.evaluate(()=>game.step(.4));await p.keyboard.press('e');await p.evaluate(()=>{for(let i=0;i<200&&game.mode!=='play';i++)game.step(.02);game.step(.9);});};
+
+/** Firma el pan con el teclado, a pulso: tantos cortes como se pidan, y al horno. */
+export const firma=(p,o={})=>p.evaluate(async o=>{
+  const k=game.K?.chef;if(!game.K?.firma)return {error:'no hay firma'};
+  const tecla=(tipo,key)=>dispatchEvent(new KeyboardEvent(tipo,{key,bubbles:true})),fases=[];
+  const hasta=async(f,n=400)=>{for(let i=0;i<n&&!f();i++){game.step(.02);if(fases.at(-1)!==k.fase)fases.push(k.fase);if(i%40===39)await new Promise(r=>setTimeout(r));}return f();};
+  if(!await hasta(()=>k.fase==='dibuja'))return {error:'no llega a dibujar',fase:k.fase};
+  for(let v=0;v<(o.cortes??2);v++){
+    // De lado a lado: primero se coloca la cuchilla, luego se corta.
+    const ida=v%2?'ArrowLeft':'ArrowRight',vuelta=v%2?'ArrowRight':'ArrowLeft';
+    tecla('keydown',vuelta);await hasta(()=>false,30);tecla('keyup',vuelta);
+    tecla('keydown','e');tecla('keydown',ida);await hasta(()=>false,40);tecla('keyup','e');tecla('keyup',ida);await hasta(()=>false,8);
+    tecla('keydown','ArrowDown');await hasta(()=>false,12);tecla('keyup','ArrowDown');
+  }
+  const cortes=k.trazos.length;tecla('keydown','Enter');tecla('keyup','Enter');
+  await hasta(()=>game.mode==='play'&&k.fase==='fuera',1200);game.step(1);
+  return {cortes,fases,fase:k.fase};
+},o);

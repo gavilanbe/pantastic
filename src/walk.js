@@ -4,6 +4,9 @@ import { ui } from './ui.js';
 import { W } from './world.js';
 import { openMap } from './map.js';
 import { sfx } from './audio.js';
+import { FUENTES } from './olores.js';
+import {  } from './antojos.js';
+import { junto } from './olores.js';
 
 const hitSize = {
   mesa:[1.15, .95, .63], ferm:[.74, 1.24, 1.04], horno:[1.14, 1.35, 1.25],
@@ -26,7 +29,7 @@ export function guidance(S,R) {
     return {x:-4,z:-.55,ox:W.boardPos[0],oz:W.boardPos[1],label:'Encargo'};
   if(c?.stage==='baked')return {...counter(-2.8),ox:-1.9,oz:-2.8,label:'Dejar el pan'};
   if(!c&&R.fire<.24&&R.spare===0)return S.wood>0?{...station('lena'),label:'Coger leña'}:{...station('tocon'),label:'Partir leña'};
-  if(S.tut>=7) return;
+  if(S.tut>=7) return R.senala&&R.senala.hasta>R.time&&!c?R.senala:undefined;
   if(R.oven.some(Boolean)) return {...station('horno'),label:'Horno'};
   if(R.ferm.some(Boolean)) return {...station('ferm'),label:'Fermentadora'};
   if(S.tut===6)return {...station('despensa'),label:'Colmado'};
@@ -95,6 +98,8 @@ export function pickTarget(R,x,y) {
     for(const d of W.ducks)check(landing,12+d.x,.404,8.6+d.z,.46,.39);
     check(landing,12.81,1.02,7.02,.593,.747);
   }
+  // El naranjo cargado manda sobre la flor que le sale de encima.
+  if(!R.carry&&target?.activity!=='naranja')for(const f of FUENTES)if(f.on&&f.k>.5)check({fuente:f,activity:'olor'},f.x,f.y+1.35,f.z,.62,.95);
   const home={x:W.homeSpot[0],z:W.homeSpot[1],activity:'visita'};
   check(home,14.57,1.71,-4.42,2.014,1.961);
   check(home,13.086,1.124,-2.937,.56,.45);
@@ -108,6 +113,7 @@ export function pickTarget(R,x,y) {
   }
   for(const b of W.baskets) check(counter(b.z),b.x,1.12,b.z,.49,.33);
   check(counter(-1),-1.9,1.33,-.9,.53,.45);
+  if(target?.fuente)target=junto(target.fuente,{x:target.fuente.x,z:target.fuente.z+1});
   return target;
 }
 

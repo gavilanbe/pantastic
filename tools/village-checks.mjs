@@ -30,7 +30,7 @@ export async function villageChecks({p,load,press,step,check}){
   });
   const click=await p.evaluate(async()=>{
     const {toScreen}=await import('./src/gfx.js'),o=game.W.pickTree;
-    game.tp(o.x-1.6,o.z+3.1);game.step(.6);
+    game.S.olu=1;game.R.senala=null;game.tp(o.x-1.6,o.z+3.1);game.step(.6);
     return toScreen(o.x,2.1,o.z);
   });
   await p.mouse.click(click.x,click.y);await step(3);

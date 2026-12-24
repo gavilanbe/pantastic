@@ -622,6 +622,36 @@ const PMAX = 1100;
 let pMesh, pSoft, pRain;
 const droplets=[];
 const parts = []; const pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), ps = new THREE.Vector3(), pp = new THREE.Vector3(), pc = new THREE.Color(), pe = new THREE.Euler();
+/** Ruido que se repite sin costura: de aquí salen los jirones del vapor y el grano de la harina. */
+function ruidoTex(N = 128) {
+  const d = new Uint8Array(N * N * 4), h = (x, y, k) => { const v = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const oct = (x, y, f, k) => { const X = x * f, Y = y * f, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), m = (n) => ((n % f) + f) % f, q = (p, r) => h(m(p), m(r), k); return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N, k = (y * N + x) * 4; d[k] = 255 * (oct(u, v, 4, 1) * .52 + oct(u, v, 8, 2) * .28 + oct(u, v, 16, 3) * .14 + oct(u, v, 32, 4) * .06); d[k + 1] = 255 * (oct(u, v, 16, 5) * .5 + oct(u, v, 32, 6) * .3 + oct(u, v, 64, 7) * .2); d[k + 2] = 255 * h(x, y, 9); d[k + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+/** Vapor, harina y polvo: cada mota nace prieta, se abre y se deshace en jirones. */
+function humo(max) {
+  const g = new THREE.PlaneGeometry(2.7, 2.7), a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aH', a);
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uR: { value: ruidoTex() }, uBendK: bend.k, uBendZ: bend.z, uN: humoN },
+    vertexShader: `attribute vec4 aH; uniform float uBendK,uBendZ; varying vec2 vP; varying vec4 vH; varying vec3 vC;
+    void main(){ vH=aH; vC=instanceColor; vP=position.xy/1.35; float c=cos(aH.w),s=sin(aH.w); vec3 q=position; q.y*=aH.z<.5?1.+.45*aH.x:1.; q.xy=mat2(c,s,-s,c)*q.xy;
+      vec4 w=modelMatrix*instanceMatrix*vec4(q,1.); float d=w.z-uBendZ; w.y-=d*d*uBendK; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform sampler2D uR; uniform float uN; varying vec2 vP; varying vec4 vH; varying vec3 vC;
+    void main(){ float r=length(vP),t=vH.x; if(r>1.)discard; vec3 c=vC; float a;
+      float fade=smoothstep(0.,.14,t)*(1.-smoothstep(.55,1.,t));
+      if(vH.z>1.5){ a=1.-smoothstep(.30,.62,r); }
+      else { vec2 u=vP*(vH.z<.5?.17:.24)+vec2(vH.y*.37,vH.y*.71-t*.10); float n=texture2D(uR,u).r, l=texture2D(uR,u+vec2(-.035,.045)).r, f=texture2D(uR,u*2.6+.3).g;
+        float cu=(1.-r*r);
+        if(vH.z<.5){ float e=cu*1.05+(n-.5)*2.3+(f-.5)*.55-.28-t*.55; a=smoothstep(.0,.75,e)*fade*.80; c=mix(vec3(.80,.80,.88),vec3(1.),clamp(.62+(n-l)*3.4+cu*.18,0.,1.))*vC; }
+        else { float e=cu*1.15+(n-.5)*1.7+(f-.5)*1.1-.22-t*.70; float g=texture2D(uR,vP*.9+vH.y).b; a=smoothstep(.0,.55,e)*fade*(.62+.30*step(.55,g)); c=vC*(.90+.12*clamp(.5+(n-l)*4.,0.,1.)); } }
+      if(a<.004)discard; gl_FragColor=vec4(c*(1.-uN),a);
+      #include <colorspace_fragment>
+    }` });
+  const im = new THREE.InstancedMesh(g, m, max); im.frustumCulled = false; im.count = 0; im.renderOrder = 4; im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); return im;
+}
+/** Cuánto se apaga el vapor de noche. */
+const humoN = { value: 0 };
 export function initParticles() {
   const m = basic(0xffffff, { transparent: true, opacity: 0.95, depthWrite: false });
   pMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), m, PMAX);
@@ -634,9 +664,7 @@ export function initParticles() {
   pRain=new THREE.InstancedMesh(drop,basic(0xa9c8e6,{transparent:true,opacity:.95,depthWrite:false}),PMAX);
   pRain.count=0;pRain.frustumCulled=false;pRain.renderOrder=5;
   scene.add(pRain);
-  const st = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
-  pSoft = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.7, 2.7), basic(0xffffff, { map: st, transparent: true, opacity: 0.62, depthWrite: false }), 400);
-  pSoft.frustumCulled = false; pSoft.count = 0; pSoft.renderOrder = 4; pSoft.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3); scene.add(pSoft);
+  pSoft = humo(400); scene.add(pSoft);
   for(const im of [pSoft,pRain,pMesh]){
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     im.instanceColor?.setUsage(THREE.DynamicDrawUsage);
@@ -653,7 +681,7 @@ export function drizzle(x,z){
 export function burst(kind, x, y, z, n = 10, o = {}) {
   for (let i = 0; i < n && parts.length < PMAX; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.random();
-    const p = { x, y, z, vx: 0, vy: 0, vz: 0, life: 0, max: 1, s: 0.1, g: 0, drag: 1, c: 0xffffff, grow: 0, spin: Math.random() * 6, flat: 1, soft: kind === 'flour' || kind === 'steam' || kind === 'dust' };
+    const p = { x, y, z, vx: 0, vy: 0, vz: 0, life: 0, max: 1, s: 0.1, g: 0, drag: 1, c: 0xffffff, grow: 0, spin: Math.random() * 6, flat: 1, soft: kind === 'flour' || kind === 'steam' || kind === 'dust', humo: kind === 'steam' ? 0 : kind === 'snow' ? 2 : 1 };
     if (kind === 'flour') { p.vx = Math.cos(a) * (0.5 + r) * 1.2; p.vz = Math.sin(a) * (0.5 + r) * 0.9; p.vy = 0.5 + Math.random() * 1.1; p.max = 0.7 + Math.random() * 0.5; p.s = 0.05 + Math.random() * 0.06; p.g = -0.5; p.drag = 2.5; p.c = 0xfff4de; p.grow = 0.14; }
     else if (kind === 'steam') { p.x += (Math.random() - 0.5) * (o.spread ?? 0.4); p.z += (Math.random() - 0.5) * 0.2; p.vy = 0.5 + Math.random() * 0.4; p.vx = (Math.random() - 0.5) * 0.2; p.max = 1.3 + Math.random() * 0.8; p.s = 0.06 + Math.random() * 0.05; p.c = 0xffffff; p.grow = 0.16; p.drag = 0.4; }
     else if (kind === 'spark') { p.vx = Math.cos(a) * (1 + r * 2); p.vz = Math.sin(a) * (1 + r * 2) * 0.6; p.vy = 1.5 + Math.random() * 2.5; p.max = 0.5 + Math.random() * 0.5; p.s = 0.05 + Math.random() * 0.05; p.g = -6; p.c = o.color ?? [0xffe27a, 0xfff3c4, 0xffc94d][i % 3]; p.flat = 0.5; }
@@ -688,8 +716,10 @@ export function updateParticles(dt,draw=true) {
       pm.makeScale(s,s,s).setPosition(p.x,p.y,p.z);
       pRain.setMatrixAt(rain++,pm);
     }else if(p.soft&&m<400){
-      pm.compose(pp.set(p.x,p.y,p.z),camera.quaternion,ps.set(s,s,s));
-      pSoft.setMatrixAt(m,pm);pSoft.setColorAt(m++,pc.setHex(p.c));
+      // El humo no encoge al irse: se deshace.
+      const e=(p.s+p.grow*t)*(p.humo===2?fade:p.humo?1.12:1.34);
+      pm.compose(pp.set(p.x,p.y,p.z),camera.quaternion,ps.set(e,e,e));
+      pSoft.setMatrixAt(m,pm);pSoft.geometry.attributes.aH.setXYZW(m,t,p.spin,p.humo,(p.spin%2-1)*(.6+p.life*.45));pSoft.setColorAt(m++,pc.setHex(p.c));
     }else{
       pq.setFromEuler(pe.set(p.spin+p.life*3,p.spin*2+p.life*2,0));
       pm.compose(pp.set(p.x,p.y,p.z),pq,ps.set(s,s*p.flat,s));
@@ -697,12 +727,13 @@ export function updateParticles(dt,draw=true) {
     }
   }
   updateInstances(pRain,rain);
+  humoN.value=.30*(light?.night||0);
   updateInstances(pSoft,m);updateInstances(pMesh,n);
 }
 function updateInstances(inst,count){
   inst.count=count;inst.visible=count>0;
   if(!count)return;
-  for(const a of [inst.instanceMatrix,inst.instanceColor]){
+  for(const a of [inst.instanceMatrix,inst.instanceColor,inst.geometry.attributes.aH]){
     if(!a)continue;
     a.clearUpdateRanges();a.addUpdateRange(0,count*a.itemSize);a.needsUpdate=true;
   }

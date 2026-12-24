@@ -11,13 +11,15 @@ import { rotulo } from './masa.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
 import { updateChar } from './chars.js';
+import { recuerda } from './recuerdos.js';
+import { devuelve, planoRepisa, ponRepisa } from './repisa.js';
 import { THREE, scene, clamp } from './gfx.js';
 
 const { min, max, sin, PI } = Math;
 /** Lo que está listo para probar viaja con el cliente en `c.mordisco`. */
 export const sirve = (c, o) => { c.mordisco = { paso: 0, f: 1, ...o }; };
 /** Segundos que tarda en probarlo antes de irse. */
-export const dura = (c) => c.mordisco ? 2.55 : 1.1;
+export const dura = (c) => c.mordisco ? c.mordisco.recuerdo ? 99 : c.mordisco.largo ? 5.2 : 2.55 : 1.1;
 export const probado = (c) => !c.mordisco || c.mordisco.paso > 2 && c.t > 2.4;
 
 export function prueba(c, g) {
@@ -31,8 +33,8 @@ export function prueba(c, g) {
     if (b.primera) b.guarda = true; else templa(S);
     note(b.f > .8 ? 4 : 2, .12);
   } else if (b.paso === 2 && ch.at > (ch.action === 'muerde' ? 1.42 : 0) && c.t > 1.5) {
-    b.paso = 3; if (b.mal) { ch.act('doubt'); ch.say('duda', 1.4); } else { ch.act('gozo'); ch.say('happy', 2); }
-    if (b.frase) g.say(c, b.frase, 2300);
+    b.paso = 3; if (b.recuerdo) { ch.act('huele'); ch.say('huele', 4); g.R.porAcordar = { id: c.nb, c }; return; } if (b.mal) { ch.act('doubt'); ch.say('duda', 1.4); } else { ch.act('gozo'); ch.say('happy', 2); }
+    if (b.frase) g.say(c, b.frase, b.largo ? 4300 : 2300);
     if (b.primera) setTimeout(() => enciende(c, g), 0);
   }
 }
@@ -55,4 +57,19 @@ export function enciende(c, g) {
       yield* T.telon(() => { T.suelta(); rot.suelta(); }, z[0] < 0 ? 1 : -1, 1.3);
     } finally { templa(S); rot?.suelta(); }
   }, { nombre: 'enciende' });
+}
+
+/** Su pan con su olor: el vapor levanta algo que no sabía que recordaba. */
+export function acordarse(id, c, g) {
+  const { S, R } = g, hecho = () => { if (R.porAcordar?.id === id) R.porAcordar = null; g.acordado(id); templa(S); ponRepisa(S); if (c) { c.mordisco = null; c.t = 9; c.ch.lookAt = null; } };
+  if (!g.libre()) { R.porAcordar = { id, c }; return; }
+  const ch = c && c.ch.root.parent ? c.ch : null, o = { x: innerWidth / 2, y: innerHeight * .6 };
+  recuerda(id, Object.assign(o, {
+    vista: () => planoRepisa(1), fin: hecho,
+    *antes(T) {
+      if (!ch) return; T.vivos.add(ch); const h = 1.06 * ch.scale, an = innerWidth > innerHeight, L = { x: ch.x + .95, y: h + .75, z: ch.z + 3.4, mx: ch.x + (an ? .25 : .05), my: h + .06, mz: ch.z, ancho: an ? 1.5 : .72, alto: an ? .84 : 1.0, curva: .0092, luz: [ch.x + 1.6, 3.2, ch.z + 2.4], luzK: .45, sube: 0, mezcla: 0 }; let bien = false; cam.libre = L; ch.yawTo = .55; ch.act('huele'); ch.say('huele', 4); sfx('whoosh', { pitch: .55, v: .5 }); note(0, .12);
+      let a = 0, m = 0; try { T.paso = (dt) => { m = min(1, m + dt / .5); L.mezcla = m * m * (3 - 2 * m); if ((a -= dt) < 0) { a = .07; burst('steam', ch.x + sin(ch.yaw) * .3, 1.15 * ch.scale, ch.z + .25, 2, { spread: .5, tam: .8 }); } }; yield .55; note(2, .12); yield .55; const p = toScreen(ch.x + sin(ch.yaw) * .3, 1.2 * ch.scale, ch.z + .2); o.x = p.x; o.y = p.y; T.paso = null; T.vivos.delete(ch); bien = true; } finally { if (!bien && cam.libre === L) cam.libre = null; }
+    },
+    luego: (T) => devuelve(T, ch ? c : null, id),
+  }));
 }

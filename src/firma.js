@@ -133,8 +133,11 @@ export function firmar(o) {
   return Object.assign(k, { tick, press, lift, toca, mueve, suelta() { if (modo === 'mano') acaba(); }, hornea, alisa, cierra() { desmonta?.(); desmonta = null; k.fase = 'fuera'; } });
 }
 
+/** Los que no se cortan se pintan de huevo, se azucaran, se riegan de aceite o se llenan de pipas. */
+const REMATE = { huevo: ['crumb', 0xf6b73c, 'squish', 1.7], azucar: ['snow', 0xffffff, 'sweep', 1.8], aceite: ['crumb', 0xc9b23a, 'squish', 1.2], pipas: ['crumb', 0xf0e2b8, 'step_grass', 1.8] };
+export const remate = (id) => ({ brioche: 'huevo', trenza: 'huevo', lazo: 'huevo', coca: 'aceite', calabaza: 'pipas' })[id] || 'azucar';
 /** Las demás veces: la bandeja se corta de un tirón, pan a pan. Devuelve un reloj que avisa al acabar. */
 export function zas(tray, mano, o = {}) {
-  const pt = tray?.userData?.punto, n = o.n || 6, dura = o.dura ?? .42; let t = 0, i = 0; const s = new Spring(-.5, 260, 13);
-  return (dt) => { t += dt; s.t = .30; if (t > .05) s.step(min(dt, .03)); if (pt) pt.abre = s.v; const j = min(n, 1 + Math.floor(t / dura * n)); while (i < j) { sfx('cut', { g: .5, pitch: 1.1 + (i % 3) * .12 }); const v = mano(i, n); burst('flour', v[0], v[1], v[2], 2, { tam: .26 }); i++; } return t >= dura + .10; };
+  const R = REMATE[o.remate], pt = R ? null : tray?.userData?.punto, n = o.n || 6, dura = o.dura ?? .42; let t = 0, i = 0; const s = new Spring(-.5, 260, 13);
+  return (dt) => { t += dt; s.t = .30; if (t > .05) s.step(min(dt, .03)); if (pt) pt.abre = s.v; const j = min(n, 1 + Math.floor(t / dura * n)); while (i < j) { const v = mano(i, n); if (R) { sfx(R[2], { g: .4, pitch: R[3] + (i % 3) * .16 }); burst(R[0], v[0], v[1] + .16, v[2], 5, { tam: .3, spread: .5, color: R[1] }); } else { sfx('cut', { g: .5, pitch: 1.1 + (i % 3) * .12 }); burst('flour', v[0], v[1], v[2], 2, { tam: .26 }); } i++; } return t >= dura + .10; };
 }

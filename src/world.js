@@ -158,10 +158,10 @@ const COPAS = { naranjo: ['naranjo'], alamo: ['alamo', 'alamo2', 'hogazo', 'hoga
 function tree(x, z, s, kind, seed = 1) {
   const l = COPAS[kind], id = l ? l[seed % l.length] : kind;
   const m = pieza(id, { p: [x, 0, z], r: Math.sin(seed * 8) * 2.4, s: s * (id === 'magdalena' || id === 'fresal' ? 1.12 : 1.05), rol: id === 'naranjo' || id.startsWith('merengue') ? 'verde' : 'copa' });
-  W.circles.push([x, z, .42 * s]); return m;
+  W.circles.push([x, z, .42 * s]); (W.copas ||= []).push([x, z, (id === 'naranjo' ? 1.75 : id.startsWith('merengue') || id.startsWith('alamo') ? 1.35 : 1.7) * s]); return m;
 }
 const seto = (x, z, s, r = 0, id = 'seto') => pieza(id, { p: [x, 0, z], s, r, rol: 'copa' });
-function lamp(x, z, rot = 0) { pieza('farola', { p: [x, 0, z], r: rot }); W.circles.push([x, z, .25]); (W.lucesCalle ||= []).push([x + .62 * Math.cos(rot), z - .62 * Math.sin(rot)]); }
+function lamp(x, z, rot = 0) { pieza('farola', { p: [x, 0, z], r: rot }); (W.copas ||= []).push([x, z, .45], [x + .62 * Math.cos(rot), z - .62 * Math.sin(rot), .5]); W.circles.push([x, z, .25]); (W.farolas ||= []).push([x, z, .6]); (W.lucesCalle ||= []).push([x + .62 * Math.cos(rot), z - .62 * Math.sin(rot)]); }
 function bench(x, z, rot = 0) {
   const g = pieza('banco', { p: [x, 0, z], r: rot });
   const c = Math.abs(Math.cos(rot)), s = Math.abs(Math.sin(rot)); W.obstacles.push([x - .85 * c - .38 * s, z - .85 * s - .38 * c, x + .85 * c + .38 * s, z + .85 * s + .34 * c]);
@@ -301,7 +301,7 @@ function bakery() {
   mesh(G.box(3.6, 2.6, 0.1, 0.03), mat('#f7e3bd'), { parent: sh, p: [0, 1.6, -0.12] });
   for (let i = 0; i < 3; i++) mesh(G.box(3.7, 0.08, 0.5, 0.03), woodM, { parent: sh, p: [0, 1.05 + i * 0.72, 0.1] });
   for (const s of [-1, 1]) mesh(G.box(0.1, 2.75, 0.52, 0.03), woodD, { parent: sh, p: [s * 1.85, 1.5, 0.1] });
-  const deco = [['hogaza', -1.3, 0], ['barra', -0.45, 0, 1], ['centeno', 0.5, 0], ['brioche', 1.3, 0], ['chapata', -1.1, 1], ['rosca', -0.1, 1], ['caracola', 0.75, 1], ['mollete', 1.4, 1]];
+  const deco = [['hogaza', -1.3, 0], ['barra', -0.45, 0, 1], ['centeno', 0.5, 0], ['brioche', 1.3, 0]]; W.aparador = sh; // el estante de en medio es la repisa de los recuerdos (repisa.js)
   for (const [id, x, row, up] of deco) { const b = makeBread(id); b.position.set(x, 1.135 + row * 0.72, 0.12); b.scale.setScalar(0.9); if (up) { b.scale.setScalar(0.78); b.rotation.y = 0.12; } else b.rotation.y = x; sh.add(b); }
   for (let i = 0; i < 4; i++) { const j = group({ parent: sh, p: [-1.35 + i * 0.9, 2.53, 0.1] }); mesh(G.cyl(0.15, 0.13, 0.3, 12), mat(['#e9785e', '#ffd166', '#9ad1c0', '#c9a0dc'][i], { rough: 0.35, transparent: true, opacity: 0.92 }), { parent: j, p: [0, 0.15, 0] }); mesh(G.cyl(0.16, 0.16, 0.06, 12), woodD, { parent: j, p: [0, 0.32, 0] }); }
   { const r = rotuloFijo('Pantastic!', { alto: .46, arco: .05 }); r.position.set(-4.4, 3.12, -6.0); Tr.add(r); }
@@ -632,7 +632,7 @@ function outside() {
   W.homeSign = (name) => { const g = hs.userData.g; g.clearRect(0, 0, 256, 96); g.fillStyle = '#fff3d8'; g.beginPath(); g.roundRect(4, 4, 248, 88, 20); g.fill(); g.strokeStyle = '#c98a5a'; g.lineWidth = 8; g.stroke(); g.fillStyle = '#7a4a2a'; g.fillText('Casa de ' + name, 128, 62, 226); hs.needsUpdate = true; };
   const Hs = group({ parent: scene, p: [15.2, 0, -1.9], r: [0, -0.35, 0] }); mesh(G.cyl(0.05, 0.06, 1.1, 6), mat('#8f6a4a'), { parent: Hs, p: [0, 0.55, 0] }); mesh(G.box(1.0, 0.4, 0.06, 0.02), mat('#c98a5a'), { parent: Hs, p: [0, 1.15, 0] }); mesh(G.plane(0.94, 0.35), basic('#ffffff', { map: hs }), { parent: Hs, p: [0, 1.15, 0.035], cast: false });
   mesh(G.box(0.9, 0.04, 0.6, 0.02), mat('#e2664f', { rough: 1 }), { parent: scene, p: [12.66, 0.03, -2.92], r: [0, -0.35, 0], cast: false });
-  W.circles.push([15.2, -1.9, 0.25]); W.homeSpot = [12.4, -2.35];
+  W.circles.push([15.2, -1.9, 0.25]); (W.farolas ||= []).push([15.2, -1.9, .75]); W.homeSpot = [12.4, -2.35];
   // lo que brilla: hallazgos del día
   W.findSpots = [[-13, 4.2], [-6.5, 8.8], [1.5, 9.5], [6.5, 3.6], [14.5, 1.2], [15.5, 7.5], [-16, 8], [10.8, -1.2], [-9.5, -3.5], [-2, 6.5], [9.5, 10.5], [-12.5, 10.5]];
   W.findMesh = []; for (let i = 0; i < 5; i++) { const m = mesh(G.ico(0.11, 0), mat('#fff3a8', { emissive: '#ffd866', ei: 1.2, rough: 0.3 }), { parent: scene, cast: false }); m.visible = false; W.findMesh.push(m); }
@@ -672,7 +672,7 @@ function outside() {
   // farolillos
   const Fa = group({ parent: scene }); W.up.farolillos = Fa; W.lanterns = [];
   const poles = [[-19.2, 6.4], [-13.2, 2.4], [-7.5, 1.5], [7.5, 1.5], [13.2, 2.4], [19.2, 6.3]];
-  W.condCircles = { farolillos: poles.filter(([x]) => Math.abs(x) > 8).map(([x, z]) => [x, z, 0.16]) };
+  W.postes = poles.map(([x, z]) => [x, z, .55]); W.condCircles = { farolillos: poles.filter(([x]) => Math.abs(x) > 8).map(([x, z]) => [x, z, 0.16]) };
   poles.forEach(([x, z]) => { if (Math.abs(x) > 8) mesh(G.cyl(0.05, 0.07, 3.5, 6), mat('#8f6a4a',{post:true}), { parent: Fa, p: [x, 1.75, z] }); mesh(G.sph(0.09, 8, 6), mat('#e9b949'), { parent: Fa, p: [x, 3.55, z] }); });
   const lc = ['#ff7b8a', '#ffd166', '#7bd3c4', '#8fa8ff', '#ffa3d1', '#ffb86b'];
   for (let i = 0; i < poles.length - 1; i++) {

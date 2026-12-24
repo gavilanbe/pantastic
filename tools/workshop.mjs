@@ -16,7 +16,8 @@ import {neighborChecks} from './neighbor-checks.mjs';
 import {characterChecks} from './character-checks.mjs';
 import {craftChecks} from './craft-checks.mjs';
 import {postChecks} from './post-checks.mjs';
-import {amasa,aMaquina} from './amasa.mjs';
+import {oloresChecks} from './olores-checks.mjs';
+import {amasa,aMaquina,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -67,7 +68,7 @@ const pruebas={
   });
   for (const name of locations) {
     const result=await p.evaluate(name=>{
-      for(let i=0;i<30&&(game.ui.modalOpen||game.ui.dialogOpen||game.toma.a);i++){if(game.ui.modalOpen)game.ui.closeModal();game.toma.a?.salta();if(game.ui.dialogOpen)game.key('e');game.step(.1);}
+      for(let i=0;i<30&&(game.ui.modalOpen||game.ui.dialogOpen||game.rodando);i++){if(game.ui.modalOpen)game.ui.closeModal();game.rodando?.salta();if(game.ui.dialogOpen)game.key('e');game.step(.1);}
       game.tp(1.6,-2.6); game.step(.05);
       document.querySelector('#btn-map').click();
       const pin=[...document.querySelectorAll('.pin')].find(b=>b.textContent===name);
@@ -80,11 +81,19 @@ const pruebas={
  },
  async trenza({p,load,press,step,check}){
   await load('?test=1&rich&day=2&score');
-  await p.evaluate(()=>{game.tp(4.35,-3.3);game.carry('trenza','proofed');game.step(.05)});
+  await p.evaluate(()=>{game.S.firma=null;game.tp(4.35,-3.3);game.carry('trenza','proofed');game.step(.05)});
+  await press('e');await step(1.1);
+  await check('La trenza no se corta: va derecha al horno',()=>game.mode==='play'&&game.R.oven[0]?.id==='trenza');
+  await p.evaluate(()=>{game.R.oven.fill(null);game.R.carry=null;game.tp(4.35,-3.3);game.carry('hogaza','proofed');game.step(.05)});
   await press('e');
-  await check('Greñado de la trenza',()=>game.mode==='score');
-  await press('Escape');await step(.6);
-  await check('Hornear sin greñar también funciona',()=>game.R.oven[0]?.id==='trenza');
+  await check('La primera hogaza pide la firma',()=>game.mode==='knead'&&game.K.firma===true);
+  const f=await firma(p,{cortes:3});
+  assert.equal(f.cortes,3,JSON.stringify(f));
+  assert.ok(['horno','tejado','cierra'].every(x=>f.fases.includes(x)),'Se ve hornear y llega al tejado: '+f.fases);
+  await check('La firma queda guardada y la hogaza en el horno',()=>game.S.firma.length===3&&game.R.oven.some(b=>b?.id==='hogaza'));
+  await p.evaluate(()=>{game.R.oven.fill(null);game.R.carry=null;game.tp(4.35,-3.3);game.carry('barra','proofed');game.step(.05)});
+  await press('e');await step(1.6);
+  await check('Las demás veces el corte sale de las manos',()=>game.mode==='play'&&game.R.oven.some(b=>b?.id==='barra')&&game.S.cnt.tajos>=2);
   await press('g'); const time=await p.evaluate(()=>game.R.time); await step(5);
   assert.equal(await p.evaluate(()=>game.R.time),time,'El mapa detiene el reloj');
   await press('Escape');
@@ -323,6 +332,7 @@ const pruebas={
  fiesta:migasFiesta,
  papel:paperChecks,
  hilos:trailsChecks,
+ olores:oloresChecks,
  agenda:agendaChecks,
  pueblo:villageChecks,
  bandejas:trayChecks,
