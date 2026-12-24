@@ -32,7 +32,7 @@ export function abreLata(o) {
   function escribe(v) { const s = String(v); if (s === pinto) return; pinto = s; g2.clearRect(0, 0, 270, 185); g2.fillStyle = '#fff3d8'; g2.beginPath(); g2.roundRect(4, 4, 262, 177, 26); g2.fill(); g2.strokeStyle = '#c23a2c'; g2.lineWidth = 5; g2.beginPath(); g2.roundRect(12, 12, 246, 161, 20); g2.stroke(); g2.textAlign = 'center'; g2.fillStyle = '#a5643f'; g2.font = '700 34px Caveat,"Patrick Hand",cursive'; g2.fillText('por si acaso', 135, 50); g2.fillStyle = '#5b2c1c'; g2.font = `800 ${s.length > 4 ? 74 : 92}px "Baloo 2",sans-serif`; g2.fillText(s, 135, 140); TX.needsUpdate = true; }
   escribe(ve);
   const c = al ? { x: T.x + .30, y: T.y + 1.95, z: T.z + 3.6, mx: T.x + .40, my: T.y + .30, mz: T.z + .1, ancho: .92, alto: 1.5 } : { x: T.x + .10, y: T.y + 1.90, z: T.z + 3.6, mx: T.x + .50, my: T.y + .40, mz: T.z + .1, ancho: 1.40, alto: .79 };
-  const vista = { ...c, luz: [T.x - .15, T.y + 1.7, T.z + 1.5], luzK: 1.05, ver: [T.x + .3, T.y + .2, T.z, .9] };
+  const vista = { ...c, luz: [T.x + .10, T.y + 1.45, T.z + 1.15], luzK: 1.35, ver: [T.x + .3, T.y + .2, T.z, .9] };
 
   const llena = () => { const n = cuantas(ve); metidas.forEach((m, i) => { m.userData.s.t = i < n ? 1 : 0; }); nivel.t = altura(ve); };
   const boca = (k = 0) => tin.localToWorld(b.set((random() - .5) * .16 * k, nivel.v + .05, (random() - .5) * .16 * k)), sacoBoca = () => bolsa.localToWorld(a.set(0, .10, 0));

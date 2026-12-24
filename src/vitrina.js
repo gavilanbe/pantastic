@@ -81,7 +81,7 @@ export function abreVitrina(o) {
   // ---- los panes ----
   const deSel = () => sel < 16 ? (panes[sel] ? panes[sel].getWorldPosition(a) : a.set(X0 + (sel % 4 - 1.5) * .545, .16 + [2, 1.5, 1, .5][floor(sel / 4)], -5.72)) : caj[sel - 16].getWorldPosition(a);
   function cuenta() {
-    if (dicho1 === sel) return; dicho1 = sel; const l = sel < 16 ? sel % 4 < 2 ? -1 : 1 : 1, en = () => { const q = deSel(); return toScreen(q.x, q.y + (sel < 16 ? .30 : .18), q.z + .1); };
+    if (dicho1 === sel) return; dicho1 = sel; const l = sel < 16 ? sel % 4 < 2 ? -1 : 1 : 1, en = () => { const q = deSel(); return sel < 16 ? toScreen(q.x, q.y + .30, q.z + .1) : toScreen(q.x - .31, q.y + .10, q.z + .08); };
     if (sel >= 16) return di([`<b>Galletas</b><br>${LOGROS.filter(x => S.ach[x[0]]).length} de ${LOGROS.length}`, '<b>Diario</b>', '<b>Masa madre vieja</b>'][sel - 16], en, l);
     const id = BREAD_ORDER[sel]; if (!panes[sel]) return di('Aquí cabe otro pan.', en, l); const n = S.baked[id] || 0, m = o.maestria(id);
     di(`<b>${BREADS[id].n}</b><br>${m > 2 ? `${n} hechas, ya con los ojos cerrados` : n ? `${n} de ${HITOS[m]}` : 'Por estrenar'}`, en, l);
@@ -127,8 +127,8 @@ export function abreVitrina(o) {
     empieza(f) {
       F = f; F.estado = () => ({ modo, sel, hoja: L?.s, gal: gal?.id, hechas: B?.hechas, pulso: +pulso.toFixed(2) }); va = anda([LUG], .55, -PI / 2 + .8);
       // Lo que asoma al entreabrir cada cajón.
-      const mete = (i, id, p, r, s, c) => { const g = group({ parent: caj[i], p, r, s }); if (c) { const m = new THREE.InstancedMesh(geometria(id), materia('fresco'), 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(c)); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.add(m); } else pieza(id, { parent: g, rol: 'fresco' }); dentro.push({ i, g }); };
-      [['g_estrella', -.17, -.12, .4], ['g_corazon', .02, -.20, -.3], ['g_pan', .18, -.10, .9], ['g_pez', -.05, -.05, 2], ['g_casa', .14, -.26, 1.2]].forEach(([id, x, z, r], k) => mete(0, id, [x, -.06 + k * .012, z], [-PI / 2 + .25, 0, r], .62, '#e2a052'));
+      const mete = (i, id, p, r, s, c) => { const g = group({ parent: caj[i], p, r, s }); if (c) { const m = new THREE.InstancedMesh(geometria(id), materia('fresco'), 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(c)); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; g.add(m); pieza(id.replace('g_', 'gl_'), { parent: g, rol: 'fresco' }); } else pieza(id, { parent: g, rol: 'fresco' }); dentro.push({ i, g }); };
+      [['g_estrella', -.17, -.12, .4], ['g_corazon', .02, -.20, -.3], ['g_pan', .18, -.10, .9], ['g_pez', -.05, -.05, 2], ['g_casa', .14, -.26, 1.2]].forEach(([id, x, z, r], k) => mete(0, id, [x, -.06 + k * .012, z], [-PI / 2 + .25, 0, r], .74, '#e6b273'));
       mete(1, 'libreta', [0, -.05, -.16], [-PI / 2 + .12, 0, .25], .20); mete(2, 'tarrovieja', [0, -.10, -.18], [0, .4, 0], .52);
     },
     paso(f, dt) {

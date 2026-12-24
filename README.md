@@ -60,6 +60,10 @@ Lo que recoges se regala, se cambia, se guisa o se presenta a concurso.
 - **La olla de Charca**, en la fonda. Echa y se cobra al caer. Hay ocho guisos por descubrir.
 - **La mesa de las cestas**, los domingos. Seis cosas y un pan de tres estrellas contra la cesta de un vecino.
 
+### Mi casa
+
+Cada mueble se usa un ratito al día y cambia la jornada. La lata de la abuela guarda el dinero dentro de una masa que crece mejor si se la deja tranquila. En la vitrina, cada pan se tuesta según se domina, y sus tres cajones guardan los logros, el diario y la masa vieja. Los muebles que faltan se ven ya en su sitio, de masa cruda, y se cuecen al pagarlos.
+
 ## La Verbena
 
 En la plaza hay un arco de rosquillas. Dentro siempre es la misma noche, llueva o

@@ -28,23 +28,15 @@ export async function trailsChecks({p,load,press,step,check}){
   await tap(14.55,1.56,-4.22);await waitTravel();
   await check('La fachada abre la casa y cose su parche',()=>game.R.zone==='home'&&game.W.home.badges.home.visible&&game.S.paseos.home===4);
   await tap(63.2,.72,-1.5);
-  await check('Tocar la mesa abre el catálogo',()=>!!document.querySelector('.cottage [data-buy=planta]'));
-  await p.evaluate(()=>{window.oldMoney=game.S.money;});
-  await p.click('.cottage [data-buy=planta]');
-  await check('El catálogo descuenta el importe una vez',()=>game.S.money===oldMoney-45&&game.S.home.planta&&game.W.home.fur.planta.visible);
-  await p.click('[data-arrange=planta]');await p.waitForTimeout(330);await step(.43);
-  await p.click('[data-adjust=r]');await tap(60,.1,-2.62);await p.click('[data-adjust=e]');await step(.45);
-  await check('La colocación táctil se conserva al confirmar',()=>Math.abs(game.S.homePos.planta[0])<.3 && game.S.homePos.planta[2]>.5 && !game.R.decor);
+  await check('Tocar la mesa abre el catálogo',()=>game.faena.a?.nombre==='catalogo'||String(game.faena.a?.nombre));
+  await step(1.4);await press('q');await step(.7);
   await p.setViewportSize({width:390,height:844});await step(.56);
-  await walk('catalogo');
-  await check('El catálogo cabe en el móvil',()=>{const el=document.querySelector('.cottage');return el.scrollWidth<=el.clientWidth+1&&el.querySelector('.store-floor').clientHeight>=180;});
-  await p.click('[data-arrange=planta]');await p.waitForTimeout(370);await p.click('[data-adjust=x]');await p.click('[data-adjust=escape]');await step(.26);
-  await check('Cancelar restaura la última posición',()=>Math.abs(game.W.home.fur.planta.position.x)<.3&&!game.R.decor);
-  await walk('lata');
-  await check('Se puede llegar a la lata desde el catálogo',()=>game.ui.modalOpen&&!!document.querySelector('.savings .tinbig'));
-  await close();await walk('vitrina');
-  await check('La vitrina distingue los parches que faltan',()=>document.querySelectorAll('.diary .stitched').length===1);
-  await close();await leave();
+  for(const id of ['catalogo','lata','vitrina']){
+    await walk(id);
+    await check('Se llega desde el mapa a: '+id,`()=>game.faena.a?.nombre==='${id}'||String(game.faena.a?.nombre)`);
+    await step(3);await press('Escape');await step(1.2);
+  }
+  await leave();
   await check('La salida devuelve los controles de la panadería',()=>!game.R.zone&&!document.querySelector('#hud.away'));
   await p.setViewportSize({width:1280,height:780});
   await go('fonda');await walk('charca');

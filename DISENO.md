@@ -200,6 +200,27 @@ De noche el pueblo le devuelve los panes. De día no lo admite nadie.
 
 **Regla**: Pan no los pilla nunca trabajando y nadie da las gracias en voz alta.
 
+## Mi casa
+
+Por dentro, las casas son pan cortado: la pared es miga y el borde, corteza. La de Pan
+es una hogaza; la fonda, una chapata.
+
+- **El ratito.** Cada mueble se usa una vez al día y cambia la jornada. Regar la planta
+  dobla lo que se recoge, un té le quita la prisa a la gente, una cabezada alarga el
+  día. Se hace manteniendo; soltar solo lo pone en pausa y dejarlo no lo gasta.
+- **La lata de la abuela.** Dentro no hay dinero suelto: hay masa madre con el dinero
+  metido. Cada noche sube un poco, y sube mejor cuanto menos se la moleste. Si se saca
+  algo pierde fuerza; si se devuelve antes de taparla, no ha pasado nada.
+- **La vitrina.** Un pan de cada receta que va de masa a dorado según se domina. Debajo,
+  tres cajones: las galletas de los logros, que se cuecen de una en una; el diario; y el
+  tarro de masa vieja, que es lo que se lleva una al traspasar el obrador.
+- **Los muebles que faltan ya están ahí**, hechos de masa cruda. Se cuecen mientras se
+  pagan, y si se suelta antes vuelven a ser masa. Para moverlos, Pan se los echa a la
+  cabeza.
+
+**Regla**: en casa no hay listas. Si algo se compra, se guarda o se mira, se ve en su
+sitio y se hace con las manos.
+
 ## La Verbena
 
 Es la noche que el pueblo no ha vuelto a vivir desde que se apagó el horno. Por eso

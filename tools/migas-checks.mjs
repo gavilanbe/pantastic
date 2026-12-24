@@ -25,8 +25,9 @@ export async function migasChecks({p,load,press,step,check}){
   await press('e');await step(2.4);
   await check('El pan de ayer sale de la cesta y da una única sopa',()=>!game.R.shelf.hogaza.length&&!!game.R.today.soup||JSON.stringify([game.R.shelf.hogaza.length,game.R.today.soup,game.faena.a?.estado?.()]));
   await press('Escape');await step(.6);await ir(null);
-  await p.evaluate(()=>{game.S.hornadas=1;game.openVitrina()});
-  await p.click('#v-pm');await p.click('#v-pm');
+  await p.evaluate(()=>{game.S.hornadas=1;game.travel('home');});await p.waitForTimeout(900);await step(1);await p.evaluate(()=>{game.openVitrina();});await step(1.6);
+  for(const k of ['ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowRight','ArrowRight'])await press(k);
+  await press('e');await step(2.4);await p.keyboard.down('e');await step(1.9);await p.keyboard.up('e');await p.waitForTimeout(400);await step(.5);
   await check('El traspaso permite elegir especialidad o quedarse',()=>document.querySelectorAll('[data-path]').length===3&&!!document.querySelector('[data-stay]'));
   await p.click('[data-path="viaje"]');await p.waitForTimeout(1100);
   await check('La especialidad de ruta deja dos barras en el carro',()=>game.S.day===15&&game.R.cart[0]?.n===2&&game.R.cart[0]?.id==='barra');

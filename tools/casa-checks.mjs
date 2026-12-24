@@ -55,3 +55,94 @@ export async function ratitoChecks({p,load,press,step,check}){
   // Se guarda a mitad de día.
   await check('Y si se vuelve a abrir la partida, sigue contando',()=>{const g=game;g.S.rato={dia:g.S.day,id:'gramola'};g.S.ratos.gramola=3;const s=JSON.parse(JSON.stringify(g.S));return s.rato.dia===g.S.day&&s.rato.id==='gramola'&&s.ratos.gramola===3;});
 }
+
+const ACABA=()=>!game.faena.a&&game.mode==='play';
+const abre=async(p,{press,step,hasta},x,z,nombre)=>{
+  await p.evaluate(([x,z])=>{game.tp(x,z,0);game.step(.3);},[x,z]);await press('e');
+  assert.ok(await hasta((n)=>game.faena.a?.nombre===n,2,nombre),'Se abre '+nombre+': '+await p.evaluate(()=>game.faena.a?.nombre||document.querySelector('#prompt')?.textContent));await step(.3);
+};
+/** Dónde cae en pantalla un punto del mundo. */
+const enPantalla=(p,...a)=>p.evaluate(async a=>{const q=(await import('./src/gfx.js')).toScreen(...a);return [q.x,q.y];},a);
+
+export async function lataChecks({p,load,press,step,check}){
+  const {baja,sube,hasta}=manos(p,step),K={press,step,hasta},mano=()=>hasta(()=>game.faena.a?.estado().fase==='mano',7);
+  await load('?test&rich&up&day=6&tomas');await enCasa(p,step,hasta);
+  const pon=(lata,f,money=1240)=>p.evaluate(([a,f,m])=>{Object.assign(game.S,{lata:a,lataN:0,lataF:f,lataT:0,money:m});},[lata,f,money]),cuentas=()=>p.evaluate(()=>[game.S.money,game.S.lata,game.S.lataF]);
+  await pon(180,2);await abre(p,K,57.3,-4.3,'lata');assert.ok(await mano(),'Se destapa');
+  await baja('e');await step(1.6);await sube('e');await step(.8);let [m,l,f]=await cuentas();
+  assert.ok(m<1240&&m+l===1420&&f===2,'Manteniendo se guarda, y no se pierde ni una: '+[m,l,f]);
+  await step(1.2);assert.deepEqual(await cuentas(),[m,l,f],'Al soltar, para');
+  await press('ArrowLeft');await baja('e');await step(3.6);await sube('e');await step(.8);[m,l,f]=await cuentas();
+  assert.ok(l<180&&m+l===1420&&f===0,'Hacia el otro lado se saca, y la masa pierde fuerza: '+[m,l,f]);
+  await press('ArrowRight');for(let i=0;i<4&&(await cuentas())[1]<180;i++){await baja('e');await step(3);await sube('e');await step(.5);}[m,l,f]=await cuentas();
+  assert.ok(l>=180&&f===2,'Si se devuelve antes de tapar, no ha pasado nada: '+[m,l,f]);
+  await press('q');assert.ok(await hasta(ACABA,6),'Se tapa');await step(.4);await check('La lata no deja nada por medio',LIMPIO);
+  await check('Lo que se ve es lo que hay',()=>game.S.money+game.S.lata-(game.R.today.prizes||0)===1420||JSON.stringify([game.S.money,game.S.lata,game.R.today.prizes]));
+  // Las noches.
+  await check('Una noche tranquila le da fuerza, y sube más',async()=>{const {nocheLata:n,interes:i}=await import('./src/lata.js'),S={lata:300,lataF:0,day:4,lataT:0},a=n(S),b=n(S);return a===12&&b===15&&S.lataF===2&&S.lata===327&&S.lataN===27&&i(S)===Math.floor(327*.06)||JSON.stringify([a,b,S]);});
+  await check('Tocada no gana fuerza, y vacía no crece',async()=>{const {nocheLata:n}=await import('./src/lata.js'),a={lata:300,lataF:1,day:4,lataT:4},b={lata:0,lataF:3,day:4};n(a);return a.lataF===1&&n(b)===0&&b.lataF===0&&b.lata===0;});
+  await check('Hay un tope por noche',async()=>{const {interes:i}=await import('./src/lata.js');return i({lata:90000,lataF:4})===54&&i({lata:90000,lataF:0})===30;});
+  // Sin nada en ningún lado no se rompe.
+  await pon(0,0,0);await abre(p,K,57.3,-4.3,'lata');await mano();await baja('e');await step(.8);await sube('e');await press('ArrowLeft');await baja('e');await step(.8);await sube('e');
+  assert.deepEqual(await cuentas(),[0,0,0],'Con todo a cero no pasa nada');await press('Escape');assert.ok(await hasta(ACABA,4),'Escape sale');await step(.3);await check('Ni con Escape queda nada suelto',LIMPIO);
+  // Lo que ha brotado de noche se ve al abrir, una vez.
+  await p.evaluate(()=>{Object.assign(game.S,{lata:200,lataN:14,lataF:3,lataT:0,money:500});});await abre(p,K,57.3,-4.3,'lata');
+  await check('Primero se ve lo de anoche',()=>game.faena.a.estado().ve<200||JSON.stringify(game.faena.a.estado()));await mano();await step(.6);
+  await check('Y se suma lo brotado',()=>game.faena.a.estado().ve===200&&!game.S.lataN||JSON.stringify([game.faena.a.estado(),game.S.lataN]));
+  // Con el dedo, sobre el monedero.
+  await p.evaluate(()=>{game.S.lataT=0;});const [x,y]=await p.evaluate(async()=>{const {toScreen}=await import('./src/gfx.js'),t=game.W.home.tin.getWorldPosition(game.pan.root.position.clone()),q=toScreen(t.x+.45,t.y+.5,t.z+.26);return [q.x,q.y];});
+  await p.mouse.move(x,y);await p.mouse.down();await step(1);await p.mouse.up();await step(.7);await check('Con el dedo en el monedero, se guarda',()=>game.S.lata>200&&game.S.money+game.S.lata===700||JSON.stringify([game.S.lata,game.S.money,game.R.today.prizes]));
+  await p.click('#hands [data-q]');assert.ok(await hasta(ACABA,6),'El botón la tapa');await check('Y con el dedo tampoco',LIMPIO);
+}
+
+export async function vitrinaChecks({p,load,press,step,check}){
+  const {baja,sube,hasta}=manos(p,step),K={press,step,hasta},modo=(m,s=6)=>hasta((m)=>game.faena.a?.estado().modo===m,s,m),est=()=>p.evaluate(()=>game.faena.a?.estado());
+  await load('?test&rich&up&day=6&tomas');await enCasa(p,step,hasta,['planta']);
+  await p.evaluate(()=>{Object.assign(game.S.baked,{barra:130,hogaza:50,mollete:17,centeno:3});Object.assign(game.S.ach,{venta1:1,v50:1,rec5:1,gato:1});game.S.galletas={};game.S.hornadas=1;});
+  await p.evaluate(()=>{game.travel(null);});await p.waitForTimeout(600);await hasta(()=>!game.R.zone&&game.mode==='play',6);await p.evaluate(()=>{game.travel('home');});await p.waitForTimeout(700);await hasta(()=>game.R.zone==='home'&&game.mode==='play',6);await step(1);
+  await check('Las cuentas dicen lo que se domina',()=>{const q=game.W.home.cuentas,c=q.instanceColor.array,oscura=(i)=>c[i*3]<.75;return [0,1,2].filter(oscura).length===3&&[3,4,5].filter(oscura).length===2&&[6,7,8].filter(oscura).length===1||Array.from(c.slice(0,27)).map(x=>x.toFixed(2)).join();});
+  await abre(p,K,59.4,-4.7,'vitrina');assert.ok(await modo('panes'),'Llega a los panes');
+  await press('ArrowRight');assert.equal((await est()).sel,1,'Una flecha, un pan');await press('e');await step(.3);assert.equal((await est()).modo,'panes','Tocar un pan no abre nada');
+  for(let i=0;i<4;i++)await press('ArrowDown');assert.equal((await est()).sel>=16,true,'Abajo del todo, los cajones');await press('ArrowLeft');await press('ArrowLeft');
+  await press('e');assert.ok(await modo('bandeja'),'Sale la bandeja');assert.ok(await hasta(()=>Object.keys(game.S.ach).filter(k=>game.S.ach[k]).every(k=>game.S.galletas[k]),8),'Se cuecen las que faltaban');await step(.6);
+  const g=(await est()).gal;await press('ArrowDown');assert.notEqual((await est()).gal,g,'Se mira de una en una');await press('q');assert.ok(await modo('panes'),'Se guarda la bandeja');
+  await press('ArrowRight');await press('e');assert.ok(await modo('libro'),'Sale el diario');await press('ArrowRight');await step(.7);assert.equal((await est()).hoja,1,'Una hoja');await baja('e');await step(.1);await sube('e');await step(.7);assert.equal((await est()).hoja,2,'Con E, también de una en una');await press('ArrowLeft');await step(.7);assert.equal((await est()).hoja,1,'Y hacia atrás');
+  await p.mouse.move(900,400);await p.mouse.down();await p.mouse.move(700,400);await p.mouse.up();await step(.7);assert.equal((await est()).hoja,2,'Con el dedo se desliza');await press('q');assert.ok(await modo('panes'),'Se guarda el diario');
+  await press('ArrowRight');await press('e');assert.ok(await modo('tarro'),'Sale el tarro');await baja('e');await step(.5);await sube('e');await step(1.2);assert.equal((await est()).modo,'tarro','Media pulsación no traspasa nada');await press('q');assert.ok(await modo('panes'),'Se guarda el tarro');
+  await press('q');assert.ok(await hasta(ACABA,4),'Se cierra');await step(.4);await check('La vitrina queda como estaba',LIMPIO);
+  await check('Con los cajones cerrados y los panes en su balda',()=>{const h=game.W.home;return h.cajones.every(c=>Math.abs(c.position.z-h.cajones[0].position.z)<.001)&&h.trophies.children.every(b=>!b.userData.p0||b.position.distanceTo(b.userData.p0)<.001);});
+  await check('Y Pan puede echar a andar',()=>{const a=game.pan.z;window.dispatchEvent(new KeyboardEvent('keydown',{key:'s',code:'KeyS'}));game.step(.6);window.dispatchEvent(new KeyboardEvent('keyup',{key:'s',code:'KeyS'}));return game.pan.z-a>.3||a+' → '+game.pan.z;});
+}
+
+export async function catalogoChecks({p,load,press,step,check}){
+  const {baja,sube,hasta}=manos(p,step),K={press,step,hasta},modo=(m,s=6)=>hasta((m)=>game.faena.a?.estado().modo===m,s,m),est=()=>p.evaluate(()=>game.faena.a?.estado());
+  await load('?test&rich&up&day=6&tomas');await enCasa(p,step,hasta,[]);const VA=[62.2,-1.5];
+  const pon=(o)=>p.evaluate((o)=>{Object.assign(game.S,o);},o),dinero=()=>p.evaluate(()=>game.S.money-(game.R.today.prizes||0));
+  await pon({money:900});await abre(p,K,...VA,'catalogo');assert.ok(await modo('mira'),'Se mira la casa');
+  await check('Lo que falta se ve, y es masa',()=>Object.entries(game.W.home.fur).every(([id,g])=>{let n=0,c=0;g.traverse(o=>{if(o.isMesh&&o.visible&&o.material.userData?.pieza){n++;if(o.userData.suyo)c++;}});return g.visible&&n>0&&n===c;}));
+  assert.equal((await est()).sel,'planta','Empieza por la primera que falta');const antes=await dinero();
+  await baja('e');await step(.45);assert.ok((await est()).pago>.1,'Se va cociendo');await sube('e');await step(1.2);assert.equal((await est()).pago,0,'Si se suelta, vuelve a ser masa');assert.equal(await dinero(),antes,'Y no se ha pagado nada');
+  await baja('e');assert.ok(await modo('hecho',4),'Cocida');await sube('e');await check('Es suya y se ha pagado una vez',()=>game.S.home.planta&&game.R.today.spent===45||JSON.stringify([game.S.home,game.R.today.spent]));assert.equal(await dinero(),antes-45,'Cuarenta y cinco');assert.ok(await modo('mira'),'Y se sigue mirando');
+  await check('La hecha ya no es masa',()=>{let c=0;game.W.home.fur.planta.traverse(o=>{if(o.userData.suyo)c++;});return !c;});
+  // Sin dinero.
+  await press('ArrowRight');assert.equal((await est()).sel,'alfombra','La siguiente');await pon({money:10});await baja('e');await step(1.8);await sube('e');await check('Sin dinero no se cuece',()=>!game.S.home.alfombra&&game.S.money===10&&!game.faena.a.estado().pago);
+  await pon({money:900});await baja('e');await modo('hecho',4);await sube('e');await modo('mira');
+  // Llevarla y dejarla.
+  await press('ArrowLeft');const x0=(await est()).x;await press('e');assert.ok(await modo('lleva',4),'Se la echa a la cabeza');await baja('a');await step(1.1);await sube('a');await step(.3);const g0=await p.evaluate(()=>game.S.homePos?.planta?.[2]??game.W.home.fur.planta.rotation.y);await press('r');await step(.3);await press('e');assert.ok(await modo('mira'),'La deja');
+  const s=await p.evaluate(()=>game.S.homePos.planta);assert.ok(s[0]<x0-1.2,'En otro sitio: '+x0+' → '+s[0]);{let d=(s[2]-g0)%6.2832;if(d<0)d+=6.2832;assert.ok(Math.abs(d-Math.PI/4)<.05,'Girada un octavo: '+d);}
+  await press('e');await modo('lleva',4);await baja('d');await step(.8);await sube('d');await press('q');await modo('mira');assert.deepEqual(await p.evaluate(()=>[game.S.homePos.planta,+game.W.home.fur.planta.position.x.toFixed(3)]),[s,+s[0].toFixed(3)],'Con Q vuelve a donde estaba');
+  // Encima de otra cosa, no.
+  await press('e');await modo('lleva',4);await baja('w');await step(2.6);await sube('w');await baja('d');await step(1.6);await sube('d');await step(.2);
+  if((await est()).vale===false){await press('e');await step(.6);assert.equal((await est()).modo,'lleva','Donde estorba no se deja');}await press('q');await modo('mira');
+  // Con el dedo: se elige, se arrastra y se suelta.
+  const q=await p.evaluate(async()=>{const {toScreen}=await import('./src/gfx.js'),g=game.W.home.fur.planta.position,a=toScreen(60+g.x,.55,-3+g.z),b=toScreen(59.6,.1,-1.9);return [a.x,a.y,b.x,b.y];});
+  await p.mouse.move(q[0],q[1]);await p.mouse.down();await step(.1);await p.mouse.move(q[0]-30,q[1]+10);await step(.6);await p.mouse.move(q[2],q[3]);await step(1.6);assert.equal((await est()).modo,'lleva','Arrastrando se lleva');await p.mouse.up();assert.ok(await modo('mira'),'Al soltar, se queda');
+  await check('Y se queda donde se ha soltado',()=>{const h=game.S.homePos.planta;return Math.hypot(h[0]+.4,h[1]-1.1)<.45||h.join();});
+  await press('q');assert.ok(await hasta(ACABA,4),'Se sale');await step(.4);await check('No deja nada por medio',LIMPIO);
+  await check('Lo que no es suyo desaparece y lo suyo se queda',()=>Object.entries(game.W.home.fur).every(([id,g])=>{let c=0;g.traverse(o=>{if(o.userData.suyo||o.userData.vis0!=null)c++;});return g.visible===!!game.S.home[id]&&!c&&Math.abs(g.scale.x-1)<.001;}));
+  // En el móvil, el precio y el botón caben.
+  await p.setViewportSize({width:390,height:844});await step(.5);await pon({money:900});await abre(p,K,...VA,'catalogo');await modo('mira');await step(1.4);
+  await check('En vertical se compra con el botón',()=>{const b=document.querySelector('#hands .a0')?.getBoundingClientRect();return b&&b.left>=0&&b.right<=391&&b.bottom<=845||JSON.stringify(b);});
+  const b=await p.evaluate(()=>{const b=document.querySelector('#hands .a0').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];}),era=(await est()).sel;await p.mouse.move(...b);await p.mouse.down();assert.ok(await modo('hecho',5),'Dejando el dedo en el botón');await p.mouse.up();assert.ok(await p.evaluate(id=>!!game.S.home[id],era),'Comprado '+era);await modo('mira');await press('Escape');await hasta(ACABA,4);
+  await p.setViewportSize({width:1280,height:720});await step(.3);
+}
