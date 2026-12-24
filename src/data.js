@@ -279,12 +279,12 @@ export const BONDS = {
 };
 // Emisoras de la radio del obrador. f: punto del dial. need: logro con el que empieza a llegar a Migas.
 export const RADIO = [
-  { id: 'migas', f: 89.3, n: 'Radio Migas', tag: 'La de toda la vida. Vals de horno por la mañana, nana al caer la tarde.', tracks: { day: ['mus_day'], eve: ['mus_eve'] }, song: { day: 'Vals de la primera hornada', eve: 'Nana del rescoldo' } },
+  { id: 'migas', f: 89.3, n: 'Radio Migas', tag: 'De la primera hornada al último encargo. Y si llueve, tocamos al piano.', tracks: { day: ['mus_day', 'mus_day2'], eve: ['mus_eve'] }, song: { day: 'Harina en las mangas', eve: 'A media luz' } },
   { id: 'abuela', f: 91.6, n: 'Los discos de la abuela', tag: 'Su gramola, sus discos y el tema que tarareaba mientras amasaba.', song: { day: 'Masa madre' } },
-  { id: 'molino', f: 94.2, n: 'Onda Molino', tag: 'Guitarra y armónica desde el molino de Tejo. Emite cuando le da la gana.', tracks: { day: ['mus_molino'] }, song: { day: 'Harina de otro costal' }, need: 'v50' },
-  { id: 'swing', f: 97.0, n: 'Swing del Colmado', tag: 'Pipa pincha swing entre sacos de harina y botes de levadura.', tracks: { day: ['mus_swing', 'mus_day2'] }, song: { day: 'Levadura swing' }, need: 'rec5' },
-  { id: 'fonda', f: 99.8, n: 'Fonda FM', tag: 'Bossa de sobremesa desde la fonda de Charca. Croac.', tracks: { day: ['mus_fonda'] }, song: { day: 'Sobremesa larga' }, need: 's10' },
-  { id: 'nocturno', f: 103.1, n: 'Nocturno', tag: 'Piano con sueño para las últimas hornadas del día.', tracks: { day: ['mus_nocturno'] }, song: { day: 'Miga de madrugada' }, need: 'e3000' },
+  { id: 'molino', f: 94.2, n: 'Onda Molino', tag: 'Guitarra y armónica desde el molino de Tejo. Emite cuando le da la gana.', tracks: { day: ['mus_molino'] }, song: { day: 'Las aspas de Tejo' }, need: 'v50' },
+  { id: 'swing', f: 97.0, n: 'Swing del Colmado', tag: 'Pipa pincha swing entre sacos de harina y botes de levadura.', tracks: { day: ['mus_swing'] }, song: { day: 'Pipa se suelta' }, need: 'rec5' },
+  { id: 'fonda', f: 99.8, n: 'Fonda FM', tag: 'Bossa de sobremesa desde la fonda de Charca. Croac.', tracks: { day: ['mus_fonda'] }, song: { day: 'La olla de Charca' }, need: 's10' },
+  { id: 'nocturno', f: 103.1, n: 'Nocturno', tag: 'Piano con sueño para las últimas hornadas del día.', tracks: { day: ['mus_nocturno'] }, song: { day: 'Una ventana encendida' }, need: 'e3000' },
   { id: 'charanga', f: 106.4, n: 'La Charanga', tag: 'La banda del pueblo, grabada en la plaza la noche de la Hornada.', tracks: { day: ['mus_charanga'] }, song: { day: 'Pasodoble de la Hornada' }, need: 'hornada' },
 ];
 export const LOGROS = [

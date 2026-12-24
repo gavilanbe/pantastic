@@ -106,7 +106,9 @@ En la pausa están el modo tranquilo (más tiempo, nada se quema, nadie se va), 
 
 ## La radio de Migas
 
-[Escucha el disco y prueba los efectos](https://gavilanbe.github.io/pantastic/escucha.html). El clarinete de la portada vuelve cuando firmas tu primer pan. La melodía viaja por las emisoras del pueblo y se oye de otra forma al caer la tarde.
+[Escucha el disco y prueba los efectos](https://gavilanbe.github.io/pantastic/escucha.html). *La huella de Pan* tiene 16 temas y dos fragmentos de la portada. El primero acompaña la firma de tu primer pan. El segundo deja que Hogaza conteste.
+
+En **89.3 FM**, Radio Migas alterna dos piezas en el obrador. La música cambia con la lluvia, al llenarse el mostrador y al salir a la plaza. Si vuelves, la radio continúa por donde iba. La huerta y el río tienen música propia. El molino y la fonda conservan sus emisoras. La verbena, la Hornada y el cierre de caja tienen cada uno su propio tema.
 
 En el juego, pulsa **R** para sintonizar la radio. La pausa permite ajustar la música y los efectos por separado. Mientras estiras la masa, la radio baja y se oye cómo ceden las fibras. Si la sueltas o cambias de ventana, ese sonido se corta.
 

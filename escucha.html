@@ -34,6 +34,7 @@
   .aguja section { flex:1; min-width:0; }
   .aguja small { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:2px; color:#ffca75; }
   #tema { margin:2px 0 10px; font:700 29px/1.1 var(--hand); }
+  #apunte { color:#ffe7b6; font-size:15px; line-height:1.35; margin:0 0 14px; }
   #tocadiscos { display:block; width:100%; height:38px; }
   #pistas { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); margin:0; padding:0; background:#fff1cf; }
   #pistas button { display:flex; align-items:center; text-align:left; gap:12px; font-size:16px; font-weight:700; color:var(--ink); background:transparent; min-height:46px; padding:8px 20px; border:0; border-top:1px dashed #cda56c; cursor:pointer; }
@@ -61,8 +62,8 @@
 <body>
 <main>
   <nav><a href="./">← Volver a Pantastic!</a><a href="#efectos">Efectos</a><a href="#ambientes">Ambientes</a></nav>
-  <h1>La radio de Migas</h1>
-  <p>En la carta de Hogaza suena un clarinete. Tejo se lleva la melodía al molino, Charca la sirve de sobremesa y, cuando se hace tarde, el violonchelo la recoge junto al horno.</p>
+  <h1>La huella de Pan</h1>
+  <p>Un día en Migas, desde la primera mano de harina hasta que se apaga el horno. Escucha el disco seguido o elige una pista. Al final encontrarás las dos frases que comparten Pan y Hogaza.</p>
   <div class="disco">
     <div class="aguja">
       <svg width="86" height="86" viewBox="0 0 86 86" fill="none" aria-hidden="true">
@@ -71,7 +72,7 @@
         <circle cx="43" cy="43" r="20" fill="#e67647"/><circle cx="43" cy="43" r="4" fill="#fff1cf"/>
         <path d="M37 9a35 35 0 0 0-22 14M70 64a35 35 0 0 1-19 13" stroke="#fff1cf" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
-      <section><small id="emisora"></small><div id="tema" aria-live="polite"></div><audio id="tocadiscos" controls preload="metadata" aria-labelledby="tema"></audio></section>
+      <section><small id="emisora"></small><div id="tema" aria-live="polite"></div><p id="apunte"></p><audio id="tocadiscos" controls preload="metadata" aria-labelledby="tema"></audio></section>
     </div>
     <div id="pistas" role="group" aria-label="Pistas del disco"></div>
   </div>
@@ -82,14 +83,34 @@
 </main>
 <div id="bar" class="hide"><span id="count"></span><button class="btn main" id="copy">Copiar mi elección</button><button class="btn" id="reset">Restaurar tomas</button></div>
 <script type="module">
-import { SFX_LIST, AMB_LIST, MUS_LIST, PICK } from './src/snd.js';
+import { SFX_LIST, AMB_LIST, MUS_LIST, PICK, soundURL } from './src/snd.js';
 const bar = document.getElementById('bar');
 new IntersectionObserver(([entry]) => bar.classList.toggle('hide', !entry.isIntersecting)).observe(document.getElementById('sfx'));
 const KEY = 'pantastic-snd-pick'; let picks = {}; try { picks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
 const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
-let cur = null; const play = (f) => { if (cur) cur.pause(); cur = new Audio('snd/' + f + '.mp3'); cur.play(); };
+let cur = null; const play = (f) => { if (cur) cur.pause(); cur = new Audio(soundURL(f)); player.pause(); cur.play(); };
 const player = document.getElementById('tocadiscos');
 const tracks = Object.entries(MUS_LIST);
+const notas = {
+  "mus_title": "Primero, una cuerda pulsada. Luego queda un hueco. Al otro lado, un metal responde con todo el aire que le cabe.",
+  "mus_day": "La guitarra se arremanga. El pulgar marca el peso de la masa y las escobillas barren la harina que sobra.",
+  "mus_day2": "La masa crece sola. Las notas se van espaciando y, entre una y otra, se oye el horno.",
+  "mus_cola": "Se abre la puerta, alguien pide una barra y detrás asoma otro hocico. Hasta el bajo tiene prisa.",
+  "mus_plaza": "El acordeón sale de paseo. A mitad de camino deja que la guitarra se siente un rato a la sombra.",
+  "mus_huerta": "Pequeños golpes de madera y metal, como semillas que van cayendo en los surcos.",
+  "mus_rio": "Hay que dejar sitio para oír el corcho. A veces la nota siguiente tarda tanto en llegar como el pez.",
+  "mus_molino": "La guitarra da vueltas como la rueda del molino. Por encima se cuela el aire de la armónica.",
+  "mus_fonda": "En la fonda, el clarinete bajo de Charca lleva la conversación. El vibráfono le contesta desde la barra.",
+  "mus_swing": "Pipa ha apartado dos sacos de harina. Ya hay sitio para el violín y para un par de pasos de baile.",
+  "mus_lluvia": "La lluvia cae fuera. Dentro, el piano toca casi a media voz y la guitarra le hace compañía.",
+  "mus_eve": "Los últimos recados se hacen a paso de bolero. Las notas del metal se alargan al caer el sol.",
+  "mus_fiesta": "En la verbena del pueblo, el acordeón y los metales se abren paso entre los puestos.",
+  "mus_charanga": "La frase que en la portada cabía en una sola mano llega a la plaza en manos de toda la banda.",
+  "mus_nocturno": "Un piano a solas. Las notas siguen flotando mucho después de que se levanten los dedos.",
+  "mus_cierre": "Al contar la caja, el violonchelo recoge la melodía. En el disco se oyen también los primeros tanteos de la cuerda.",
+  "mus_firma": "Pan acaba de firmar su primer pan. Es la pregunta que abre el disco.",
+  "mus_vuelta": "La misma pregunta, esta vez con respuesta. Las dos voces proceden del final de la portada."
+};
 const buttons = tracks.map(([id, name], i) => {
   const [title, station] = name.split(' · ');
   const b = el('button', '', `<span>${String(i+1).padStart(2, '0')}</span>${title}<i>${station}</i>`);
@@ -98,16 +119,24 @@ const buttons = tracks.map(([id, name], i) => {
   return b;
 });
 let index = -1;
-function select(i) {
+function select(i, share = true) {
   index = i;
   const [id, name] = tracks[i], [title, station] = name.split(' · ');
   buttons.forEach((b, n) => { if (n === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-  player.src = 'snd/' + id + '.mp3';
-  player.volume = ({mus_day: .61, mus_day2: .74})[id] || 1;
+  player.src = soundURL(id);
+  if (share) history.replaceState(null, '', '#' + id);
+  document.getElementById('apunte').textContent = notas[id];
   document.getElementById('tema').textContent = title;
   document.getElementById('emisora').textContent = station + '  /  ' + (i+1) + ' de ' + tracks.length;
 }
-select(0);
+function fromLink() {
+  const i = tracks.findIndex(([id]) => '#' + id === location.hash);
+  if (i >= 0 && i !== index) select(i, false);
+  else if (index < 0) select(0, false);
+}
+fromLink();
+window.addEventListener('hashchange', fromLink);
+player.onplay = () => cur?.pause();
 player.onended = () => { if (index+1 < tracks.length) { select(index+1); player.play(); } };
 document.addEventListener('play', e => { for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause(); }, true);
 const draw = () => {

@@ -1,7 +1,8 @@
 // Sonido. Dos maneras de sonar: grabado (efectos, ambientes y música de snd/, con posición y una radio en el obrador)
 // y sintetizado (lo de siempre: osciladores y «Masa madre», el tema del obrador en 6/8), que además hace de reserva mientras carga lo grabado.
-import { SFX_LIST, PICK, GAIN } from './snd.js';
-let ac, master, musicBus, sfxBus, ambBus, radioF, radioG, delay, started = false, muted = false, volM = 0.5, volS = 0.8, real = true, station = 'migas', stFiles = { day: ['mus_day'], eve: ['mus_eve'] }, staticG = null; const tune = { sig: 1, noise: 0 };
+import { createScore, isUnderscore } from './score.js';
+import { SFX_LIST, PICK, GAIN, soundURL } from './snd.js';
+let ac, master, musicBus, sfxBus, ambBus, radioF, radioG, delay, started = false, muted = false, volM = 0.5, volS = 0.8, real = true, station = 'migas', stFiles = { day: ['mus_day', 'mus_day2'], eve: ['mus_eve'] }, staticG = null; const tune = { sig: 1, noise: 0 };
 let memoriaBus, recuerdo = null, estirando = null;
 export function setVolume(m, s) {
   volM = m; volS = s;
@@ -195,7 +196,7 @@ function mezclaMusica() {
 }
 export function duck(on) { ducked = on; mezclaMusica(); }
 
-/** Dos fragmentos del clarinete de la portada. La radio se retira debajo de la
+/** Dos fragmentos de «La huella de Pan», la música de la portada. La radio se retira debajo de la
  * firma y de la respuesta de Hogaza. Obedecen al volumen de música. */
 export function recuerdoSonoro(vuelta = false) {
   if (!real) return false;
@@ -283,7 +284,7 @@ async function audioBytes(file){
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
     return bytes.buffer;
   }
-  const response=await fetch('snd/'+file+'.mp3');
+  const response=await fetch(soundURL(file));
   if(!response.ok)throw new Error(file);
   return response.arrayBuffer();
 }
@@ -311,65 +312,115 @@ function preload() {
 
 // El silencio final y el ataque pertenecen a cada interpretación. Al repetir
 // se solapa solo su cola. Los ambientes llevan fundidos más largos.
-const colas = { mus_title: .63, mus_fiesta: .68, mus_eve: .52, mus_molino: .31,
-  mus_fonda: .17, mus_swing: .22, mus_charanga: .39, mus_nocturno: .94 };
-const ajustes = { mus_day: .61, mus_day2: .74 };
+const colas = {
+  mus_title: .65, mus_day: .85, mus_day2: .85, mus_cola: .54, mus_plaza: .5, mus_huerta: .7,
+  mus_rio: 1.15, mus_molino: .45, mus_fonda: .46, mus_swing: .18, mus_lluvia: .34,
+  mus_eve: .76, mus_fiesta: .93, mus_charanga: .72, mus_nocturno: 1.45, mus_cierre: 1.2,
+};
 const loops = {};
 function loop(key, files, bus) {
   if (loops[key]) return loops[key];
   const disco = key.startsWith('m_');
-  const L = { files, i: 0, want: 0, next: 0, g: ac.createGain(), until: 0, inicio: 0 };
+  const recordar = disco && !['mus_title', 'mus_cierre', 'mus_charanga', 'mus_fiesta'].includes(files[0]);
+  const L = { files, i: 0, want: 0, next: 0, g: ac.createGain(), until: 0, inicio: 0, offset: 0 };
   L.g.gain.value = 0; L.g.connect(bus);
-  const sources = new Set();
+  const sources = new Map();
   L.set = (v, tc = .5) => {
     const activo = v > .004, antes = L.want > .004;
     if (Math.abs(v - L.want) < .004 && activo === antes) return;
     L.want = v;
-    L.g.gain.setTargetAtTime(v, ac.currentTime, tc);
+    // Si aún se está descargando, el fundido comienza al tener muestras.
+    if (!activo || L.next) L.g.gain.setTargetAtTime(v, ac.currentTime, tc);
     if (activo) {
       L.until = 0;
-      // Evita descargar una canción entera al pasar de largo por el dial.
       if (!antes) L.inicio = ac.currentTime + (disco && tune.sig < .95 ? .16 : 0);
-    } else if (antes) L.until = ac.currentTime + (disco ? Math.max(1.25, tc * 6) : 6);
+    } else if (antes) {
+      if (L.next) L.until = ac.currentTime + (disco ? Math.max(1.25, tc * 6) : 5);
+      else for (const file of files) soltar(file);
+    }
   };
+  function soltar(file) {
+    for (const k in loops) {
+      const other = loops[k];
+      if (other !== L && (other.want > .004 || other.until) && other.files.includes(file)) return;
+    }
+    delete bufs[file]; delete loading[file];
+  }
   L.pump = () => {
     const ahora = ac.currentTime;
     if (L.want <= .004) {
       if (L.until && ahora > L.until) {
         L.until = L.next = 0;
-        for (const s of sources) s.stop();
-        for (const file of files) {
-          if (!Object.values(loops).some(other => other !== L && (other.want > .004 || other.until) && other.files.includes(file))) {
-            delete bufs[file]; delete loading[file];
+        // Guardamos dos números, nunca el PCM de un lugar que Pan ya ha dejado.
+        for (const [s, cue] of sources) {
+          if (recordar && cue.t <= ahora) {
+            L.i = cue.i;
+            L.offset = cue.offset + ahora - cue.t;
+            if (cue.end - ahora < 3) { L.i++; L.offset = 0; }
           }
+          s.stop();
         }
+        for (const file of files) soltar(file);
       }
       return;
     }
-    const file = files[L.i % files.length];
     if (ahora < L.inicio || L.next > ahora + 5) return;
+    const file = files[L.i % files.length];
     if (!bufs[file]) { load(file); return; }
     if (L.next > ahora + .45) return;
+    // El resumen puede durar solo unos segundos. Entrar con el violonchelo
+    // y dejar el preludio completo para la vuelta del disco.
     const b = bufs[file], t = Math.max(ahora + .015, L.next);
-    const s = ac.createBufferSource(), e = ac.createGain(), v = ajustes[file] || 1;
-    const end = t + b.duration, x = Math.min(disco ? colas[file] || 1.9 : 1.6, b.duration / 4);
+    const offset = file === 'mus_cierre' && !L.next ? 13.95 : L.offset;
+    const s = ac.createBufferSource(), e = ac.createGain();
+    const end = t + b.duration - offset, x = Math.min(disco ? colas[file] || .5 : 1.6, (end - t) / 4);
     s.buffer = b;
-    // El disco ya tiene entrada y salida naturales. No comerse el primer pulso.
-    const ataque = disco ? .03 : x;
-    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + ataque);
-    e.gain.setValueAtTime(v, end - x); e.gain.linearRampToValueAtTime(0, end);
-    s.connect(e); e.connect(L.g); sources.add(s);
-    s.onended = () => { sources.delete(s); s.disconnect(); e.disconnect(); };
-    s.start(t); L.next = end - x; L.i++;
+    if (!L.next) L.g.gain.setTargetAtTime(L.want, t, disco ? (actual ? .28 : .045) : .45);
+    const ataque = disco ? .022 : x;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + ataque);
+    e.gain.setValueAtTime(1, end - x); e.gain.linearRampToValueAtTime(0, end);
+    s.connect(e); e.connect(L.g);
+    sources.set(s, { i: L.i, t, offset, end });
+    s.onended = () => {
+      sources.delete(s); s.disconnect(); e.disconnect();
+      if (files.length > 1 && L.next > ac.currentTime + 5 && files[(L.i - 1) % files.length] !== file) soltar(file);
+    };
+    s.start(t, offset); L.next = end - x; L.i++; L.offset = 0;
   };
   return loops[key] = L;
 }
-function pumpLoops() { for (const k in loops) loops[k].pump(); }
-const TRACKS = { title: ['mus_title'], day: ['mus_day', 'mus_day2'], eve: ['mus_eve'], fiesta: ['mus_fiesta'] };
+
+const score = createScore(), discos = new WeakMap();
+function disco(files) {
+  if (!discos.has(files)) discos.set(files, loop('m_' + files.join('+'), files, musicBus));
+  return discos.get(files);
+}
+function ambiente(id) {
+  return loops[id] || loop(id, [id], ambBus);
+}
+let actual = null, destino = null, limite = 0;
+function cambiar(files, gain, dial) {
+  const proxima = files && gain > .004 ? disco(files) : null;
+  if (destino !== proxima) {
+    if (destino && destino !== actual) destino.set(0, .1);
+    destino = proxima;
+    limite = ac.currentTime + (dial ? 0 : 1.8);
+    if (actual && (!destino || dial)) { actual.set(0, dial ? .09 : .25); actual = null; }
+  }
+  destino?.set(gain, dial ? .09 : .28);
+}
+function pumpLoops() {
+  for (const k in loops) loops[k].pump();
+  // El reloj de audio sigue avanzando incluso si está abierto el resumen del día.
+  if (actual !== destino && (destino?.next || ac.currentTime >= limite)) {
+    actual?.set(0, .31);
+    actual = destino;
+  }
+}
 const cl = (v) => Math.max(0, Math.min(1, v));
 /**
- * Mezcla según la escena. o: { inside, home, zone, rain, wind, night (0..1), fire (0..1), ovenD, fountainD, riverD, doorD, free }
- * free = música que no sale de la radio (título, fiesta, selector).
+ * place indica el lugar real. zone queda a null si hay radio o gramola local.
+ * free se reserva para los menús y las secuencias sin ambiente de juego.
  */
 const lastTarget=new WeakMap();
 function level(param,value,time,smooth){
@@ -378,28 +429,38 @@ function level(param,value,time,smooth){
 }
 export function audioScene(o) {
   if (!ac) return; const t = ac.currentTime;
-  // la radio: nítida dentro del obrador, apagada y lejana fuera; en otras zonas no llega
-  const diegetic = !o.free && (mood === 'day' || mood === 'eve'), off = station === 'off';
-  let rg = 1, rf = 18000; if (diegetic) { if (o.zone) { rg = 0; rf = 600; } else if (!o.inside) { rg = 0.5 * cl(1 - (o.doorD || 0) / 17) + 0.04; rf = 700 + 2200 * cl(1 - (o.doorD || 0) / 9); } else { rg = o.pegado ? 1.05 : 0.85; rf = o.pegado ? 16000 : 9000; } }
-  // sintonía: con poca señal la música llega flaca y sorda, y entra el ruido
-  const sig = diegetic ? tune.sig : 1; if (diegetic) rf = Math.min(rf, 500 + sig * sig * 9000);
-  if (diegetic && off) rg = 0; level(radioG.gain,rg,t,.25);level(radioF.frequency,rf,t,.12);
-  level(staticG.gain,diegetic && !off && real ? tune.noise * 0.2 : 0, t, 0.08);
-  const want = !real || synthOn() || rg === 0 || volM === 0 ? null : diegetic ? (off || !stFiles ? null : stFiles[mood] || stFiles.day) : TRACKS[mood], key = want ? 'm_' + want.join('+') : null;
-  if (key) loop(key, want, musicBus);
-  for (const k in loops) if (k[0] === 'm') {
-    const activo = k === key;
-    loops[k].set(activo ? .92 * (diegetic ? sig ** 1.5 : 1) : 0, diegetic ? .11 : activo ? .09 : .3);
+  const programa = stFiles && (stFiles[mood] || stFiles.day);
+  const files = score(mood, station, programa, o, t);
+  const escena = real && !o.pegado && isUnderscore(files);
+  const radio = !escena && !o.free && (mood === 'day' || mood === 'eve');
+  const sig = radio ? tune.sig : 1;
+  let rg = escena ? .82 : 1, rf = 18000;
+  if (radio) {
+    if (o.zone || station === 'off') { rg = 0; rf = 600; }
+    else if (!o.inside) {
+      rg = .5 * cl(1 - (o.doorD || 0) / 17) + .04;
+      rf = 700 + 2200 * cl(1 - (o.doorD || 0) / 9);
+    } else {
+      rg = o.pegado ? 1.05 : .85; rf = o.pegado ? 16000 : 9000;
+    }
+    rf = Math.min(rf, 500 + sig * sig * 9000);
   }
+  level(radioG.gain, rg, t, .25);
+  level(radioF.frequency, rf, t, .12);
+  level(staticG.gain, radio && station !== 'off' && real ? tune.noise * .2 : 0, t, .08);
+  cambiar(!synthOn() && rg && volM ? files : null, .92 * sig ** 1.5, o.pegado);
   mezclaMusica();
   if (!real || !volS) { for (const k in loops) if (k[0] === 'a') loops[k].set(0); return; }
   // ambiente: el pueblo se cuela en el obrador, que está abierto a la calle, pero no en casa
-  const play = !o.free, out = !play ? 0 : o.home ? 0.06 : o.inside ? 0.3 : 1, n = o.night || 0, dry = o.rain ? 0.2 : 1;
-  loop('a_day', ['amb_day'], ambBus).set(0.5 * out * (1 - n) * dry); loop('a_eve', ['amb_eve'], ambBus).set(0.45 * out * n * dry);
-  loop('a_rain', ['amb_rain'], ambBus).set(o.rain && play ? (o.home ? 0.2 : o.inside ? 0.4 : 0.6) : 0); loop('a_wind', ['amb_wind'], ambBus).set(o.wind && play ? 0.45 * out : 0);
-  loop('a_fire', ['amb_fire'], ambBus).set(play && o.ovenD != null ? Math.pow(cl(1 - o.ovenD / 7.5), 1.6) * (0.2 + (o.fire || 0) * 0.5) : 0, 0.25);
-  loop('a_fountain', ['amb_fountain'], ambBus).set(play && o.fountainD != null ? Math.pow(cl(1 - o.fountainD / 7), 1.5) * 0.5 : 0, 0.25);
-  loop('a_river', ['amb_river'], ambBus).set(play && o.riverD != null ? Math.pow(cl(1 - o.riverD / 9), 1.3) * 0.55 : 0, 0.3);
+  const play = !o.free && !o.fair, out = !play ? 0 : o.home ? .06 : o.inside ? .18 : 1, n = o.night || 0, dry = o.rain ? 0.2 : 1;
+  ambiente('amb_mesa').set(play && !o.place && o.inside && !o.summary ? .53 : 0);
+  ambiente('amb_aspas').set(play && o.place === 'molino' ? (o.wind ? .48 : .34) : 0);
+  ambiente('amb_faroles').set(o.fair ? .6 : 0);
+  ambiente('amb_day').set(0.5 * out * (1 - n) * dry); ambiente('amb_eve').set(0.45 * out * n * dry);
+  ambiente('amb_rain').set(o.rain && play ? (o.home ? 0.2 : o.inside ? 0.4 : 0.6) : 0); ambiente('amb_wind').set(o.wind && play ? 0.45 * out : 0);
+  ambiente('amb_fire').set(play && o.ovenD != null ? Math.pow(cl(1 - o.ovenD / 7.5), 1.6) * (0.2 + (o.fire || 0) * 0.5) : 0, 0.25);
+  ambiente('amb_fountain').set(play && o.fountainD != null ? Math.pow(cl(1 - o.fountainD / 7), 1.5) * 0.5 : 0, 0.25);
+  ambiente('amb_river').set(play && o.riverD != null ? Math.pow(cl(1 - o.riverD / 9), 1.3) * 0.55 : 0, 0.3);
 }
 /** Cuánto pega ahora mismo lo que sale por la radio (graves, de 0 a 1). null si no hay nada que medir. */
 let oido = null, oidoD = null, oidoT = -1, oidoV = 0;
