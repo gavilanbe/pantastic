@@ -32,7 +32,7 @@ const LISO = { value: 0 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
 /** Un material por papel (casa, copa, lejos, cielo…): comparten programa y solo cambia el tinte. */
 export function materia(rol = 'cosa') {
   if (mats.has(rol)) return mats.get(rol);
-  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno', farol = rol === 'farolillo', fresco = rol === 'fresco', casero = rol === 'casero', miga = rol === 'miga', tapa = rol === 'tapa';
+  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno', farol = rol === 'farolillo', fresco = rol === 'fresco' || rol.startsWith('tierra'), casero = rol === 'casero', miga = rol === 'miga', tapa = rol === 'tapa';
   const m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 }), { rim: arriba ? 0 : .16 });
   m.userData.pieza = true; if (fresco || casero) m.userData.cocido = true; else if (!arriba) m.userData.crudo = true;
   const antes = m.onBeforeCompile;

@@ -138,7 +138,7 @@ function cuerda() {
 }
 
 // ====================================================== la hucha
-const monGeo = () => COSAS.geometria('moneda');
+const monGeo = () => COSAS.geometria('monedita');
 function hucha() {
   const g = new THREE.Group(), cu = new THREE.Group(), pe = new Pendulo(cu, 130), R0 = 38, H0 = 92, Y0 = -132; g.add(cu);
   const v = tarro(R0, H0); v.position.y = Y0; const corcho = cosa('corcho', 78, { p: [0, Y0 + H0 + 1, 0], r: [.10, 0, 0] }); cu.add(v, corcho, hilo(-13, 0, -R0 * .86, Y0 + H0 - 6, 1.4, HILOM, -4), hilo(13, 0, R0 * .86, Y0 + H0 - 6, 1.4, HILOM, -4));

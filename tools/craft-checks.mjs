@@ -89,7 +89,7 @@ export async function craftChecks(o){
 export async function fieldChecks(o){
   const {p,press,step,check}=o,fresh=montado(o),{use,zone}=util(o);
   await fresh('?test&rich&up&day=2');
-  const plot=async()=>use(...await p.evaluate(()=>[game.W.plots[0].x,game.W.plots[0].z+.9]));
+  const plot=async()=>{await p.evaluate(()=>{const q=game.W.plots[0];game.tp(q.x,q.z+.9,Math.PI);game.step(.07);});await press('e');};
   await zone('huerta');
   await p.evaluate(()=>{game.S.rw.aspersor=false;for(let i=0;i<12;i++)game.S.plots[i]=null;game.vida.apply();});
   await plot();await step(.9);assert.equal(await p.evaluate(()=>game.faena.a?.estado?.().id),'fresa','En primavera, el primer sobre es el de fresas');await press('e');await p.evaluate(()=>piloto.hasta('listo'));await press('Escape');await step(.6);
@@ -141,6 +141,35 @@ export async function fieldChecks(o){
   await check('Repetir la frase reparte un pan y da suerte mañana',()=>game.S.duckBag===2&&game.R.fedDucks===1&&game.S.luck.day===game.S.day+1&&game.S.fairground.work.includes('patos')||JSON.stringify([game.S.duckBag,game.R.fedDucks,game.S.fairground.work]));
   await use(15.3,6.45);await step(.6);await press('q');await step(.6);
   await check('Con prisa se les echa el pan y ya está',()=>game.S.duckBag===1&&game.R.fedDucks===2&&!game.faena.a);
+}
+
+/** La ladera de la huerta: los tres pisos, las parejas, la sed, la caracola y el agua. */
+export async function orchardChecks(o){
+  const {p,press,step,check}=o,fresh=montado(o),{zone}=util(o);
+  await fresh('?test&rich&up&day=2');await zone('huerta');
+  await check('Cada hilera está en su piso, y Pan sube con ella',()=>{const y=[4,0,-2,-4].map(z=>{game.tp(-92,60+z);game.step(.1);return +game.pan.root.position.y.toFixed(2);});return y[0]<.05&&y[1]<.05&&Math.abs(y[2]-.35)<.03&&Math.abs(y[3]-.69)<.03&&[0,4,8].every(i=>Math.abs(game.W.plots[i].y-[.68,.34,0][i/4])<.001)||JSON.stringify(y);});
+  await check('Se llega andando a los bancales de los tres pisos',async()=>{const {route}=await import('./src/paths.js');game.S.rw.bancales=true;game.vida.apply();const no=[];for(const q of game.W.plots){const r=route(game.W,game.W.zones.huerta,{x:-92,z:64.6},{x:q.x,z:q.z+.95}),f=r?.at?.(-1);if(!f||Math.hypot(f.x-q.x,f.z-q.z)>1.3)no.push(JSON.stringify(f));}return !no.length||no.join();});
+  await p.evaluate(()=>{game.S.rw.bancales=false;for(let i=0;i<12;i++)game.S.plots[i]=null;game.S.plots[5]={c:'ajo',d:1,w:true,f:0};game.S.plots[1]={c:'ajo',d:1,w:true,f:0};game.S.sobre='fresa';game.vida.apply();game.tp(-95,60,Math.PI);game.step(.4);});
+  await press('e');await step(1);await press('e');await p.evaluate(()=>{for(let i=0;i<3;i++){piloto.juega(F=>['listo','sube'].includes(F.fase?.())?'ya':false,4);piloto.punto(.95);}piloto.juega(F=>F.nombre==='semillas'?'ya':false,3);});await step(.5);await press('q');await step(.8);
+  await check('Fresas y ajos codo con codo hacen buenas migas: una pieza de más cada uno',()=>game.S.plots[4]?.c==='fresa'&&game.S.plots[4].a===1&&game.S.plots[5].a===1&&!game.S.plots[1].a&&game.W.huerta.lazos.size===1||JSON.stringify(game.S.plots.slice(0,6)));
+  await check('De un piso a otro no se dan la mano, y con quien no toca tampoco',()=>{const n=l=>{for(let i=0;i<12;i++)game.S.plots[i]=l[i]?{c:l[i],d:0,w:true,f:0}:null;game.vida.apply();game.step(2);return game.W.huerta.lazos.size;};const a=n([,'fresa',,,,'ajo']),b=n(['fresa','romero','uva','ajo']),c=n(['fresa','ajo','fresa','ajo','tomate','romero']);return a===0&&b===0&&c===4||[a,b,c].join();});
+  await p.evaluate(()=>{game.S.bag={};for(let i=0;i<12;i++)game.S.plots[i]=null;game.S.plots[4]={c:'fresa',d:2,w:false,f:0,r:true,a:1};game.S.plots[5]={c:'ajo',d:2,w:true,f:0,r:true,a:1};game.vida.apply();game.tp(-95,60,Math.PI);game.step(.4);});
+  await press('e');await p.evaluate(()=>{piloto.hasta('listo');piloto.punto(.30);game.step(.2);piloto.hasta('listo');piloto.punto(.86);piloto.juega(F=>F.fase()==='listo'?'ya':false,4);});await press('Escape');await step(.8);
+  await check('La pareja da su pieza de más, y mientras siga ahí la volverá a dar',()=>game.S.bag.fresa===4&&game.S.plots[4].a===1&&game.S.plots[4].again||JSON.stringify([game.S.bag,game.S.plots[4]]));
+  await check('Sin riego la mata se tumba; al regar se levanta',()=>{const s=game.S.plots[4];s.w=false;game.vida.apply();game.tp(-92,64);game.step(3);const h=game.W.plots[4].holder,a=Math.abs(h.rotation.z),y=h.scale.y;s.w=true;game.vida.apply();game.step(3);return a>.25&&y<.8&&Math.abs(h.rotation.z)<.15&&h.scale.y>.9||[a,y,h.rotation.z,h.scale.y].join();});
+  await check('En cada bancal queda pinchado su sobre, y en las cajas lo que hay en el zurrón',()=>game.W.huerta.carteles.visible&&game.W.huerta.monton.children.length===4);
+  // La caracola.
+  await p.evaluate(()=>{game.time(12);game.step(.3);const x=game.W.huerta.caracola.x;game.tp(-92+x,55.95,Math.PI);game.step(.4);});
+  await check('La caracola cruza la tapia a su paso',()=>{const C=game.W.huerta.caracola,a=C.x;game.time(16);game.step(.2);const b=C.x;game.time(12);game.step(.2);return b-a>2.5||[a,b].join();});
+  await p.evaluate(()=>{window.antes=Object.values(game.S.bag).reduce((a,b)=>a+b,0);});await press('e');await step(.5);await check('Se la saluda desde el piso de arriba',()=>game.faena.a?.nombre==='caracola');await step(6);
+  await check('Suelta lo que llevaba pegado, una vez al día',()=>!game.faena.a&&game.S.caracola===game.S.day&&Object.values(game.S.bag).reduce((a,b)=>a+b,0)===antes+1&&!game.W.huerta.caracola.item||JSON.stringify([game.S.caracola,game.S.bag]));
+  await p.evaluate(()=>{game.tp(-92+game.W.huerta.caracola.x,55.95,Math.PI);game.step(.4);});await press('e');await step(.3);await press('Escape');await step(1);
+  await check('Volver a saludarla no da nada más',()=>!game.faena.a&&Object.values(game.S.bag).reduce((a,b)=>a+b,0)===antes+1);
+  // Lo que devuelve el almanaque.
+  await check('Las campanas del piso de arriba se levantan al arrimarse',()=>{game.S.rw.invernadero=true;game.vida.apply();game.tp(-92,64);game.step(1);const c=game.W.huerta.campanas[0],a=c.s.v;game.tp(-95,58,Math.PI);game.step(1.2);return Math.abs(a)<.05&&c.s.v>.8||[a,c.s.v].join();});
+  await p.evaluate(()=>{game.S.rw.aspersor=true;for(let i=0;i<12;i++)game.S.plots[i]=null;game.vida.apply();game.tp(-95,60,Math.PI);game.step(.4);});await press('e');await step(1);await press('e');await p.evaluate(()=>piloto.hasta('listo'));await press('q');await step(1.2);await press('q');await step(.8);
+  await check('La acequia deja regado lo que se siembra',()=>game.W.sprinkler.visible&&game.S.plots[4]?.w===true||JSON.stringify([game.S.plots[4],game.faena.a?.nombre]));
+  await zone(null);await check('Al salir, la huerta deja de dibujarse',()=>{game.step(.2);let n=0;game.scene.traverseVisible(q=>{if(q.isInstancedMesh&&q.count===8&&q.parent?.position.x===-92)n++;});return n===0||n;});
 }
 
 /** Lo mismo con el dedo: tocar el sitio lleva hasta él, y mantener vale por la tecla. */

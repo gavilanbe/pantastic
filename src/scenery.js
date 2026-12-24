@@ -186,6 +186,9 @@ function onScreen(box,z,k){
   curved.min.y-=k*reach*reach;
   return frustum.intersectsBox(curved);
 }
+let aLaVista=null;
+/** Solo se dibujan los bloques de la zona en la que se está. */
+export function zonaALaVista(zona){aLaVista=zona;lastZ=null;}
 export function frameScenery(camera,z,k){
   if(!blocks.length)return;
   camera.updateMatrixWorld();
@@ -194,7 +197,8 @@ export function frameScenery(camera,z,k){
   lastZ=z;lastK=k;previous.copy(clip);
   frustum.setFromProjectionMatrix(clip);
   for(const block of blocks){
-    block.visible=onScreen(block.bounds,z,k);
+    block.visible=block.zona===undefined?true:block.zona===aLaVista;
+    if(block.visible)block.visible=onScreen(block.bounds,z,k);
     if(block.visible)for(const o of block.children)o.visible=frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k);
   }
 }

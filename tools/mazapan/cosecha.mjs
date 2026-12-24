@@ -5,6 +5,7 @@ import {P} from './capa.mjs';
 import {C,hx,mez,siembra} from './obra.mjs';
 import {ZURRON} from './zurron.mjs';
 import {MATAS} from './matas.mjs';
+import {BANCALES} from './bancales.mjs';
 const {hypot,sin,cos,PI,abs,max,min,atan2,acos,sqrt,pow}=Math;
 const forma=(f,c,r)=>({f,c,r}),O=[0,0,0],TAU=PI*2,AU=2.39996;
 export const suelto=(capas,granos=[],o={})=>({aire:1,h:.012,luz:.22,capas,granos,...o});
@@ -128,4 +129,6 @@ const cosas={
   },
 };
 function caja(x,y,a,b,r){const u=abs(x)-a+r,v=abs(y)-b+r;return min(max(u,v),0)+hypot(max(u,0),max(v,0))-r;}
-export const PIEZAS={...cosas,...ZURRON,...MATAS};
+/** Los tarros que esperan al pie de la colmena: el mismo, con menos hilo. */
+const mielita=()=>{const m=cosas.miel(),k={m:.0034,t:.0040,c:.0034,e:.0022};for(const c of m.capas){c.error=k[c.id];c.wc=.1;if(c.id==='t')c.col=(x,y,z)=>mez(hx('#d8412f'),hx('#fff1da'),paso(.176,.190,hypot(x,z)));}return m;};
+export const PIEZAS={...cosas,mielita,...ZURRON,...MATAS,...BANCALES};

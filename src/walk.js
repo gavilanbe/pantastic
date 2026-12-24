@@ -4,9 +4,8 @@ import { ui } from './ui.js';
 import { W } from './world.js';
 import { openMap } from './map.js';
 import { sfx } from './audio.js';
-import { FUENTES } from './olores.js';
-import {  } from './antojos.js';
-import { junto } from './olores.js';
+import { FUENTES, junto } from './olores.js';
+import { caracolaX, HZ as HUERTAZ } from './huerta.js';
 
 const hitSize = {
   mesa:[1.15, .95, .63], ferm:[.74, 1.24, 1.04], horno:[1.14, 1.35, 1.25],
@@ -79,8 +78,9 @@ export function pickTarget(R,x,y) {
       spot('caseta',z.st.caseta[0]-.4,1.01,z.st.caseta[1]-1.13,.91,.98);
       for(const bed of W.plots){
         if(bed.row===2&&!W.plotRow3.visible)continue;
-        check({x:bed.x,z:bed.z+.95,activity:bed},bed.x,.3,bed.z,.72,.72);
+        check({x:bed.x,z:bed.z+.95,activity:bed},bed.x,.3+bed.y,bed.z,.72,.72);
       }
+      if(W.huerta.caracola.fase==='anda'){const x=caracolaX(W);check({x,z:HUERTAZ-3.96,activity:'caracola'},x,1.62,HUERTAZ-4.8,.46,.44);}
       if(W.hive.visible){
         const [x,y]=z.st.colmena;check({x,z:y,activity:'colmena'},x,.9,y-.9,.58,.77);
       }

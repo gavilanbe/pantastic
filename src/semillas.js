@@ -1,7 +1,7 @@
 // Los sobres de semillas, en abanico como una mano de cartas. El dibujo es de
 // verdad: lo que se elige coge cuerpo y se sale del papel. Se rasga y a la tierra.
 import { THREE, scene, clamp, lerp, Spring, burst, toScreen, mat } from './gfx.js';
-import { ITEMS } from './data.js';
+import { ITEMS, SOBRES as TINTA } from './data.js';
 import { ponte } from './faena.js';
 import { G, v3, suave, alta, novato, consejo, calla, asas, sinAsas, ocupa, anda, hilo, tactil } from './oficio.js';
 import { genero, DIBUJA } from './zurron.js';
@@ -9,8 +9,6 @@ import { letra } from './colgadero.js';
 import { sfx, note } from './audio.js';
 
 const { sin, cos, abs, min, max, PI, exp, random, hypot } = Math, AN = .34, AL = .48, CV = 384, CH = 542;
-/** Los colores de cada sobre: papel, orla y sol. */
-const TINTA = { fresa: ['#ffe9de', '#d8402f', '#ffc9b8'], romero: ['#eef0dc', '#3f7a52', '#cfd3f2'], ajo: ['#f1ead9', '#7b6aa8', '#ddd2ee'], tomate: ['#fff0d2', '#c8452c', '#bfe0a8'], girasol: ['#fff3c9', '#d98a1f', '#a9d4ea'], uva: ['#efe6f2', '#6a4a9a', '#cfe3a4'], calabaza: ['#fdebcf', '#cf6a1c', '#a8d3cb'], col: ['#eef4dd', '#2f8f6a', '#f6d7c2'] };
 const NOMBRE = ['PRIMAVERA', 'VERANO', 'OTOÑO', 'INVIERNO'];
 /** Una flor, un sol, una hoja y un copo. */
 function tiempo(g, k, x, y, r) {
@@ -41,8 +39,8 @@ let GEO = null;
  * o: { sitio:{x,z} o nada (en la caseta), lista:[{ id, se, d, y, re, ing, fuera }], precio(id), dinero(), sel, elige(id), acaba }
  */
 export function semillas(o) {
-  GEO ||= [hoja(0, .86), hoja(.86, 1)]; const P = G.pan, al = alta(), p = o.sitio || { x: P.x, z: P.z + .84 }, g = new THREE.Group(); g.position.set(p.x, 0, p.z); scene.add(g); const Y0 = .545, Z0 = -.44;
-  const V = { x: p.x + (o.sitio ? .22 : .62), y: o.sitio ? 1.72 : 1.34, z: p.z + (o.sitio ? 3.0 : 1.55), mx: p.x + .01, my: .74, mz: p.z + Z0, ancho: al ? .66 : 1.20, alto: al ? 1.18 : .68, curva: 0, luz: [p.x - 1.4, 2.8, p.z + 3.2], luzK: .30, ver: [p.x, .75, p.z + Z0, .95] };
+  GEO ||= [hoja(0, .86), hoja(.86, 1)]; const P = G.pan, al = alta(), p = o.sitio || { x: P.x, z: P.z + .84 }, g = new THREE.Group(), B = p.y || 0; g.position.set(p.x, B, p.z); scene.add(g); const Y0 = .545, Z0 = -.44;
+  const V = { x: p.x + (o.sitio ? .22 : .62), y: B + (o.sitio ? 1.72 : 1.34), z: p.z + (o.sitio ? 3.0 : 1.55), mx: p.x + .01, my: B + .74, mz: p.z + Z0, ancho: al ? .66 : 1.20, alto: al ? 1.18 : .68, curva: 0, luz: [p.x - 1.4, 2.8, p.z + 3.2], luzK: .30, ver: [p.x, B + .75, p.z + Z0, .95] };
   let F, t = 0, fase = 'elige', tf = 0, it = null, ov = null, sel = max(0, o.lista.findIndex(w => w.id === o.sel)), firma = '', mano = 0; const reves = mat('#cfa876', { rough: .9, nocache: true, side: THREE.DoubleSide }), cu = ocupa({ guion: (q) => { q.cr += .10; q.kx += .10; q.kz += .04 * sin(t * 1.4); } }), H = cu.H, dedo = v3(), q = v3();
   const C = o.lista.map((w, i) => { const cv = document.createElement('canvas'); cv.width = CV; cv.height = CH; const c2 = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = mat('#f3ede2', { map: tx, rough: .82, nocache: true }), k = new THREE.Group(), cu2 = new THREE.Mesh(GEO[0], m), ti = new THREE.Mesh(GEO[1], m), d1 = new THREE.Mesh(GEO[0], reves), d2 = new THREE.Mesh(GEO[1], reves); d1.scale.z = d2.scale.z = -.6; ti.add(d2); k.add(cu2, d1, ti); for (const x of [cu2, ti, d1]) x.castShadow = x.receiveShadow = true; const r = new THREE.Group(), f = genero(w.id, .225); r.position.set(0, .064 - (f.userData.alto || .2) / 2, .040); r.add(f); k.add(r); g.add(k); k.scale.setScalar(.001); return { w, k, ti, m, tx, c2, r, u: i, e: new Spring(0, 210, 13), y: new Spring(0, 200, 12), z: new Spring(.1, 150, 9), caro: null }; });
   const tinta = () => { for (const s of C) { const pr = o.precio(s.w.id), caro = pr > o.dinero(); if (s.caro !== caro) { s.caro = caro; pinta(s.c2, s.w, pr, caro && !!o.sitio); s.tx.needsUpdate = true; } } };
@@ -68,7 +66,7 @@ export function semillas(o) {
         const th = s.u * an, v = s.vuelca || 0; s.k.position.set(sin(th) * R + .10 * v, Y0 + (cos(th) - 1) * R + s.y.v + (on ? .006 * sin(t * 2.2) : 0) + .12 * v, Z0 + (on ? .075 : -.018 * abs(s.u)) + .10 * v); s.k.rotation.set(-.16, on ? .05 * sin(t * 1.3) : 0, -th - 2.2 * v); s.k.scale.setScalar(max(.001, s.e.v)); s.k.visible = s.e.v > .01;
       });
       // Las dos manos, al pie del abanico; al rasgar, una sube a por la tira.
-      const s = C[sel]; H[0].set(p.x - .13, Y0 - .24, p.z + Z0 - .02); H[1].set(p.x + .13, Y0 - .24, p.z + Z0 - .02); if (fase === 'rompe' && !s.lib) { dedo.set(p.x + .10, Y0 + .34, p.z + Z0 + .06); H[1].lerp(dedo, mano * (s.vuelca ? 1 - s.vuelca : 1)); } P.lookAt = null; P.mirada = [clamp(s.k.position.x * .6, -.3, .3), .30, clamp(s.k.position.x, -.4, .4), -.6];
+      const s = C[sel]; H[0].set(p.x - .13, B + Y0 - .24, p.z + Z0 - .02); H[1].set(p.x + .13, B + Y0 - .24, p.z + Z0 - .02); if (fase === 'rompe' && !s.lib) { dedo.set(p.x + .10, B + Y0 + .34, p.z + Z0 + .06); H[1].lerp(dedo, mano * (s.vuelca ? 1 - s.vuelca : 1)); } P.lookAt = null; P.mirada = [clamp(s.k.position.x * .6, -.3, .3), .30, clamp(s.k.position.x, -.4, .4), -.6];
     },
     acaba() { sinAsas(); calla(); it = null; for (const s of C) { s.k.removeFromParent(); s.ti.removeFromParent(); s.tx.dispose(); s.m.dispose(); } reves.dispose(); g.removeFromParent(); P.morral?.abre(0); cu.deja(); o.acaba?.(o.dado); },
   });

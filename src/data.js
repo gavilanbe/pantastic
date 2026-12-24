@@ -355,6 +355,11 @@ export const CROPS = {
   col: { se: [3], days: 3, re: 0, y: 1, seed: 10 },
 };
 export const CROP_ORDER = ['fresa', 'romero', 'ajo', 'tomate', 'girasol', 'uva', 'calabaza', 'col'];
+/** Una pareja por estación: codo con codo dan una pieza de más. */
+export const AMIGAS = { fresa: 'ajo', romero: 'tomate', girasol: 'calabaza', col: 'ajo' };
+export const seLlevan = (a, b) => !!a && !!b && (AMIGAS[a] === b || AMIGAS[b] === a);
+/** Los colores de cada sobre de semillas: papel, orla y sol. */
+export const SOBRES = { fresa: ['#ffe9de', '#d8402f', '#ffc9b8'], romero: ['#eef0dc', '#3f7a52', '#cfd3f2'], ajo: ['#f1ead9', '#7b6aa8', '#ddd2ee'], tomate: ['#fff0d2', '#c8452c', '#bfe0a8'], girasol: ['#fff3c9', '#d98a1f', '#a9d4ea'], uva: ['#efe6f2', '#6a4a9a', '#cfe3a4'], calabaza: ['#fdebcf', '#cf6a1c', '#a8d3cb'], col: ['#eef4dd', '#2f8f6a', '#f6d7c2'] };
 export const FORAGE = {
   esparrago: { se: [0], at: ['pueblo', 'molino'] }, menta: { se: [0, 1], at: ['rio'] }, mora: { se: [1], at: ['pueblo', 'rio', 'molino'] },
   seta: { se: [2], at: ['rio', 'molino'] }, castana: { se: [2], at: ['pueblo', 'molino'] }, pinon: { se: [3], at: ['pueblo', 'rio', 'molino'] },
@@ -390,9 +395,9 @@ export const TRASTO_LOOK = { persona: 'trasto', capC: '#583f71', sp: 'zorro', fu
 // El almanaque de la abuela: lotes que se entregan y lo que devuelve cada página.
 export const ALM = {
   primavera: { n: 'Primavera', need: ['fresa', 'esparrago', 'ajo', 'barbo'], rw: 'bancales', rn: 'Cuatro bancales más', rd: 'La cuadrilla abre la tercera fila del huerto.' },
-  verano: { n: 'Verano', need: ['tomate', 'mora', 'girasol', 'cangrejo'], rw: 'aspersor', rn: 'El aspersor', rd: 'Riega el huerto entero cada mañana. Tú solo siembras y cosechas.' },
+  verano: { n: 'Verano', need: ['tomate', 'mora', 'girasol', 'cangrejo'], rw: 'aspersor', rn: 'La acequia', rd: 'El agua del botijo baja sola por los tres pisos. Tú solo siembras y cosechas.' },
   otono: { n: 'Otoño', need: ['calabaza', 'seta', 'castana', 'uva'], rw: 'colmena', rn: 'La colmena', rd: 'Un tarro de miel cada día, y sigue llenándose mientras no estás.' },
-  invierno: { n: 'Invierno', need: ['col', 'pinon', 'anguila'], rw: 'invernadero', rn: 'El invernadero', rd: 'En la primera fila del huerto crece cualquier cosa en cualquier estación.' },
+  invierno: { n: 'Invierno', need: ['col', 'pinon', 'anguila'], rw: 'invernadero', rn: 'Las campanas', rd: 'Cuatro campanas de cristal para el piso de arriba: allí crece cualquier cosa en cualquier estación.' },
   rio: { n: 'Río', need: ['trucha', 'barbo', 'cangrejo', 'anguila', 'dorada'], rw: 'cana', rn: 'La caña de la abuela', rd: 'Pican antes, la zona de recoger es más ancha y la carpa dorada se deja ver más.' },
   horno: { n: 'Horno', need: ['pan3', 'pan3', 'pan3'], rw: 'sello', rn: 'El sello de la abuela', rd: 'Todo tu pan vale una moneda más por pieza.' },
   despensa: { n: 'Alacena', need: ['miel', 'romero', 'menta', 'oro'], rw: 'toques', rn: 'El cuaderno de toques', rd: 'Los panes con toque valen un 15 % más y dan un punto más de cariño.' },

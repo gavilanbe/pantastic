@@ -1,9 +1,8 @@
 // Los caminos de los alrededores. Se construyen junto a su maqueta y se agrupan con el terreno.
-import {THREE,mesh,mat,basic,G,canvasTex,rnd} from './gfx.js';
 import {pieza} from './pueblo.js';
-import {PI,cream,honey,dark,cedar,oak,red,sea,sage,ink,place,block,ball,pot,rim,rod,panel,paint,dot,label,petals,plant,lantern,pennants,wellBasket,paintCloth} from './still.js';
+import {PI,cream,honey,dark,cedar,oak,red,sea,ink,place,block,ball,pot,rim,rod,panel,label,petals,lantern,wellBasket,paintCloth} from './still.js';
 import {tuft} from './country.js';
-const pine='#377452',leaf='#68a44d', lime='#a4c858',marigold='#ffbe30', cloud='#fff5d8';
+const pine='#377452',marigold='#ffbe30', cloud='#fff5d8';
 
 function shrubs(H,x,z,r=1,flowers=true){
   const g=x*3.1+z*1.7,c=Math.cos(g),s=Math.sin(g);
@@ -189,79 +188,4 @@ export function riverbank(W,H){
   for(let i=0;i<3;i++)rim(H,-1.662,.857+i*.043,-.707,.178,.028,cream);
 }
 
-
-function sunflower(p,x,z,h){const k=place(p,x,0,z,Math.sin(x+z)*.50,h*1.02);pieza('girasolera',{parent:k});pieza('girasol',{parent:k,p:[0,.70,.02],s:.92});}
-export function growGarden(W,H){
-  // Los surcos usan el propio material del bancal, se oscurecen con el riego.
-  const furrows=canvasTex(256,256,g=>{
-    const r=rnd(255);paint(g,'#fffae9',0,0,256,256);
-    for(let i=0;i<6;i++){
-      const v=12+i*42;
-      paint(g,'#d7c7b3',5,v,246,22,10);paint(g,'#bba08a',11,v+6,234,12,6);
-      for(let j=0;j<20;j++)dot(g,j%2?'#ffffff':'#dac8a6',r()*254,v+r()*36,1.8+r()*4,2+r()*2);
-    }
-  });
-  for(const {g,bed} of W.plots){
-    bed.map=furrows;bed.needsUpdate=true;
-    for(const dir of [-1,1]){
-      block(g,0,.181,dir*.589,1.386,.079,.089,'#e8a85e',0);
-      block(g,dir*.651,.181,0,.093,.074,1.177,cedar,0);
-      for(const d of [-1,1]){
-        block(g,dir*.658,.141,d*.591,.127,.258,.139,cedar,0);
-        block(g,dir*.658,.271,d*.591,.094,.016,.097,cream,0);
-      }
-    }
-  }
-  for(const d of [-1,1]){
-    for(let j=0;j<10;j++){
-      const z=-4.92+j*1.1;
-      shrubs(H,d*7.366,z,.872+j%3*.154,j%4===0);
-      if(j%2===0)sunflower(H,d*(6.863+j%3*.165),z,1.346+j%3*.281);
-    }
-    for(let j=0;j<5;j++){
-      shrubs(H,d*(2.312+j),5.78,.626+(j%3)*.153);
-      shrubs(H,d*(.512+j*1.351),-5.692,1.171+.18*Math.cos(j));
-      if(j%2===0)sunflower(H,d*(2.833+j*.71),-5.271,1.478+.28*j);
-    }
-    // Dos medios arcos con rosales dejan a Pan visible en la entrada.
-    const gate=place(H,d*1.622,0,5.878);
-    for(const a of [-1,1])block(gate,a*.19,.944,0,.079,1.926,.098,sea,0);
-    for(let j=0;j<5;j++)block(gate,0,.24+j*.384,0,.415,.066,.059,sea,0);
-    block(gate,0,1.958,0,.976,.145,.384,oak);
-    lantern(gate,0,2.025,0,.736);
-    for(let j=0;j<14;j++){
-      const x=Math.sin(j*1.82)*.193,y=j*.146+.096;
-      ball(gate,x,y,.083,.176,.171,.144,j%2?pine:leaf);
-      if(j%3===0)petals(gate,x,y+.049,.19,.147,j%2?red:'#ff9c8b');
-    }
-    wellBasket(H,d*2.129,0,4.474,.965,d>0?red:marigold);
-    for(let j=0;j<6;j++)tuft(H,d*(.872+.673*j),2.921,.956);
-    // El seto del fondo, con flores y girasoles asomando.
-    for(let i=0;i<2;i++){const x=d*(1.12+i*2.36);pieza(i?'seto':'seto2',{parent:H,p:[x,0,-4.95],s:[i?1.12:.92,1.24,1.05],r:i?.04:-.03});for(let k=0;k<4;k++)petals(H,x+(k-1.5)*.52,.74+.12*Math.sin(k*2.3+i),-4.56,.10,k%2?red:cream,.42);}
-    for(let i=0;i<3;i++)sunflower(H,d*(.62+i*1.46),-5.36,1.34+.16*((i*2)%3));
-  }
-  way(H,2.985,6.071,6,.034);
-  const c=place(H,5.3,0,1.2,-.5);
-  for(const d of [-1,1]){
-    ball(c,d*.14,1.821,.207,.048,.025,.02,'#db8267');
-    pot(c,d*.649,1.465,0,.105,.109,.115,honey,8,[0,0,PI/2]);
-  }
-  for(let j=0;j<3;j++)ball(c,0,1.034+j*.162,.163,.035,.038,.03,cream);
-  pot(c,0,2.121,0,.213,.252,.093,red);
-  petals(c,.184,2.14,.176,.099,cream,.376);
-  for(let j=-2;j<=2;j++)ball(c,j*.029,1.759+j*j*.008,.236,.012,.013,.012,dark,null,false);
-  const well=place(H,-5.4,0,1.3);
-  plant(well,-.628,.009,.459,.872,sea,cream);
-  pot(well,.771,.156,.286,.203,.172,.294,cedar);
-  rim(well,.771,.29,.286,.201,.021,ink);
-  const shed=place(H,-5.3,0,-3.5);
-  label(shed,0,1.535,.694,1.107,.249,'Semillas');
-  for(const d of [-1,1]){
-    block(shed,d*.808,.79,.661,.143,1.575,.136,cedar);
-    plant(shed,d*.903,0,.792,.969,sea,d===1?marigold:cream);
-  }
-  block(shed,-.332,.633,.701,.691,.1,.047,oak,0,[0,0,.953]);
-  barrel(H,-5.951,-1.62,.779);
-  wellBasket(H,5.664,0,-1.182,1.078,marigold);
-}
 

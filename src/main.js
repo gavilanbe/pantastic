@@ -6,7 +6,7 @@ import { montarRincon, RIN, MADRE } from './rincon.js';
 import { montarLetrero, LET } from './letrero.js';
 import { montarCharla } from './charla.js';
 import {clothBooth} from './country.js';
-import {packProp} from './scenery.js';
+import {packProp,zonaALaVista} from './scenery.js';
 import {portraitReady,cuelgaFoto,abreHogar,abreTapa,enVitrina,cuentas} from './hogar.js';
 import { ratito, hojas } from './ratito.js';
 import { abreLata, nocheLata } from './lata.js';
@@ -102,7 +102,8 @@ import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './au
 import { partir } from './lena.js';
 import { barrer } from './barrer.js';
 import * as harina from './harina.js';
-import { montarOficio, pasoOficio, golpe, novato, consejo } from './oficio.js';
+import { G as OF, montarOficio, pasoOficio, golpe, novato, consejo } from './oficio.js';
+import { pasoHuerta } from './huerta.js';
 import { campanada, pasoCampana, sonando, quienViene } from './campana.js';
 import { firmar, zas, FACIL, remate } from './firma.js';
 import { firma } from './breads.js';
@@ -2333,18 +2334,23 @@ function openTrail(){
 const zoneCh = {};
 // Los interiores viven lejos del pueblo. Solo se pintan estando dentro: a ras
 // de suelo, la cámara suelta los vería asomar por detrás de las casas.
-const LEJOS = 3, lejanos = []; let lejos = null;
+const CAPAS = { home: 3, fonda: 4, molino: 5, rio: 6, huerta: 7 }, PUEBLO = 8, lejanos = []; let lejos = null;
+/** La zona a la que pertenece un punto apartado del pueblo. */
+const zonaDe = (x, z) => Object.keys(CAPAS).reduce((m, k) => { const [a, b] = W.zones[k].enter, d = Math.hypot(x - a, z - b); return d < m[1] ? [k, d] : m; }, [null, 1e9])[0];
 function aparta() {
-  const b = new THREE.Box3(), c = new THREE.Vector3();
+  const b = new THREE.Box3(), c = new THREE.Vector3(), guarda = (o, k) => { lejanos.push({ o, k }); };
   for (const o of scene.children) {
-    b.setFromObject(o); if (b.isEmpty()) continue; b.getCenter(c); if (c.y < -9 || Math.abs(c.x) < 45 && c.z < 45) continue;
+    b.setFromObject(o); if (b.isEmpty()) continue; b.getCenter(c); if (c.y < -9) continue;
+    // Las siembras del pueblo no se recortan solas: desde una zona, ni se miran.
+    if (Math.abs(c.x) < 45 && c.z < 45) { o.traverse(q => { if (q.isInstancedMesh && !q.frustumCulled && q.layers.mask === 1) q.layers.set(PUEBLO); }); continue; } const k = zonaDe(c.x, c.z);
+    if (o.bounds) { o.zona = k; continue; }
     // Un grupo con lámpara no se apaga entero: cambiar el número de luces obliga a rehacer los sombreadores.
     let luz = o.isMesh; o.traverse(q => { luz ||= q.isLight; });
-    if (luz) o.traverse(q => { if (q.isMesh && q.layers.mask === 1) q.layers.set(LEJOS); }); else lejanos.push(o);
+    if (luz) o.traverse(q => { if (q.isMesh && q.layers.mask === 1) q.layers.set(CAPAS[k]); }); else guarda(o, k);
   }
-  lejanos.push(W.home.trophies); for (const g of [W.home.g, W.fonda?.g]) if (g && !lejanos.includes(g)) lejanos.push(g); acerca(null);
+  for (const [g, k] of [[W.home.trophies, 'home'], [W.home.g, 'home'], [W.fonda?.g, 'fonda']]) if (g && !lejanos.some(l => l.o === g)) guarda(g, k); acerca(null);
 }
-function acerca(z) { lejos = z; const m = z ? 'enable' : 'disable'; camera.layers[m](LEJOS); sun.shadow.camera.layers[m](LEJOS); for (const o of lejanos) o.visible = !!z; for (const [k, l] of Object.entries(zoneCh)) for (const c of l) c.root.visible = k === z; }
+function acerca(z) { lejos = z; zonaALaVista(z); for (const l of [camera.layers, sun.shadow.camera.layers]) l[z ? 'disable' : 'enable'](PUEBLO); for (const [k, n] of Object.entries(CAPAS)) for (const l of [camera.layers, sun.shadow.camera.layers]) l[k === z ? 'enable' : 'disable'](n); for (const { o, k } of lejanos) o.visible = k === z; for (const [k, l] of Object.entries(zoneCh)) for (const c of l) c.root.visible = k === z; }
 /** La vitrina: cada pan de la libreta en su blonda, más hecho cuanto más se domina. */
 function llenaVitrina() {
   const T = W.home.trophies; releaseSprinkles(T); for (const b of [...T.children]) { b.userData.punto?.suelta(); b.removeFromParent(); }
@@ -2935,9 +2941,9 @@ function guideFrame() {
 }
 /** Lo que cae del cielo. También mientras se hace otra cosa: la lluvia no espera. */
 function tiempoFuera(dt) {
-  const L = cam.libre, cx = L ? (L.x + L.mx) / 2 : camTarget.x, cz = L ? (L.z + L.mz) / 2 : camTarget.z;
+  const techo = R.zone === 'home' || R.zone === 'fonda', L = cam.libre, cx = L ? (L.x + L.mx) / 2 : camTarget.x, cz = L ? (L.z + L.mz) / 2 : camTarget.z;
   // La densidad de la lluvia es por segundo, también en monitores de 120 Hz.
-  if(R.weather==='lluvia'&&!R.inHome){
+  if(R.weather==='lluvia'&&!techo){
     // Con la cámara suelta se mira de cerca: caen en menos sitio y se ven más.
     const ax=L?11:30,az=L?11:18;R.rainDrops=(R.rainDrops||0)+dt*(L?900:840);
     while(R.rainDrops>=1){
@@ -2946,8 +2952,8 @@ function tiempoFuera(dt) {
       if(!(Math.abs(x)<7&&z>-6.6&&z<.9))drizzle(x+1.2,z,L?.0072:.0082);
     }
   }
-  { const fxk = season().fx; R.fxT -= dt; if (fxk && R.fxT < 0 && !R.inHome && R.weather !== 'lluvia') { R.fxT = fxk === 'snow' ? 0.05 : 0.5; const x = cx - 14 + Math.random() * 28, z = cz - 11 + Math.random() * 18; if (!(Math.abs(x) < 7 && z > -6.6 && z < 0.9)) burst(fxk === 'snow' ? 'snow' : 'leaf', x, fxk === 'snow' ? 7 : 3.5 + Math.random() * 2, z, 1, { color: fxk === 'petal' ? 0xffc2d4 : [0xe9a03b, 0xd9714e, 0xf2c14e][Math.floor(Math.random() * 3)] }); } }
-  if (R.weather === 'viento') { R.leafT -= dt; if (R.leafT < 0) { R.leafT = 0.25; burst('leaf', cx - 12 + Math.random() * 8, 3 + Math.random() * 3, cz - 4 + Math.random() * 10, 1, { color: [0xffb7c9, 0xffd98a, 0xb9e38a][Math.floor(Math.random() * 3)] }); } }
+  { const fxk = season().fx; R.fxT -= dt; if (fxk && R.fxT < 0 && !techo && R.weather !== 'lluvia') { R.fxT = fxk === 'snow' ? 0.05 : 0.5; const x = cx - 14 + Math.random() * 28, z = cz - 11 + Math.random() * 18; if (!(Math.abs(x) < 7 && z > -6.6 && z < 0.9)) burst(fxk === 'snow' ? 'snow' : 'leaf', x, fxk === 'snow' ? 7 : 3.5 + Math.random() * 2, z, 1, { color: fxk === 'petal' ? 0xffc2d4 : [0xe9a03b, 0xd9714e, 0xf2c14e][Math.floor(Math.random() * 3)] }); } }
+  if (R.weather === 'viento' && !techo) { R.leafT -= dt; if (R.leafT < 0) { R.leafT = 0.25; burst('leaf', cx - 12 + Math.random() * 8, 3 + Math.random() * 3, cz - 4 + Math.random() * 10, 1, { color: [0xffb7c9, 0xffd98a, 0xb9e38a][Math.floor(Math.random() * 3)] }); } }
 }
 function updatePlay(dt) {
   const manos = ocupada(), quieto = parada(), busy = ui.modalOpen || ui.dialogOpen || !!toma.a || !!busyCut || quieto;
@@ -2985,7 +2991,7 @@ function updatePlay(dt) {
   turnMill(dt);mueveArco(dt,R.zone||R.inHome?null:pan);
   updateChar(pan, dt); updateFlying(dt); if (!R.zone) { updateEspino(dt); vidaUpdate(dt); }
   if (R.zone && zoneCh[R.zone]) for (const zc2 of zoneCh[R.zone]) { if (!zc2.posa) zc2.lookAt = zc2.sit ? null : pan; updateChar(zc2, dt); }
-  if (quieto && !ui.modalOpen && !ui.dialogOpen && !toma.a) { updateCustomers(dt); if (!R.zone && !enFeria()) tiempoFuera(dt); pressE = false; ui.prompt(null); marker.visible = false; return; }
+  if (quieto && !ui.modalOpen && !ui.dialogOpen && !toma.a) { updateCustomers(dt); if (!enFeria()) tiempoFuera(dt); pressE = false; ui.prompt(null); marker.visible = false; return; }
   if (busy) {
     if(speaking && speaking.ch!==espino)updateChar(speaking.ch,dt);
     if(toma.a){for(const v of toma.a.vivos)if(v!==pan)updateChar(v,dt);if(!toma.a.quieto)for(const c of R.cust)if(!toma.a.vivos.has(c.ch))updateChar(c.ch,dt);}
@@ -3240,6 +3246,7 @@ function frame(dt) {
   setTimeOfDay(hour, alli?0:wd);
   if(fittingRoom){hemi.intensity+=.52;fill.intensity+=.65;}
   updateWorld(dt, hour, { rain:llueve,lluvia:llueve,gentle:reduced(),wind: R?.weather === 'viento'&&!alli, baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: PORTADA?.lumbre ?? R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });
+  if (R?.zone === 'huerta') pasoHuerta(W, dt, tSec, { hora: hour, pan, plots: S.plots, lluvia: llueve, viento: R.weather === 'viento', noche: light.night > .5, suave: reduced(), ocupa: OF.bancal, sfx });
   // flecha del tutorial sobre el sitio al que toca ir, sonido ambiente y música más baja al hablar
   if(!frame.sub)guideFrame(); if (lejos !== (R?.zone || null)) acerca(R?.zone || null);
   if(ui.dialogOpen || K || cam.libre) marker.visible=false;

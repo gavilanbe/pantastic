@@ -2,6 +2,8 @@ import { pesca } from './pesca.js';
 // La vida en Migas fuera del obrador: huerta, monte, río, zurrón, regalos, calendario, feria y almanaque.
 import { sangra } from './miel.js';
 import { riega, arranca, hunde } from './bancal.js';
+import { SECO, MOJADO, muestra, carteles, abono, monton, zarcillos, cargaCaracola, enCaracola } from './huerta.js';
+import { saludo } from './caracola.js';
 import { regalo } from './regalo.js';
 import { trueque } from './trueque.js';
 import { semillas } from './semillas.js';
@@ -16,7 +18,7 @@ import { makeChar, updateChar } from './chars.js';
 import { makePlant, makeForage } from './items.js';
 import { ui, coin, ICON, XI, $ } from './ui.js';
 import { sfx, note, blip } from './audio.js';
-import { ITEMS, ITEM_ORDER, CROPS, CROP_ORDER, FORAGE, FISH, TASTE, BDAY, WEEK_EV, TRASTO_LOOK, ALM, ALM_ORDER, ALM_ORO, CARTA_ALM, OFICIOS, OFI_AT, RIBBON, NEIGH, NEIGH_ORDER, BREADS, SEASONS, DIAS, ING } from './data.js';
+import { ITEMS, ITEM_ORDER, CROPS, CROP_ORDER, seLlevan, FORAGE, FISH, TASTE, BDAY, WEEK_EV, TRASTO_LOOK, ALM, ALM_ORDER, ALM_ORO, CARTA_ALM, OFICIOS, OFI_AT, RIBBON, NEIGH, NEIGH_ORDER, BREADS, SEASONS, DIAS, ING } from './data.js';
 
 let c = null, trasto = null;
 const SE_N = ['primavera', 'verano', 'otoño', 'invierno'], SE_C = ['#f29ab0', '#f2b84b', '#d9714e', '#8fc3ea'];
@@ -53,13 +55,22 @@ export function initVida(ctx) { c = ctx; }
 export const buhonero = () => (c?.R?.trasto ? trasto : null);
 
 // ---------- huerta ----------
+/** Parejas codo con codo que se llevan bien: [[i, i+1]…] */
+const parejas = () => { const S = c.S, l = []; for (let i = 0; i < 11; i++) if (i % 4 < 3 && plotOpen(i) && seLlevan(S.plots[i]?.c, S.plots[i + 1]?.c)) l.push([i, i + 1]); return l; };
+/** Lo que se ve de la huerta entera: sobres pinchados, zarcillos entre parejas y sacos de abono. */
+function detalles() {
+  const S = c.S, l = parejas(); W.plots.forEach(p => p.lado = 0); for (const [a, b] of l) { W.plots[a].lado += 1; W.plots[b].lado -= 1; }
+  zarcillos(W, l); carteles(W, S.plots, !!S.rw.bancales); abono(W, S.compost || 0); monton(W, bagIds().filter(id => ITEMS[id].k === 'huerta').map(id => [id, bagN(id)])); muestra(W, seIdx(), !!S.rw.invernadero); cargaCaracola(W, caracolaTrae());
+}
+/** Lo que se le ha pegado hoy a la caracola en la glasa, de lo que hay en el monte. */
+const caracolaTrae = () => { const S = c.S; if (S.caracola === S.day) return null; const l = Object.keys(FORAGE).filter(id => FORAGE[id].se.includes(seIdx())); return l[(S.day * 7 + 3) % l.length]; };
 function drawPlot(i) {
-  const p = W.plots[i], s = c.S.plots[i]; p.holder.clear(); p.bed.color.set(s?.w ? '#6a4630' : '#9a6f4a'); p.drops.visible = !!s?.w && !s?.r; p.fert.visible = !!s?.f; p.star.visible = !!s?.r;
-  if (s) { const need = needOf(s), f = s.r ? 1 : s.again ? 0.62 + 0.38 * s.d / need : s.d / need; p.holder.add(makePlant(s.c, f, !!s.r)); p.starY = s.c === 'girasol' ? 1.75 : s.c === 'uva' || s.c === 'tomate' ? 1.5 : 1.15; p.star.position.y = p.starY; }
+  const p = W.plots[i], s = c.S.plots[i]; p.holder.clear(); p.bed.color.set(s?.w ? MOJADO : SECO); p.drops.visible = !!s?.w && !s?.r; p.fert.visible = !!s?.f; p.star.visible = !!s?.r;
+  if (s) { const need = needOf(s), f = s.r ? 1 : s.again ? 0.62 + 0.38 * s.d / need : s.d / need; p.holder.add(makePlant(s.c, f, !!s.r)); p.starY = s.c === 'girasol' ? 1.75 : s.c === 'uva' || s.c === 'tomate' ? 1.5 : 1.15; }
 }
 export function applyVida() {
   const S = c.S; W.plotRow3.visible = !!S.rw.bancales; W.plotLock.visible = !S.rw.bancales; W.greenhouse.visible = !!S.rw.invernadero; W.sprinkler.visible = !!S.rw.aspersor; W.hive.visible = !!S.rw.colmena;
-  W.hiveJars.forEach((j, k) => j.visible = k < (S.hive || 0)); W.scarfMat.color.set(almDone() ? '#f2c14e' : '#e2664f'); for (let i = 0; i < 12; i++) drawPlot(i);
+  W.hiveJars.forEach((j, k) => j.visible = k < (S.hive || 0)); W.scarfMat.color.set(almDone() ? '#f2c14e' : '#e2664f'); for (let i = 0; i < 12; i++) drawPlot(i); detalles();
 }
 /** El bancal más cercano a este que cumpla. */
 const vecino = (i, ok) => { const p = W.plots[i]; let m = null, b = 99; W.plots.forEach((q, j) => { if (j === i || !plotOpen(j) || !ok(j)) return; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < b) { b = d; m = j; } }); return m; };
@@ -68,27 +79,36 @@ const callan = () => { for (const p of W.plots) p.star.visible = false; };
 function water(i) {
   const { S } = c, falta = j => S.plots[j] && !S.plots[j].w && !S.plots[j].r;
   callan();
-  riega({ acaba: applyVida, uno: i, sitio: j => W.plots[j], todos: () => W.plots, sigue: j => vecino(j, falta), regado(j, bien) { if (bien) { xp('huerta', 1); craftMark(S, 'huerta'); } wetPlot(j); } });
+  riega({ acaba: applyVida, uno: i, sitio: j => W.plots[j], sigue: j => vecino(j, falta), regado(j, bien) { if (bien) { xp('huerta', 1); craftMark(S, 'huerta'); } wetPlot(j); } });
 }
 function wetPlot(i) {
   const S = c.S, row = W.plots[i].row, ids = [i]; if (ofLvl('huerta') >= 2) for (const d of (ofLvl('huerta')>=3?[-3,-2,-1,1,2,3]:[-1,1])) { const j = i + d; if (j >= 0 && j < 12 && W.plots[j].row === row) ids.push(j); }
-  let n = 0; for (const j of ids) { const s = S.plots[j]; if (!s || s.w || s.r) continue; s.w = true; n++; drawPlot(j); const p = W.plots[j]; burst('rain', p.x, 1.1, p.z, 10); setTimeout(() => burst('steam', p.x, 0.3, p.z, 4), 260); }
-  if (n > 1) ui.float(`regados ${n}`, W.plots[i].x, 1.5, W.plots[i].z, 'star'); c.cnt('water', n); c.save();
+  let n = 0; for (const j of ids) { const s = S.plots[j]; if (!s || s.w || s.r) continue; s.w = true; n++; drawPlot(j); const p = W.plots[j]; burst('rain', p.x, p.y + 1.1, p.z, 10); setTimeout(() => burst('steam', p.x, p.y + .3, p.z, 4), 260); }
+  if (n > 1) ui.float(`regados ${n}`, W.plots[i].x, W.plots[i].y + 1.5, W.plots[i].z, 'star'); c.cnt('water', n); c.save();
 }
 function harvest(i) {
-  const { S } = c, uno = j => { const p = W.plots[j], s = S.plots[j]; return { x: p.x, z: p.z, y: .19, mata: p.holder, item: s.c, queda: !!CROPS[s.c].re, cogido: bien => harvested(j, bien), sigue: () => { const n = vecino(j, k => S.plots[k]?.r); return n == null ? null : uno(n); } }; };
+  const { S } = c, uno = j => { const p = W.plots[j], s = S.plots[j]; return { x: p.x, z: p.z, y: p.y + .19, piso: p.y, sitio: p, mata: p.holder, item: s.c, queda: !!CROPS[s.c].re, cogido: bien => harvested(j, bien), sigue: () => { const n = vecino(j, k => S.plots[k]?.r); return n == null ? null : uno(n); } }; };
   callan(); arranca({ ...uno(i), acaba: applyVida });
 }
 function harvested(i,extra) {
   if(extra)craftMark(c.S,'huerta');
-  const S = c.S, s = S.plots[i], C = CROPS[s.c], p = W.plots[i], bonus = Number(extra) + (s.f ? 1 : 0) + (ofLvl('huerta') >= 3 && Math.random() < 0.34 ? 1 : 0), n = (C.y + bonus) * (c.R.rato === 'planta' ? 2 : 1);
+  const S = c.S, s = S.plots[i], C = CROPS[s.c], p = W.plots[i], bonus = Number(extra) + (s.f ? 1 : 0) + (s.a ? 1 : 0) + (ofLvl('huerta') >= 3 && Math.random() < 0.34 ? 1 : 0), n = (C.y + bonus) * (c.R.rato === 'planta' ? 2 : 1);
   give(s.c, n); if (C.ing) S.ing[C.ing[0]] = (S.ing[C.ing[0]] || 0) + C.ing[1]; xp('huerta', 3 + (C.days > 3 ? 2 : 0)); c.cnt('harvest');
-  if (s.f) s.f--; if (C.re) { s.r = false; s.d = 0; s.again = true; s.w = c.R.weather === 'lluvia' || !!S.rw.aspersor; } else S.plots[i] = null; drawPlot(i);
-  ui.float(`+${n} ${ITEMS[s.c].n.toLowerCase()}${bonus ? ' <small>¡de más!</small>' : ''}`, p.x, 1.6, p.z, 'star'); if (C.ing) setTimeout(() => ui.float(`+${C.ing[1]} ${ING[C.ing[0]].n.toLowerCase()}`, p.x, 1.3, p.z, 'star'), 350);
-  const a = toScreen(p.x, 1, p.z), b = $('#btn-lib').getBoundingClientRect(); ui.fly(XI.item[s.c], a, { x: b.left + 20, y: b.top + 20 }, 620);
+  if (s.f) s.f--; if (C.re) { s.r = false; s.d = 0; s.again = true; s.w = c.R.weather === 'lluvia' || !!S.rw.aspersor; s.a = parejas().some(q => q.includes(i)) ? 1 : 0; } else S.plots[i] = null; drawPlot(i); detalles();
+  ui.float(`+${n} ${ITEMS[s.c].n.toLowerCase()}${bonus ? ' <small>¡de más!</small>' : ''}`, p.x, p.y + 1.6, p.z, 'star'); if (C.ing) setTimeout(() => ui.float(`+${C.ing[1]} ${ING[C.ing[0]].n.toLowerCase()}`, p.x, p.y + 1.3, p.z, 'star'), 350);
+  const a = toScreen(p.x, p.y + 1, p.z), b = $('#btn-lib').getBoundingClientRect(); ui.fly(XI.item[s.c], a, { x: b.left + 20, y: b.top + 20 }, 620);
   c.checkLogros(); c.save();
 }
-function fertilize(i) { const S = c.S, s = S.plots[i]; S.compost--; s.f = ofLvl('huerta') >= 5 ? 2 : 1; drawPlot(i); c.pan.act('give'); sfx('place'); sfx('good'); burst('dust', W.plots[i].x, 0.4, W.plots[i].z, 8, { color: 0x5a3a26 }); ui.float('abonado: una pieza más', W.plots[i].x, 1.5, W.plots[i].z, 'star'); c.save(); }
+function fertilize(i) { const S = c.S, s = S.plots[i]; S.compost--; s.f = ofLvl('huerta') >= 5 ? 2 : 1; const p = W.plots[i]; drawPlot(i); detalles(); c.pan.act('give'); sfx('place'); sfx('good'); burst('dust', p.x, p.y + .4, p.z, 8, { color: 0x5a3a26 }); ui.float('abonado: una pieza más', p.x, p.y + 1.5, p.z, 'star'); c.save(); }
+/** Dos vecinas que se llevan bien: se dan la mano y cada una da una pieza de más. */
+function hacenMigas(id, [a, b]) {
+  const S = c.S, A = W.plots[a], B = W.plots[b], x = (A.x + B.x) / 2; setTimeout(() => { sfx('heart', { v: .5 }); burst('leaf', x, A.y + .55, A.z, 9, { color: 0x8fd97a }); ui.float('hacen buenas migas: <small>una de más</small>', x, A.y + 1.15, A.z, 'star'); }, 420);
+  c.cnt('migas'); if (S.cnt.migas === 1) c.R.avisos?.push({ html: `${ITEMS[S.plots[a].c].n} y ${ITEMS[S.plots[b].c].n.toLowerCase()} <b>se llevan bien</b>. Codo con codo dan una pieza más.`, cara: 'happy' });
+}
+/** Toc, toc: la caracola se mete en casa y lo que llevaba pegado se queda en tus manos. */
+function saluda() {
+  const S = c.S, id = caracolaTrae(); saludo({ W, id, da() { S.caracola = S.day; give(id, 1); xp('monte', 2); c.checkLogros(); c.save(); } });
+}
 /** Los sobres, en la mano. En la caseta se elige cuál llevar; en un bancal vacío, se rasga y se siembra, y de ahí al de al lado. */
 export function openSeeds(i) {
   const S = c.S, se = seIdx(), lista = CROP_ORDER.filter(id => i == null || plotSeason(id, i)).map(id => { const C = CROPS[id]; return { id, se: C.se, d: C.days, y: C.y, re: C.re, ing: C.ing && `${C.ing[1]} de ${ING[C.ing[0]].n.toLowerCase()}`, fuera: i == null && !C.se.includes(se) }; }); sfx('page');
@@ -98,9 +118,9 @@ export function openSeeds(i) {
       S.sobre = id; if (i == null) return c.save(); const price = seedPrice(id), wet = c.R.weather === 'lluvia' || !!S.rw.aspersor; let dado = false; callan();
       hunde({
         sitio: W.plots[i], item: id, sembrado(manual) {
-          if (S.plots[i] || S.money < price) return; dado = true; S.money -= price; c.R.today.spent += price; ui.setMoney(S.money, true); S.plots[i] = { c: id, d: 0, w: wet, f: 0 };
-          if (manual) { xp('huerta', 1); craftMark(S, 'huerta'); } if (manual && !wet) wetPlot(i); else drawPlot(i);
-          burst('dust', W.plots[i].x, .4, W.plots[i].z, 8, { color: 0x9a6f4a }); ui.float(ITEMS[id].n + (S.plots[i].w ? ' · regado' : ' · falta regar'), W.plots[i].x, 1.4, W.plots[i].z, 'star'); c.save();
+          if (S.plots[i] || S.money < price) return; dado = true; S.money -= price; c.R.today.spent += price; ui.setMoney(S.money, true); S.plots[i] = { c: id, d: 0, w: wet, f: 0 }; const amiga = parejas().filter(q => q.includes(i)); for (const j of amiga.flat()) S.plots[j].a = 1;
+          if (manual) { xp('huerta', 1); craftMark(S, 'huerta'); } if (manual && !wet) wetPlot(i); else drawPlot(i); detalles();
+          const p = W.plots[i]; burst('dust', p.x, p.y + .4, p.z, 8, { color: 0x9a6f4a }); ui.float(ITEMS[id].n + (S.plots[i].w ? ' · regado' : ' · falta regar'), p.x, p.y + 1.4, p.z, 'star'); if (amiga.length) hacenMigas(id, amiga[0]); c.save();
         }, acaba() {
           applyVida(); if (!dado) return; const a = W.plots[i], k = W.plots.map((p, j) => [j, Math.hypot(p.x - a.x, p.z - a.z)]).filter(([j, d]) => d < 3.2 && plotOpen(j) && !S.plots[j]).sort((x, y) => x[1] - y[1])[0]; if (k && lista.some(w => S.money >= seedPrice(w.id))) openSeeds(k[0]);
         },
@@ -334,9 +354,11 @@ export function vidaAction(px, pz, carry, wantedPlot) {
   for (const f of R.forage || []) if ((!wantedPlot||wantedPlot===f)&&f.zone === (R.zone || null) && Math.hypot(px - f.x, pz - f.z) < 1.25) return { text: `Coger ${ITEMS[f.id].n.toLowerCase()}`, pos: [f.x, 2.26, f.z], activity:f, fn: () => pickForage(f) };
   if (R.zone === 'huerta') {
     const Z = W.zones.huerta;
-    let bi = -1, bd = 1.35; W.plots.forEach((p, i) => { if (!plotOpen(i)||wantedPlot&&wantedPlot!==p) return; const d = Math.hypot(px - p.x, pz - p.z); if (d < bd) { bd = d; bi = i; } });
+    let bi = -1, bd = 1.35; W.plots.forEach((p, i) => { if (!plotOpen(i)||wantedPlot&&wantedPlot!==p) return; const d = Math.hypot(px - p.x, pz - p.z); if (d > 1.35) return; const k = d - .22 * (Math.sin(c.pan.yaw) * (p.x - px) + Math.cos(c.pan.yaw) * (p.z - pz)) / Math.max(.2, d); if (k < bd) { bd = k; bi = i; } });
+    const cara = (!wantedPlot || wantedPlot === 'caracola') && W.huerta.caracola.fase === 'anda' && enCaracola(W, px, pz);
+    if (cara && (wantedPlot || bi < 0 || pz < W.plots[bi].z - .75)) return { text: 'Saludar a la caracola', pos: cara, activity: 'caracola', fn: saluda };
     if (bi >= 0) {
-      const s = S.plots[bi], p = W.plots[bi], pos = [p.x, 1.55, p.z], face = Math.atan2(p.x - px, p.z - pz), mk = (o) => ({ pos, activity:p, ...o, fn: () => { c.pan.yawTo = face; o.fn(); } });
+      const s = S.plots[bi], p = W.plots[bi], pos = [p.x, p.y + 1.55, p.z], face = Math.atan2(p.x - px, p.z - pz), mk = (o) => ({ pos, activity:p, ...o, fn: () => { c.pan.yawTo = face; o.fn(); } });
       if (!s) return mk({ text: 'Sembrar', fn: () => openSeeds(bi) });
       if (s.r) return mk({ text: `Cosechar ${ITEMS[s.c].n.toLowerCase()}`, fn: () => harvest(bi) });
       if (!s.w) return mk({ text: `Regar ${ITEMS[s.c].n.toLowerCase()}`, fn: () => water(bi) });

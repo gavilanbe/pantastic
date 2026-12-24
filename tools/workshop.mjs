@@ -14,7 +14,7 @@ import {bakerChecks} from './baker-checks.mjs';
 import {interfaceChecks} from './interface-checks.mjs';
 import {neighborChecks} from './neighbor-checks.mjs';
 import {characterChecks} from './character-checks.mjs';
-import {craftChecks,fieldChecks,fingerChecks} from './craft-checks.mjs';
+import {craftChecks,fieldChecks,orchardChecks,fingerChecks} from './craft-checks.mjs';
 import {postChecks} from './post-checks.mjs';
 import {oloresChecks} from './olores-checks.mjs';
 import {domingosChecks} from './domingos-checks.mjs';
@@ -248,6 +248,7 @@ const pruebas={
  correo:postChecks,
  oficio:craftChecks,
  campo:fieldChecks,
+ huerta:orchardChecks,
  dedo:fingerChecks,
  vecinos:neighborChecks,
  personajes:characterChecks,

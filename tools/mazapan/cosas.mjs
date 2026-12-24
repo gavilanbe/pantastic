@@ -34,6 +34,8 @@ export const PIEZAS={
     const disco=taco([0,0,0],.5,.085,.045,[PI/2,0,0]),rel=forma((x,y,z)=>{const r=hypot(x,y);return smax(min(abs(r-.395)-.022,trigo(x,y+.02,.72)),abs(z)-.108,.02);},[0,0,0],.6);
     return suelto([{id:'c',h:.024,wc:.12,col:(x,y,z,nx,ny,nz)=>{const r=hypot(x,y),e=rel.f(x,y,abs(z));return mez(mez(LAT,LATO,paso(.03,.0,e)*0+paso(.44,.5,r)*.25+.18*ruido(x*8,y*8,z)),LATC,paso(.012,-.01,e)*.75);},rug:.26,partes:[P(disco,0,0),P(rel,0,.015)]}]);
   },
+  // La misma, ligera: para cuando van a puñados.
+  monedita(){const m=PIEZAS.moneda();m.capas[0].error=.0105;m.capas[0].wc=.05;return m;},
   // Corcho con ranura para la hucha.
   corcho(){return suelto([{id:'c',h:.03,col:(x,y,z)=>mez(hx('#d9a56a'),hx('#a4703c'),paso(.1,.8,ruido(x*13,y*13,z*13)+.35*ruido(x*31,y*31,z*31))*.8),rug:.95,partes:[P(taco([0,0,0],.36,.15,.05),0,0),P(taco([0,.13,0],.42,.075,.05),0,.03)],quita:[P(bloque([0,.2,.03],[.17,.2,.035],.02),0,.01)]}]);},
   // Bolsillo del delantal: lona gorda, vivo de cuadros y puntadas.

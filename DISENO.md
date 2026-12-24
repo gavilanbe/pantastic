@@ -209,6 +209,28 @@ Fuera del obrador nadie abre una tienda; cada cual tiene su manera de quedársel
 - **La huerta.** Los sobres se abren en abanico, se rasga uno y se siembra. Al acabar, el
   siguiente bancal.
 
+## La huerta
+
+La huerta de la abuela sube la cuesta en tres pisos. Los bancales son sus latas de horno
+viejas, cada piso las de un color, y arriba del todo un botijo tan grande como una casa.
+
+- **Las matas dicen lo que les pasa.** Con sed se tumban y al regarlas se levantan de
+  golpe. En cada lata queda pinchado el sobre de lo que hay sembrado: no hace falta
+  ningún cartel que lo cuente.
+- **Buenas migas.** Fresas con ajos, romero con tomates, girasoles con calabazas y coles
+  con ajos. Si crecen codo con codo se dan la mano con un zarcillo, y cada mata da una
+  pieza de más. Se descubre sembrando; Madre lo cuenta la primera vez y ya está.
+- **La caracola.** Cruza la tapia de punta a punta en un día, con algo del monte pegado a
+  la concha. Se llama a la puerta, se esconde y lo suelta. Una vez al día; el resto son
+  visitas.
+- **Lo que devuelve el almanaque se ve funcionar.** El agua del botijo baja sola por los
+  tres pisos, las campanas de cristal se levantan al acercarse y la colmena tiene
+  patas y mal genio.
+- **Lo recogido está a la vista.** Las cajas de la entrada tienen dentro lo que llevas en
+  el zurrón, y la carretilla los sacos de abono que quedan.
+
+**Regla**: el bancal que se trabaja es el que se tiene delante. Los otros esperan.
+
 ## De noche
 
 De noche el pueblo le devuelve los panes. De día no lo admite nadie.
