@@ -19,5 +19,5 @@ export async function albaChecks({p,load,press,step,check}){
   await step(3);await check('Y no se escribe después de haberse ido',()=>game.mode==='play'&&!game.cam.libre);
   // Lo que se ha construido de noche espera a que acabe.
   await nuevo('?test=1&rich&day=4&tomas',"S.build=['jardin'];");await step(1.5);
-  await check('La obra terminada espera su turno',()=>game.rodando?.nombre==='alba'&&game.mode==='reveal'&&!game.R.revT);
+  await check('La obra terminada espera su turno',()=>game.rodando?.nombre==='alba'&&game.mode==='reveal'&&!game.faena.a);
 }

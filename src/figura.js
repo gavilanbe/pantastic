@@ -26,10 +26,13 @@ export const ponerFiguras = (buf) => { LIB = abrir(buf); geos.clear(); };
 export const hayFigura = (id) => !!LIB[id];
 
 const geos = new Map();
+/** Lo que se puede perder: con `grupo*` va solo eso y con `grupo-`, todo menos eso. La correa se pierde con la cartera, pero suelta no se tiene. */
+const SUELTO = { oveja: ['gafas'], tejon: ['gorrilla'], liebre: ['cintapelo'], rana: ['gorro'], erizo: ['lazopua'], zorro: ['bandolera', 'cartera', 'solapa', 'cartas'], buho: ['pajarita'] };
+const entra = (id, c, grupo) => { const f = grupo.at(-1); if (f !== '*' && f !== '-') return c.g === grupo; if (c.g !== grupo.slice(0, -1)) return false; const suya = !!SUELTO[id]?.includes(c.id); return f === '*' ? suya && c.id !== 'bandolera' : !suya; };
 /** Junta varias capas de una figura en una geometría con dos niveles de detalle. */
 function geometria(id, grupo) {
   const key = id + '|' + grupo; if (geos.has(key)) return geos.get(key);
-  const f = LIB[id], l = f.capas.filter(c => c.g === grupo); if (!l.length) { geos.set(key, null); return null; }
+  const f = LIB[id], l = f.capas.filter(c => entra(id, c, grupo)); if (!l.length) { geos.set(key, null); return null; }
   const nv = l.reduce((a, c) => a + c.n, 0), nt = l.reduce((a, c) => a + c.t, 0), nt2 = l.reduce((a, c) => a + c.t2, 0);
   const pos = new Int16Array(nv * 4), nor = new Int8Array(nv * 4), dat = new Uint8Array(nv * 8), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4);
   const idx = nv < 65536 ? new Uint16Array(nt + nt2) : new Uint32Array(nt + nt2);

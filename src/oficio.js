@@ -23,7 +23,7 @@ export function novato(n, veces = 2) { const v = G.S.hecho ||= {}; const k = v[n
 const golpes = [], _a = v3(), _b = v3();
 /** El canto mojado en chocolate: con él, la palabra se lee sobre cualquier fondo. */
 const choco = new THREE.MeshBasicMaterial({ color: 0x47200f, side: THREE.BackSide }); choco.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=normal*.082;transformed.z-=.05;'); }; choco.userData.noPack = true;
-function moja(r) { for (const l of r.letras) { const m = new THREE.Mesh(l.m.geometry, choco); m.frustumCulled = false; m.renderOrder = -1; l.m.add(m); } return r; }
+export function moja(r) { for (const l of r.letras) { const m = new THREE.Mesh(l.m.geometry, choco); m.frustumCulled = false; m.renderOrder = -1; l.m.add(m); } return r; }
 /** Una palabra de masa que nace del golpe, aguanta un instante y se hace migas. */
 export function golpe(txt, p, o = {}) {
   if (o.capa) return grito(txt, p, o);

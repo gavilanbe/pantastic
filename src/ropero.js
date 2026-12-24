@@ -1,5 +1,5 @@
 // Viste a cada figura: qué cuerpo usa, qué capas lleva y de qué color va.
-import { THREE } from './gfx.js';
+import { THREE, mat, mesh, G } from './gfx.js';
 import { figura } from './figura.js';
 
 const claro = (c, k = .25) => '#' + new THREE.Color(c).lerp(new THREE.Color('#fff6e4'), k).getHexString();
@@ -89,6 +89,24 @@ function animal(L) {
   u.uColMej.value.set(sp === 'rana' ? '#e8a24a' : '#ec8263'); u.uColLab.value.set(sp === 'rana' ? '#4c6a34' : sp === 'tejon' ? '#4a3038' : oscuro(skin, .62));
   F.C = C; return F;
 }
+/** Lo que la cabeza o la cadera tapaban y, suelto, se vería vacío. */
+const RELLENO = {
+  tejo: (g) => mesh(G.sph(1, 24, 14), mat('#2c4934', { rough: .95 }), { parent: g, p: [0, -.035, -.02], s: [.30, .075, .33] }),
+  charca: (g) => { mesh(G.cyl(.158, .150, .115, 28), mat('#fff6e4', { rough: .95 }), { parent: g, p: [0, -.115, -.01] }); mesh(G.cyl(.161, .160, .024, 28), mat('#6fae4f', { rough: .9 }), { parent: g, p: [0, -.145, -.01] }); mesh(G.sph(.17, 20, 12), mat('#fffaf0', { rough: .95 }), { parent: g, p: [0, .02, 0] }); },
+  zarza: (g) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -.02, -.10], [.01, .16, -.095], [0, .34, -.03], [0, .36, .01], [-.01, .18, .09], [0, -.02, .10]].map(p => new THREE.Vector3(...p))), 30, .011, 7), mat('#8a5230', { rough: .75 }), { parent: g }),
+};
+/** Lo que un vecino puede dejarse olvidado, suelto y con su centro en el origen. */
+export function prenda(L) {
+  const F = animal(L), g = new THREE.Group(), d = new THREE.Group(), c = new THREE.Box3(), v = new THREE.Vector3(); for (const k of [...F.mallas.keys()]) F.quita(k); F.pon(PERSONA[L.persona][0] + '*');
+  const m = [...F.mallas.values()][0], p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) c.expandByPoint(v.fromBufferAttribute(p, i).multiplyScalar(F.f.escala)); d.position.copy(c.getCenter(v)).negate(); d.add(F.root); g.add(d); RELLENO[L.persona]?.(g);
+  const pesos = new Map(), { skinIndex: a, skinWeight: b } = m.geometry.attributes; for (let i = 0; i < a.count; i++) for (const e of ['X', 'Y', 'Z', 'W']) { const k = a['get' + e](i); pesos.set(k, (pesos.get(k) || 0) + b['get' + e](i)); }
+  g.userData = { F, centro: c.getCenter(new THREE.Vector3()), hueso: [...pesos].sort((x, y) => y[1] - x[1])[0][0], talla: c.getSize(new THREE.Vector3()), suelta() { g.removeFromParent(); F.suelta(); } }; return g;
+}
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
+/** Dónde y cómo la lleva puesta alguien ahora mismo, con la postura que tenga. */
+export function dondeVa(F, U, p, q, s) { const sk = [...F.mallas.values()][0].skeleton, h = U.userData.hueso; sk.bones[h].updateWorldMatrix(true, false); _m.multiplyMatrices(sk.bones[h].matrixWorld, sk.boneInverses[h]).decompose(_p, q, s); return p.copy(U.userData.centro).applyMatrix4(_m); }
+/** Le quita esa prenda a quien la ha perdido, o se la devuelve. */
+export function sinPrenda(F, L, si) { const g = PERSONA[L.persona][0]; F.quita(si ? g : g + '-').pon(si ? g + '-' : g); }
 function abuela(L) {
   const F = figura('hogaza'), u = F.u;
   F.pinta('piel', '#eec3a0', null, { rug: .74 }); F.pinta('pelo', '#d9d3cf', null, { rug: .58, tejido: 'pelo' });

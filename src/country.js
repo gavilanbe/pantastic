@@ -245,22 +245,6 @@ export function yardPost(mb){
 }
 
 export function field(sc){
-  for(const d of [-1,1]){
-    ball(sc,d*.095,2.187,.218,.031,.047,.03,ink);
-    ball(sc,d*.149,2.102,.184,.042,.024,.021,'#ef8c63');
-    pot(sc,d*.467,1.523,0,.131,.118,.41,'#cd513a',9,[0,0,d*1.72]);
-    for(let i=0;i<5;i++)rod(sc,[d*.644,1.468,0],[d*(.74+.051*(i%3)),1.349+.061*i,.036*(i%2)],.016,honey,false);
-    for(let i=0;i<4;i++)block(sc,d*.241,1.165+i*.116,.113,.048,.083,.012,cream,0);
-  }
-  for(let i=-2;i<=2;i++)ball(sc,i*.034,2.043+i*i*.008,.217,.015,.013,.013,dark);
-  for(let i=0;i<3;i++)ball(sc,0,1.098+i*.173,.123,.04,.04,.021,honey);
-  ball(sc,0,2.12,.245,.051,.041,.086,'#f28a30');
-  pot(sc,0,2.333,0,.485,.508,.074,'#ffcb55',16);
-  pot(sc,0,2.425,0,.284,.336,.086,red,16);
-  petals(sc,-.234,2.438,.222,.122,cream,.321);
-  rim(sc,0,1.908,0,.164,.069,sea);
-  block(sc,0,1.81,0,.349,.203,.338,sea);
-  block(sc,-.19,1.691,.174,.14,.578,.058,sea,.018,[0,0,-.415]);
   for(let i=0;i<7;i++){
     const f=place(sc,(i%2?-1:1)*(1+i*.447),0,1.283+Math.cos(i)*1.561);
     for(let j=0;j<4;j++){
@@ -270,51 +254,6 @@ export function field(sc){
     }
   }
 }
-
-export function dressStalls(W){
-  for(const x of [-6,-3.6,3.6,6]){
-    const p=place(W.up.jardin,x,.2,3.25);
-    for(const d of [-1,1]){
-      block(p,d*.61,.011,.217,.088,.309,.047,dark,0);
-      block(p,0,.092*d,.216,1.441,.029,.022,'#f3ac63',0);
-    }
-    block(p,0,0,.24,.137,.137,.031,sea,0,[0,0,PI/4]);
-    for(let j=0;j<7;j++){
-      const s=j%2===0?1:-1;
-      ball(p,-.548+j*.181,.218,.129,.114,.066,.103,s>0?'#84b44e':'#41834b',[0,0,s*.619],false);
-    }
-  }
-  const fresh=W.up.huerto;
-  for(const d of [-1,1]){
-    block(fresh,1.34*d,.116,0,.132,.204,2.164,oak,0);
-    block(fresh,0,.116,1.029*d,2.684,.181,.113,cedar,0);
-    for(const j of [-1,1]){
-      block(fresh,1.318*d,.176,1.021*j,.185,.366,.172,dark);
-      block(fresh,1.318*d,.368,1.021*j,.192,.07,.192,honey,0);
-    }
-  }
-  label(fresh,0,.254,1.143,1.231,.266,'La huerta');
-  const p=W.up.puesto;
-  panel(p,0,.469,.487,2.235,.791,paintCloth(red));
-  label(p,0,.497,.521,1.18,.32,'Pan del día');
-  for(const j of [-1,1])lantern(p,j*.987,1.658,.147,.662);
-  for(const [x,z,c] of [[9.9,1.2,red],[12.6,.6,sea]]){
-    const t=place(W.up.terraza,x,0,z);
-    pot(t,0,.758,0,.605,.617,.041,c,22);
-    rim(t,0,.781,0,.542,.019,cream);
-    pot(t,.29,.797,.123,.188,.19,.021,cream,12);
-    pot(t,.29,.863,.123,.09,.08,.133,'#fff4dc',10);
-    pot(t,.29,.932,.123,.074,.074,.013,dark,10);
-    pot(t,-.261,.872,-.154,.075,.103,.188,sea,10);
-    petals(t,-.261,1.01,-.154,.117,cream);
-    ball(t,0,2.956,0,.096,.117,.096,honey);
-    for(let i=0;i<12;i++){
-      const a=i*PI/6+PI/12;
-      ball(t,Math.cos(a)*1.286,2.376,Math.sin(a)*1.286,.346,.134,.033,i%2?c:cream,[0,PI/2-a,0],false);
-    }
-  }
-}
-
 
 export function clothBooth(g){
   block(g,0,.456,.279,2.065,.689,.583,'#7f482c');

@@ -203,7 +203,7 @@ export function frameScenery(camera,z,k){
 export function packScenery(scene,world,roots){
   const live=liveObjects(world),cells=new Map(),palettes=new Map();
   scene.updateMatrixWorld(true);
-  for(const root of [world.trasera,world.rodillo,world.boat,world.sails,world.sails2,world.fermDoor,world.logs,world.reg,world.regDrawer,world.home.mobile,world.up.terraza,world.up.jardin,world.up.huerto,world.up.puesto,world.up.farolillos,...Object.values(world.home.fur),...world.plots.map(p=>p.g)])packProp(root,live);
+  for(const root of [world.trasera,world.rodillo,world.boat,world.sails,world.sails2,world.fermDoor,world.logs,world.reg,world.regDrawer,world.home.mobile,world.up.puesto,...Object.values(world.home.fur),...world.plots.map(p=>p.g)])packProp(root,live);
   scene.matrixAutoUpdate=false;
   const tiles=new Map(),fixed=[];
   function caster(o,tile){

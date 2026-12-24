@@ -5,7 +5,7 @@ import { promenade, updatePromenade } from './promenade.js';
 import { pondGarden,updatePond } from './lagoon.js';
 import { lawn, setts, rambles } from './fieldArt.js';
 import { wildflowers, blades, ear, makeRibbon, stirTree } from './grove.js';
-import { pave,dressSquare,waterPattern,waysign,field,dressStalls } from './country.js';
+import { pave,dressSquare,waterPattern,waysign,field } from './country.js';
 import { millYard,riverbank,growGarden } from './outing.js';
 import { packScenery, tileInstances } from './scenery.js';
 import { fitWorkshop,tillTotal } from './atelier.js';
@@ -16,6 +16,7 @@ import { pieza, siembra, cielo, moverCielo, tejado, casa, materia, hornoU } from
 import { hazHorno, llamas } from './horno.js';
 import { butterfly } from './wildlife.js';
 import { makeItem } from './items.js';
+import { levantaObras, hazReforma, hazCarrete, hazRincon } from './obras.js';
 
 export const W = {
   obstacles: [], circles: [], up: {}, lamps: [], windows: [], sails: null, ducks: [], t: 0,
@@ -30,7 +31,7 @@ export const W = {
   slots: [-4.35, -3.3, -2.25, -1.2].map(z => ({ x: -3.0, z })),
   slotSets: { 4: [-4.35, -3.3, -2.25, -1.2], 5: [-5.0, -4.05, -3.1, -2.15, -1.2], 6: [-5.2, -4.4, -3.6, -2.8, -2.0, -1.2] }, zones: {}, travel: { fonda: [23.2, 4.3], molino: [-23.2, 4.3], rio: [2.0, 13.3] }, homes: { tejo: { out: [-26, 4.3], edge: true }, charca: { out: [26, 4.3], edge: true } }, benchSeats: [],
   baskets: [-5.0, -4.2, -3.4, -2.6, -1.8].map(z => ({ x: -1.9, z })),
-  fermSlots: [], ovenSlots: [], cartSlots: [], basketGroups: [], wips: {}, leafReg: new Map(),
+  fermSlots: [], ovenSlots: [], cartSlots: [], basketGroups: [], leafReg: new Map(),
 };
 const SPAN = 64, X0 = -32, Z0 = -40, PX = 4096;
 const u = (x) => (x - X0) / SPAN * PX, v = (z) => (z - Z0) / SPAN * PX, S = PX / SPAN;
@@ -413,14 +414,7 @@ function bakery() {
   for (const sz of [-1, 1]) mesh(G.box(0.76, 0.04, 0.04, 0.012), steel, { parent: K, p: [0, 1.88, sz * 0.5] });
   W.obstacles.push([5.45, -1.0, 6.4, 0.12]);
   fitWorkshop(B,W,{C,reg,M,pin,sc,F,H,D,K,sh,front,ck,deco});
-  // obras: reforma (banderines y plantas colgadas)
-  const Rf = group({ parent: B }); W.up.reforma = Rf; Rf.visible = false;
-  const bc = ['#e2664f', '#f2b84b', '#6fbfae', '#fff6e2', '#8fa8ff'];
-  for (let i = 0; i < 26; i++) { const x = -6.2 + i * 0.496, y = 3.72 - Math.sin((i % 6.5) / 6.5 * Math.PI) * 0.16; const t = mesh(G.cone(0.17, 0.3, 3), mat(bc[i % 5], { rough: 0.9, side: THREE.DoubleSide }), { parent: Rf, p: [x, y - 0.17, -5.3], r: [Math.PI, 0.52, 0], s: [1, 1, 0.12] }); }
-  for (const x of [-3.5, 2.95]) { const pl = group({ parent: Rf, p: [x, 3.2, -5.5] }); mesh(G.cyl(0.01, 0.01, 0.6, 4), iron, { parent: pl, p: [0, 0.32, 0] }); mesh(G.sph(0.2, 12, 8), mat('#e9785e', { rough: 0.7 }), { parent: pl, s: [1, 0.75, 1] }); for (let k = 0; k < 7; k++) mesh(G.sph(1, 8, 6), mat(k % 2 ? '#58b368' : '#7ccf7f', { sway: 0.02 }), { parent: pl, p: [Math.cos(k * 0.9) * 0.2, -0.05 - (k % 3) * 0.14, Math.sin(k * 0.9) * 0.2], s: [0.07, 0.22, 0.1] }); }
-  // cartel y taburete de Miga
-  W.stool = group({ parent: B, p: [-1.0, 0.1, -3.85] }); mesh(G.cyl(0.26, 0.26, 0.08, 14), woodM, { parent: W.stool, p: [0, 0.34, 0] }); for (let i = 0; i < 3; i++) mesh(G.cyl(0.03, 0.04, 0.34, 6), woodD, { parent: W.stool, p: [Math.cos(i * 2.09) * 0.17, 0.16, Math.sin(i * 2.09) * 0.17] });
-  W.stool.visible = false;
+  hazReforma(W, B); hazCarrete(W, B);
   // paredes
   W.obstacles.push([-6.95, -6.6, 6.95, -5.92], [-6.95, -6.6, -6.42, 0.62], [6.42, -6.6, 6.95, 0.62]);
   return B;
@@ -471,10 +465,7 @@ function outside() {
   scene.add(siembra('valla', colines));
   W.obstacles.push([-17.9, -9.2, -8.1, -0.55]);
   // espantapájaros
-  const sc = group({ parent: scene, p: [-13, 0, -4.6] });
-  mesh(G.cyl(0.05, 0.05, 2.2, 6), mat('#a9744b'), { parent: sc, p: [0, 1.1, 0] }); mesh(G.cyl(0.04, 0.04, 1.5, 6), mat('#a9744b'), { parent: sc, p: [0, 1.55, 0], r: [0, 0, Math.PI / 2] });
-  mesh(G.sph(0.24, 12, 10), mat('#f1e2c4', { rough: 1 }), { parent: sc, p: [0, 2.15, 0] }); mesh(G.cone(0.4, 0.3, 12), mat('#e2b140'), { parent: sc, p: [0, 2.42, 0] });
-  mesh(G.box(0.7, 0.75, 0.2, 0.08), mat('#e9785e', { rough: 1 }), { parent: sc, p: [0, 1.3, 0] });
+  const sc = group({ parent: scene, p: [-13, 0, -4.6] }); pieza('espantapan', { parent: sc, s: 1.42 });
   field(sc);
   // Delante, solo cosas bajas: la plaza se tiene que ver entera.
   const trees = [[-11.5, 1.2, 1, 'naranjo'], [15.3, 3.2, .98, 'naranjo'], [-15.4, 12.4, 1, 'naranjo'], [7.5, 12.0, .95, 'naranjo'],
@@ -587,60 +578,7 @@ function outside() {
   bench(15.35, 7.7, -Math.PI / 2); W.benchSeats.splice(-2, 2); W.espinoSeat = { x: 15.35, z: 7.5, yaw: -Math.PI / 2 - 0.15 };
 
   // ---- mejoras visibles ----
-  // jardineras
-  const J = group({ parent: scene }); W.up.jardin = J;
-  const jl = [];
-  for (const x of [-6.0, -3.6, 3.6, 6.0]) { mesh(G.box(1.5, 0.34, 0.42, 0.08), mat('#c98a5a', { rough: 0.8 }), { parent: J, p: [x, 0.19, 3.25] }); mesh(G.box(1.36, 0.1, 0.3, 0.04), mat('#6b4a3a'), { parent: J, p: [x, 0.33, 3.25] }); for (let i = 0; i < 7; i++) jl.push([x - 0.58 + i * 0.19, 3.25 + (i % 2 ? 0.06 : -0.05), ['#ff8fa3', '#ffd166', '#ffffff', '#ff9d5c', '#c9a0ff'][i % 5], 0.52 + (i % 3) * 0.06]); }
-  flowers(jl, J);
-  // terraza
-  const Tz = group({ parent: scene }); W.up.terraza = Tz; W.seats = [];
-  for (const [x, z, c] of [[9.9, 1.2, '#e9785e'], [12.6, 0.6, '#9ad1c0']]) {
-    const t = group({ parent: Tz, p: [x, 0, z] });
-    mesh(G.cyl(0.6, 0.6, 0.07, 22), mat('#fffaf0', { rough: 0.6 }), { parent: t, p: [0, 0.72, 0] }); mesh(G.cyl(0.05, 0.05, 0.7, 8), mat('#4a4654'), { parent: t, p: [0, 0.36, 0] }); mesh(G.cyl(0.3, 0.34, 0.05, 14), mat('#4a4654'), { parent: t, p: [0, 0.03, 0] });
-    mesh(G.cyl(0.03, 0.03, 2.6, 6), mat('#fffaf0'), { parent: t, p: [0, 1.5, 0] });
-    const par = new THREE.ConeGeometry(1.35, 0.55, 12, 1, true); const pc = new Float32Array(par.attributes.position.count * 3), cc = new THREE.Color();
-    for (let i = 0; i < par.attributes.position.count; i++) { const a = Math.atan2(par.attributes.position.getZ(i), par.attributes.position.getX(i)); cc.set(Math.floor((a + Math.PI) / (Math.PI / 6) + 0.001) % 2 ? c : '#fffaf0'); pc.set([cc.r, cc.g, cc.b], i * 3); }
-    par.setAttribute('color', new THREE.BufferAttribute(pc, 3));
-    mesh(par.toNonIndexed(), mat('#ffffff', { vc: true, side: THREE.DoubleSide, rough: 0.9, flat: true, nocache: true }), { parent: t, p: [0, 2.65, 0] });
-    for (const s of [-1, 1]) { const ch = group({ parent: t, p: [s * 0.95, 0, 0.1] }); mesh(G.cyl(0.26, 0.26, 0.06, 14), mat(c), { parent: ch, p: [0, 0.4, 0] }); for (let i = 0; i < 4; i++) mesh(G.cyl(0.025, 0.025, 0.4, 5), mat('#4a4654'), { parent: ch, p: [Math.cos(i * 1.57 + 0.78) * 0.18, 0.2, Math.sin(i * 1.57 + 0.78) * 0.18] }); mesh(G.box(0.06, 0.4, 0.44, 0.03), mat(c), { parent: ch, p: [s * 0.24, 0.62, 0] }); W.seats.push({ x: x + s * 0.95, z: z + 0.1, yaw: -s * Math.PI / 2 + s * 0.5, used: null }); }
-  }
-  // farolillos
-  const Fa = group({ parent: scene }); W.up.farolillos = Fa; W.lanterns = [];
-  const poles = [[-19.2, 6.4], [-13.2, 2.4], [-7.5, 1.5], [7.5, 1.5], [13.2, 2.4], [19.2, 6.3]];
-  W.postes = poles.map(([x, z]) => [x, z, .55]); W.condCircles = { farolillos: poles.filter(([x]) => Math.abs(x) > 8).map(([x, z]) => [x, z, 0.16]) };
-  poles.forEach(([x, z]) => { if (Math.abs(x) > 8) mesh(G.cyl(0.05, 0.07, 3.5, 6), mat('#8f6a4a',{post:true}), { parent: Fa, p: [x, 1.75, z] }); mesh(G.sph(0.09, 8, 6), mat('#e9b949'), { parent: Fa, p: [x, 3.55, z] }); });
-  const lc = ['#ff7b8a', '#ffd166', '#7bd3c4', '#8fa8ff', '#ffa3d1', '#ffb86b'];
-  for (let i = 0; i < poles.length - 1; i++) {
-    if (i === 2) continue; // la fachada ya tiene sus faroles
-    const a = poles[i], b = poles[i + 1], pts = [];
-    for (let k = 0; k <= 12; k++) { const t = k / 12; pts.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * t, 3.45 - Math.sin(t * Math.PI) * 0.75, a[1] + (b[1] - a[1]) * t)); }
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.012, 4), mat('#4a4654'), { parent: Fa, cast: false });
-    for (let k = 1; k < 12; k += 2) { const lm = mat(lc[(i * 3 + k) % 6], { emissive: lc[(i * 3 + k) % 6], ei: 0.25, rough: 0.6, nocache: true }); W.lanterns.push(lm); const lg = group({ parent: Fa, p: [pts[k].x, pts[k].y - 0.2, pts[k].z] }); mesh(G.sph(0.17, 12, 10), lm, { parent: lg, s: [1, 1.15, 1] }); mesh(G.cyl(0.07, 0.07, 0.05, 8), mat('#e9b949'), { parent: lg, p: [0, 0.19, 0] }); mesh(G.cyl(0.07, 0.07, 0.05, 8), mat('#e9b949'), { parent: lg, p: [0, -0.19, 0] }); W.lanterns.push(lg); }
-  }
-  // huerto de la abuela
-  const Hu = group({ parent: scene, p: [-15, 0, 1.25] }); W.up.huerto = Hu;
-  mesh(G.box(2.7, 0.12, 2.0, 0.05), mat('#8a5f3f', { rough: 1 }), { parent: Hu, p: [0, 0.05, 0] });
-  for (let k = 0; k < 3; k++) { mesh(G.box(2.4, 0.14, 0.34, 0.07), mat('#75492e', { rough: 1 }), { parent: Hu, p: [0, 0.12, -0.62 + k * 0.62] }); for (let i = 0; i < 6; i++) { const x = -1 + i * 0.4, z = -0.62 + k * 0.62; if (k === 0) { mesh(G.cyl(0.015, 0.015, 0.5, 4), mat('#8a9a5a', { sway: 0.05 }), { parent: Hu, p: [x, 0.42, z] }); mesh(G.sph(0.11, 8, 6), mat('#e9d27a', { sway: 0.05 }), { parent: Hu, p: [x, 0.7, z], s: [1, 0.5, 1] }); } else if (k === 1) for (let l = 0; l < 4; l++) mesh(G.sph(1, 8, 6), mat(l % 2 ? '#58b368' : '#7ccf7f', { sway: 0.03 }), { parent: Hu, p: [x + Math.cos(l * 1.57) * 0.07, 0.3, z + Math.sin(l * 1.57) * 0.07], s: [0.05, 0.16, 0.09], r: [Math.cos(l * 1.57) * 0.5, l, Math.sin(l * 1.57) * 0.5] }); else { mesh(G.sph(0.12, 8, 6), mat('#6aa84f', { sway: 0.02 }), { parent: Hu, p: [x, 0.3, z] }); mesh(G.sph(0.045, 6, 5), mat(i % 2 ? '#3c4424' : '#6b7a3a', { rough: 0.3 }), { parent: Hu, p: [x + 0.07, 0.36, z + 0.08] }); } } }
-  mesh(G.box(0.5, 0.3, 0.4, 0.04), mat('#c98a5a'), { parent: Hu, p: [1.0, 0.3, 0.9], r: [0, 0.3, 0] }); for (let i = 0; i < 5; i++) mesh(G.sph(0.08, 8, 6), mat(['#a47446', '#6b7a3a', '#b98a58'][i % 3]), { parent: Hu, p: [0.9 + (i % 3) * 0.1, 0.48, 0.85 + (i % 2) * 0.1] });
-  // puesto de la plaza
-  const Pu = group({ parent: scene, p: [-4.2, 0, 9.4] }); W.up.puesto = Pu;
-  mesh(G.box(2.3, 0.85, 0.95, 0.06), mat('#f4dcae', { rough: 0.85 }), { parent: Pu, p: [0, 0.43, 0] }); mesh(G.box(2.45, 0.09, 1.1, 0.04), mat('#c98a5a'), { parent: Pu, p: [0, 0.9, 0] });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(G.cyl(0.045, 0.045, 2.5, 6), mat('#8f6a4a'), { parent: Pu, p: [sx * 1.16, 1.25, sz * 0.5] });
-  for (let i = 0; i < 8; i++) mesh(G.box(0.34, 0.05, 1.5, 0.02), mat(i % 2 ? '#fff6e2' : '#e2664f', { rough: 0.9 }), { parent: Pu, p: [-1.19 + i * 0.34, 2.55, 0.06], r: [0.28, 0, 0] });
-  for (let i = 0; i < 8; i++) mesh(G.sph(0.17, 10, 6, ), mat(i % 2 ? '#fff6e2' : '#e2664f', { rough: 0.9 }), { parent: Pu, p: [-1.19 + i * 0.34, 2.33, 0.78], s: [1, 0.8, 0.25] });
-  W.stallItems = group({ parent: Pu, p: [0, 0.95, 0] });
-  for (const [id, x] of [['hogaza', -0.75], ['barra', 0], ['mollete', 0.7]]) { const bb = makeBread(id); bb.position.set(x, 0, 0.1); bb.scale.setScalar(0.7); bb.rotation.y = x + 0.4; W.stallItems.add(bb); }
-  dressStalls(W);
-  W.cond = { puesto: [-5.5, 8.8, -2.9, 10.05], huerto: [-16.5, 0.1, -13.5, 2.4] };
-  // molino arreglado: banderín y aspas nuevas
-  W.up.molino = group({ parent: mill, p: [0, 5.98, 0] });
-  mesh(G.cyl(0.04, 0.04, 1.3, 5), mat('#8f6a4a'), { parent: W.up.molino, p: [0, .5, 0] }); mesh(G.cone(0.3, 0.7, 3), mat('#e2664f', { side: THREE.DoubleSide }), { parent: W.up.molino, p: [0.36, .95, 0], r: [0, 0, -Math.PI / 2], s: [1, 1, 0.1] });
-  for (const id of ['jardin', 'terraza', 'farolillos', 'huerto', 'puesto', 'molino']) W.up[id].visible = false;
-  // valla de «en obras»
-  W.wipProto = group();
-  for (const sx of [-1, 1]) { mesh(G.box(0.08, 0.9, 0.08, 0.02), mat('#f2b84b'), { parent: W.wipProto, p: [sx * 0.6, 0.45, 0.14], r: [0.3, 0, 0] }); mesh(G.box(0.08, 0.9, 0.08, 0.02), mat('#f2b84b'), { parent: W.wipProto, p: [sx * 0.6, 0.45, -0.14], r: [-0.3, 0, 0] }); }
-  for (let i = 0; i < 7; i++) mesh(G.box(0.21, 0.26, 0.06, 0.01), mat(i % 2 ? '#fff6e2' : '#e2664f'), { parent: W.wipProto, p: [-0.63 + i * 0.21, 0.72, 0] });
-  mesh(G.cone(0.18, 0.5, 10), mat('#f08a3c'), { parent: W.wipProto, p: [1.05, 0.25, 0.2] }); mesh(G.cyl(0.24, 0.24, 0.04, 10), mat('#f08a3c'), { parent: W.wipProto, p: [1.05, 0.02, 0.2] }); mesh(G.cyl(0.13, 0.15, 0.1, 10), mat('#fff6e2'), { parent: W.wipProto, p: [1.05, 0.26, 0.2] });
+  levantaObras(W, { mill });
   cielo(W);
 }
 function waterMat(col) {
@@ -881,12 +819,7 @@ const mp = butterfly(r * 3 + c * 2), star = mp.g; star.alas = [mp.wl, mp.wr]; g.
     W.bees = []; for (let i = 0; i < 5; i++) W.bees.push(mesh(G.sph(0.03, 6, 5), mat('#f2c14e', { emissive: '#f2c14e', ei: 0.4 }), { parent: W.hive, p: [0, 1, 0], s: [1.4, 1, 1], cast: false }));
     obst.push([HX + 4.8, HZ - 3.75, HX + 5.8, HZ - 2.85]);
     // espantapájaros con la bufanda de la abuela
-    { const sc = group({ parent: H, p: [5.3, 0, 1.2], r: [0, -0.5, 0] }); mesh(G.cyl(0.05, 0.06, 2.0, 6), woodD, { parent: sc, p: [0, 1.0, 0] }); mesh(G.cyl(0.04, 0.04, 1.5, 6), woodD, { parent: sc, p: [0, 1.45, 0], r: [0, 0, Math.PI / 2] });
-      mesh(G.box(0.62, 0.7, 0.3, 0.1), mat('#5873b8', { rough: 1 }), { parent: sc, p: [0, 1.25, 0] }); for (const sx of [-1, 1]) { mesh(G.cyl(0.11, 0.09, 0.6, 8), mat('#5873b8', { rough: 1 }), { parent: sc, p: [sx * 0.52, 1.45, 0], r: [0, 0, Math.PI / 2] }); for (let i = 0; i < 4; i++) mesh(G.cone(0.02, 0.2, 4), mat('#f3cf63'), { parent: sc, p: [sx * (0.86 + (i % 2) * 0.03), 1.42 + i * 0.03, (i - 1.5) * 0.03], r: [0, 0, -sx * 1.4] }); }
-      mesh(G.sph(0.26, 14, 10), mat('#f0dcb4', { rough: 1 }), { parent: sc, p: [0, 1.86, 0] }); for (const sx of [-1, 1]) mesh(G.sph(0.035, 6, 5), mat('#33211c'), { parent: sc, p: [sx * 0.09, 1.9, 0.235] }); mesh(G.tor(0.07, 0.012, 5, 10, Math.PI), mat('#33211c'), { parent: sc, p: [0, 1.82, 0.24], r: [0, 0, Math.PI] });
-      mesh(G.cyl(0.42, 0.44, 0.04, 16), mat('#e9c46a', { rough: 1 }), { parent: sc, p: [0, 2.06, 0], r: [0.1, 0, 0.08] }); mesh(G.cone(0.24, 0.3, 14), mat('#e9c46a', { rough: 1 }), { parent: sc, p: [0, 2.22, 0], r: [0.1, 0, 0.08] });
-      W.scarfMat = mat('#e2664f', { rough: 1, nocache: true }); mesh(G.tor(0.2, 0.07, 8, 16), W.scarfMat, { parent: sc, p: [0, 1.63, 0], r: [Math.PI / 2, 0, 0] }); mesh(G.box(0.14, 0.5, 0.05, 0.02), W.scarfMat, { parent: sc, p: [0.14, 1.36, 0.17], r: [0, 0, -0.15] });
-      obst.push([HX + 5.0, HZ + 0.9, HX + 5.6, HZ + 1.5]); }
+    { const sc = group({ parent: H, p: [5.3, 0, 1.2], r: [0, -0.5, 0], s: 1.3 }); pieza('espantapan', { parent: sc }); W.scarfMat = materia('bufanda'); pieza('bufanda', { parent: sc, rol: 'bufanda' }); obst.push([HX + 5.0, HZ + 0.9, HX + 5.6, HZ + 1.5]); }
     // pozo y caseta de aperos
     { const w = group({ parent: H, p: [-5.4, 0, 1.3] }); mesh(G.cyl(0.6, 0.66, 0.7, 16), mat('#d9d2c4', { map: T.stone, rough: 1 }), { parent: w, p: [0, 0.35, 0] }); mesh(G.cyl(0.48, 0.48, 0.04, 16), waterMat('#6cc7ea'), { parent: w, p: [0, 0.6, 0], cast: false }); for (const sx of [-1, 1]) mesh(G.box(0.09, 1.5, 0.09, 0.02), woodD, { parent: w, p: [sx * 0.56, 1.1, 0] }); mesh(G.cyl(0.05, 0.05, 1.2, 8), woodD, { parent: w, p: [0, 1.6, 0], r: [0, 0, Math.PI / 2] }); const rf = new THREE.CylinderGeometry(0.02, 0.75, 0.5, 4); rf.rotateY(Math.PI / 4); mesh(rf, mat('#d9714e', { rough: 0.9 }), { parent: w, p: [0, 2.05, 0], s: [1.15, 1, 0.8] }); mesh(G.cyl(0.13, 0.11, 0.2, 10), wood, { parent: w, p: [0, 1.2, 0] }); mesh(G.cyl(0.008, 0.008, 0.4, 4), mat('#e2c79c'), { parent: w, p: [0, 1.42, 0] }); obst.push([HX - 6.0, HZ + 0.7, HX - 4.8, HZ + 1.9]); }
     { const s2 = group({ parent: H, p: [-5.3, 0, -3.5] }); mesh(G.box(1.7, 1.7, 1.3, 0.08), mat('#c9a06a', { map: T.wood, rough: 0.9 }), { parent: s2, p: [0, 0.85, 0] }); const rf = new THREE.CylinderGeometry(0.02, 1.4, 0.8, 4); rf.rotateY(Math.PI / 4); mesh(rf, mat('#d9714e', { map: T.roof, rough: 0.9 }), { parent: s2, p: [0, 2.1, 0], s: [1, 1, 0.8] }); mesh(G.box(0.6, 1.1, 0.06, 0.04), woodD, { parent: s2, p: [-0.3, 0.6, 0.66] });
@@ -901,20 +834,8 @@ const mp = butterfly(r * 3 + c * 2), star = mp.g; star.alas = [mp.wl, mp.wr]; g.
   }
   // --- sitios donde brotan cosas del monte ---
   W.forageSpots = { pueblo: [[-18.6, 9.6], [17.6, 10.4], [-20.4, 1.4], [19.6, 0.9], [12.6, 11.9], [-6.2, 12.2], [7.4, 12.4], [-13.4, 11.8], [-21, 6.6], [20.8, 7.4]], rio: [[-5.5, 92.7], [5.3, 92.4], [-6.6, 95.2], [6.9, 93.7], [-2.7, 94.9], [3.3, 96.3], [-7.2, 93.6]], molino: [[-96.3, -1.5], [-95.6, 0.9], [-87.6, 0.5], [-93.8, 1.7], [-88.1, 2.0], [-96.6, -3.3], [-89.9, 1.9]] };
-  // --- la manta del buhonero y la mesa de la feria (mismo rincón de la plaza, días distintos) ---
-  { const EX = 5.0, EZ = 9.9; W.evSpot = [EX, EZ];
-    const Tr = W.up.trasto = group({ parent: scene, p: [EX, 0, EZ] }); mesh(G.box(2.6, 0.03, 1.5, 0.01), mat('#7b5ea7', { rough: 1 }), { parent: Tr, p: [0, 0.03, 0], cast: false }); for (let i = 0; i < 6; i++) mesh(G.box(0.34, 0.032, 1.5, 0.01), mat('#f2c14e', { rough: 1 }), { parent: Tr, p: [-1.05 + i * 0.42, 0.032, 0], s: [0.3, 1, 1], cast: false });
-    for (const [x, z, s2, ry] of [[-0.95, -0.3, 0.5, 0.2], [0.85, -0.35, 0.44, -0.3]]) { const cr = group({ parent: Tr, p: [x, 0, z], r: [0, ry, 0] }); mesh(G.box(s2 * 1.3, s2, s2, 0.03), wood, { parent: cr, p: [0, s2 / 2 + 0.03, 0] }); for (const k of [-1, 1]) mesh(G.box(s2 * 1.34, 0.05, 0.04, 0.01), woodD, { parent: cr, p: [0, s2 / 2 + 0.03 + k * s2 * 0.3, s2 / 2] }); }
-    ['calabaza', 'uva', 'fresa', 'seta', 'miel', 'tomate'].forEach((id, i) => { const it = makeItem(id); it.scale.setScalar(0.8); it.position.set(-0.9 + (i % 3) * 0.75 + (i > 2 ? 0.2 : 0), i < 2 ? (i ? 0.47 : 0.53) : 0.05, i < 2 ? -0.32 : 0.3 + (i % 2) * 0.12); if (i === 1) it.position.x = 0.85; it.rotation.y = i * 1.1; Tr.add(it); });
-    mesh(G.cyl(0.03, 0.03, 2.3, 6), woodD, { parent: Tr, p: [-1.4, 1.15, -0.6] }); const par = new THREE.ConeGeometry(1.25, 0.5, 10, 1, true); for (let i = 0; i < 1; i++) mesh(par, mat('#f2c14e', { rough: 1, side: THREE.DoubleSide }), { parent: Tr, p: [-1.4, 2.3, -0.6], r: [0.1, 0, 0.12] }); mesh(G.sph(0.06, 8, 6), mat('#7b5ea7'), { parent: Tr, p: [-1.43, 2.6, -0.62] });
-    const lm = mat('#ffe9a8', { emissive: '#ffcf70', ei: 0.6, nocache: true }); W.lamps.push(lm); mesh(G.box(0.16, 0.22, 0.16, 0.03), lm, { parent: Tr, p: [1.2, 0.16, 0.5] }); mesh(G.cone(0.13, 0.1, 4), iron, { parent: Tr, p: [1.2, 0.32, 0.5], r: [0, Math.PI / 4, 0] });
-    const Fe = W.up.feria = group({ parent: scene, p: [EX, 0, EZ] }); mesh(G.box(2.8, 0.08, 1.0, 0.03), wood, { parent: Fe, p: [0, 0.82, 0] }); for (const [lx, lz] of [[-1.25, -0.38], [1.25, -0.38], [-1.25, 0.38], [1.25, 0.38]]) mesh(G.box(0.09, 0.8, 0.09, 0.02), woodD, { parent: Fe, p: [lx, 0.4, lz] });
-    const gt = canvasTex(128, 128, (c) => { c.fillStyle = '#fff6e4'; c.fillRect(0, 0, 128, 128); c.fillStyle = 'rgba(226,102,79,.55)'; for (let i = 0; i < 4; i++) { c.fillRect(i * 32, 0, 16, 128); c.fillRect(0, i * 32, 128, 16); } }, { repeat: [6, 2] }); mesh(G.box(2.9, 0.03, 1.1, 0.01), mat('#ffffff', { map: gt, rough: 1 }), { parent: Fe, p: [0, 0.875, 0] }); mesh(G.box(2.9, 0.4, 0.02, 0.01), mat('#ffffff', { map: gt, rough: 1 }), { parent: Fe, p: [0, 0.68, 0.55] });
-    W.feriaShow = group({ parent: Fe, p: [0, 0.9, 0] });
-    for (const sx of [-1, 1]) mesh(G.cyl(0.04, 0.05, 2.8, 6), woodD, { parent: Fe, p: [sx * 1.6, 1.4, -0.5] }); const bt = canvasTex(512, 128, (c) => { c.fillStyle = '#e2664f'; c.beginPath(); c.roundRect(0, 8, 512, 104, 24); c.fill(); c.strokeStyle = '#fff3d8'; c.lineWidth = 6; c.setLineDash([16, 10]); c.strokeRect(14, 22, 484, 76); c.fillStyle = '#fff6e4'; c.font = '800 62px "Baloo 2", sans-serif'; c.textAlign = 'center'; c.fillText('Concurso de cestas', 256, 82, 460); }); mesh(G.plane(3.1, 0.62), basic('#ffffff', { map: bt, transparent: true, side: THREE.DoubleSide }), { parent: Fe, p: [0, 2.5, -0.5], cast: false });
-    for (let i = 0; i < 3; i++) { const rs = group({ parent: Fe, p: [-0.7 + i * 0.7, 0.62, 0.57] }); mesh(G.cyl(0.11, 0.11, 0.02, 14), mat(['#c98a5a', '#f2c14e', '#c9d1d9'][i], { metal: 0.5, rough: 0.35 }), { parent: rs, r: [Math.PI / 2, 0, 0] }); for (const sx of [-1, 1]) mesh(G.box(0.06, 0.2, 0.01, 0.005), mat('#5873b8'), { parent: rs, p: [sx * 0.04, -0.15, 0], r: [0, 0, sx * 0.2] }); }
-    W.cond.trasto = [EX - 1.45, EZ - 0.85, EX + 1.45, EZ + 0.85]; W.cond.feria = [EX - 1.55, EZ - 0.7, EX + 1.55, EZ + 0.7]; Tr.visible = Fe.visible = false; W.trastoSpot = [EX + 0.2, EZ - 1.35];
-  }
+  // --- la manta del buhonero y la mesa de las cestas: mismo rincón, días distintos ---
+  W.evSpot = [5.0, 9.9]; hazRincon(W);
   // indicadores en los dos extremos de la calle
   for (const [x, z, txt, ry] of [[15.4, 2.4, 'Fonda  ›', -0.3], [-15.4, 6.3, '‹  Molino', 0.3], [22.4, 6.3, 'Fonda  ›', -0.3], [-22.4, 2.4, '‹  Molino', 0.3], [3.3, 12.4, 'Al río', 0]]) { const g = group({ parent: scene, p: [x, 0, z], r: [0, ry, 0] }); waysign(g,txt); if (txt === 'Al río') W.alRio = g; W.circles.push([x, z, 0.25]); }
 }
@@ -950,6 +871,7 @@ export function setUpgrade(id, on) {
   if (id === 'reforma' && !on) { W.floorMat.color.set('#ffffff'); W.wallMat.color.set('#ffffff'); }
   if (id === 'reforma') { W.floorMat.map = on ? T.tile : T.wood; W.wallMat.map = on ? T.wall2 : T.wall; W.wainM.color.set(on ? '#9fc4e8' : '#a8d0b0'); W.floorMat.needsUpdate = W.wallMat.needsUpdate = true; }
   if (id === 'molino') W.millFast = on;
+  if (id === 'terraza' && on) W.up.terraza.userData.viste();
 }
 /** Tiñe suelo, hojas caducas y trigal según la estación. */
 export function setSeason(se) {
@@ -960,17 +882,12 @@ export function setSeason(se) {
   for (const rol of ['copa', 'verde']) { const c = materia(rol).color.set(0xffffff); if (se.leaf) c.lerp(tmpC.setRGB(...se.leaf), inv ? .25 : .8); }
   W.wheatMaterial.color.set(se.wheat || '#ffffff'); W.wheat.scale.y = se.n === 'invierno' ? 0.35 : se.n === 'otoño' ? 0.6 : 1;
 }
-/** Pone o quita la valla de obras de una mejora encargada. */
-export function setWip(id, at, on) {
-  if (on && !W.wips[id]) { const g = W.wipProto.clone(true); const inside = Math.abs(at[0]) < 6.4 && at[2] < 0.5; g.position.set(at[0], inside ? 0.1 : 0, at[2] + (inside ? 1.0 : 0.6)); g.rotation.y = (at[0] * 7) % 0.6 - 0.3; scene.add(g); W.wips[id] = g; }
-  if (!on && W.wips[id]) { scene.remove(W.wips[id]); delete W.wips[id]; }
-}
 let smokeT = 0; const tmpC = new THREE.Color();
 const fireMatrix=new THREE.Matrix4(),firePiece=new THREE.Matrix4(),fireScale=new THREE.Vector3();
 export function updateWorld(dt, hour, o = {}) {
   W.t += dt; const t = W.t, n = light.night;
   W.dress(t, hour, o.fire ?? .6);calorU.noche.value=n;
-  W.sails.rotation.z -= dt * (o.wind ? 1.1 : 0.45) * (W.millFast ? 1.8 : 1);
+  if (!W.quietas) W.sails.rotation.z -= dt * (o.wind ? 1.1 : 0.45) * (W.millFast ? 1.8 : 1);
   W.sign.rotation.z = Math.sin(t * 1.3) * (o.wind ? 0.12 : 0.04);
   W.water.map.offset.x=t*.03;W.water.map.offset.y=Math.sin(t*.5)*.04;
   updatePond(W,dt,o);
@@ -979,7 +896,8 @@ export function updateWorld(dt, hour, o = {}) {
   if (W.binOpen > 0) { W.binOpen -= dt; } W.binLid.rotation.x += ((W.binOpen > 0 ? -1.5 : 0) - W.binLid.rotation.x) * (1 - Math.exp(-dt * 14));
   for (const m of W.lamps) m.emissiveIntensity = 0.25 + n * 2.6;
   for (const m of W.windows) m.emissiveIntensity = n * 1.8;
-  for (let i = 0; i < W.lanterns.length; i += 2) { W.lanterns[i].emissiveIntensity = 0.3 + n * 2.2 * (0.85 + Math.sin(t * 2 + i) * 0.15); W.lanterns[i + 1].rotation.z = Math.sin(t * 1.6 + i) * (o.wind ? 0.25 : 0.1); }
+  if (W.up.farolillos.visible) W.farolillos.paso(dt, t, o.wind);
+  W.gallo.rotation.y = Math.sin(t * .31) * .5 + (o.wind ? Math.sin(t * 1.9) * .5 : 0) + 2.2;
   updateRooms(W,o,t,n);
   W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 2.6 : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 2.6 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='rio'){
     W.river.map.offset.x=t*.036;

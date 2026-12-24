@@ -5,8 +5,8 @@ import { rotuloFijo } from './masa.js';
 import { CORTE, TEX } from './corte.js';
 import { THREE, scene, camera, cam, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex, mat, mesh, G } from './gfx.js';
 
-const LIBRO = await libro('pueblo');
-const OTROS = [];
+const [LIBRO, OBRAS] = await Promise.all(['pueblo', 'obras'].map(libro));
+const OTROS = [OBRAS];
 /** Abre otro libro de piezas (la feria, por ejemplo) para que `pieza` también las encuentre. */
 export const abreLibro = (l) => { if (!OTROS.includes(l)) OTROS.push(l); };
 export const PIEZAS = LIBRO.ids, geometria = (id) => (LIBRO.hay(id) ? LIBRO : OTROS.find(l => l.hay(id)) || LIBRO).geometria(id);
@@ -19,7 +19,7 @@ const LISO = { value: 0 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
 /** Un material por papel (casa, copa, lejos, cielo…): comparten programa y solo cambia el tinte. */
 export function materia(rol = 'cosa') {
   if (mats.has(rol)) return mats.get(rol);
-  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno';
+  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno', farol = rol === 'farolillo';
   const m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 }), { rim: arriba ? 0 : .16 });
   m.userData.pieza = true; if (!arriba) m.userData.crudo = true;
   const antes = m.onBeforeCompile;
@@ -31,17 +31,19 @@ export function materia(rol = 'cosa') {
       .replace('float bd = bw.z - uBendZ;', `if(aDat.z>.01){float sv=aDat.z*.11;bw.x+=sin(uWind*1.7+bw.x*.8+bw.z*.6)*sv;bw.z+=cos(uWind*1.3+bw.x*.5)*sv*.6;}
       float bd = bw.z - uBendZ;`);
     sh.fragmentShader = `varying vec4 vCol; varying vec4 vDat; uniform float uNoche; uniform vec3 uBruma; uniform vec4 uAlcance;${tejado ? 'varying vec3 vObj; uniform sampler2D uFirma; uniform float uFirmaK; float hzt(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vzt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hzt(i),hzt(i+vec2(1,0)),f.x),mix(hzt(i+vec2(0,1)),hzt(i+vec2(1,1)),f.x),f.y);}' : ''}\n` + sh.fragmentShader
-      .replace('#include <color_fragment>', 'diffuseColor.rgb*=vCol.rgb;' + (tejado ? TAJO : ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vCol.rgb;' + (tejado ? TAJO : ''))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vDat.x;')
       .replace('#include <emissivemap_fragment>', arriba ? 'totalEmissiveRadiance+=diffuseColor.rgb*vDat.y*.75;' : hornal ? 'totalEmissiveRadiance+=vDat.y*uNoche*mix(vec3(1.,.20,.03),vec3(1.,.55,.14),vDat.y*uNoche)*2.1;' : 'totalEmissiveRadiance+=vDat.y*mix(uNoche,smoothstep(uAlcance.z,uAlcance.z-2.6,distance(vMundo.xz,uAlcance.xy))*1.15,uAlcance.w)*vec3(1.,.60,.22)*1.9;')
       // Lo hundido se va a malva, no a gris: es luz de horno, no de laboratorio.
       .replace('#include <lights_physical_fragment>', `diffuseColor.rgb*=mix(vec3(.50,.34,.36),vec3(1.),pow(clamp(vCol.a,0.,1.),.82));
       #include <lights_physical_fragment>`);
+    // Un farolillo se enciende por su cuenta: el bollo brilla y el papel se deja teñir.
+    if (farol) { sh.vertexShader = 'attribute float aLuz; varying float vLuz;\n' + sh.vertexShader.replace('void main() {', 'void main() { vLuz=aLuz;'); sh.fragmentShader = 'varying float vLuz;\n' + sh.fragmentShader.replace(/totalEmissiveRadiance\+=vDat\.y\*mix\(uNoche[^;]*;/, 'totalEmissiveRadiance+=vLuz*uNoche*(vDat.y>.5?vec3(1.,.62,.24)*1.9:diffuseColor.rgb*vec3(1.,.74,.48)*.62);'); }
     if (hornal) { sh.uniforms.uDentro = dentroU; sh.fragmentShader = 'uniform float uDentro;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=uDentro;\n#include <aomap_fragment>'); }
     if (lejos) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight=mix(outgoingLight,uBruma,smoothstep(26.,96.,vSee.z)*.62);
       #include <opaque_fragment>`);
   };
-  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'pz' + clave.call(this) + (arriba ? 'a' : lejos ? 'l' : tejado ? 't' : hornal ? 'h' : ''); };
+  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'pz' + clave.call(this) + (arriba ? 'a' : lejos ? 'l' : tejado ? 't' : hornal ? 'h' : farol ? 'f' : ''); };
   mats.set(rol, m); return m;
 }
 /** Coloca una pieza. o: {p,r,s,rol,parent,sombra} */
@@ -75,6 +77,8 @@ export function casa(W, id, x, z, rot = 0, o = {}) {
 export const ZONAS = {
   horno: [0, -2.4, 10.4], lana: [-20.8, -.6, 9.6], tejo: [-20, -8.2, 14], brinco: [22, .4, 8.6], charca: [28.4, 1, 10.5], pua: [-20.6, 10.8, 9.6], zarza: [20.6, 10.8, 9.6], ulular: [18.6, -6.4, 9.6],
   plaza: [-9.4, 7.2, 9.6], estanque: [11.4, 8.8, 9], paseo: [1.0, 12.6, 8.4], casa: [13.4, -3.6, 8], fondo: [0, -16, 21],
+  // Lo que levanta la cuadrilla se queda cocido para siempre.
+  'o:terraza': [11.2, 1.0, 4.4], 'o:puesto': [-4.2, 9.5, 4.0], 'o:huerto': [-15, 1.0, 3.9], 'o:fuente': [-10.2, 7, 4.4], 'o:molino': [-25.2, -8.6, 7.5],
 };
 const ahora = Object.fromEntries(Object.keys(ZONAS).map(k => [k, 1])), meta = { ...ahora }, ondas = [];
 const bruto = (() => { const f = new Float32Array(CAL.nx * CAL.nz); const s = Math.sin, c = Math.cos; for (let j = 0; j < CAL.nz; j++) for (let i = 0; i < CAL.nx; i++) { const x = CAL.x0 + (i + .5) / CAL.nx * CAL.w, z = CAL.z0 + (j + .5) / CAL.nz * CAL.h; f[i + j * CAL.nx] = .9 * s(x * .62 + 1.3 * s(z * .41)) + .7 * c(z * .77 + 1.1 * s(x * .53)) + .45 * s(x * 1.9 + z * 1.3); } return f; })();
@@ -89,7 +93,7 @@ function pinta() {
     }
   }
   calorTex.needsUpdate = true;
-  const v = Object.keys(ZONAS).filter(k => k !== 'horno'), t = v.reduce((a, k) => a + ahora[k], 0) / v.length; calorU.fuera.value = Math.max(0, Math.min(1, t * 1.15));
+  const v = Object.keys(ZONAS).filter(k => k !== 'horno' && k[1] !== ':'), t = v.reduce((a, k) => a + ahora[k], 0) / v.length; calorU.fuera.value = Math.max(0, Math.min(1, t * 1.15));
 }
 export const calor = { ahora, meta, moviendo: false };
 /** Fija el calor de cada zona. `seco` lo pone de golpe (al cargar partida). */
