@@ -3,6 +3,7 @@
 import {smin,smax,clamp,paso,lerp,ruido,esfera,huevo,dedo,bloque,rosca,taco,churro,galleta,junta,quita,corta,crece,rugoso,girada,movida} from './sdf.mjs';
 import {P} from './capa.mjs';
 import {C,hx,mez,corteza,siembra,suelo,suma,toca} from './obra.mjs';
+import {DESPACHO} from './despacho.mjs';
 const {hypot,sin,cos,PI,abs,max,min,atan2,floor,sqrt}=Math;
 const forma=(f,c,r)=>({f,c,r}),caja2=(x,y,a,b,r)=>{const u=abs(x)-a+r,v=abs(y)-b+r;return min(max(u,v),0)+hypot(max(u,0),max(v,0))-r;};
 const F={crema:hx('#fff3de'),oro:hx('#f0b13a'),oroO:hx('#b8761f'),rojo:hx('#d8412f'),rojoO:hx('#9c2a22'),mar:hx('#2f8f86'),marO:hx('#1c625c'),rosa:hx('#f48aa4'),cacao:hx('#5a3526'),cacaoO:hx('#3c2119'),uva:hx('#7b5ea7'),uvaO:hx('#543c7c'),hierro:hx('#5b4a4c')};
@@ -254,4 +255,4 @@ function cubopintura(){
   return {h:.016,capas:[{id:'cubo',h:.015,rug:.3,col:(x,y)=>abs(y-.12)<.045?F.rojo:hx('#d9d2cc'),partes:[P(v,0,0)],recorta:suelo},{id:'glasa',h:.015,rug:.25,col:F.mar,partes:[P(gl,0,0),P(cho,0,0),P(huevo([.12,.004,.20],[.085,.010,.060]),0,0)],recorta:suelo},{id:'brocha',h:.014,rug:.6,col:(x,y)=>y>.30?C.dorado:y>.25?C.laton:hx('#8a5a3a'),partes:[P(dedo([-.03,.16,-.02],[-.10,.28,-.05],.034,.030),0,0),P(dedo([-.10,.28,-.05],[-.17,.44,-.09],.020,.015),0,.012)]},{id:'asa',h:.011,rug:.35,col:F.hierro,partes:[P(churro([[-.168,.225,0,.008],[-.13,.10,.16,.008],[0,.06,.205,.008],[.13,.10,.16,.008],[.168,.225,0,.008]],.003,5),0,0)]}],granos:[]};
 }
 
-export const PIEZAS={macetero:()=>macetero(0),macetero2:()=>macetero(1),mesita,sillita:()=>sillita(0),sillita2:()=>sillita(1),sombrilla:()=>sombrilla(F.rojo,F.crema),sombrilla2:()=>sombrilla(F.mar,F.crema),sombrilla3:()=>sombrilla(F.uva,F.oro),palosombrilla,capsula,mastil,bancalito,espantapan,bufanda,puestoplaza,toldopuesto,mesacestas,pendon,escarapela,mantatrasto,gramola,baulillo,banderola,coladorplanta,carrete,gallo,galopalo,caballete,herramientas,martillo,escalera,cubopintura};
+export const PIEZAS={...DESPACHO,macetero:()=>macetero(0),macetero2:()=>macetero(1),mesita,sillita:()=>sillita(0),sillita2:()=>sillita(1),sombrilla:()=>sombrilla(F.rojo,F.crema),sombrilla2:()=>sombrilla(F.mar,F.crema),sombrilla3:()=>sombrilla(F.uva,F.oro),palosombrilla,capsula,mastil,bancalito,espantapan,bufanda,puestoplaza,toldopuesto,mesacestas,pendon,escarapela,mantatrasto,gramola,baulillo,banderola,coladorplanta,carrete,gallo,galopalo,caballete,herramientas,martillo,escalera,cubopintura};

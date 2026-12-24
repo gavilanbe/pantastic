@@ -9,6 +9,7 @@ import { pave,dressSquare,waterPattern,waysign,field } from './country.js';
 import { millYard,riverbank,growGarden } from './outing.js';
 import { packScenery, tileInstances } from './scenery.js';
 import { fitWorkshop,tillTotal } from './atelier.js';
+import { cesta } from './despacho.js';
 import { parquet, dressBakery } from './bakery.js';
 import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
@@ -137,10 +138,6 @@ function tex() {
       g.strokeStyle = 'rgba(110,40,20,.3)'; g.lineWidth = 3; g.beginPath(); g.arc(x + 31, y + 38, 30, 0.1, Math.PI - 0.1); g.stroke();
     }
   }, { repeat: [3, 2] });
-  T.wicker = canvasTex(128, 64, (g, w, h) => {
-    g.fillStyle = '#c99755'; g.fillRect(0, 0, w, h);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { g.fillStyle = (i + j) % 2 ? '#dbb070' : '#b98445'; g.beginPath(); g.roundRect(i * 16 + 1, j * 16 + 2, 14, 12, 5); g.fill(); }
-  }, { repeat: [3, 1] });
   T.stone = canvasTex(256, 256, (g, w, h) => {
     const r = rnd(6); g.fillStyle = '#d9d2c4'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 60; i++) { g.fillStyle = ['#e6dfd2', '#cbc3b4', '#d2cabb'][i % 3]; g.beginPath(); g.roundRect(r() * w - 20, r() * h - 12, 50 + r() * 20, 26 + r() * 12, 10); g.fill(); }
@@ -235,11 +232,8 @@ function bakery() {
   W.obstacles.push([-2.42, -5.7, -1.38, -0.28]);
   // cestas
   W.baskets.forEach((b, i) => {
-    const bg = group({ parent: B, p: [b.x, 1.09, b.z] }), wk = mat('#ffffff', { map: T.wicker, rough: 0.9 });
-    mesh(G.box(0.8, 0.05, 0.72, 0.02), wk, { parent: bg, p: [0, 0.025, 0] });
-    for (const sd of [-1, 1]) { mesh(G.box(0.8, 0.17, 0.05, 0.02), wk, { parent: bg, p: [0, 0.1, sd * 0.335] }); mesh(G.box(0.05, 0.17, 0.72, 0.02), wk, { parent: bg, p: [sd * 0.375, 0.1, 0] }); }
-    mesh(G.box(0.7, 0.012, 0.62, 0.004), mat(['#fff6e4', '#ffe1e1', '#e4f3e0', '#fff6e4', '#e3ecfb'][i], { rough: 1 }), { parent: bg, p: [0, 0.056, 0] });
-    const items = group({ parent: bg, p: [0, 0.062, 0] });
+    const bg = group({ parent: B, p: [b.x, 1.09, b.z] }); cesta(bg, i);
+    const items = group({ parent: bg, p: [0, 0.050, 0] });
     // cartelito de precio en su pinza, mirando a quien compra y a la cámara
     const tagTex = canvasTex(128, 96, (g) => { g.clearRect(0, 0, 128, 96); }), tag = group({ parent: bg, p: [-0.47, 0.19, 0.2], r: [0, -0.95, 0] });
     mesh(G.cyl(0.012, 0.012, 0.16, 5), mat('#4a4654'), { parent: tag, p: [0, -0.1, 0] }); mesh(G.cyl(0.05, 0.06, 0.03, 10), mat('#4a4654'), { parent: tag, p: [0, -0.175, 0] });
@@ -255,11 +249,9 @@ function bakery() {
   W.tipFill = mesh(G.cyl(0.12, 0.11, 0.26, 16), mat('#f5c33b', { rough: 0.35, metal: 0.6 }), { parent: W.tipJar, p: [0, 0.14, 0] }); W.tipFill.scale.y = 0.05;
   mesh(G.cyl(0.145, 0.13, 0.3, 16), mat('#e8f6ff', { transparent: true, opacity: 0.28, rough: 0.05 }), { parent: W.tipJar, p: [0, 0.15, 0], cast: false });
   mesh(G.box(0.17, 0.09, 0.01, 0.004), cream, { parent: W.tipJar, p: [0.07, 0.15, 0.125], r: [0, 0.5, 0] }); mesh(G.box(0.1, 0.02, 0.012, 0.004), mat('#e2664f'), { parent: W.tipJar, p: [0.07, 0.15, 0.131], r: [0, 0.5, 0] });
-  // cubo con tapa: basura, o compost cuando hay huerto
-  const Bn = group({ parent: B, p: [-0.92, 0.1, -5.42] }); W.binMat = mat('#8f6a4a', { rough: 0.85, nocache: true });
-  mesh(G.lathe([[0.001, 0], [0.24, 0], [0.3, 0.62], [0.32, 0.64], [0.001, 0.64]], 16, false), W.binMat, { parent: Bn }); for (const y of [0.14, 0.5]) mesh(G.tor(0.27 + y * 0.06, 0.018, 6, 18), mat('#4a4654', { metal: 0.5, rough: 0.4 }), { parent: Bn, p: [0, y, 0], r: [Math.PI / 2, 0, 0] });
-  W.binLid = group({ parent: Bn, p: [0, 0.66, -0.3] }); mesh(G.cyl(0.33, 0.33, 0.05, 16), W.binMat, { parent: W.binLid, p: [0, 0, 0.3] }); mesh(G.sph(0.05, 8, 6), mat('#4a4654'), { parent: W.binLid, p: [0, 0.05, 0.3] });
-  W.binLeaf = mesh(G.sph(1, 8, 6), mat('#58b368'), { parent: Bn, p: [0, 0.4, 0.3], s: [0.1, 0.13, 0.02] }); W.binLeaf.visible = false; W.binPos = [-0.92, 1.0, -5.42]; W.binOpen = 0; W.circles.push([-0.92, -5.42, 0.36]);
+  // Cubo esmaltado con tapa: basura, o compost cuando hay huerta (entonces lleva la hoja).
+  const Bn = group({ parent: B, p: [-0.92, 0.1, -5.42], r: [0, .25, 0], s: 1.28 }); pieza('cubo', { parent: Bn }); W.binLeaf = pieza('cubohoja', { parent: Bn }); W.binLeaf.visible = false;
+  W.binLid = pieza('cubotapa', { parent: Bn, p: [0, .468, -.255] }); W.binPos = [-0.92, 1.0, -5.42]; W.binOpen = 0; W.circles.push([-0.92, -5.42, 0.36]);
   // caja registradora de las de palanca: cajón que salta, visor y campanilla
   const reg = W.reg = group({ parent: B, p: [-1.9, 1.09, -0.98], r: [0, Math.PI / 2 - 0.45, 0] }), red = mat('#e2664f', { rough: 0.45 }), brass = mat('#e9b949', { metal: 0.75, rough: 0.28 });
   mesh(G.box(0.58, 0.19, 0.46, 0.04), red, { parent: reg, p: [0, 0.095, 0] });
@@ -867,7 +859,7 @@ export function setUpgrade(id, on) {
   if (id === 'fuente') { W.fountainWet.visible = on; W.fountainDry.visible = !on; }
   if (id === 'horno2') { W.mouth2.visible = on; W.logs.visible = !on; }
   if (id === 'miga') W.stool.visible = on;
-  if (id === 'huerto') { W.binMat.color.set(on ? '#6fa878' : '#8f6a4a'); W.binLeaf.visible = on; }
+  if (id === 'huerto') W.binLeaf.visible = on;
   if (id === 'reforma' && !on) { W.floorMat.color.set('#ffffff'); W.wallMat.color.set('#ffffff'); }
   if (id === 'reforma') { W.floorMat.map = on ? T.tile : T.wood; W.wallMat.map = on ? T.wall2 : T.wall; W.wainM.color.set(on ? '#9fc4e8' : '#a8d0b0'); W.floorMat.needsUpdate = W.wallMat.needsUpdate = true; }
   if (id === 'molino') W.millFast = on;

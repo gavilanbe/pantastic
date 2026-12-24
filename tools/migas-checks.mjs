@@ -1,4 +1,5 @@
 // Regresiones del mostrador, del pan y de la entrega de las ocho roscas.
+import {atiende} from './mostrador-checks.mjs';
 import assert from 'node:assert/strict';
 import {amasa} from './amasa.mjs';
 export async function migasChecks({p,load,press,step,check}){
@@ -12,7 +13,7 @@ export async function migasChecks({p,load,press,step,check}){
   await p.evaluate(()=>{game.R.weather='lluvia';game.R.spawns=[];game.stock('hogaza',3);game.step(.2)});
   await press('u');await p.click('[data-shelter]');await press('e');await step(24);
   await p.evaluate(()=>game.serve(game.R.cust.find(c=>c.nb==='pua')));
-  await press('e');await step(10);
+  await press('e');await step(.4);await atiende(p);await step(10);
   await check('Con lluvia Púa deja libre la cola y se sienta junto al horno',()=>game.R.today.warmed==='hogaza'&&game.R.cust.some(c=>c.nb==='pua'&&c.st==='sit'&&c.seat.warm&&c.slot===-1));
   await load('?test&rich&day=14');
   await p.evaluate(()=>{game.time(14.5);game.carry('barra');game.openFonda()});
@@ -33,10 +34,10 @@ export async function migasReservas({p,load,press,step,check}){
   await p.setViewportSize({width:1280,height:720});
   await load('?test&rich&day=2');
   await p.evaluate(()=>{game.R.spawns=[];game.spawn();Object.assign(game.R.cust[0],{want:'barra',wish:null});game.step(18);game.serve(game.R.cust[0]);});
-  await p.click('[data-defer]');
-  await check('Sin pan se puede guardar turno',()=>game.R.cust[0].deferred);
+  await atiende(p,{hasta:'elige'});await press('q');await step(.6);
+  await check('Sin pan se puede guardar turno',()=>game.R.cust[0].deferred||JSON.stringify([game.R.cust.map(c=>c.st),game.faena.a?.nombre,game.S.tut]));
   const extended=await p.evaluate(()=>{const c=game.R.cust[0];game.serve(c);return c.max});
-  await p.click('[data-make]');await step(3);
+  await atiende(p,{hasta:'elige'});await press('e');await step(3);
   assert.equal(extended,await p.evaluate(()=>game.R.cust[0].max),'Solo se extiende una vez');
   await check('El pedido sin pan conduce a la mesa',()=>!!document.querySelector('.rcard[data-id="barra"]'));
 
@@ -44,14 +45,15 @@ export async function migasReservas({p,load,press,step,check}){
   await p.evaluate(()=>{
     game.R.spawns=[];game.stock('caracola',1,2);game.S.prices.caracola=2;
     game.spawn();Object.assign(game.R.cust[0],{want:'barra',wish:null});
-    game.step(20);game.serve(game.R.cust[0]);game.step(.45);
+    game.step(20);game.serve(game.R.cust[0]);
   });
-  await check('Una caracola de capricho no encaja en el presupuesto de una barra',()=>document.querySelector('[data-index="0"]')?.disabled&&document.querySelector('.quick').hidden);
-  await press('e');
+  await atiende(p,{hasta:'elige'});
+  await check('Una caracola de capricho no encaja en el presupuesto de una barra',()=>{const s=game.faena.a?.estado?.();return s?.tipo==='ofrece'&&s.ok.every(v=>!v)||JSON.stringify(s);});
+  await press('e');await step(.4);
   await check('El atajo respeta el mismo presupuesto',()=>game.R.today.sold===0&&game.R.shelf.caracola.length===1);
-  await p.click('.let-wait');
+  await press('q');await step(.6);
   await p.evaluate(()=>{game.stock('hogaza',3,2);game.serve(game.R.cust[0]);});
-  await p.click('[data-index="0"]');await press('e');
+  await atiende(p);await step(.3);
   await check('Se anota la demanda original al aceptar el sustituto',()=>game.R.today.miss.barra===1&&game.R.today.by.hogaza===1);
   await load('?test&rich&day=2');
   await p.evaluate(()=>{game.stock('hogaza',1);game.R.shelf.hogaza[0].finish='crunch';});

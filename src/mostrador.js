@@ -1,0 +1,183 @@
+// El mostrador, de cerca. Quien compra se sube a un cajón para ver, la tabla se
+// tiende sobre las cestas y el pan se corta, se unta o se ata delante suyo.
+import { THREE, scene, cam, burst, toScreen, Spring, clamp, lerp } from './gfx.js';
+import { W } from './world.js';
+import { NEIGH, BREADS } from './data.js';
+import { pieza } from './pueblo.js';
+import { makeBread, releaseSprinkles } from './breads.js';
+import { garnish } from './acabados.js';
+import { entero, parte, trozo, marca, REBANABLES } from './rebanada.js';
+import { carita } from './anima.js';
+import { ponte } from './faena.js';
+import { v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa, anda, hilo, tactil } from './oficio.js';
+import { dicho } from './repisa.js';
+import { sfx, note } from './audio.js';
+import { reduced } from './feel.js';
+
+const { sin, cos, abs, min, max, PI, random, hypot, exp, floor, round, acos } = Math;
+export const TAPA = .0615;
+const LX = -1.9, YB = 1.312, CX = -2.96, CARA = 1.75;
+/** Cada pan se enseña a una talla en la que se le ve la miga. */
+const TALLA = { barra: 1.16, hogaza: 1.22, mollete: 1.34, centeno: 1.26, semillas: 1.16, chapata: 1.14, nueces: 1.24, brioche: 1.16, calabaza: 1.26, trenza: 1.18, caracola: 1.0, coca: 1.0, lazo: 1.0, margarita: .92, estrella: .92, rosca: .92 };
+
+// ---------- lo que piden ----------
+// Grueso de la rebanada (en el mundo), cuántas y cada cuánto cae el cuchillo.
+const GRUESO = { fina: { t: .050, n: 5, p: .36 }, media: { t: .088, n: 4, p: .50 }, gorda: { t: .136, n: 3, p: .68 } };
+const CORTA = {
+  lana: ['fina', '<b>Cinco finitas.</b> Como punto de media.'], tejo: ['gorda', '<b>Tres gordas.</b> Que pesen.'], brinco: ['media', '<b>Cuatro iguales.</b> Rápido, que se me enfría la carrera.'],
+  charca: ['gorda', '<b>Tres gordas.</b> Tienen que flotar en la sopa.'], pua: ['fina', '<b>Cinco finitas.</b> Las llevo en las púas.'], zarza: ['media', '<b>Cuatro</b> que quepan en un buzón.'], ulular: ['fina', 'Cinco <b>translúcidas.</b> Quiero leer a través.'],
+};
+const CORTA_PASO = [['fina', '<b>Cinco finitas,</b> para tostar.'], ['media', '<b>Cuatro,</b> para bocadillos.'], ['gorda', '<b>Tres gordas.</b> Hoy hay cuchara.']];
+export const pideCorte = (nb, semilla) => CORTA[nb] || CORTA_PASO[semilla % 3];
+export const cortable = (id) => REBANABLES.includes(id);
+
+const q = v3(), q2 = v3();
+/** Un punto de la cara de quien sea, en el mundo. */
+const cara = (C, x, y, z, v) => { const c = carita(C, x, y, z), r = C.med.reposo.cabeza; return v.set(c[0] - r[0], c[1] - r[1], c[2] - r[2]).applyMatrix4(C.H.cabeza.matrixWorld); };
+
+/**
+ * o: { c, pan, id, tipo, op, hogaza(id) → pieza de la cesta, relax, fin(res), nada() }
+ * res: { id, ok, fallos, bulto }
+ */
+export function mostrador(o) {
+  const { c } = o, C = c.ch, P = o.pan, al = alta(), Z = o.z, z0 = c.ch.z, x0 = c.ch.x, g = new THREE.Group(), mesa = new THREE.Group(), T0 = { x: P.x, z: P.z }; g.name = 'mostrador'; g.add(mesa); scene.add(g);
+  // En la tabla: x corre por la pantalla (izquierda a derecha) y z viene hacia Pan.
+  mesa.position.set(LX, YB, Z); mesa.rotation.y = PI / 2; const mundo = (x, y, z, v) => v.set(x, y, z).applyMatrix4(mesa.matrixWorld);
+  const V = al ? { x: .95, y: 2.95, z: Z - .62, mx: -2.10, my: 1.50, mz: Z + .02, ancho: .80, alto: 1.62 } : { x: .75, y: 2.75, z: Z - 1.70, mx: -2.0, my: 1.50, mz: Z + .05, ancho: 1.25, alto: .70 };
+  const debajo = W.basketGroups.filter((b, i) => abs(W.baskets[i].z - Z) < .95), chafa = new Spring(1, 210, 10), etiquetas = debajo.map(b => b.tag.visible); let F = null, t = 0, fase = 'llega', paso = null, extra = null, voz = null, viejas = [], acabado = false, peana = 0, alto = 0;
+  const tabla = pieza('tablapan', { parent: mesa, s: [1.30, 1, 1.14] }), cae = new Spring(al ? 1.0 : .85, 260, 15), gira = new Spring(-.5, 160, 10); let posada = !!o.vacio; if (o.vacio) { tabla.visible = false; cae.v = 0; gira.v = 0; }
+  const cu = ocupa({ guion: (p) => { p.kx += .16; p.kz += .04 * sin(t * 1.7); p.y += .008 * sin(t * 2.4); extra?.pan?.(p); } }), H = cu.H, sitio = anda([[-.92, Z + (al ? .60 : .65)]], .34, al ? -1.95 : -2.10);
+  const di = (html, d) => { if (voz) { voz.fuera(); viejas.push(voz); } voz = dicho(html, () => { cara(C, .55, -.1, .6, q); return toScreen(q.x, q.y, q.z); }, { lado: al ? 1 : -1, pitch: c.nb ? NEIGH[c.nb].pitch : 1.1 }); voz.hasta = t + (d ?? voz.dura + 1.4); C.talking = true; C.calla = t + min(1.4, voz.dura * .8); return voz; };
+  const chiton = () => { if (voz) { voz.fuera(); viejas.push(voz); voz = null; } C.talking = false; };
+  const E = { o, c, C, P, H, g, mesa, chiton, mundo, V, di, al, Z, TAPA, relax: o.relax, get F() { return F; }, get t() { return t; }, pon: (f) => { fase = f; }, get fase() { return fase; }, mira: (x, y, z) => { mundo(x, y, z, q); C.lookAt = { x: q.x, y: q.y, z: q.z }; }, tal() { E.res = { id: o.id, quick: true }; F.deja(); }, vete() { F.deja(); }, cerca(k = .86, dx = 0) { foco = { ancho: V.ancho * k, alto: V.alto * k, mz: V.mz - dx, k: 2.4 }; }, golpea: (k = 7) => { chafa.kick(-k * .4); gira.kick(k * .05); }, manos: (i, x, y, z, k = 1) => { mundo(x, y, z, q); H[i].lerp(q, k); } };
+  // ---------- lo común: llega la tabla, se sube al cajón, vuela el pan ----------
+  function* llega() {
+    c.st = 'mostrador'; C.lookAt = null; C.speed = 0; C.sinManias = true; C.cerca = true; C.action = null; for (const b of debajo) b.tag.visible = false; sfx('whoosh', { v: .5, pitch: .8 });
+    updateAlto(); peana = 0; let k = 0; const cajon = pieza('cajon', { parent: g, p: [CX, .1, Z], s: [.86, .01, .9] }), lejos = hypot(CX - x0, Z - z0) > .5; if (lejos) C.yaw = C.yawTo = Math.atan2(CX - x0, Z - z0);
+    yield (dt) => { k = min(1, k + dt / (lejos ? .46 : .34)); const s = suave(k); peana = lejos ? alto * suave((k - .55) / .45) + .26 * sin(clamp((k - .45) / .55, 0, 1) * PI) : alto * s + .30 * sin(s * PI); C.x = lerp(x0, CX, s); C.z = lerp(z0, Z, s); C.speed = lejos && k < .8 ? 3.2 : 0; if (!lejos || k > .55) C.yawTo = PI / 2; cajon.scale.y = max(.01, alto * s / .624); sitio(dt); return k >= 1; };
+    C.speed = 0; C.x = CX; C.z = Z; cajon.scale.y = max(.01, alto / .624); peana = alto; C.pop(5); sfx('thud', { v: .4, pitch: 1.4 });
+  }
+  function updateAlto() { C.root.updateMatrixWorld(true); const h = carita(C, 0, .1, 1)[1] * C.root.scale.y; alto = max(0, CARA - .1 - h); }
+  const guion = function* () { yield* llega(); yield* o.guion(E); };
+  let corre = null, foco = null; E.foco = (q, k = 5) => { foco = { ...q, k }; }; E.sueltaCam = () => { foco = { ...V, k: 6 }; };
+  function acaba() {
+    if (acabado) return; acabado = true; sinAsas(); calla(); voz?.tira(); for (const v of viejas) v.tira(); extra?.suelta?.(); g.removeFromParent(); cu.deja(); debajo.forEach((b, i) => { b.tag.visible = etiquetas[i]; b.items.scale.y = 1; });
+    Object.assign(P, { x: -.95, z: clamp(Z + .2, -5.2, -.6), yaw: -PI / 2, yawTo: -PI / 2, lookAt: null }); C.talking = false; C.lookAt = null; C.mirada = null; C.manosA = null; C.goma = 0; C.guion = null; C.sinManias = false; C.cerca = false; c.sube = peana; c.st = 'wait'; C.yawTo = PI / 2 - .55;
+    E.res ? o.fin(E.res) : o.nada?.();
+  }
+  return ponte({
+    nombre: 'mostrador', limpio: true, vista: { curva: 0, luz: [-.7, 2.7, Z - 1.1], luzK: .52, ...V }, entra: .52, fija: 1,
+    empieza(f) { F = f; corre = hilo(guion()); extra = null; F.estado = () => ({ fase, tipo: o.tipo, id: o.id, nb: c.nb, ...(extra?.estado?.() || {}) }); E.usa = (x) => { extra = x; }; cu.coge(); P.goma = .72; mundo(.30, .30, .34, H[0]); mundo(-.42, .30, .34, H[1]); mesa.updateMatrixWorld(true); },
+    pulsa() { extra?.pulsa?.(); }, suelta(f, ha) { extra?.sube?.(ha); }, mueve() { extra?.mueve?.(); }, tecla(f, k) { return !!extra?.tecla?.(k); },
+    paso(f, dt) {
+      t += dt; const d = min(dt, .033);
+      cae.t = 0; cae.step(d); if (!posada && cae.v < .02) { posada = true; chafa.kick(-6); chafa.t = .50; sfx('place'); sfx('knock', { v: .6, pitch: .7 }); gira.kick(2); for (const s of [-1, 1]) burst('flour', LX + .1, YB + .05, Z + s * .7, 5, { spread: .5, tam: .16 }); if (!reduced()) cam.shake = max(cam.shake, .05); }
+      gira.t = 0; gira.step(d); mesa.position.y = YB + max(-.012, cae.v); mesa.rotation.x = gira.v * .10; tabla.rotation.x = 0; chafa.step(d); if (!o.vacio) for (const b of debajo) b.items.scale.y = clamp(chafa.v, .3, 1.3); mesa.updateMatrixWorld(true);
+      if (corre && corre(d)) { corre = null; if (!acabado) F.deja(); } extra?.paso?.(d, t); c.sube = peana; if (C.talking && t > C.calla) C.talking = false;
+      P.lookAt = null; if (foco && !reduced()) { const e = 1 - exp(-d * foco.k); for (const k of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto']) if (foco[k] != null) f.vista[k] += (foco[k] - f.vista[k]) * e; } if (voz) { if (t > voz.hasta) { voz.fuera(); viejas.push(voz); voz = null; } else voz.paso(d, t); } viejas = viejas.filter(v => { if (v.paso(d, t)) { v.tira(); return false; } return true; });
+    }, acaba,
+  });
+}
+
+// ---------- el pan llega de su cesta ----------
+/** Hace volar algo de A a B con una vuelta y lo posa con un rebote. */
+export function* vuela(E, m, de, a, o = {}) {
+  let k = 0; const gy = o.gira ?? 1, S = o.S || v3(1, 1, 1); m.visible = true; yield (dt) => { k = min(1, k + dt / (o.seg || .36)); const s = suave(k); m.position.set(lerp(de[0], a[0], s), lerp(de[1], a[1], s) + (o.alto ?? .42) * sin(k * PI), lerp(de[2], a[2], s)); m.rotation.set((1 - s) * -.9 * gy, (o.yaw || 0) + (1 - s) * 2.6 * gy, 0); m.scale.copy(S).multiplyScalar(lerp(o.s0 ?? .55, 1, s)); return k >= 1; };
+}
+
+/** Trae el pan de su cesta y lo posa en la tabla, ya listo para partir. `x`, `z`: dónde; `luego`: lo que pide. */
+export function* traePan(E, id, hogaza, { x = 0, z = 0, luego } = {}) {
+  const { mesa, C, mundo } = E, loaf = hogaza(id), base = makeBread(id, loaf.burnt ? 1 : loaf.tone || 0); garnish(base, loaf); const S = base.scale.clone().multiplyScalar(TALLA[id] || 1.1), R = entero(base), eje = new THREE.Group(), m = trozo(R); m.position.y = -R.a[1]; eje.add(m); mesa.add(eje); eje.scale.copy(S); const de = deCesta(E, id);
+  if (luego) E.di(luego, 40); C.manosA = [v3(), v3()]; C.goma = .5; for (const i of [0, 1]) mundo(i ? .24 : -.24, .03, -.40, C.manosA[i]); E.mira(x, .12, z);
+  yield* vuela(E, eje, de, [x, TAPA, z], { S, s0: .5, seg: .34 }); E.golpea(8); sfx('place'); mundo(x, TAPA, z, q2); burst('flour', q2.x, q2.y, q2.z, 8, { spread: .8, tam: .16 }); let ido = 0; const fuera = () => { if (!ido) { ido = 1; m.userData.suelta(); eje.removeFromParent(); } };
+  return { S, R, eje, base, x0: x, z0: z, fuera, vacia: fuera, suelta() { fuera(); releaseSprinkles(base); } };
+}
+/** De qué cesta sale, en las medidas de la tabla. */
+export function deCesta(E, id) { const b = W.basketGroups.find(b => b.shown === id) || W.basketGroups[2]; b.g.getWorldPosition(q); E.mesa.worldToLocal(q); return [q.x, q.y + .22, q.z]; }
+
+// ---------- cortar ----------
+/** El cuchillo no se mueve del sitio: el pan avanza y cada pulsación es un tajo. */
+export function* cortar(E, ask) {
+  const { o, C, mesa, mundo } = E, [cual, frase] = ask, G = { ...GRUESO[cual] }, id = o.id, esc = TALLA[id] || 1.1, nuevo = E.relax || novato('corta', 2), XK = .06, lento = E.relax ? 1.7 : nuevo ? 1.3 : 1; let VEL = 0;
+  const pieza1 = o.hogaza(id), base = makeBread(id, pieza1.burnt ? 1 : pieza1.tone || 0); garnish(base, pieza1); const S = base.scale.clone().multiplyScalar(esc); let R = entero(base); const largo = (R.b[0] - R.a[0]) * S.x, punta = min(.085, largo * .12), ideal = [punta]; G.t = min(G.t, (largo - punta - .20) / G.n); VEL = G.t / (G.p * lento); for (let i = 0; i < G.n; i++) ideal.push(punta + G.t * (i + 1));
+  const suelo = -R.a[1] * S.y + TAPA, eje = new THREE.Group(); mesa.add(eje); let resto = trozo(R), X0 = XK - .16 - R.b[0] * S.x, marcas = [], cortes = [], reb = [], tC = 9, dado = 0, corre = 0, fin = false, tarde = 0, curr = null, nota = 0, Xp = 0; const aplasta = new Spring(1, 260, 11); eje.scale.copy(S); eje.add(resto); const largoLoc = R.b[0], hoja = pieza('cuchillopan', { parent: mesa }), kn = v3(.10, -.30, .78), kr = new Spring(.5, 220, 13); let tumba = 0; E.dejaCuchillo = () => { tumba = .001; };
+  // Al principio, todas las rayas. Con el pulso hecho, solo la primera: el resto va de oído.
+  const pinta = () => { for (const m of marcas) m.g.userData.suelta(); marcas = []; const hechos = cortes.length; ideal.forEach((d, i) => { if (i < hechos || !nuevo && i > max(1, hechos)) return; const v = hechos ? cortes.at(-1).v - (d - ideal[hechos - 1]) / S.x : largoLoc - d / S.x; if (v > R.a[0] + .02) { const m = marca(R, v, .011 / esc); eje.add(m); marcas.push({ g: m, v }); } }); };
+  const de = deCesta(E, id); eje.visible = false;
+  // Un tajo: la hoja baja entera y el pan se abre a medio camino.
+  const tajo = () => {
+    if (tC < .15 || fin || E.fase !== 'corta') return; tC = 0; dado = 0; Xp = X0; if (!cortes.length) corre = 1;
+  };
+  const abre = () => {
+    // Cuenta dónde estaba el pan al pulsar, no cuando llega la hoja.
+    const v = (XK - Xp) / S.x; if (v <= R.a[0] + .012 || v >= R.b[0] - .010) { sfx('knock', { v: .5, pitch: 1.2 }); return; } const w = (R.b[0] - v) * S.x; if (cortes.length && w < .016) { sfx('knock', { v: .5, pitch: 1.2 }); return; }
+    const [A, B] = parte(R, v), n = cortes.length; R = A; resto.userData.suelta && (resto.userData.trozo.tapas = [], resto.userData.suelta()); resto = trozo(R, { tapas: 1 }); eje.add(resto); aplasta.kick(-2.2); const h = (B.b[1] - B.a[1]) * S.y, r = { w, h, P: B, n }; cortes.push({ v, w });
+    const e = r.e = new THREE.Group(), m = trozo(B, { tapas: 1 }); m.position.set(-B.b[0], -B.a[1], 0); const k = new THREE.Group(); k.scale.copy(S); k.add(m); e.add(k); r.m = m; r.x = X0 + B.b[0] * S.x; e.position.set(r.x, TAPA, 0); mesa.add(e);
+    mundo(XK, TAPA + h * .7, 0, q2); burst('crumb', q2.x, q2.y, q2.z, n ? 5 : 9, { spread: .5, tam: .17 }); sfx('cut', { pitch: 1.05 + random() * .1 + n * .04 }); sfx('knock', { v: .7, pitch: 1 + random() * .06 }); E.golpea(5); if (!reduced()) cam.shake = max(cam.shake, .035);
+    if (!n) { curr = r; r.vuela = .001; r.de = e.position.clone(); C.di('wow', .5); }
+    else {
+      const e0 = abs(w - G.t) / G.t, tol = E.relax ? 1.5 : 1; r.q = e0 < .15 * tol ? 2 : e0 < .36 * tol ? 1 : 0; const f = clamp(1.22 - w / h * .92, .30, 1.10); r.a = new Spring(0, 95, 8.5); r.a.t = f; r.a.kick(1.6); r.p = new Spring(r.x, 120, 15); reb.push(r);
+      // Las de antes se apartan para dejar sitio a la que se tumba.
+      const L = w / cos(f); for (const x of reb) if (x !== r) x.p.t += L - w; r.p.t = r.x + .012;
+      if (r.q === 2) { note(nota++, .16); C.pop(3); mundo(XK + .03, TAPA + h + .06, 0, q2); burst('flour', q2.x, q2.y, q2.z, 6, { spread: .35, tam: .14 }); C.act('nod'); } else if (r.q) { note(max(0, nota - 1), .09); C.pop(2); } else { C.di(w > G.t ? 'wow' : 'duda', .9); sfx('meh', { v: .35 }); nota = 0; }
+      if (reb.length >= G.n) { fin = true; corre = 0; }
+    }
+    pinta();
+  };
+  E.usa({
+    pan(p) { const b = tC < .16 ? sin(tC / .16 * PI) : 0; p.kx += .10 * b; p.lx += .10 + .05 * b; p.cz -= .05 * b; },
+    pulsa: tajo, tecla: (k) => { if (k === 'q' || k === 'escape') return false; return false; },
+    estado: () => ({ G: cual, n: reb.length, meta: G.n, cortes: cortes.length, corre, falta: ((cortes.length ? cortes.at(-1).v - (ideal[cortes.length] - ideal[cortes.length - 1]) / S.x : largoLoc - ideal[0] / S.x) * S.x + X0 - XK), VEL, notas: reb.map(r => r.q), anchos: reb.map(r => +r.w.toFixed(3)) }),
+    paso(dt, t) {
+      tC += dt; aplasta.t = 1; aplasta.step(dt); if (corre) { X0 += VEL * dt; if ((R.a[0] * S.x + X0) > XK - .17 && !fin) { fin = true; corre = 0; tarde = 1; } }
+      if (eje.userData.puesto) { eje.position.set(X0, suelo, 0); eje.scale.set(S.x, S.y * aplasta.v, S.z * (2 - aplasta.v)); }
+      // La hoja: alta mientras espera, abajo de golpe, y sube serrando.
+      const b = tC < .055 ? suave(tC / .055) : tC < .10 ? 1 : max(0, 1 - (tC - .10) / .16), y0 = TAPA + (R.b[1] - R.a[1]) * S.y + .135 + .012 * sin(t * 5), y1 = TAPA + .043; if (!dado && tC > .036 && tC < .5) { dado = 1; abre(); }
+      const y = lerp(y0, y1, b), z = .285 - .05 * b + .035 * sin(tC * 30) * (tC < .1 ? 1 : 0), e = 1 - exp(-dt * (tC < .3 ? 60 : tumba ? 13 : 16)); kr.t = tumba ? 0 : (1 - b) * .20; kr.step(dt);
+      if (tumba) { tumba = min(1, tumba + dt / .22); kn.x += (.66 - kn.x) * e; kn.y += (TAPA + .034 + .16 * sin(tumba * PI) - kn.y) * e; kn.z += (.20 - kn.z) * e; if (tumba >= .8 && !E.clin) { E.clin = 1; sfx('glass', { v: .16, pitch: .7 }); } } else { kn.x += (XK + .004 - kn.x) * e; kn.y += (y - kn.y) * e; kn.z += (z - kn.z) * e; }
+      hoja.position.copy(kn); hoja.rotation.set(0, PI / 2 + .35 * suave(tumba), 0); hoja.rotateX(-PI / 2 * suave(tumba)); hoja.rotateZ(kr.v); if (tumba > .55) { E.bolsa ? mundo(E.bolsa.position.x + .20, E.bolsa.position.y + .02, E.bolsa.position.z + .06, q) : mundo(.34, TAPA + .06, .30, q); E.H[0].lerp(q, 1 - exp(-dt * 16)); } else mundo(kn.x, kn.y + .02, kn.z + .145, E.H[0]);
+      // La izquierda empuja el pan por la cola, con los dedos lejos del filo.
+      const cola = max(R.a[0] * S.x + X0 + .06, XK - .46); if (E.bolsa) mundo(E.bolsa.position.x - .20, E.bolsa.position.y + .02, E.bolsa.position.z + .06, q); else mundo(eje.userData.puesto ? cola : -.42, eje.userData.puesto ? TAPA + (R.b[1] - R.a[1]) * S.y * .86 : .34, .06, q); E.H[1].lerp(q, 1 - exp(-dt * 14));
+      for (const r of reb) { r.a.step(dt); if (r.a.v > r.a.t && r.a.vel > 0) r.a.vel *= -.36; r.p.step(dt); if (!r.ido) { r.e.position.x = r.p.v; r.e.rotation.z = -max(0, r.a.v); } }
+      // El currusco es de quien espera: lo caza al vuelo y mastica mirando.
+      if (curr && curr.vuela) { curr.vuela += dt; const k = min(1, curr.vuela / .46), s = suave(k); cara(C, 0, -.42, 1.10, q); mesa.worldToLocal(q); curr.e.position.set(lerp(curr.de.x, q.x, s), lerp(curr.de.y, q.y - .03, s) + .30 * sin(k * PI), lerp(curr.de.z, q.z, s)); curr.e.rotation.set(-6 * k, 0, -3 * k); curr.e.scale.setScalar(lerp(1, .62, s)); if (k > .62 && !curr.abre) { curr.abre = 1; C.di('wow', .3); } if (k >= 1) { curr.m.userData.suelta(); curr.e.removeFromParent(); curr = null; sfx('squish', { v: .5, pitch: 1.5 }); C.pop(5); C.di('masca', 2.2); mundo(q.x, q.y, q.z + .1, q2); burst('crumb', q2.x, q2.y, q2.z, 7, { spread: .4, tam: .15 }); } }
+      if (!fin && !(curr)) E.mira(XK, .12, 0); 
+    },
+    suelta() { for (const r of [...reb, ...(curr ? [curr] : [])]) r.m.userData.suelta(); for (const m of marcas) m.g.userData.suelta(); resto.userData.suelta(); releaseSprinkles(base); },
+  });
+  E.di(frase, 30); C.manosA = [v3(), v3()]; C.goma = .5; for (const i of [0, 1]) mundo(i ? .24 : -.24, .03, -.40, C.manosA[i]);
+  yield* vuela(E, eje, de, [X0, suelo, 0], { S, s0: .5, seg: .34 }); eje.userData.puesto = 1; aplasta.kick(-7); E.golpea(8); sfx('place'); mundo(-.3, TAPA, 0, q2); burst('flour', q2.x, q2.y, q2.z, 8, { spread: .8, tam: .16 }); pinta();
+  // Entra solo hasta la primera raya; el primer tajo lo da quien juega.
+  { const x1 = X0 + .16 + punta; yield (dt) => { X0 += (x1 - X0) * (1 - exp(-dt * 13)) + .02 * dt; return x1 - X0 < .004; }; }
+  E.pon('corta'); E.cerca(.86, .06); asas([{ tx: 'Cortar', te: 'E', fn: () => E.F.pulsa() || E.F.suelta() }, { tx: 'Tal cual', te: 'Q', claro: 1, fn: () => E.tal() }], 'Corta rebanadas iguales'); if (nuevo) consejo(tactil ? 'Un toque, un tajo. <b>Que salgan iguales.</b>' : '<kbd>E</kbd> es un tajo. <b>Que salgan iguales.</b>', 5);
+  yield () => fin; calla(); sinAsas(); yield .30; E.chiton(); E.sueltaCam();
+  const malas = reb.filter(r => !r.q).length + (tarde ? G.n - reb.length : 0), buenas = reb.filter(r => r.q === 2).length, ok = malas <= 1, clava = !malas && buenas >= G.n - 1;
+  E.pon('bolsa'); E.dejaCuchillo(); if (clava) { golpe('¡Iguales!', E.al ? [0, .52] : [-.40, .66], { alto: E.al ? .15 : .19, cerca: .7, giro: .07 }); C.act('clap'); C.di('happy', 2); sfx('perfect'); } else if (ok) { C.act('nod'); C.di('happy', 1.6); sfx('good'); } else { C.di('duda', 1.6); C.act('doubt'); sfx('meh', { v: .5 }); }
+  yield .22; yield* embolsa(E, reb, eje, () => ({ X0, S, R })); E.res = { id, ok, fallos: clava ? 0 : 1, bulto: E.bulto };
+}
+
+// ---------- a la bolsa ----------
+/** Las rebanadas saltan a la bolsa, el pan asoma y todo pasa a las manos de quien paga. */
+export function* embolsa(E, reb, resto = null, st = null) {
+  const { C, mesa, mundo } = E, b = new THREE.Group(), K = 1.55, YH = .150 * K; pieza('bolsapan', { parent: b }); b.position.set(-.02, -.5, .16); b.scale.setScalar(K); b.rotation.y = E.al ? .1 : .56; mesa.add(b); E.bolsa = b; const y = new Spring(-.55, 230, 14), sq = new Spring(1, 240, 10); let k = 0; sfx('whoosh', { v: .4, pitch: 1.3 });
+  const anda = (dt) => { y.t = TAPA + YH; y.step(dt); sq.t = 1; sq.step(dt); b.position.y = y.v; b.scale.set(K * (2 - sq.v), K * sq.v, K * (2 - sq.v)); }; const { S, R } = st?.() || {}, x0 = resto?.position.x;
+  yield (dt) => { k += dt; anda(dt); if (resto) resto.position.x = lerp(x0, x0 - .34, suave(k / .22)); return k > .20; };
+  const cola = [...reb].reverse(); for (const r of cola) { r.ido = .001; r.p0 = r.e.position.clone(); r.r0 = r.e.rotation.z; }
+  let d = 0; yield (dt) => { d += dt; anda(dt); let quedan = 0; cola.forEach((r, i) => { const u = clamp((d - i * .075) / .24, 0, 1); if (u >= 1) { if (!r.den) { r.den = 1; r.e.visible = false; sq.kick(-3.2); sfx('page', { v: .35, pitch: 1.3 + i * .06 }); } return; } quedan++; if (!u) return; const s = suave(u); r.e.position.set(lerp(r.p0.x, b.position.x + .03, s), lerp(r.p0.y, TAPA + YH * 2 + .02, s) + .20 * sin(u * PI), lerp(r.p0.z, b.position.z, s)); r.e.rotation.set(0, s * .6, lerp(r.r0, -.1, s)); r.e.scale.setScalar(lerp(1, .62, s)); }); return !quedan; };
+  // El pan entero entra de punta y asoma por arriba.
+  if (resto) { k = 0; const p0 = resto.position.clone(), mitad = (R.a[0] + R.b[0]) / 2, cuelga = new THREE.Group(); cuelga.position.copy(p0).add(q.set(mitad * S.x, 0, 0)); resto.position.sub(cuelga.position); mesa.add(cuelga); cuelga.add(resto); const c0 = cuelga.position.clone(), L = (R.b[0] - R.a[0]) * S.x, cabe = min(.80, .165 / max((R.b[2] - R.a[2]) / 2 * S.z, (R.b[1] - R.a[1]) / 2 * S.y));
+  yield (dt) => { k = min(1, k + dt / .30); anda(dt); const s = suave(k), largo = L > (R.b[2] - R.a[2]) * S.z * 1.5, h = largo ? TAPA + max(.05 + L * .5 * cabe, YH * 2 - L * .5 * cabe * .35) : TAPA + YH * 2 - .055, giro = largo ? -PI / 2 * .93 : -.22; cuelga.position.set(lerp(c0.x, b.position.x - .02, s), k < .6 ? lerp(c0.y, h + .30, suave(k / .6)) : lerp(h + .30, h, suave((k - .6) / .4)), lerp(c0.z, b.position.z, s)); cuelga.rotation.z = giro * suave(k / .7); cuelga.scale.setScalar(lerp(1, cabe, s)); return k >= 1; };
+  sq.kick(-7); sfx('place'); b.attach(cuelga); }
+  sfx('page', { v: .5 }); mundo(b.position.x, TAPA + YH * 2, b.position.z, q2); burst('crumb', q2.x, q2.y, q2.z, 6, { spread: .4, tam: .16 }); k = 0; yield (dt) => { anda(dt); return (k += dt) > .10; };
+  yield* entrega(E, b, 1 / K);
+}
+/** Lo que sea que se lleva, de la tabla a sus brazos. La cámara se arrima a verle la cara. */
+export function* entrega(E, b, talla = 1, baja = 0) {
+  const { C, mesa, Z, V, al } = E; E.pon('da'); E.bolsa = null; E.chiton(); C.lookAt = null; C.goma = .35; sfx('whoosh', { v: .45, pitch: 1.1 }); mesa.updateMatrixWorld(true); E.g.attach(b);
+  const p0 = b.position.clone(), s0 = b.scale.x, q0 = b.quaternion.clone(), q1 = new THREE.Quaternion().setFromAxisAngle(q2.set(0, 1, 0), PI / 2 - .25), ch = v3(CX + .40, YB + .16 + baja, Z), A = C.manosA ||= [v3(), v3()]; let k = 0;
+  E.foco({ mx: V.mx - .22, my: V.my + .10, ancho: V.ancho * .80, alto: V.alto * .80 }, 6); C.di('wow', .5);
+  const abraza = (e) => { for (const i of [0, 1]) A[i].lerp(q.set(b.position.x - .02, b.position.y - .02, b.position.z + (i ? -.17 : .17)), e); };
+  yield (dt) => { k = min(1, k + dt / .34); const s = suave(k); b.position.lerpVectors(p0, ch, s); b.position.y += .24 * sin(k * PI); b.scale.setScalar(lerp(s0, s0 * talla, s)); b.quaternion.slerpQuaternions(q0, q1, s); abraza(.16 + .5 * k * k); return k >= 1; };
+  C.pop(7); sfx('pop'); sfx('squish', { v: .3, pitch: 1.3 }); C.di('happy', 2); C.guion = (p, _c, dt) => { p.lx += .10; p.kx += .16; p.kz += .10 * sin(E.t * 5); }; k = 0; yield (dt) => { abraza(1); return (k += dt) > .55; };
+  b.userData.bag = true; C.manosA = null; C.goma = 0; C.guion = null; b.rotation.set(0, 0, 0); b.scale.setScalar(s0 * talla); C.coge(b, 1, [0, .02, .05]); E.bulto = b;
+}

@@ -10,7 +10,7 @@ import { sfx, blip, note } from './audio.js';
 import { reduced } from './feel.js';
 
 const { sin, cos, abs, min, max, PI, random, hypot, exp } = Math;
-const tactil = matchMedia('(pointer:coarse)').matches;
+export const tactil = matchMedia('(pointer:coarse)').matches;
 /** El juego, visto desde una faena: S, R, pan, ui, hit(s), relax, conmuta. */
 export let G = null; export const montarOficio = (ctx) => { G = ctx; };
 export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

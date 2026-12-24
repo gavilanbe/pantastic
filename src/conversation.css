@@ -116,23 +116,6 @@
 }
 
 /* El cliente conserva su color y su expresión al pasar a la venta. */
-#modal:has(.sheet.counter){align-items:end}
-.sheet.counter{overflow:visible}
-.counter .order-head{border-radius:34px 32px 18px 18px;padding:17px 38px 11px 137px;min-height:101px}
-.counter .order-head .who{left:123px;top:-23px;background:var(--voice);border-radius:21px;box-shadow:0 3px color-mix(in srgb,var(--voice),#2c130c 27%)}
-.order-head .guest-art{position:absolute;width:123px;height:123px;bottom:4px;left:2px;filter:drop-shadow(0 4px 0 #65391e30);rotate:-4deg}
-.order-head::after{content:'';position:absolute;left:50%;top:-19px;width:32px;height:21px;background:#fffaf0;clip-path:polygon(0 100%,32% 67%,48% 0,58% 0,68% 63%,100% 100%)}
-.counter .order-head b{font:700 22px/1.17 var(--font);color:var(--ink)}
-.counter .order-head small{color:var(--voice)}
-@media(max-width:600px){
-  .counter .order-head{padding-left:107px;padding-right:25px;min-height:98px}
-  .counter .order-head .who{left:92px}
-  .order-head .guest-art{width:98px;height:98px}
-  .order-head::after{left:74%}
-}
-@media(max-height:500px){
-  .sheet.counter{zoom:min(var(--zs),.72);margin-bottom:5px}
-}
 
 /* Pedidos y comentarios en el mundo. El origen coincide con la punta. */
 .bub{position:absolute;left:0;top:0;width:max-content;will-change:transform;--voice:#994c35;--tint:#ffb88a;--glow:#ffedbb}

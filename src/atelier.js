@@ -191,17 +191,6 @@ function counter(W,C,reg,print){
   bead(jar,[.029,.274,.162],[.026,.026,.021],gold);
   pole(jar,[0,.01,0],.158,.02,dark);
   bead(jar,[-.089,.168,.111],[.012,.069,.012],cream);
-  W.basketGroups.forEach(({g},i)=>{
-    print(g,i%2?6:2,[0,.063,0],.709,.61,up);
-    for(const s of [-1,1]){
-      block(g,[.376*s,.184,0],[.067,.049,.731,.022],maple);
-      block(g,[0,.184,s*.341],[.766,.05,.058,.022],maple);
-      for(let j=0;j<3;j++)
-        block(g,[.391*s,.194,j*.089-.089],[.068,.054,.03,.013],cream);
-    }
-    block(g,[.412,.141,0],[.024,.133,.3,.012],i%2?green:red);
-    block(g,[.436,.146,0],[.027,.023,.274,.009],honey);
-  });
 }
 function bench(W,M,pin,sc,print){
   // Encimera con tabla, enharinado, patas torneadas y paño de cuadros.

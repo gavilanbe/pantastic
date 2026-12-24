@@ -24,7 +24,7 @@ const out = await page.evaluate(async (DAYS) => {
     const ensure = (r) => { for (const [k, n] of Object.entries(sm.breads[r].ing)) { const have = sm.info().ing[k] || 0; if (have < n && !sm.buy(k, n - have)) return false; } return true; };
     let wait = 0, mk = 0, guard = 0;
     while (g.mode !== 'summary' && guard++ < 1200) {
-      g.step(1); if (g.ui.modalOpen) { const quick=document.querySelector('.counter .quick'); if(quick&&!quick.hidden)quick.click();else g.ui.closeModal(); continue; } let q = 0; while (g.ui.dialogOpen && q++ < 30) { key('e'); g.step(0.15); }
+      g.step(1); if (g.faena.a?.nombre === 'mostrador') { const F = g.faena.a, s = F.estado?.(); if (s?.ids) { if (s.fase === 'elige') { const i = s.ok.indexOf(true); if (i < 0) document.querySelector('#hands [data-q]')?.click(); else if (i !== s.sel) F.tecla(String(i + 1), true); else { F.pulsa(); F.suelta(); } } } else document.querySelector('#hands [data-q]')?.click(); continue; } if (g.ui.modalOpen) { g.ui.closeModal(); continue; } let q = 0; while (g.ui.dialogOpen && q++ < 30) { key('e'); g.step(0.15); }
       if (g.mode !== 'play') continue; if (g.R.fire < 0.4) sm.fire(); if (wait-- > 0) continue;
       const R = g.R, I = sm.info(), c = R.carry, stock = Object.values(I.shelf).reduce((a, b) => a + b, 0), slots = g.S.up.horno2 ? 2 : 1;
       const act = (x, z) => { g.tp(x, z); g.step(0.15); key('e'); g.step(0.5); wait = 2; };

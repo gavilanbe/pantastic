@@ -105,6 +105,29 @@ bocanada más; si sales ahora o esperas al horno.
 fijos. Están en el mundo (puestos de la plaza, el globo en la ventana, el plano de
 la pared) y en el bolsillo del delantal.
 
+## El mostrador
+
+Vender es enseñar pan de cerca a alguien que pone cara. Quien compra se sube a un
+cajón para ver, la tabla se tiende encima de las cestas y el reloj del día se para.
+
+- **Cortar.** El cuchillo no se mueve: el pan avanza y cada pulsación es un tajo.
+  Cada cual lo quiere de un grueso y lo que se busca es que salgan iguales. El
+  currusco se lo lleva quien espera.
+- **Untar.** Dicen lo que quieren sin nombrarlo. Se elige el cuenco, y si no es, lo
+  huelen y dan otra pista.
+- **Atar.** Un paño del color de su casa, tres dobleces y dos orejas. Se suelta
+  cuando están tiesas.
+- **¿No queda?** Se le enseñan tres panes y su cara dice cuál. Si no hay ninguno,
+  de la cesta sale una polilla.
+- **¿Cuál me das?** De una misma cesta, pan a pan. Regalarlo es arrancarle el precio.
+- **La cesta, a solas.** Pan llama al pan con los nudillos y pone cara: el de ayer
+  va al saco de los patos (la blanca vive dentro) y el quemado al cubo.
+- **La campana** se toca con la mano. Cada badajazo trae a una persona de las que ya
+  iban a venir; tres seguidos cuentan como uno.
+
+**Regla**: fallar no pierde la venta, solo la propina. «Tal cual» siempre está.
+Atender no pasa de nueve segundos.
+
 ## De noche
 
 De noche el pueblo le devuelve los panes. De día no lo admite nadie.

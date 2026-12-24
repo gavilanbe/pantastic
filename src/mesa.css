@@ -7,10 +7,10 @@
 .thread-head small{color:var(--berry);font:800 13px/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase}
 .thread-card p,.table-story p{font:500 17px/1.2 var(--hand);margin:7px 0}
 .two-tastes{align-items:stretch}
-.two-tastes button,.pin-options button,.let-wait{display:flex;align-items:center;justify-content:center;flex:1;background:#fffdf0;border:1.5px solid #c59368;color:#734027;padding:7px 9px;border-radius:10px;font:730 15px/1.12 var(--font);cursor:pointer;min-height:36px;box-shadow:0 2px #caab80}
+.two-tastes button,.pin-options button{display:flex;align-items:center;justify-content:center;flex:1;background:#fffdf0;border:1.5px solid #c59368;color:#734027;padding:7px 9px;border-radius:10px;font:730 15px/1.12 var(--font);cursor:pointer;min-height:36px;box-shadow:0 2px #caab80}
 .two-tastes button[aria-pressed=true]{color:white;background:#286251;border-color:#16493e;box-shadow:0 2px #194034}
 .two-tastes button[aria-pressed=true]:before{content:"✓";margin-right:5px;color:#ffe2a3}
-.two-tastes button:hover,.pin-options button:hover,.let-wait:hover{filter:brightness(.94)}
+.two-tastes button:hover,.pin-options button:hover{filter:brightness(.94)}
 .thread-tomorrow{margin-top:9px;color:#255446;font:720 14px/1.16 var(--font)}
 .table-story .folio-head>img,.closing .folio-head img{width:62px;height:62px;object-fit:contain}
 #modal .sheet.closing.table-story{width:min(598px,100vw - 22px)}
@@ -29,9 +29,7 @@ body.in-hornada :is(#toasts,#hud,#next-stop,#saved,#orders,.juice-stamp){display
 .air-slip .rl.tot+.rl.tot{padding-top:0;border-top:none;font-size:16px;margin-top:-3px}
 #modal .air-book .air-body{overscroll-behavior:contain;touch-action:pan-y}
 #modal .air-slip .logo-s{width:38%}
-.counter-play button:disabled{opacity:.55;filter:saturate(.45)}
-.counter .sell-foot .let-wait{font-size:15px}
-.counter .paper-slip small{display:block;color:#9e3b2b;font-size:13px}
+
 .crumb{display:block;width:34px;height:28px;border-radius:60% 60% 40% 40%;border:3px solid #cb742b;background:radial-gradient(ellipse at 32% 35%,#df9f54 9%,transparent 11%),radial-gradient(ellipse at 70% 50%,#df9f54 8%,transparent 12%),radial-gradient(ellipse at 38% 78%,#e0a356 7%,transparent 10%),#ffe8aa}
 .crumb:is(.crunch,.fine,.petals){height:21px;border-color:#ac511c;border-width:4px;transform:rotate(-8deg)}
 .crumb.heart{background:radial-gradient(#79402a 0 40%,#ffdb85 46%)}
@@ -49,10 +47,10 @@ body.in-hornada :is(#toasts,#hud,#next-stop,#saved,#orders,.juice-stamp){display
 .bub.invited .order-note{background:#fff2cb;box-shadow:0 3px #8f402e,0 0 0 4px #fbc14b}
 .bub[data-patience="now"] .order-note:after{content:"!";position:absolute;display:grid;place-items:center;right:-7px;top:-9px;color:white;background:#ad352c;border-radius:50%;font:800 16px/1 var(--font);width:23px;height:23px;box-shadow:0 0 0 2px #fff}
 #world:has(.selected) .bub.side:not(.selected):not(.invited){opacity:.82}
-body.gentle :is(.bub,.modal,.paper-talk,#prompt,.scene,.guest-art,.juice-stamp,.toast,.order-note,.bubble,.craft,.sheet,#goal,.hand-head,.hand-play) *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+
 body.gentle .confetto{display:none!important}
 body.bigPrint #dlg-text{font-size:clamp(21px,3.8vmin,31px);max-height:28vh;overflow:auto;touch-action:pan-y}
-body.bigPrint :is(.toast,.job small,.yield-note small,.order-head small,.thread-card p,.table-story .thread-ticket small){font-size:19px!important;line-height:1.2}
+
 body.southpaw #tapE{right:auto!important;left:4vw}
 #modal .fine-control{font:650 16px/1.2 var(--font);margin-top:9px}
 .fine-control summary{cursor:pointer;color:#285d4f}
@@ -79,14 +77,12 @@ body.southpaw #tapE{right:auto!important;left:4vw}
 .thread-ticket button{white-space:nowrap;flex-shrink:0}
 #modal .thread-ticket small{font-size:16px}
 
-.sheet.counter .quick[hidden]{display:none}
-.counter .sell-foot span:has(.let-wait){display:flex;gap:6px;flex:1}
-.counter .sell-foot .make-order{background:#ffdf92}
 .sheet.paper .mue .btnrow:has([data-hold]){flex-wrap:wrap;gap:7px}
-@media(max-width:600px){.counter .sell-foot:has(.let-wait){flex-wrap:wrap;justify-content:center;gap:5px}.counter .sell-foot span:has(.let-wait){min-width:100%}}
+
 .night-rings{display:flex;gap:4px;padding-top:6px}
 .night-rings img{width:calc((100% - 28px)/8);aspect-ratio:1;border-radius:50%;background:#ffe5a7;box-shadow:inset 0 0 0 2px #c18743}
 .night-rings .empty{box-shadow:none;filter:grayscale(1);opacity:.19}
 .night-rings .fresh{opacity:.68}
 .night-rings .saved{box-shadow:inset 0 0 0 2px #2b6e5c;background:#d2edc9}
-
+body.gentle :is(.bub,.modal,.paper-talk,#prompt,.scene,.juice-stamp,.toast,.order-note,.bubble,.craft,.sheet,#goal,.hand-head,.hand-play) *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+body.bigPrint :is(.toast,.job small,.yield-note small,.thread-card p,.table-story .thread-ticket small){font-size:19px!important;line-height:1.2}

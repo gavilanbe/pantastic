@@ -28,10 +28,11 @@ export async function agendaChecks({p,load,press,step,check}){
     a[0].old=true;a[1].finish='crunch';a[2].finish='tender';
   });
   await p.click('[data-stock=hogaza]');
-  await check('La cesta distingue la pieza que cumple el encargo de Tejo',()=>
-    document.querySelectorAll('.loaf-lot').length===3&&document.querySelectorAll('.matches').length===1&&
-    document.querySelector('.matches').innerText.includes('Crujiente'));
-  await p.click('.matches [data-hold]');await press('u');
+  const cesta=()=>p.evaluate(()=>game.faena.a?.nombre==='cesta'&&game.faena.a.estado().fase==='elige');
+  for(let i=0;i<60&&!await cesta();i++)await step(.05);await step(.3);
+  await check('La cesta distingue la pieza que cumple el encargo de Tejo',()=>{const s=game.faena.a.estado();return s.n===3&&s.suyos.filter(Boolean).length===1&&s.tipos.includes('ayer')||JSON.stringify(s);});
+  await press(String(1+await p.evaluate(()=>game.faena.a.estado().suyos.indexOf(true))));await step(.5);await press('e');
+  await step(.6);for(let i=0;i<60&&!await cesta();i++)await step(.05);await press('q');await step(.6);await press('u');
   await check('La cesta aparta la pieza elegida y la visita ya no ofrece amasarla',()=>
     game.R.shelf.hogaza.length===2&&game.R.today.pin.loaf.finish==='crunch'&&!document.querySelector('[data-make]'));
   await p.click('[data-pin=""]');

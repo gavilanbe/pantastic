@@ -17,6 +17,10 @@ Cada mañana Pan escribe el día con el dedo en la harina de la mesa: un dibujo,
 5. **Vende y cierra.** Atiende el mostrador, haz caja y mira por la ventana cuánto pueblo hay hecho.
 6. **Deja un pan en el banco.** Quien venga a por él te dejará algo hecho para mañana.
 
+### El mostrador
+
+Unos lo quieren a rebanadas, otros untado y otros para regalo. Corta a ritmo, adivina el cuenco o haz el lazo; si no estás para eso, **Tal cual**. Si no queda lo que piden, enséñales otra cosa y mírales la cara. En una cesta propia, Pan golpea cada pan con los nudillos: el de ayer es para los patos.
+
 ### Cazar olores
 
 Ocho olores andan sueltos por Migas según el sitio, la hora y el tiempo. Se ven como cintas en el aire. Acércate, mantén la acción y Madre aspira. Cuanto más aguantas, más se concentra. Si te pasas, estornuda y lo pierde todo.

@@ -33,7 +33,8 @@ import './manteo.js';
 import './trile.js';
 import './tombola.js';
 import { turnMill, syncProjects } from './renovate.js';
-import { takeOrder as counterSale, counter, dealPrice } from './counter.js';
+import { takeOrder as counterSale, dealPrice, elegirPieza } from './counter.js';
+import { revisa } from './cesta.js';
 import { craftMark, starBook, earn, showStars } from './stars.js';
 import { amasar, caracter } from './amasar.js';
 import { sparkle, stamp, shower, pulse, reduced } from './feel.js';
@@ -89,6 +90,7 @@ import { partir } from './lena.js';
 import { barrer } from './barrer.js';
 import * as harina from './harina.js';
 import { montarOficio, pasoOficio, golpe, novato, consejo } from './oficio.js';
+import { campanada, pasoCampana, sonando, quienViene } from './campana.js';
 import { firmar, zas, FACIL, remate } from './firma.js';
 import { firma } from './breads.js';
 import { CORTE, vale as firmaVale } from './corte.js';
@@ -710,31 +712,17 @@ function pickWish(nb) {
   const miss = BREAD_ORDER.filter(id => !S.recipes.includes(id) && id !== 'rosca' && NEIGH_ORDER.some(n => NEIGH[n].gives === id && n !== nb)); if (!miss.length) return null;
   R.wishes = (R.wishes || 0) + 1; return pick(miss);
 }
-// El reclamo adelanta clientes previstos, sin inflar la demanda del día.
+// La campana adelanta clientes previstos, sin inflar la demanda del día. Cada
+// toque llama a uno; tres seguidos cuentan como un solo uso.
 function ringBell(){
-  if(!canNavigate()||!R.bell||!shelfCount()||R.zone||R.brb)return;
-  const stock=Object.keys(R.shelf).filter(k=>R.shelf[k]?.length&&(k!=='rosca'||S.fiesta));
-  const booked=new Set(R.cust.map(c=>c.nb).filter(Boolean)),list=[];
-  for(const s of R.spawns){
-    if(s.visit||s.party||s.nb&&booked.has(s.nb))continue;
-    if(s.nb)booked.add(s.nb);
-    list.push({person:s.nb,loaf:stock[list.length%stock.length]});
-    if(list.length===Math.min(3,shelfCount()))break;
-  }
-  if(!list.length||!stock.length)return ui.toast('Ya vienen todas las visitas de hoy.');
-  const sh=ui.modal(`<button class="x">✕</button><header class="folio-head">${emblem('calendar')}<div><small>La campana del obrador</small><h2>¿A quién adelantamos?</h2></div></header>
-  <div class="table-scroll"><p>Las visitas con reserva y las excursiones mantienen su hora.</p>
-  ${list.map(({person,loaf},i)=>`<div class="thread-ticket">${person?face(person,'happy'):img(loaf)}<span>${person?NEIGH[person].n:'De paso por Migas'}<small>${BREADS[loaf].n} · ${priceOf(loaf)} ${coin}</small></span><button class="btn sm" data-ring="${i+1}">${i?'Hasta aquí':'Solo esta'}</button></div>`).join('')}</div>
-  <footer><button class="btn skip">Esperar</button><button class="btn main" data-ring="${list.length}">Tocar la campana · T</button></footer>`,'closing table-story');
-  for(const el of sh.querySelectorAll('[data-ring]'))el.onclick=()=>{ui.closeModal();callCustomers(+el.dataset.ring);};
-  sh.querySelector('.x').onclick=sh.querySelector('.skip').onclick=()=>ui.closeModal();
-  ui.onKey=k=>{if(['e','t','enter'].includes(k))sh.querySelector('.main').click();};
+  if(!canNavigate()||R.zone||R.brb||!shelfCount()||R.time>T_LAST||!R.bell&&!sonando())return;
+  campanada({pan,libre:!R.carry,gente:enCalle,uno:n=>{const L=n<Math.min(3,Math.max(1,shelfCount()))?callCustomers(1,null,n):null;return L?.length?L[0].nb||'':null;},fin:L=>RIN.dice(quienViene(L),{cara:L.length?'happy':'wow',ms:2600})});
 }
-function callCustomers(limit=3,firstLoaf=null) {
-  if(!canNavigate() || R.brb || R.zone || !R.bell || R.time>T_LAST)return;
+function callCustomers(limit=3,firstLoaf=null,toque=0) {
+  if(!canNavigate() || R.brb || R.zone || !R.bell&&!toque || R.time>T_LAST)return;
   const stock=Object.keys(R.shelf).filter(k=>R.shelf[k]?.length && (k!=='rosca'||S.fiesta));
   if(!stock.length)return;
-  const booked=new Set(R.cust.map(c=>c.nb).filter(Boolean));
+  const booked=new Set([...R.cust,...R.spawns.filter(s=>s.bell)].map(c=>c.nb).filter(Boolean));
   const arrivals=[];
   const max=Math.min(limit,Math.max(1,shelfCount()));
   for(let i=0;i<R.spawns.length && arrivals.length<max;){
@@ -742,14 +730,13 @@ function callCustomers(limit=3,firstLoaf=null) {
     if(s.visit||s.party||s.nb && booked.has(s.nb)){i++;continue;}
     if(s.nb)booked.add(s.nb);
     R.spawns.splice(i,1);
-    arrivals.push({...s,bell:true,t:R.time+.01+arrivals.length*2.7,want:firstLoaf||stock[arrivals.length%stock.length]});
+    arrivals.push({...s,bell:true,t:R.time+.01+(toque+arrivals.length)*2.7,want:firstLoaf||stock[(toque+arrivals.length)%stock.length]});
   }
-  if(!arrivals.length)return ui.toast('Ya vienen todos los clientes de hoy.');
+  if(!arrivals.length)return [];
   R.spawns.push(...arrivals); R.spawns.sort((a,b)=>a.t-b.t);
-  if(!firstLoaf)R.bell=Math.max(0,Number(R.bell)-1);
-  sfx('bell');pan.act('wave');sparkle(innerWidth*.84,130,'gold',11);
-  ui.toast(firstLoaf?'¡Ya viene tu primera visita!':arrivals.length===1?'¡Una visita en camino!':'¡Vienen '+arrivals.length+' clientes!', 'good');
-  save();
+  if(firstLoaf){sfx('bell');pan.act('wave');RIN?.dice('¡Ya viene tu <b>primera visita!</b>',{cara:'happy',ms:2600});}
+  else if(!toque)R.bell=Math.max(0,Number(R.bell)-1);
+  save();return arrivals;
 }
 function removeCustomer(c){
   soltarVuelo(c);
@@ -882,7 +869,7 @@ function say(c,text,ms=2200){
   }
   c.ch.talking=true;blip(c.nb?NEIGH[c.nb].pitch:1.2);
   setTimeout(()=>{
-    if(c.sayB===el && speaking?.ch!==c.ch && counter?.c.ch!==c.ch)c.ch.talking=false;
+    if(c.sayB===el && speaking?.ch!==c.ch)c.ch.talking=false;
   },Math.min(1200,300+text.length*22));
   setTimeout(()=>{if(c.sayB===el){ui.unanchor(el);c.sayB=null;}},Math.max(ms,text.length*43));
 }
@@ -1020,10 +1007,14 @@ function updateCustomers(dt) {
       if (!c.recipe && c.t > dura(c) && !ui.dialogOpen) { if (c.linger && !(c.nb==='pua'&&R.today.shelter)&& R.slots.filter(x => !x).length >= 1 && !R.brb) { c.linger = false; c.st = 'linger'; c.t = 0; ch.lookAt = pan; ch.act('wave'); showWant(c,true); sfx('pop'); } else leave(c); } }
     else if (c.st === 'linger') { ch.speed = 0; if (c.t > 15 && !ui.dialogOpen) { ui.unanchor(c.bub); c.bub = null; say(c, 'Bueno, te dejo, que tienes lío. ¡Hasta luego!', 1700); leave(c); } }
     else if (c.st === 'sit') { if (Math.sin(c.t * 2) > 0.95 && Math.random() < 0.1) burst('crumb', ch.x, 1.0, ch.z, 2); if (c.t > (c.seat.warm?38:16)) { ch.sit = false; c.seat.used = null; c.st = 'leave'; c.path = c.seat.warm?[[2.8,-1.05],[-.18,.14],[-4.6,1.3],[c.side * -20, 4.4]]:[[ch.x, ch.z + 1.2], [c.side * -20, 4.4]]; } }
-    ch.root.position.y=walkingHeight(ch.x,ch.z)+(c.vuelo?.alto||0);
+    // Quien se ha subido al cajón del mostrador baja de un salto.
+    if(c.sube>0&&c.st!=='mostrador'){c.cae=(c.cae??1.3)-9.5*dt;c.sube=Math.max(0,c.sube+c.cae*dt);if(!c.sube){c.cae=undefined;ch.pop(5);sfx('step_wood');}}
+    ch.root.position.y=walkingHeight(ch.x,ch.z)+(c.vuelo?.alto||0)+(c.sube||0);
     updateChar(ch, dt);
   }
   // Mientras se amasa la calle sigue a lo suyo, pero nadie pierde la paciencia ni el turno.
+  // Mientras se atiende de cerca, Miga despacha desde el otro extremo del mostrador.
+  if (miga) { const z = faena.a?.nombre === 'mostrador' ? -1.72 : -3.85; if (Math.abs(miga.z - z) > .01) miga.z += (z - miga.z) * Math.min(1, dt * 9); }
   if (mode === 'knead' || parada()) { for (const a of [brasa, leva, miga]) if (a) updateChar(a, dt); return; }
   // Brasa saca el pan en dorado y cuida el fuego
   if (brasa) {
@@ -1083,16 +1074,9 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
     if(bake)nav.town({...W.st.mesa,station:'mesa',recipe:c.want});
   };
   if(!stock.length) {
+    if(!byMiga&&S.tut>=6&&S.recipes.includes(c.want)) return counterSale(S,R,c,CFG.relax,()=>0,()=>{},prepare,pan,showWant);
     c.ch.act('doubt');
-    if(!byMiga&&S.tut>=6&&S.recipes.includes(c.want)){
-      const sh=ui.modal(`<button class="x" aria-label="Volver">✕</button><h2>¿Me guardas el turno?</h2>
-      <div class="sub">${N?.n||'Una visita'} espera ${BREADS[c.want].n.toLowerCase()}. ${c.deferred?'Ya le has guardado el turno.':'Te da 30 segundos más para prepararlo.'}</div>
-      <div class="btnrow"><button class="btn" data-defer>${c.deferred?'Volver':'Guardar turno'}</button><button class="btn main" data-make>Amasar ${BREADS[c.want].n.toLowerCase()}</button></div>`,'paper');
-      sh.querySelector('.x').onclick=()=>ui.closeModal();
-      sh.querySelector('[data-defer]').onclick=()=>prepare();
-      sh.querySelector('[data-make]').onclick=()=>prepare(true);return;
-    }
-    if(!c.askedEmpty) { c.askedEmpty=true; sfx('no');ui.toast('No queda pan en el mostrador. ¡A hornear!'); }
+    if(!c.askedEmpty) { c.askedEmpty=true; sfx('no');RIN?.dice('No queda <b>ni una miga.</b> ¡Al horno!',{cara:'wow'}); }
     return;
   }
   const loafFor=k=>R.shelf[k][pickIdx??R.shelf[k].length-1] || R.shelf[k].at(-1);
@@ -1101,7 +1085,7 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
   if(!service && !byMiga && !gift && ((!CFG.fastSale && (!routine||!stock.includes(id)))||(!stock.includes(id)&&!stock.some(k=>offerFor(S,R,c,k,quote(k),loafFor(k)).allowed)))) {
     return counterSale(S,R,c,CFG.relax,
       quote,
-      result=>serve(c,false,pickIdx,false,result),prepare);
+      result=>serve(c,false,pickIdx,false,result),prepare,pan,showWant);
   }
   if(!service && !byMiga && !gift && routine && stock.includes(id)){
     service={quick:true,extra:1,id};
@@ -1115,7 +1099,7 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
   recordDemand(c,!R.shelf[c.want]?.length);
   c.alt = id!==c.want; c.want=id;
   const lv = S.prices[id] ?? 1, li = pickIdx != null && R.shelf[id][pickIdx] ? pickIdx : c.olor && R.shelf[id].some(l => l.ol === c.olor) ? R.shelf[id].findLastIndex(l => l.ol === c.olor) : R.shelf[id].length - 1, loaf = R.shelf[id][li];
-  if (gift) { R.shelf[id].splice(li, 1); refreshBaskets(); c.bought = true; c.st = 'served'; c.t = 0; ui.unanchor(c.bub); c.bub = null; pan.act('give'); pan.say('happy', 1.5); c.ch.act('joy'); c.ch.say('wow', 1.8); sfx('heart'); ui.float('♥ regalo', c.ch.x, 2.3, c.ch.z, 'heart'); addRep(3 + loaf.q); if (c.nb) { gainPts(c.nb, 3); say(c, '¿Para mí? ¡Ay, qué detalle!', 1900); } else say(c, '¡Invita la casa! Volveré con toda la familia.', 1900); cnt('gifts'); save(); return; }
+  if (gift) { R.shelf[id].splice(li, 1); refreshBaskets(); c.bought = true; c.st = 'served'; c.t = 0; ui.unanchor(c.bub); c.bub = null; pan.act('give'); pan.say('happy', 1.5); c.ch.act('joy'); c.ch.say('wow', 1.8); sfx('heart'); ui.float('♥ regalo', c.ch.x, 2.3, c.ch.z, 'heart'); addRep(3 + loaf.q); if (service?.bulto) c.loaf = c.ch.bag = service.bulto; if (c.nb) { gainPts(c.nb, 3); say(c, '¿Para mí? ¡Ay, qué detalle!', 1900); } else say(c, '¡Invita la casa! Volveré con toda la familia.', 1900); cnt('gifts'); save(); return; }
   if (lv === 2 && !service?.perfect && Math.random() < (loaf.q < 3 ? 0.45 : 0.12)) { say(c, CARO[Math.floor(Math.random() * CARO.length)]); c.ch.act('sad'); R.today.lost++; c.st = 'served'; c.t = 0.3; ui.unanchor(c.bub); c.bub = null; sfx('no'); return; }
   R.shelf[id].splice(li, 1); refreshBaskets();
   const hot = R.antojo === id, ofe = R.oferta === id; const price = dealPrice(S,R,id,loaf,priceOf,toqueK);
@@ -1158,12 +1142,13 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
   } ui.setMoney(S.money, true);
   ui.float(`+${price}${tip ? ` <small>+${tip}</small>` : ''}${loaf.tq ? ` <small>${ITEMS[loaf.tq].toque.n}</small>` : ''}`, -1.9, 1.9, ch.z, ''); if (loaf.q === 3) burst('crumb', ch.x, 1.3, ch.z, 6);
   // el pan salta de la cesta a su bolsa de papel; las piezas largas asoman por arriba
-  const bk = W.basketGroups.find(b => b.shown === id) || W.basketGroups[2], from = new THREE.Vector3(); bk.g.getWorldPosition(from);
+  if (service?.bulto) c.loaf = ch.bag = service.bulto;
+  else { const bk = W.basketGroups.find(b => b.shown === id) || W.basketGroups[2], from = new THREE.Vector3(); bk.g.getWorldPosition(from);
   const fl = makeBread(id, loaf.burnt ? 1 : 0); fl.scale.setScalar(0.55);garnish(fl,loaf); scene.add(fl); flying.push({ o: fl, from: [from.x, from.y + 0.2, from.z], to: ch, t: 0, done: () => {
     const bag = new THREE.Group(), long = ['barra', 'semillas', 'nueces', 'chapata'].includes(id);
-    const bm = new THREE.Mesh(GG.zbox(0.2,0.26,0.13,1,1), bagMat()); bm.castShadow = true; bm.frustumCulled = false; bag.add(bm);
+    pieza('bolsapan', { parent: bag }).frustumCulled = false;
     if (long) { const b = makeBread(id, loaf.burnt ? 1 : 0); b.scale.setScalar(0.42);garnish(b,loaf); b.rotation.z = Math.PI / 2 - 0.15; b.position.set(0.01, 0.14, 0); bag.add(b); }
-    bag.userData.bag = true; ch.coge(bag,1,[0,-.06,.02]); c.loaf = ch.bag = bag; ch.pop(3); sfx('pop'); } });
+    bag.userData.bag = true; ch.coge(bag,1,[0,-.06,.02]); c.loaf = ch.bag = bag; ch.pop(3); sfx('pop'); } }); }
   // la caja: cajón, visor y, si despacha Pan, el cobro a tiempo
   W.regOpen=1;tillTotal(W,price+tip);
   W.tipFill.scale.y = Math.min(1, 0.05 + R.today.tips / 45); W.tipFill.position.y = 0.01 + 0.13 * W.tipFill.scale.y;
@@ -1194,56 +1179,22 @@ function serve(c, byMiga = false, pickIdx = null, gift = false, service=null) {
   }
   checkLogros(); save();
 }
-function bagMat() { return gmat('#d9b98a',{rough:.9}); }
-const groupsOf = (id) => { const m = new Map(); (R.shelf[id] || []).forEach((l, i) => { const k = (l.burnt ? 'b' : l.old ? 'o' + l.q : 'q' + l.q) + (l.tq || '') + (l.crisp?'v':'') + (l.signature||'')+(l.finish||'')+(l.cut||''); if (!m.has(k)) m.set(k, { l, n: 0, idx: i }); const g = m.get(k); g.n++; g.idx = i; }); return [...m.values()].sort((a, b) => (b.l.burnt ? 0 : b.l.q + (b.l.old ? -0.5 : 0)) - (a.l.burnt ? 0 : a.l.q + (a.l.old ? -0.5 : 0))); };
+const groupsOf = (id) => { const m = new Map(); (R.shelf[id] || []).forEach((l, i) => { const k = (l.burnt ? 'b' : l.old ? 'o' + l.q : 'q' + l.q) + (l.tq || '') + (l.crisp?'v':'') + (l.signature||'')+(l.finish||'')+(l.cut||''); if (!m.has(k)) m.set(k, { k, l, n: 0, idx: i }); const g = m.get(k); g.n++; g.idx = i; }); return [...m.values()].sort((a, b) => (b.l.burnt ? 0 : b.l.q + (b.l.old ? -0.5 : 0)) - (a.l.burnt ? 0 : a.l.q + (a.l.old ? -0.5 : 0))); };
 // La etiqueta y el precio corresponden a una pieza del lote elegido.
+/** Lo que distingue a unos panes de otros de su misma clase, para el cartón. */
+const enCarton=id=>groupsOf(id).slice(0,4).map(g=>({...g,id,precio:dealPrice(S,R,id,g.l,priceOf,toqueK),rasgo:[g.l.burnt?'Muy tostado':g.l.old?'De ayer':textures[styleOf(g.l)],!g.l.burnt&&g.l.tq&&ITEMS[g.l.tq].toque.n].filter(Boolean).join(' · ')}));
 function openBasket(id,cust=null){
-  const gs=groupsOf(id);
-  if(!gs.length)return;
-  sfx('page');
-  const b=BREADS[id],name=cust?.nb?NEIGH[cust.nb].n:'',comp=!!S.up.huerto;
-  const visit=R.today.visit;
-  const reserve=!cust&&visit&&!visit.done&&!visit.missed&&!R.today.pin&&id===visit.bread;
-  const need=cust?desire(S,R,cust).wish:reserve?visit.need:null;
-  const fits=l=>need&&!l.old&&!l.burnt&&styleOf(l)===need;
-  const note=cust?('Para '+(name||'el cliente')+' · '+textures[need]):reserve?
-    ('Visita de '+NEIGH[visit.who].n+' · '+textures[need]):'En el mostrador';
-  const face=cust?.nb||(reserve&&visit.who);
-  const title=cust?'Elige una pieza':b.n;
-  const rows=gs.map(({l,n},i)=>{
-    const price=dealPrice(S,R,id,l,priceOf,toqueK);
-    const traits=[l.burnt?'Muy tostado':l.old?'De ayer':textures[styleOf(l)],!l.burnt&&l.cut,
-      l.signature&&'Firma +'+(l.signature===true?2:l.signature),l.tq&&ITEMS[l.tq].toque.n].filter(Boolean);
-    const hold=reserve&&!l.burnt;
-    const bag=S.duckBag||0;
-    const reuse=`<div class="reuse"><button data-duck="${i}" ${bag>=6?'disabled':''}>Patos · ${bag}/6</button>
-      <button data-bin="${i}">${comp?'Al compost':'Al cubo'}</button></div>`;
-    const controls=cust?`<div class="batch-actions"><button class="btn sm main" data-give="${i}">Vender</button>
-        <button class="gift-loaf" data-gift="${i}">Regalar ♥</button></div>`:
-      hold?`<div class="batch-actions"><button class="btn sm main" data-hold="${i}">Reservar</button>
-        <details><summary>Otros usos</summary>${reuse}</details></div>`:reuse;
-    return `<article class="loaf-lot${fits(l)?' matches':''}">
-      <div class="lot-picture${l.burnt?' burned':l.old?' yesterday':''}"><img alt="" data-pan="${id}" src="${ICON[id]}"><span>×${n}</span></div>
-      <div class="lot-description">
-        ${fits(l)?'<small>Su textura favorita</small>':''}
-        <b>${traits.join(' · ')}</b>
-        <span>${!l.burnt?`<i aria-label="${l.q} estrellas">${'★'.repeat(l.q)}</i>`:''}${price} ${coin}</span>
-      </div>${controls}
-    </article>`;
-  }).join('');
-  const sh=ui.modal(`<button class="x">✕</button>
-    <header class="folio-head">${face?`<img src="${portrait(face,'happy')}" alt="">`:basket}<div><small>${note}</small>
-      <h2>${title}${cust?' · '+b.n:''}</h2></div></header>
-    <section class="lot-list">${rows}</section>`,'paper basket-view');
-  sh.querySelector('.x').onclick = () => ui.closeModal();
-  sh.querySelectorAll('[data-hold]').forEach(x=>x.onclick=()=>{togglePin(id,gs[x.dataset.hold].l);ui.closeModal();ui.toast('Guardado para '+NEIGH[R.today.visit.who].n+'.','good');});
-  sh.querySelectorAll('[data-give]').forEach(x => x.onclick = () => { ui.closeModal(); serve(cust, false, gs[x.dataset.give].idx); });
-  sh.querySelectorAll('[data-gift]').forEach(x => x.onclick = () => { ui.closeModal(); serve(cust, false, gs[x.dataset.gift].idx, true); });
-  const take = (i) => { const g = gs[i]; R.shelf[id].splice(g.idx, 1); refreshBaskets(); const bk = W.basketGroups.find(q => q.shown === id) || W.basketGroups[2], from = new THREE.Vector3(); bk.g.getWorldPosition(from); const fl = makeBread(id, g.l.burnt ? 1 : g.l.tone || 0); fl.scale.setScalar(0.5); scene.add(fl); return { g, from: [from.x, from.y + 0.2, from.z], fl }; };
-  sh.querySelectorAll('[data-bin]').forEach(x => x.onclick = () => { const t = take(x.dataset.bin); ui.closeModal(); W.binOpen = 1.1; pan.yawTo = Math.atan2(W.binPos[0] - pan.x, W.binPos[2] - pan.z); pan.act('give');
-    flying.push({ o: t.fl, from: t.from, to: { x: W.binPos[0], z: W.binPos[2] }, off: 0, ty: 0.75, t: 0, done: () => { sfx('place'); burst('crumb', W.binPos[0], 0.9, W.binPos[2], 8); if (comp) { S.compost = (S.compost || 0) + 1; sfx('good'); ui.float('al compost', W.binPos[0], 1.5, W.binPos[2], 'star'); burst('leaf', W.binPos[0], 1.2, W.binPos[2], 3, { color: 0x7ccf7f }); } else { S.rep = Math.max(0, S.rep - 1); updRep(); cnt('trash'); pan.act('sad'); sfx('meh'); ui.float('−1 ♥  tirar pan da pena', W.binPos[0], 1.6, W.binPos[2]); burst('dust', W.binPos[0], 0.8, W.binPos[2], 6, { color: 0x9a8a80 }); } save(); } }); });
-  sh.querySelectorAll('[data-duck]').forEach(x => x.onclick = () => { const t = take(x.dataset.duck); ui.closeModal(); S.duckBag = (S.duckBag || 0) + 1; pan.act('give'); flying.push({ o: t.fl, from: t.from, to: pan, off: 0, ty: 0.7, t: 0, done: () => { sfx('pick'); ui.float(`bolsa de los patos: ${S.duckBag}`, pan.x, 2, pan.z, 'star'); save(); } }); });
-  ui.onKey = (k) => { if (k === 'q') ui.closeModal(); };
+  if(faena.a||!R.shelf[id]?.length)return;
+  if(cust)return elegirPieza(S,R,cust,{id,grupos:enCarton(id),relax:CFG.relax,pan,otraVez:showWant,da:(idx,gift,service)=>serve(cust,false,idx,gift,service)});
+  const v=R.today.visit,bi=W.basketGroups.findIndex(b=>b.shown===id),z=(W.baskets[bi]||W.baskets[2]).z;
+  const abre=()=>revisa({pan,z,gente:R.cust.map(c=>c.ch),grupos:()=>enCarton(id),para:v&&!v.done&&!v.missed&&!R.today.pin&&id===v.bread?{nb:v.who,vale:l=>!l.old&&!l.burnt&&styleOf(l)===v.need}:null,patos:()=>S.duckBag||0,compost:!!S.up.huerto,
+    hace(que,l){
+      if(que==='guarda')return togglePin(id,l);
+      const L=R.shelf[id],i=L.indexOf(l);if(i>=0)L.splice(i,1);refreshBaskets();
+      if(que==='pato')S.duckBag=(S.duckBag||0)+1;else if(S.up.huerto)S.compost=(S.compost||0)+1;else{S.rep=Math.max(0,S.rep-1);updRep();cnt('trash');RIN?.dice('Tirar pan <b>da pena.</b>',{cara:'sad',ms:2200});}
+      save();
+    }});
+  if(Math.hypot(pan.x+.95,pan.z-z)>3)cambia(()=>{pan.x=-.95;pan.z=clamp(z,-5,-.7);abre();});else abre();
 }
 // ---------- Don Espino y los patos ----------
 let espino = null;
@@ -2994,7 +2945,7 @@ const veces = matchMedia('(pointer:coarse)');
 function montarCapa() {
   montar({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hora: () => R ? R.time / 60 : 9.5, tactil: () => veces.matches,
     sitio: (o) => toScreen(o.x, 1.1, o.z), pedido: orderState, joy: () => joy, teclas: keys,
-    visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !counter && !photo && !fittingRoom && !toma.a && !document.body.classList.contains('faena-limpia') });
+    visible: () => mode === 'play' && !!R && !$('#hud').classList.contains('hide') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.in-hornada') && !photo && !fittingRoom && !toma.a && !document.body.classList.contains('faena-limpia') });
   montarOficio({ get S() { return S; }, get R() { return R; }, get pan() { return pan; }, ui, hit, guarda: save, get relax() { return CFG.relax; }, get conmuta() { return CFG.toggleHold; } });
   montaOlores({ anda: (p) => nav.walk(p), andado: 0, get S() { return S; }, get R() { return R; }, pan, ui, hit, guarda: save, get relax() { return CFG.relax; }, get conmuta() { return CFG.toggleHold; }, get busca() { return S.tut >= 7 && canNavigate() && !R.carry && !R.zone; }, fin: finOler });
   montarEnseres(); montarBocadillos(); montarRincon(); montarAromas(() => S); montarVaho(); montarRepisa(); montarLetrero(); montarTelon(); montarVestidor(); pintarCapa.quieta=reposo; porEncima(pintarCapa);
@@ -3040,7 +2991,7 @@ function guideFrame() {
   guide.classList.toggle('hide', !visible);
   if (mode === 'play') {
     timers(S,R,byOven(),CFG.relax||CFG.safeHeat||R.air.keep);
-    $('#bell').classList.toggle('hide',!(R.bell && R.spawns.length && R.time<T_LAST && !R.brb && !R.zone && shelfCount()));
+    $('#bell').classList.toggle('hide',!((R.bell||sonando()) && R.spawns.length && R.time<T_LAST && !R.brb && !R.zone && shelfCount()));
     const run=$('#run'),count=R.hotRun||0;
     run.classList.toggle('hide',!count);
     if(run.dataset.n!==String(count)){
@@ -3090,7 +3041,6 @@ function updatePlay(dt) {
   if (R.zone && zoneCh[R.zone]) for (const zc2 of zoneCh[R.zone]) { zc2.lookAt = zc2.sit ? null : pan; updateChar(zc2, dt); }
   if (quieto && !ui.modalOpen && !ui.dialogOpen && !toma.a) { updateCustomers(dt); pressE = false; ui.prompt(null); marker.visible = false; return; }
   if (busy) {
-    if(counter){counter.tick(dt);updateChar(counter.c.ch,dt);}
     if(speaking && speaking.ch!==espino)updateChar(speaking.ch,dt);
     if(toma.a){for(const v of toma.a.vivos)if(v!==pan)updateChar(v,dt);if(!toma.a.quieto)for(const c of R.cust)if(!toma.a.vivos.has(c.ch))updateChar(c.ch,dt);}
     ui.prompt(null);pressE=false;return;
@@ -3257,12 +3207,12 @@ function ffWhy() {
 }
 let drawTime=0;
 function stillMenu(){
-  return (mode==='play'||mode==='summary') && ui.modalOpen && ui.holdWorld && !ui.dialogOpen && !counter && !photo && !R.decor;
+  return (mode==='play'||mode==='summary') && ui.modalOpen && ui.holdWorld && !ui.dialogOpen && !photo && !R.decor;
 }
 function drawFrame(){
   moverCapa(drawTime);
   const frozenView=stillMenu(),active=boca.i>=0||!!PORTADA||!!photo||pan.speed>.1;
-  const lead=counter?.c.ch || speaking?.ch;
+  const lead=speaking?.ch;
   if(!frozenView&&mode!=='knead'){
     const distance=camera.position.distanceTo(camTarget);
     const pixels=renderer.domElement.height*camera.projectionMatrix.elements[5]/(2*distance);
@@ -3314,7 +3264,7 @@ function frame(dt) {
   const focus = tm ? { ...tm.foco } : fittingRoom ? (fittingPortrait
     ? {x:pan.x,z:pan.z+1.15,y:-.88}
     : {x:pan.x+Math.min(1.45,innerWidth/innerHeight*.84),z:pan.z,y:-.04})
-    : speaking ? speaking.focus : counter ? counter.focus : photo ? { x:pan.x, z:pan.z, y:pan.root.position.y-.12 } : frame.df ? frame.df : inHome ? { x: clamp(pan.x, zc[0], zc[1]), z: clamp(pan.z - 0.5, zc[2], zc[3]) } : mode === 'reveal' && R.reveal[0] ? { x: clamp(UPG[R.reveal[0]].at[0], -11, 11), z: clamp(UPG[R.reveal[0]].at[2], -3.4, 8) } : mode === 'title' ? { x: 0, z: 0.5 } : mode === 'knead' ? { x: 0.0, z: -4.5 } : ui.dialogOpen && cur?.cust ? { x: -2, z: cur.cust.ch.z + 0.3 } : { x: clamp(pan.x + (pan.vx || 0) * 0.32, -18.5, 18.5), z: clamp(pan.z + (pan.vz || 0) * 0.22 + (inside ? -0.6 : 0.2), -3.4, 10.5) };
+    : speaking ? speaking.focus : photo ? { x:pan.x, z:pan.z, y:pan.root.position.y-.12 } : frame.df ? frame.df : inHome ? { x: clamp(pan.x, zc[0], zc[1]), z: clamp(pan.z - 0.5, zc[2], zc[3]) } : mode === 'reveal' && R.reveal[0] ? { x: clamp(UPG[R.reveal[0]].at[0], -11, 11), z: clamp(UPG[R.reveal[0]].at[2], -3.4, 8) } : mode === 'title' ? { x: 0, z: 0.5 } : mode === 'knead' ? { x: 0.0, z: -4.5 } : ui.dialogOpen && cur?.cust ? { x: -2, z: cur.cust.ch.z + 0.3 } : { x: clamp(pan.x + (pan.vx || 0) * 0.32, -18.5, 18.5), z: clamp(pan.z + (pan.vz || 0) * 0.22 + (inside ? -0.6 : 0.2), -3.4, 10.5) };
   if(inside && !R?.decor && !ui.dialogOpen && !ui.modalOpen && mode==='play' && innerWidth<innerHeight*.9 && R.slots.some(c=>c?.bub)){
     // En vertical, dejar un margen junto al mostrador para el pedido.
     focus.x-=1.39*clamp((.9-pan.x)/1.5,0,1)*clamp((pan.x+4.8)/1.8,0,1);
@@ -3334,7 +3284,7 @@ function frame(dt) {
   // Bajo techo: la corteza del obrador se levanta y la cámara mira desde arriba.
   const bajo = cam.libre?.cerrado ? false : tm ? tm.bajo : !R?.zone && (mode === 'fiesta' ? false : mode === 'knead' ? true : mode === 'reveal' && R?.reveal?.[0] ? UPG[R.reveal[0]].at[2] < .6 && Math.abs(UPG[R.reveal[0]].at[0]) < 6.6 : speaking ? speaking.ch.z < 1.3 && Math.abs(speaking.ch.x) < 6.9 : pan.z < (W.corteza.abierta ? 1.85 : 1.35) && Math.abs(pan.x) < 6.95);
   frame.bajo = bajo;
-  cam.fueraTo = tm ? tm.fuera : R && !R.zone && !bajo && mode === 'play' && !speaking && !counter && !photo && !fittingRoom ? 1 : 0;
+  cam.fueraTo = tm ? tm.fuera : R && !R.zone && !bajo && mode === 'play' && !speaking && !photo && !fittingRoom ? 1 : 0;
   if (cam.fueraTo && !tm) { focus.x = clamp(focus.x, -20.5, 20.5); focus.z = Math.min(focus.z, 9.4) - .9; }
   if(toma.a?.corte){frame.snap=true;toma.a.corte=false;}
   updateCamera(dt, focus, frame.snap); if (frame.snap) W.corteza.seco = true; frame.snap = false;
@@ -3356,14 +3306,14 @@ function frame(dt) {
   updateWorld(dt, hour, { rain:llueve,lluvia:llueve,gentle:reduced(),wind: R?.weather === 'viento'&&!alli, baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: PORTADA?.lumbre ?? R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });
   // flecha del tutorial sobre el sitio al que toca ir, sonido ambiente y música más baja al hablar
   if(!frame.sub)guideFrame(); if (lejos !== (R?.zone || null)) acerca(R?.zone || null);
-  if(photo || counter || ui.dialogOpen || K || cam.libre) marker.visible=false;
+  if(photo || ui.dialogOpen || K || cam.libre) marker.visible=false;
   if (ui.dialogOpen !== frame.dk) { frame.dk = ui.dialogOpen; duck(frame.dk); }
   { const z = R?.zone || null, town = R && !z, free = !R || ['title', 'fiesta', 'letter'].includes(mode);
     audioScene({ free, inside: inside && !z, home: !!R?.inHome, zone: z, rain: llueve, wind: R?.weather === 'viento' && !alli, night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
     if (radio && town && inside && !S.radio?.off && mode === 'play') { radio.t = (radio.t || 3) - dt; radio.g.rotation.z = Math.sin(tSec * 9) * 0.03; if (radio.t < 0) { radio.t = 5 + Math.random() * 5; ui.unanchor(radio.note);radio.note=emote([RADIO_AT[0], RADIO_AT[1] + 0.55, RADIO_AT[2]], pick(['♪', '♫', '♪'])); } } else if (radio) radio.g.rotation.z = 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
   updateLife(dt, tSec, pan, { follow:R?.petted&&!R?.zone,away:R?.zone,rain: R?.weather === 'lluvia', night: light.night > 0.6 || (R && season().n === 'invierno'), onFlush: () => sfx('whoosh') });
-  if (R && mode !== 'title') { hornoHuele(); pasoOlores(dt); if (!toma.a) pasoRepisa(dt, tSec); pasoResto(dt); pasoSaca(dt, tSec); pasoAbuela(dt, pan, !R.zone && mode !== 'fiesta'); if (mode === 'play') pasoAvisos(dt), pasoAntojos(dt), pasoFalta(dt), pasoSueno(dt); }
+  if (R && mode !== 'title') { hornoHuele(); pasoOlores(dt); if (!toma.a) pasoRepisa(dt, tSec); pasoResto(dt); pasoCampana(dt); pasoSaca(dt, tSec); pasoAbuela(dt, pan, !R.zone && mode !== 'fiesta'); if (mode === 'play') pasoAvisos(dt), pasoAntojos(dt), pasoFalta(dt), pasoSueno(dt); }
   updateParticles(dt,!frame.sub);
   if(!frame.sub){
     if(speaking)ui.reaction?.(speaking.ch);

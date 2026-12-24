@@ -21,6 +21,7 @@ import {domingosChecks} from './domingos-checks.mjs';
 import {verbenaChecks,tombolaChecks,feriaDedo} from './verbena-checks.mjs';
 import {albaChecks} from './alba-checks.mjs';
 import {obrasChecks,veladaChecks,dormidosChecks} from './noche-checks.mjs';
+import {mostradorChecks,atiende} from './mostrador-checks.mjs';
 import {amasa,aMaquina,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -59,8 +60,7 @@ const pruebas={
   await check('Lana llega',()=>game.R.slots.some(c=>c?.st==='wait'));
   await p.click('#next-stop');await step(1.8);
   for(let i=0;i<16 && await p.evaluate(()=>game.ui.dialogOpen);i++)await press('e');
-  await p.locator('.counter-play button').filter({hasText:'Miel'}).click();
-  await step(.7);
+  const visto=await atiende(p);assert.ok(visto.fases.includes('unta'),'La primera venta se unta: '+visto.fases);await step(.7);
   await check('Primera venta, con la prima de vapor',()=>game.R.today.sold===1 && game.R.today.income===5);
  },
  async rutas({p,load,press,step,check}){
@@ -174,37 +174,7 @@ const pruebas={
   });
   assert.deepEqual(club,[9,75,['lazo','margarita','trenza']]);
  },
- async mostrador({p,load,press,step,check}){
-  await load();
-  await p.evaluate(()=>{
-    game.stock('barra',5);game.stock('hogaza',3);
-    game.R.spawns=[];
-    for(const id of ['barra','hogaza','barra','margarita']){
-      game.spawn();Object.assign(game.R.cust.at(-1),{want:id,wish:null});
-    }
-    game.step(21);game.serve(game.R.cust[0]);
-  });
-  await p.locator('.counter-play button').filter({hasText:'Miel'}).click();
-  await p.evaluate(()=>{game.step(.55);game.serve(game.R.cust[1]);});
-  await check('El segundo pedido es para regalo',()=>!!document.querySelector('.gift-knot'));
-  await p.evaluate(()=>{
-    for(let i=0;i<38&&!document.querySelector('.wrapped');i++)game.step(.04);
-  });
-  await press('Space');
-  await p.evaluate(()=>{
-    game.step(.2);const c=game.R.cust.find(c=>c.st==='wait');
-    game.serve(c);game.step(.1);
-  });
-  await check('El tercer cliente pide cambio',()=>!!document.querySelector('.change-total'));
-  const due=await p.evaluate(()=>game.R.cust.find(c=>c.st==='wait').request.change);
-  let balance=due;
-  for(const [key,n] of [['3',5],['2',2],['1',1]])while(balance>=n){await press(key);balance-=n;}
-  await check('Tres aciertos, propinazo y papeleta',()=>game.R.today.sold===3&&game.R.today.bestRun===3&&game.R.today.tips>=10&&game.S.fairground.stars===1);
-  await p.evaluate(()=>game.serve(game.R.cust.find(c=>c.st==='wait')));
-  await check('Ofrecer alternativas en vez de perder la venta',()=>!!document.querySelector('[data-game=suggest]'));
-  await press('1');await press('e');
-  await check('Venta directa',()=>game.R.today.sold===4&&game.R.hotRun===0);
- },
+ mostrador:mostradorChecks,
  alba:albaChecks,
  verbena:verbenaChecks,
  tombola:tombolaChecks,
