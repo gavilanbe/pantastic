@@ -1,4 +1,4 @@
-// Agrupamos únicamente mallas opacas fijas. Conservamos las referencias de W:
+// Agrupamos las mallas opacas compatibles. Conservamos las referencias de W:
 // puertas, cajones, obras, muebles, cosechas y luces siguen siendo modificables.
 import * as T from 'three';
 
@@ -17,29 +17,59 @@ export class Stage extends T.Scene {
   }
 }
 
-// Una pradera entera en una sola instancia seguía dibujándose al asomar
-// una flor. Cada parcela comparte geometría y material con sus vecinas.
-export function tileInstances(source,size,padding=0){
-  const cells=new Map(),group=new T.Group();
-  const a=source.instanceMatrix.array;
-  for(let i=0;i<source.count;i++){
-    const key=Math.floor(a[16*i+12]/size)+'/'+Math.floor(a[16*i+14]/size);
-    if(!cells.has(key))cells.set(key,[]);
-    cells.get(key).push(i);
+// Una orden por especie, con la misma selección por parcelas que haría
+// Three por separado. Estas plantas reciben sombras, pero no las proyectan.
+// Solo se suben matrices y colores cuando entra o sale alguna parcela.
+export function tileInstances(source, size, padding=0) {
+  if (source.castShadow) return source;
+  const cells = new Map(), attr = source.instanceMatrix, tint = source.instanceColor;
+  const a = attr.array, g = source.geometry;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  const local = new T.Matrix4(), sphere = new T.Sphere();
+  for (let i=0; i<source.count; i++) {
+    const key = Math.floor(a[16*i+12]/size)+'/'+Math.floor(a[16*i+14]/size);
+    if (!cells.has(key)) cells.set(key, { bounds: new T.Sphere(), ids: [] });
+    const cell = cells.get(key);
+    source.getMatrixAt(i, local);
+    cell.bounds.union(sphere.copy(g.boundingSphere).applyMatrix4(local));
+    cell.ids.push(i);
   }
-  const matrix=new T.Matrix4(),color=new T.Color();
-  for(const ids of cells.values()){
-    const patch=new T.InstancedMesh(source.geometry,source.material,ids.length);
-    ids.forEach((id,j)=>{
-      source.getMatrixAt(id,matrix);patch.setMatrixAt(j,matrix);
-      if(source.instanceColor){source.getColorAt(id,color);patch.setColorAt(j,color);}
+  const patches = source.patches = [];
+  for (const {bounds, ids} of cells.values()) {
+    bounds.radius += padding;
+    const matrices = new Float32Array(ids.length*16);
+    const colors = tint && new Float32Array(ids.length*3);
+    ids.forEach((id, i) => {
+      matrices.set(a.subarray(id*16,id*16+16),i*16);
+      if (colors) colors.set(tint.array.subarray(id*3,id*3+3),i*3);
     });
-    patch.castShadow=source.castShadow;patch.receiveShadow=source.receiveShadow;
-    patch.matrixAutoUpdate=false;
-    patch.computeBoundingSphere();patch.boundingSphere.radius+=padding;
-    group.add(patch);
+    patches.push({bounds, matrices, colors, visible: null});
   }
-  return group;
+  source.computeBoundingSphere();
+  attr.setUsage(T.DynamicDrawUsage);
+  tint?.setUsage(T.DynamicDrawUsage);
+  source.intersectsFrustum = function(frustum) {
+    let changed = false;
+    for (const patch of patches) {
+      const visible = frustum.intersectsSphere(sphere.copy(patch.bounds).applyMatrix4(this.matrixWorld));
+      if (patch.visible !== visible) { patch.visible = visible; changed = true; }
+    }
+    if (changed) {
+      let count = 0;
+      for (const p of patches) if (p.visible) {
+        a.set(p.matrices,count*16);
+        if (tint) tint.array.set(p.colors,count*3);
+        count += p.matrices.length/16;
+      }
+      this.count = count;
+      if (count) {
+        attr.needsUpdate = true;
+        if (tint) tint.needsUpdate = true;
+      }
+    }
+    return this.count > 0;
+  };
+  return source;
 }
 
 function liveObjects(world){
@@ -253,18 +283,23 @@ let aLaVista=null;
 // Cuando WebGL admite varios dibujos por llamada, enviar juntas las piezas
 // fijas del mismo material. Cada molde se copia una vez. Los bloques siguen
 // tomando la decisión de visibilidad y las sombras usan sus propias siluetas.
-export function batchVillage(scene, renderer) {
+export function batchVillage(scene, renderer, zones) {
   if (!renderer.extensions.has('WEBGL_multi_draw')) return;
   const sets = new Map();
   for (const cell of blocks) for (const o of cell.children) {
     const m = o.material, g = o.geometry;
-    if (cell.zona || !m.userData.pieza || m.userData.noPack || o.castShadow ||
-        !o.receiveShadow || !g.index || !g.attributes.aDat || g.attributes.aLuz) continue;
+    if (m.userData.noPack || o.castShadow || !o.receiveShadow || !g.index) continue;
+    if (!m.userData.paintBatch && !m.userData.sway && !(m.userData.pieza && g.attributes.aDat && !g.attributes.aLuz)) continue;
     if (!sets.has(m)) sets.set(m, []);
     sets.get(m).push(o);
   }
   for (const [material, list] of sets) {
     if (list.length < 6) continue;
+    // Algunas plantas del mismo material pueden usar atributos diferentes.
+    const attrs = list[0].geometry.attributes;
+    if (list.some(({geometry:g}) => Object.keys(attrs).some(k =>
+      !g.attributes[k] || g.attributes[k].itemSize !== attrs[k].itemSize ||
+      g.attributes[k].normalized !== attrs[k].normalized))) continue;
     const ids = new Map();
     let vertices = 0, indices = 0;
     for (const {geometry:g} of list) if (!ids.has(g)) {
@@ -281,6 +316,8 @@ export function batchVillage(scene, renderer) {
     batch.frustumCulled = batch.perObjectFrustumCulled = batch.sortObjects = false;
     batch.matrixAutoUpdate = batch.matrixWorldAutoUpdate = false;
     batch.receiveShadow = true;
+    batch.visible = false;
+    batch.onScreenCount = 0;
     for (const g of ids.keys()) ids.set(g, batch.addGeometry(g));
     for (const o of list) {
       const cell = o.parent, id = batch.addInstance(ids.get(o.geometry));
@@ -292,6 +329,125 @@ export function batchVillage(scene, renderer) {
     scene.add(batch);
   }
   lastZ = null;
+  const lotes = [], taken = new WeakSet();
+  bindBatches(scene, lotes);
+  const add = (root, zone) => {
+    const groups = new Map(), visit = o => collectMobile(o, groups, taken);
+    if (zone) root.traverse(visit);
+    else root.traverseVisible(visit);
+    for (const pieces of groups.values()) {
+      if (pieces.length < 6) continue;
+      const batch = mobileBatch(pieces);
+      for (const o of pieces) taken.add(o);
+      scene.add(batch.lote);
+      lotes.push({...batch, zone});
+    }
+  };
+  add(scene, null);
+  for (const {o, k} of zones) if (!o.visible) add(o, k);
+  // El interior de las casas y el campo se cargan después del primer dibujo.
+  return add;
+}
+// Cada pieza móvil conserva su sitio en el árbol, sus controles y sus
+// materiales. En la pasada de dibujo se agrupan solo las hojas compatibles.
+function collectMobile(o, grupos, taken) {
+  if (!o.isMesh || taken.has(o) || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh ||
+      o.children.length || o.layers.mask !== 1 || o.renderOrder || o.customDepthMaterial ||
+      !o.frustumCulled || o.morphTargetInfluences || o.onBeforeRender !== T.Object3D.prototype.onBeforeRender) return;
+  const m = o.material, g = o.geometry;
+  if (!m.isMeshStandardMaterial || m.transparent || m.side !== T.FrontSide || m.flatShading ||
+      m.map || m.alphaMap || m.alphaTest || m.polygonOffset || !m.depthWrite || !m.colorWrite ||
+      m.vertexColors || m.emissive.getHex() || m.userData.noPack || m.userData.sway ||
+      !m.userData.finish || !g.index || !g.attributes.normal || g.attributes.aLuz ||
+      g.drawRange.count !== Infinity || o.matrixWorld.determinant() <= 0) return;
+  const pieza = !!m.userData.pieza;
+  if (pieza ? !g.attributes.aDat || !g.attributes.aCol || !m.customProgramCacheKey().startsWith('pz')
+            : !m.customProgramCacheKey().startsWith('ps')) return;
+  const k = [pieza ? m.id : 'liso', +o.castShadow, +o.receiveShadow,
+    !!m.userData.crudo, !!m.userData.finish.post].join('/');
+  if (!grupos.has(k)) grupos.set(k, []);
+  grupos.get(k).push(o);
+}
+
+function mobileBatch(piezas) {
+  const original = piezas[0].material, liso = !original.userData.pieza;
+  const m = original.clone();
+  m.customProgramCacheKey = original.customProgramCacheKey;
+  m.onBeforeCompile = original.onBeforeCompile;
+  if (liso) { m.userData.paintBatch = true; m.color.set(0xffffff); }
+  else m.color = original.color;
+  const formas = new Map(), entradas = [];
+  let nv = 0, ni = 0;
+  for (const o of piezas) {
+    const g = o.geometry, mat = o.material, rim = mat.userData.finish.rim;
+    const clave = liso ? [g.id, mat.roughness, mat.metalness, rim].join('/') : g.id;
+    if (!formas.has(clave)) {
+      const a = g.attributes, geo = new T.BufferGeometry();
+      geo.setIndex(g.index);
+      for (const nom of liso ? ['position','normal'] : ['position','normal','aCol','aDat']) geo.setAttribute(nom,a[nom]);
+      if (liso) {
+        const f = new T.BufferAttribute(new Float32Array(3 * a.position.count), 3);
+        for (let j = 0; j < f.count; j++) f.setXYZ(j, mat.roughness, mat.metalness, rim);
+        geo.setAttribute('surfaceFinish', f);
+      }
+      formas.set(clave, geo);
+      nv += a.position.count; ni += g.index.count;
+    }
+    entradas.push({ o, g, mat, clave, color: liso ? mat.color.clone() : null,
+      metal: mat.metalness, rugoso: mat.roughness, matriz: new T.Matrix4(),
+      materialVersion: mat.version, version: g.attributes.position.version,
+      normalVersion: g.attributes.normal.version });
+  }
+  const lote = new T.BatchedMesh(piezas.length, nv, ni, m);
+  lote.matrixAutoUpdate = lote.matrixWorldAutoUpdate = lote.frustumCulled = lote.sortObjects = false;
+  lote.castShadow = piezas[0].castShadow; lote.receiveShadow = piezas[0].receiveShadow;
+  for (const [k, g] of formas) formas.set(k, lote.addGeometry(g));
+  for (const e of entradas) {
+    e.id = lote.addInstance(formas.get(e.clave));
+    lote.setMatrixAt(e.id, e.matriz.copy(e.o.matrixWorld));
+    if (liso) lote.setColorAt(e.id,e.color);
+  }
+  return {lote, entradas};
+}
+
+function bindBatches(scene, lotes) {
+  const ocultas = [];
+  // El renderer llama a este paso después de actualizar las matrices y
+  // antes de calcular la visibilidad desde la cámara y desde el sol.
+  scene.onBeforeRender = () => {
+    for (const {lote, entradas, zone} of lotes) {
+      if (aLaVista !== zone) { lote.visible = false; continue; }
+      let n = 0;
+      for (const e of entradas) {
+        const {o,g,mat,id} = e;
+        let activo = o.visible && o.geometry === g && o.material === mat && mat.visible &&
+          o.layers.mask === 1 && !o.children.length && !o.renderOrder && !o.customDepthMaterial &&
+          o.castShadow === lote.castShadow && mat.version === e.materialVersion &&
+          o.receiveShadow === lote.receiveShadow && !mat.transparent && !mat.emissive.r &&
+          !mat.emissive.g && !mat.emissive.b && mat.roughness === e.rugoso &&
+          mat.metalness === e.metal && g.drawRange.count === Infinity &&
+          g.attributes.position.version === e.version && g.attributes.normal.version === e.normalVersion;
+        if (activo) {
+          let p = o.parent;
+          while (p && p.visible && p !== scene) p = p.parent;
+          activo = p === scene;
+        }
+        if (activo && !e.matriz.equals(o.matrixWorld)) {
+          if (o.matrixWorld.determinant() <= 0) activo = false;
+          else lote.setMatrixAt(id, e.matriz.copy(o.matrixWorld));
+        }
+        lote.setVisibleAt(id, activo);
+        if (!activo) continue;
+        if (e.color && !e.color.equals(mat.color)) lote.setColorAt(id, e.color.copy(mat.color));
+        n++; o.visible = false; ocultas.push(o);
+      }
+      lote.visible = n > 0;
+    }
+  };
+  scene.onAfterRender = () => {
+    for (const o of ocultas) o.visible = true;
+    ocultas.length = 0;
+  };
 }
 /** Solo se dibujan los bloques de la zona en la que se está. */
 export function zonaALaVista(zona){aLaVista=zona;lastZ=null;}
@@ -308,7 +464,12 @@ export function frameScenery(camera,z,k){
     block.visible=block.zona===undefined?!aLaVista:block.zona===aLaVista;
     if(block.visible)block.visible=onScreen(block.bounds,z,k);
     if(block.piezas && (antes||block.visible))for(const o of block.piezas){
-      o.batch.setVisibleAt(o.id,block.visible&&frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k));
+      const show=block.visible&&frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k);
+      if (o.batch.getVisibleAt(o.id) !== show) {
+        o.batch.setVisibleAt(o.id,show);
+        o.batch.onScreenCount += show ? 1 : -1;
+        o.batch.visible = o.batch.onScreenCount > 0;
+      }
     }
     if(block.visible)for(const o of block.children)o.visible=frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k);
   }

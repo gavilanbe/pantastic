@@ -3400,7 +3400,14 @@ async function boot(art) {
   initGfx(document.getElementById('c')); initParticles();
   delete opening.dataset.problem;
   await checkpoint('graphics');
-  await buildWorld(checkpoint); aparta(); batchVillage(scene, renderer); abreHogar(W).catch(() => {}); abreMolino(W).catch(() => {});
+  await buildWorld(checkpoint);
+  aparta();
+  const agrupa = batchVillage(scene, renderer, lejanos);
+  abreHogar(W).then(() => {
+    agrupa?.(W.home.g, 'home');
+    if (W.fonda?.g) agrupa?.(W.fonda.g, 'fonda');
+  }, () => {});
+  abreMolino(W).then(() => agrupa?.(W.molino.g, 'molino'), () => {});
   if(!art?.extra?.face?.pan)await abreHogar(W).catch(()=>{});
   prepareUI(art);
   initVida({ get relax(){return CFG.relax;}, get S() { return S; }, get R() { return R; }, pan, face, pick, lvl, hit, emote, vecino: (nb) => nbChar[nb], talk, letter, travel, gainPts, addRep, cnt, save, checkLogros, refreshBaskets, takeE: () => { const e = pressE; pressE = false; return e; }, eDown: () => keys.has('e') || keys.has(' ') || keys.has('enter') || !!joy.e });

@@ -14,6 +14,49 @@ export async function performanceChecks({load,check}){
     return proxies.length>0&&proxies.every(o=>o.castShadow&&!o.layers.test(camera.layers)&&o.layers.test(sun.shadow.camera.layers))&&
       inside.some(b=>!out.includes(b))&&out.some(b=>!inside.includes(b))&&renderer.getContext().getError()===0;
   });
+  await check('Solo se dibujan lotes fijos con piezas a la vista',async()=>{
+    const {scene,renderer}=await import('./src/gfx.js');
+    const fixed=scene.children.filter(o=>o.isBatchedMesh&&!o.perObjectFrustumCulled);
+    if(!renderer.extensions.has('WEBGL_multi_draw'))return fixed.length===0;
+    if(!fixed.length)return false;
+    for(const [x,z] of [[-.7,5.5],[1,-3],[-13,6]]) {
+      game.tp(x,z);game.step(1);
+      const totals=new Map(fixed.map(o=>[o,0]));
+      for(const block of scene.children) if(block.piezas) for(const {batch,id} of block.piezas) {
+        if(!batch.getVisibleAt(id))continue;
+        if(!block.visible)return false;
+        totals.set(batch,totals.get(batch)+1);
+      }
+      if(!fixed.some(o=>o.visible)||fixed.some(o=>o.visible!==(totals.get(o)>0)))return false;
+    }
+    return true;
+  });
+  await check('Una pieza móvil recupera su material y su visibilidad si se interrumpe el dibujo',async()=>{
+    const {scene,camera,renderer,composer}=await import('./src/gfx.js');
+    if(!renderer.extensions.has('WEBGL_multi_draw'))return !scene.children.some(o=>o.isBatchedMesh);
+    const leaves=[];
+    scene.traverseVisible(o=>{if(o.isMesh&&!o.isBatchedMesh&&!o.children.length)leaves.push(o);});
+    const error=new Error('Corte de dibujo de prueba');
+    let grouped,restored=false;
+    const fake={properties:renderer.properties,setRenderTarget(){},setOpaqueSort(){},render(){
+      scene.onBeforeRender(renderer,scene,camera);
+      grouped=leaves.filter(o=>!o.visible);
+      throw error;
+    }};
+    try{composer.passes[0].render(fake);}catch(e){if(e!==error)throw e;restored=leaves.every(o=>o.visible);}
+    if(!restored||!grouped?.length)return false;
+    const mesh=grouped[0],mat=mesh.material;
+    mesh.material=mat.clone();
+    try{
+      scene.onBeforeRender(renderer,scene,camera);
+      if(!mesh.visible)return false;
+    }finally{
+      scene.onAfterRender(renderer,scene,camera);
+      mesh.material.dispose();mesh.material=mat;
+    }
+    game.fotograma();
+    return mesh.visible&&mesh.material===mat&&renderer.getContext().getError()===0;
+  });
   await check('Los panes recuperan su relieve al acercarse sin regenerar las cestas',async()=>{
     const {displayDetail}=await import('./src/display.js');
     const baskets=game.W.basketGroups;
@@ -45,10 +88,25 @@ export async function performanceChecks({load,check}){
     const {setSeason}=await import('./src/world.js');
     const {W}=game;
     setSeason({n:'invierno',ground:[1,1,1],wheat:'#abc234'});
-    const same=W.wheat.scale.y===.35&&W.wheat.children.length>1&&W.wheat.children.every(o=>
-      o.instanceColor&&o.material.color.getHex()===0xabc234&&o.receiveShadow);
+    const m=W.wheat;
+    const same=m.scale.y===.35&&m.patches.length>1&&m.instanceColor&&
+      m.material.color.getHex()===0xabc234&&m.receiveShadow;
     setSeason({n:'primavera',ground:[1,1,1]});
-    return same&&W.wheat.scale.y===1&&W.wheat.children.reduce((n,o)=>n+o.count,0)===2600;
+    const all={intersectsSphere:()=>true};
+    m.updateMatrixWorld(true);
+    m.intersectsFrustum(all);
+    const total=m.count,version=m.instanceMatrix.version;
+    m.intersectsFrustum(all);
+    if(m.instanceMatrix.version!==version)return false;
+    const part=m.patches.at(-1);
+    let i=0;
+    m.intersectsFrustum({intersectsSphere:()=>++i===m.patches.length});
+    const subset=m.count===part.matrices.length/16&&m.count<total&&
+      part.matrices.every((x,j)=>m.instanceMatrix.array[j]===x)&&
+      part.colors.every((x,j)=>m.instanceColor.array[j]===x);
+    const empty=!m.intersectsFrustum({intersectsSphere:()=>false});
+    m.intersectsFrustum(all);
+    return same&&m.scale.y===1&&total===2600&&subset&&empty&&m.count===total;
   });
   await check('El segundo horno, la caja y los troncos responden después de agrupar sus piezas',async()=>{
     const {setUpgrade}=await import('./src/world.js');

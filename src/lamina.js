@@ -18,6 +18,9 @@ function preparaMolde() {
   const uv = new Float32Array(NV * 2), gru = new Float32Array(NV), idx = [];
   const radio = new Float64Array(NV), alto = new Float64Array(NV), fino = new Float64Array(NV);
   const borde = new Float64Array(NV), poro = new Float64Array(NV);
+  // sin(a ± t) se descompone en una parte fija del molde y una fase
+  // común. Así las ondas cuestan cuatro funciones trigonométricas en total.
+  const ondas = new Float64Array(4 * NV);
   // Dos caras de un disco cosidas por el borde.
   const id = (c, j, i) => { i = (i + SE) % SE; return j === AN ? AN * SE + i : c ? (AN + 1) * SE + j * SE + i : j * SE + i; };
   for (let c = 0; c < 2; c++) for (let j = 0; j <= AN; j++) for (let i = 0; i < SE; i++) {
@@ -28,12 +31,16 @@ function preparaMolde() {
   for (let n = 0; n < NV; n++) {
     const u = uv[2*n], v = uv[2*n+1], r = sqrt(u*u + v*v), dome = sqrt(max(0, 1 - r*r));
     radio[n] = r;
+    ondas[4*n] = sin(r*8) * (1 - .4*r);
+    ondas[4*n+1] = cos(r*8) * (1 - .4*r);
+    ondas[4*n+2] = sin(u*21) * (1 - r*r);
+    ondas[4*n+3] = cos(u*21) * (1 - r*r);
     alto[n] = pow(dome, .92);
     fino[n] = pow(dome, .30);
     borde[n] = exp(-(((r - .86) / .13) ** 2));
     poro[n] = 1 - suave(.50, .82, r + .05 * sin((n % SE) * .7));
   }
-  return { uv, gru, idx: new Uint16Array(idx), radio, alto, fino, borde, poro };
+  return { uv, gru, idx: new Uint16Array(idx), radio, alto, fino, borde, poro, ondas };
 }
 
 // La malla siempre es indexada y contigua. Sumar directamente el producto
@@ -58,7 +65,7 @@ function normales(pos, idx, normal) {
 }
 
 export function lamina(color, o = {}) {
-  const { uv, gru, idx, radio, alto, fino, borde, poro } = molde ||= preparaMolde();
+  const { uv, gru, idx, radio, alto, fino, borde, poro, ondas } = molde ||= preparaMolde();
   const pos = new Float32Array(NV * 3), fin = new Float32Array(NV);
   const g = new THREE.BufferGeometry(), aP = new THREE.BufferAttribute(pos, 3), aF = new THREE.BufferAttribute(fin, 1); aP.usage = aF.usage = THREE.DynamicDrawUsage;
   g.setAttribute('position', aP); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aF', aF); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.attributes.normal.usage = THREE.DynamicDrawUsage; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
@@ -95,16 +102,26 @@ export function lamina(color, o = {}) {
     forma(k, r, q, gr, on, t, parte, hu) {
       const ks = suave(.02, .42, k), A = lerp(.235, .56, min(1, k)) * (1 + (1 - q) * .55 * (1 - ks)), B = lerp(.205, .235, ks) * (1 + (1 - q) * .55 * (1 - ks)), Hh = lerp(.205, .10, ks) * q, fi = lerp(.05, .006, r); M.a = A; M.b = B;
       const temblor = ks * pow(r, 5) * .010, tension = suave(.18, .95, r);
+      const oa = on*.030*cos(t*25), ob = on*.030*sin(t*25);
+      const ta = temblor*cos(t*71), tb = temblor*sin(t*71);
+      const fondo = lerp(.10, 1, ks), centro = ks*.045*(.6 + .4*r);
+      const grosor = (1 - ks)*Hh, piel = .052 - .022*r;
       for (let n = 0; n < NV; n++) {
         const c = n >= (AN + 1) * SE, u = uv[n * 2], v = uv[n * 2 + 1], ro = radio[n];
-        const al = (1 - ks) * Hh * alto[n] + ks * (fi * .5 + (.052 - .022 * r) * borde[n]) * fino[n];
+        const al = grosor * alto[n] + ks * (fi * .5 + piel * borde[n]) * fino[n];
         const cint = 1 - .34 * ks * (1 - u * u) * (1 - u * u);
-        let X = u * A, Z = v * B * cint, Y = c ? -al * lerp(.10, 1, ks) : al;
+        let X = u * A, Z = v * B * cint, Y = c ? -al * fondo : al;
         const g0 = gru[n] * gr * (1 - ks * .55) * (c ? .2 : 1) * (1 - .6 * ro * ro); Y += g0 * .021 * (c ? -1 : 1); X += g0 * .012 * u; Z += g0 * .012 * v;
         // Las manos se hunden cuando descansa en la mesa.
-        if (!c && hu) for (const h of hu) { const dx = X - h[0], dz = Z - h[1], e = exp(-(dx * dx + dz * dz) / .0052) * h[2]; Y -= e * .085; }
+        if (!c && hu) for (let j = 0; j < hu.length; j++) {
+          const h = hu[j];
+          if (!h[2]) continue;
+          const dx = X - h[0], dz = Z - h[1];
+          Y -= exp(-(dx * dx + dz * dz) / .0052) * h[2] * .085;
+        }
         // Cuelga por el centro y tiembla cada vez más.
-        Z -= ks * .045 * (1 - u * u) * (.6 + .4 * r); Y += on * .030 * sin(ro * 8 - t * 25) * (1 - .4 * ro) + temblor * sin(u * 21 + t * 71) * (1 - ro * ro);
+        Z -= centro * (1 - u * u);
+        Y += oa*ondas[4*n] - ob*ondas[4*n+1] + ta*ondas[4*n+2] + tb*ondas[4*n+3];
         if (parte > 0) { const s = u >= M.cu ? 1 : -1; X = lerp(X, s * A * (.90 + .10 * abs(u)), parte); Z = lerp(Z, v * B * .55 - .10 * (1 - abs(u)) * parte, parte); Y *= 1 + parte * .8; }
         pos[n * 3] = X; pos[n * 3 + 1] = Y; pos[n * 3 + 2] = Z; fin[n] = ks * poro[n] * tension;
       }

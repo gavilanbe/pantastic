@@ -108,6 +108,12 @@ mvPosition = viewMatrix * bw;
 gl_Position = projectionMatrix * mvPosition;
 vSee = vec4(gl_Position.xy, gl_Position.w, seeY);`;
 
+// En el obrador, la fonda y la casa se comparten las mismas cuatro
+// luces. Three ya calcula si llega luz de cada foco hasta el fragmento.
+// Evitar el cálculo especular cuando el aporte es exactamente cero.
+const luzLocal = THREE.ShaderChunk.lights_fragment_begin.replace(
+  'RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,'
+);
 export function patch(m, o = {}) {
   if(o.sway)m.userData.sway=true;
   const rim = o.rim ?? 0.22, sway = o.sway || 0;
@@ -117,6 +123,9 @@ export function patch(m, o = {}) {
   m.userData.finish={rim,post:!!o.post};
   m.onBeforeCompile = function(sh) {
     const painted=this.userData.paintBatch;
+    if (this.isMeshStandardMaterial) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', luzLocal);
+    }
     if(painted){
       // La rugosidad, el metal y el brillo de borde son constantes por
       // pieza. Pasarlos con el color evita cambiar de programa al dibujarla.
@@ -318,9 +327,12 @@ const TiltShader = {
   fragmentShader: tiltKernel+'\nvoid main(){ gl_FragColor=tilt(); }',
 };
 const GradeShader = {
-  uniforms: { ...TiltShader.uniforms, tint: { value: new THREE.Color(1, 1, 1) }, sat: { value: 1.1 }, vig: { value: 0.3 }, fade: { value: 0 }, warm: { value: 0 } },
+  uniforms: { ...TiltShader.uniforms,
+    sombra: { value: null }, offsetSombra: { value: new THREE.Vector2() }, conSombra: { value: false },
+    tint: { value: new THREE.Color(1, 1, 1) }, sat: { value: 1.1 }, vig: { value: 0.3 }, fade: { value: 0 }, warm: { value: 0 } },
   vertexShader: TiltShader.vertexShader,
   fragmentShader: `
+    uniform sampler2D sombra; uniform vec2 offsetSombra; uniform bool conSombra;
     uniform vec3 tint; uniform float sat; uniform float vig; uniform float fade; uniform float warm;
     ${tiltKernel}
     void main(){
@@ -340,6 +352,10 @@ const GradeShader = {
       c = mix(c, vec3(0.16, 0.10, 0.08), fade);
       gl_FragColor = vec4(c, 1.0);
       #include <colorspace_fragment>
+      if(conSombra) {
+        float a = texture2D(sombra, vUv+offsetSombra).a * .34;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.20,.07,.06),a);
+      }
     }`,
 };
 
@@ -502,19 +518,26 @@ export function render(dt=1,active=true,guarda=false) {
       insert.copy.map=diorama.target.texture;
       renderer.setRenderTarget(null);
       insert.quad.render(renderer);
-      if(guarda)guardaFoto();encima?.(diorama.lite,true);
+      if(guarda)guardaFoto();encima?.(diorama.lite);
       return;
     }
     renderer.setRenderTarget(null);
-    renderer.render(insert.scene,insert.camera);if(guarda)guardaFoto();encima?.(diorama.lite,true);return;
+    renderer.render(insert.scene,insert.camera);if(guarda)guardaFoto();encima?.(diorama.lite);return;
   }
   frameScenery(camera,bend.z.value,bend.k.value);
   shadows(dt,active);pendingResize=false;
   grade.uniforms.fade.value = fx.fade;
   tiltH.uniforms.amount.value = grade.uniforms.amount.value = tiltH.enabled?fx.blur:0;
+  // Una foto guardada ha de conservar el fondo limpio para animar el menú.
+  const ui = !guarda && !diorama.lite && encima?.sombra?.();
+  grade.uniforms.conSombra.value = !!ui;
+  if (ui) {
+    grade.uniforms.sombra.value = ui.t;
+    grade.uniforms.offsetSombra.value.copy(ui.o);
+  }
   composer.render();
   if(guarda)guardaFoto();
-  encima?.(diorama.lite);
+  encima?.(diorama.lite, ui);
 }
 
 // ---------- luz por hora ----------

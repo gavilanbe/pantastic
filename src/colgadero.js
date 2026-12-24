@@ -140,36 +140,62 @@ const _c = new THREE.Color();
 let sombraT = 1, sombraEn = -1, vent = null;
 /** Con una ventana abierta, quién coloca la luz antes de pintar. */
 export const conVentana = (f) => { vent = f; };
-/** Se llama desde el motor con el mundo ya en pantalla. */
-export function pintar(ligero) {
-  if (!listo || !escena.visible) return;
-  const kb = bend.k.value, ks = see.p.value.w, ac = renderer.autoClear, sm = renderer.shadowMap.needsUpdate; bend.k.value = 0; see.p.value.w = 0; renderer.autoClear = false; renderer.shadowMap.needsUpdate = false;
+// Calcular la sombra antes de terminar el color evita volver a abrir el
+// framebuffer de la pantalla. Las fotos y los menús se componen aparte.
+const sombra = { t: RTa.texture, o: pega.uniforms.o.value, actualiza: false };
+function preparaSombra(fija=false) {
+  if (!listo || !escena.visible) return null;
+  sombra.o.set(-7*K/ancho, 11*K/alto);
+  const actualiza = sombra.actualiza = fija || (sombraT = (sombraT+1)%2) === 0 || abs(T-sombraEn) > .06;
+  if (!actualiza) return sombra;
+  const ac = renderer.autoClear, sm = renderer.shadowMap.needsUpdate;
+  const rt = renderer.getRenderTarget(), ca = renderer.getClearAlpha();
+  renderer.getClearColor(_c);
+  renderer.autoClear = renderer.shadowMap.needsUpdate = false;
   try {
-    if (!ligero && ((sombraT = (sombraT + 1) % 2) === 0 || abs(T - sombraEn) > .06) || ligero === 'fijo') {
-      sombraEn = T;
-      renderer.getClearColor(_c); const ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
-      renderer.setRenderTarget(RTa); renderer.clear();
-      // La sombra y el color comparten postura. Actualizar también los
-      // objetos sin sombra antes de ocultarlos para la primera pasada.
-      escena.updateMatrixWorld();
-      escena.matrixWorldAutoUpdate = false;
-      escena.overrideMaterial = negro;
-      const sinS = [];
-      escena.traverseVisible(o => {
-        if (o.userData.sinSombra || o.material?.isShaderMaterial) { o.visible = false; sinS.push(o); }
-      });
-      try { renderer.render(escena, lente); } finally {
-        for (const o of sinS) o.visible = true;
-        escena.overrideMaterial = null;
-      }
-      const r = 1.5 * K; difumina.uniforms.t.value = RTa.texture; difumina.uniforms.d.value.set(r / RTa.width, 0); pase(difumina, RTb); difumina.uniforms.t.value = RTb.texture; difumina.uniforms.d.value.set(0, r / RTa.height); pase(difumina, RTa);
-      difumina.uniforms.t.value = RTa.texture; difumina.uniforms.d.value.set(r * 1.6 / RTa.width, 0); pase(difumina, RTb); difumina.uniforms.t.value = RTb.texture; difumina.uniforms.d.value.set(0, r * 1.6 / RTa.height); pase(difumina, RTa);
-      renderer.setClearColor(_c, ca);
+    sombraEn = T;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(RTa); renderer.clear();
+    // La sombra y el color comparten postura. Actualizar también los
+    // objetos sin sombra antes de ocultarlos para la primera pasada.
+    escena.updateMatrixWorld();
+    escena.matrixWorldAutoUpdate = false;
+    escena.overrideMaterial = negro;
+    const sinS = [];
+    escena.traverseVisible(o => {
+      if (o.userData.sinSombra || o.material?.isShaderMaterial) { o.visible = false; sinS.push(o); }
+    });
+    try { renderer.render(escena, lente); } finally {
+      for (const o of sinS) o.visible = true;
+      escena.overrideMaterial = null;
     }
-    if (!ligero || ligero === 'fijo') { pega.uniforms.t.value = RTa.texture; pega.uniforms.o.value.set(-7 * K / ancho, 11 * K / alto); pase(pega, null); }
+    const r = 1.5 * K; difumina.uniforms.t.value = RTa.texture; difumina.uniforms.d.value.set(r / RTa.width, 0); pase(difumina, RTb); difumina.uniforms.t.value = RTb.texture; difumina.uniforms.d.value.set(0, r / RTa.height); pase(difumina, RTa);
+    difumina.uniforms.t.value = RTa.texture; difumina.uniforms.d.value.set(r * 1.6 / RTa.width, 0); pase(difumina, RTb); difumina.uniforms.t.value = RTb.texture; difumina.uniforms.d.value.set(0, r * 1.6 / RTa.height); pase(difumina, RTa);
+  } finally {
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(_c, ca);
+    escena.matrixWorldAutoUpdate = true;
+    renderer.autoClear = ac;
+    renderer.shadowMap.needsUpdate = sm;
+  }
+  return sombra;
+}
+/** Se llama desde el motor con el mundo ya en pantalla. */
+export function pintar(ligero, integrada=null) {
+  if (!listo || !escena.visible) return;
+  const kb = bend.k.value, ks = see.p.value.w, ac = renderer.autoClear, sm = renderer.shadowMap.needsUpdate;
+  bend.k.value = see.p.value.w = 0;
+  renderer.autoClear = renderer.shadowMap.needsUpdate = false;
+  try {
+    if (!ligero || ligero === 'fijo') {
+      const info = integrada || preparaSombra(ligero === 'fijo');
+      if (!integrada) pase(pega, null);
+      escena.matrixWorldAutoUpdate = !info.actualiza;
+    }
     // Las piezas de una ventana se dan sombra entre ellas.
     if (vent) { escena.matrixWorldAutoUpdate = true; renderer.shadowMap.needsUpdate = true; vent(); }
     renderer.setRenderTarget(null); renderer.clearDepth(); renderer.render(escena, lente);
   } finally { escena.matrixWorldAutoUpdate = true; bend.k.value = kb; see.p.value.w = ks; renderer.autoClear = ac; renderer.shadowMap.needsUpdate = sm; }
 }
+pintar.sombra = preparaSombra;
 export { Pendulo, COSAS, granos, px, py, F1, F2, luzS };
