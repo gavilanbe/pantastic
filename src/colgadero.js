@@ -98,7 +98,7 @@ const seres = new Set(); let T = 0, ctx = null, listo = false;
 /** 0 con todo colgado, 1 recogido fuera de la pantalla. */
 export const recogido = new Spring(1, 95, 15);
 export const nace = (s) => { seres.add(s); if (s.g) escena.add(s.g); return s; };
-export const muere = (s) => { seres.delete(s); tira(s.g); s.fin?.(); };
+export const muere = (s) => { if (!seres.delete(s)) return; tira(s.g); s.fin?.(); };
 export const contexto = () => ctx;
 export function montar(c) { ctx = c; listo = true; medir(); addEventListener('resize', medir); }
 const alMedir = []; export const midiendo = (f) => { alMedir.push(f); if (listo) f(); };

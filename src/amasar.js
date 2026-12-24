@@ -77,7 +77,11 @@ export function amasar(o) {
   // ---------- tirar ----------
   function empieza(m) {
     // Durante el rebote final ya no hay otra bolita que puntuar.
-    if (k.i >= n || hecho || !['entra', 'suelta', 'lista'].includes(k.fase)) return false;
+    if (k.i >= n || hecho) return false;
+    // Si la mano sigue abajo al abrirse el telón o al juntar la masa
+    // rota, recoger el gesto en cuanto se pueda volver a estirar.
+    if (k.fase === 'telon' || k.fase === 'rota') { pendiente = m; return false; }
+    if (!['entra', 'suelta', 'lista'].includes(k.fase)) return false;
     if (k.fase !== 'lista') {
       if (tf <= (k.fase === 'entra' ? .42 : .30)) { pendiente = m; return false; }
       if (k.fase === 'suelta' && !k.nada) k.L = limite();
@@ -212,7 +216,8 @@ export function amasar(o) {
   // ---------- mando ----------
   const TIRA = new Set(['e', ' ', 'enter', 'a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']);
   function press(key) {
-    if (!k.montado || k.fase === 'sale' || k.fase === 'fuera') return; if (key === 'escape') { while (k.i < n && !hecho) { cuenta[k.i].meta = .5; k.i++; } if (!hecho) moldea(true); return; }
+    if ((!k.montado && !TIRA.has(key)) || k.fase === 'sale' || k.fase === 'fuera') return;
+    if (key === 'escape') { while (k.i < n && !hecho) { cuenta[k.i].meta = .5; k.i++; } if (!hecho) moldea(true); return; }
     if (k.fase === 'moldea') { if (tf < .22) return; if (['a', 'arrowleft', 'd', 'arrowright', 'z', 'x', 'w', 's', 'arrowup', 'arrowdown'].includes(key)) return cambia(); if (['e', ' ', 'enter'].includes(key)) reparte(); return; }
     if (!TIRA.has(key)) return; const alterna = document.body.classList.contains('toggleHold');
     if (alterna && k.fase === 'tira') return suelta();
@@ -234,8 +239,9 @@ export function amasar(o) {
     if (k.fase !== 'tira' || modo === 'tecla') return;
     const d = hypot(x - x0, y - y0), u = min(ancho, alto) * .34;
     // Un pequeño temblor al mantener pulsado no debe detener el estirado.
-    if (modo === 'quieto' && d < max(14, u * .15)) return;
-    modo = 'mano'; mano = max(0, d - 6) / u * 1.05; lado = clamp((x - x0) / u, -1, 1) * -.8;
+    const estira = max(0, d - 6) / u * 1.05;
+    if (modo === 'quieto' && (d < 14 || estira < .30 * k.L)) return;
+    modo = 'mano'; mano = estira; lado = clamp((x - x0) / u, -1, 1) * -.8;
   }
   function alza_() {
     if (document.body.classList.contains('toggleHold')) return;

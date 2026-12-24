@@ -17,6 +17,19 @@ export async function tirones({load, p, step, check}) {
     }
     return true;
   });
+  await check('Se puede empezar al abrirse la mesa y repetir tras una rotura',()=>{
+    const send=(type)=>dispatchEvent(new KeyboardEvent(type,{key:'e'}));
+    game.amasa('centeno',null,'fast');
+    const k=game.K.chef;
+    send('keydown');
+    for(let i=0;i<120&&k.fase!=='rota';i++)game.step(.04);
+    if(k.fase!=='rota')return false;
+    send('keyup');send('keydown');game.step(1.38);send('keyup');game.step(1.4);
+    if(k.i!==2||k.fase!=='moldea')return false;
+    send('keydown');send('keyup');game.step(2.4);
+    game.R.carry=game.pan.carry=null;
+    return game.mode==='play';
+  });
   await p.evaluate(()=>{game.amasa('hogaza');game.step(1.1);});
   await p.keyboard.down('e'); await step(.35); await p.keyboard.press('ArrowLeft');
   await check('Soltar otra tecla no interrumpe el tirón',()=>game.K.chef.fase==='tira');
@@ -175,6 +188,6 @@ export async function continuidad({load,check}) {
         if(!g.attributes.normal.array.every((v,i)=>Math.abs(v-n[i])<1e-6))return false;
       }
       return true;
-    }finally{g.dispose();m.m.material.dispose();}
+    }finally{m.suelta();}
   });
 }
