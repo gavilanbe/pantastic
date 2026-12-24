@@ -4,6 +4,9 @@ import { sangra } from './miel.js';
 import { riega, arranca, hunde } from './bancal.js';
 import { regalo } from './regalo.js';
 import { trueque } from './trueque.js';
+import { semillas } from './semillas.js';
+import { concurso, cuelgaTema } from './concurso.js';
+import { temaDe, rival } from './temas.js';
 import { ocupada } from './faena.js';
 import { craftMark, craftLine } from './stars.js';
 import { scene, burst, toScreen, rnd } from './gfx.js';
@@ -85,30 +88,23 @@ function harvested(i,extra) {
   c.checkLogros(); c.save();
 }
 function fertilize(i) { const S = c.S, s = S.plots[i]; S.compost--; s.f = ofLvl('huerta') >= 5 ? 2 : 1; drawPlot(i); c.pan.act('give'); sfx('place'); sfx('good'); burst('dust', W.plots[i].x, 0.4, W.plots[i].z, 8, { color: 0x5a3a26 }); ui.float('abonado: una pieza más', W.plots[i].x, 1.5, W.plots[i].z, 'star'); c.save(); }
-function cropCard(id, i, plant) {
-  const C = CROPS[id], S = c.S, ok = i == null || plotSeason(id, i), p = seedPrice(id);
-  return `<div class="mue ${ok ? '' : 'off'}"><img src="${XI.item[id]}" alt=""><div class="nm">${ITEMS[id].n}</div><div class="ds">${C.se.map(s => `<i class="sed" style="background:${SE_C[s]}" title="${SE_N[s]}"></i>`).join('')} ${C.days} noches · da ${C.y}${C.ing ? ` y ${C.ing[1]} de ${ING[C.ing[0]].n.toLowerCase()}` : ''}${C.re ? ` · vuelve a dar cada ${C.re}` : ''}</div>${plant ? `<button class="btn sm ${S.money >= p ? 'main' : ''}" data-seed="${id}" ${S.money < p ? 'disabled' : ''}>Sembrar · ${p} ${coin}</button>` : `<span class="ds" style="min-height:0">semilla: ${p} ${coin} · se vende a ${sellPrice(id)}</span>`}</div>`;
-}
+/** Los sobres, en la mano. En la caseta se elige cuál llevar; en un bancal vacío, se rasga y se siembra, y de ahí al de al lado. */
 export function openSeeds(i) {
-  const S = c.S, list = CROP_ORDER.filter(id => i == null || plotSeason(id, i)); sfx('page');
-  const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.up.huerto}" alt=""><h2>${i == null ? 'El semillero de la abuela' : '¿Qué sembramos aquí?'}</h2><div class="sub">${i == null ? 'Riégalo cada día. Lo que no sea de la estación se pierde cuando cambia.' : `${S.rw.invernadero && i < 4 ? 'Bajo el invernadero crece de todo' : 'Semillas de '+SE_N[seIdx()]} · ${S.money} ${coin}`}</div>
-    <div class="grid scroll" style="grid-template-columns:repeat(${Math.min(4, list.length)},1fr)">${list.map(id => cropCard(id, i, i != null)).join('')}</div>`, 'paper market seed-market');
-  sh.querySelector('.x').onclick = () => ui.closeModal();
-  sh.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{
-    const id=b.dataset.seed,price=seedPrice(id),wet=c.R.weather==='lluvia'||!!S.rw.aspersor;
-    if(S.money<price)return sfx('no');
-    ui.closeModal();
-    callan();
-    hunde({acaba:applyVida,sitio:W.plots[i],item:id,sembrado(manual){
-      if(S.plots[i]||S.money<price)return;
-      S.money-=price;c.R.today.spent+=price;ui.setMoney(S.money,true);
-      S.plots[i]={c:id,d:0,w:wet,f:0};
-      if(manual){xp('huerta',1);craftMark(S,'huerta');}
-      if(manual&&!wet)wetPlot(i);
-      else drawPlot(i);
-      burst('dust',W.plots[i].x,.4,W.plots[i].z,8,{color:0x9a6f4a});
-      ui.float(ITEMS[id].n+(S.plots[i].w?' · regado':' · falta regar'),W.plots[i].x,1.4,W.plots[i].z,'star');c.save();
-    }});
+  const S = c.S, se = seIdx(), lista = CROP_ORDER.filter(id => i == null || plotSeason(id, i)).map(id => { const C = CROPS[id]; return { id, se: C.se, d: C.days, y: C.y, re: C.re, ing: C.ing && `${C.ing[1]} de ${ING[C.ing[0]].n.toLowerCase()}`, fuera: i == null && !C.se.includes(se) }; }); sfx('page');
+  semillas({
+    sitio: i == null ? null : W.plots[i], lista, precio: seedPrice, dinero: () => S.money, sel: S.sobre || CROP_ORDER.find(id => CROPS[id].se.includes(se)),
+    elige(id) {
+      S.sobre = id; if (i == null) return c.save(); const price = seedPrice(id), wet = c.R.weather === 'lluvia' || !!S.rw.aspersor; let dado = false; callan();
+      hunde({
+        sitio: W.plots[i], item: id, sembrado(manual) {
+          if (S.plots[i] || S.money < price) return; dado = true; S.money -= price; c.R.today.spent += price; ui.setMoney(S.money, true); S.plots[i] = { c: id, d: 0, w: wet, f: 0 };
+          if (manual) { xp('huerta', 1); craftMark(S, 'huerta'); } if (manual && !wet) wetPlot(i); else drawPlot(i);
+          burst('dust', W.plots[i].x, .4, W.plots[i].z, 8, { color: 0x9a6f4a }); ui.float(ITEMS[id].n + (S.plots[i].w ? ' · regado' : ' · falta regar'), W.plots[i].x, 1.4, W.plots[i].z, 'star'); c.save();
+        }, acaba() {
+          applyVida(); if (!dado) return; const a = W.plots[i], k = W.plots.map((p, j) => [j, Math.hypot(p.x - a.x, p.z - a.z)]).filter(([j, d]) => d < 3.2 && plotOpen(j) && !S.plots[j]).sort((x, y) => x[1] - y[1])[0]; if (k && lista.some(w => S.money >= seedPrice(w.id))) openSeeds(k[0]);
+        },
+      });
+    },
   });
 }
 
@@ -173,7 +169,6 @@ export function startFish() {
 
 // ---------- vender y regalar ----------
 const tierOf = (nb, id) => TASTE[nb].love.includes(id) ? 'love' : TASTE[nb].like.includes(id) ? 'like' : TASTE[nb].no.includes(id) ? 'no' : 'meh';
-const TIER = { love: ['♥♥', 'le encanta', '#e2475a'], like: ['♥', 'le gusta', '#e98a9a'], meh: ['·', 'ni fu ni fa', '#a89a8a'], no: ['✗', 'no le gusta', '#7a8a9a'] };
 export const canGift = (nb) => c.S.gifted[nb] !== c.S.day && bagIds().length > 0;
 export function openGift(st) {
   const S = c.S, nb = st.nb, cumple = BDAY[nb] === yday(); st.to = null; if (st.t < 8) st.t = 8;
@@ -205,19 +200,16 @@ export function openTrasto() {
     },
   });
 }
-function feriaScore() {
-  const R = c.R, rows = bagIds().map(id => ({ icon: XI.item[id], n: ITEMS[id].n, pts: inSeasonItem(id) && id !== 'miel' ? 2 : 1, note: inSeasonItem(id) && id !== 'miel' ? 'de temporada' : '' }));
-  Object.keys(R.shelf).filter(id => R.shelf[id].some(l => l.q === 3 && !l.old && !l.burnt)).slice(0, 4).forEach(id => rows.push({ icon: ICON[id], n: BREADS[id].n, pts: 1, note: 'pan de ★★★' }));
-  const tot = rows.reduce((a, r) => a + r.pts, 0); let tier = 0; RIBBON.forEach((rb, i) => { if (rb && tot >= rb.at) tier = i; }); return { rows, tot, tier };
-}
+/** El concurso del domingo. Una cesta por semana, y lo que se enseña se queda en el zurrón. */
 export function openFeria() {
-  const S = c.S, R = c.R, sc = feriaScore(), se = seIdx(), best = S.ribbon[se] || 0, done = S.ribbonDay === S.day; sfx('page');
-  const sh = ui.modal(`<button class="x">✕</button><h2>Concurso de cestas · feria de ${SE_N[se]}</h2><div class="sub">Don Ulular puntúa lo que enseñes: cada producto distinto del zurrón, un punto; si es de temporada, dos. Cada pan con piezas de ★★★ en el mostrador, otro. No se queda nada: solo mira. Bronce a los ${RIBBON[1].at}, plata a los ${RIBBON[2].at}, oro a los ${RIBBON[3].at}.</div>
-    <div class="feria"><div class="fcol scroll">${sc.rows.length ? sc.rows.map((r, i) => `<div class="frow" style="animation-delay:${(0.15 + i * 0.09).toFixed(2)}s"><img src="${r.icon}" alt=""><span>${r.n}${r.note ? ` <small>${r.note}</small>` : ''}</span><b>+${r.pts}</b></div>`).join('') : '<div class="empty">Hoy no traes nada que enseñar.</div>'}</div>
-    <div class="fres"><div class="pic"><img src="${XI.face.ulular[sc.tier ? 'happy' : 'idle']}" alt=""></div><div class="ftot">${sc.tot}<small>puntos</small></div>${sc.tier ? `<div class="rib" style="--rc:${RIBBON[sc.tier].c}">${RIBBON[sc.tier].n}</div><div class="ds">${RIBBON[sc.tier].coins} ${coin} y +${RIBBON[sc.tier].rep} ♥</div>` : `<div class="ds">Te faltan ${RIBBON[1].at - sc.tot} para el bronce.</div>`}
-    ${done ? '<span class="sealed" style="font-size:15px">YA PRESENTADA</span>' : `<button class="btn ${sc.tier ? 'main' : ''}" id="f-go" ${sc.tier ? '' : 'disabled'}>Presentar la cesta</button>`}<div class="ds">Tu mejor cinta de ${SE_N[se]}: ${best ? RIBBON[best].n.toLowerCase() : 'ninguna todavía'}</div></div></div>`, 'paper');
-  sh.querySelector('.x').onclick = () => ui.closeModal(); const go = sh.querySelector('#f-go');
-  if (go) go.onclick = () => { const rb = RIBBON[sc.tier]; S.ribbonDay = S.day; S.ribbon[se] = Math.max(best, sc.tier); S.money += rb.coins; S.total.earned += rb.coins; R.today.zurron = (R.today.zurron || 0) + rb.coins; ui.setMoney(S.money, true); c.addRep(rb.rep); ui.closeModal(); sfx('fanfare'); c.pan.act('joy'); c.pan.say('wow', 2); burst('confetti', W.evSpot[0], 2.4, W.evSpot[1], 70, { spread: 2 }); ui.toast(`${ii('calabaza')} ${rb.n} en la feria de ${SE_N[se]}: +${rb.coins} <span class="coin sm"></span>`, 'gold'); c.checkLogros(); c.save(); };
+  const S = c.S, R = c.R, se = seIdx(), riv = rival(S.day, nb => S.met[nb]), pan = Object.keys(R.shelf).find(id => R.shelf[id].some(l => l.q === 3 && !l.old && !l.burnt)); if (S.ribbonDay === S.day) return sfx('no'); sfx('bell');
+  concurso({
+    tema: temaDe(S.day), rival: riv, dia: S.day, pan, vecino: c.vecino, lista: () => bagIds().map(id => ({ id, n: bagN(id) })),
+    guarda({ tot, tier, gana }) {
+      const rb = RIBBON[tier], coins = rb ? rb.coins : 0; S.ribbonDay = S.day; if (rb) { S.ribbon[se] = Math.max(S.ribbon[se] || 0, tier); S.money += coins; S.total.earned += coins; R.today.zurron = (R.today.zurron || 0) + coins; ui.setMoney(S.money, true); c.addRep(rb.rep); }
+      if (gana) { c.cnt('cestas'); c.gainPts(riv.nb, 1); } S.cestaMax = Math.max(S.cestaMax || 0, tot); c.checkLogros(); c.save(); return { coins, rep: rb?.rep || 0, pts: gana ? 1 : 0 };
+    },
+  });
 }
 
 // ---------- el almanaque ----------
@@ -326,7 +318,7 @@ export function vidaStartDay(first, r) {
     R.trastoStock = [...new Set([...miss.slice(0, 3), ...out])].slice(0, 3).map(id => ({ id, p: ITEMS[id].sell * 3, n: 2 })); R.trastoStock.push({ id: 'abono', p: 24, n: 2 }); R.trastoStock.forEach(s => { s.n = Math.max(0, s.n - (S.trastoB.b[s.id] || 0)); });
     lines.push('Mercadillo en la plaza'); if (!first) setTimeout(() => ui.toast('Miércoles de mercadillo: Don Trasto ha puesto la manta en la plaza, camino del río', 'good'), 8200);
   }
-  if (R.feria) { W.feriaShow.clear(); if (!first) setTimeout(() => ui.toast('Hay concurso de cestas en la plaza: enseña tu zurrón antes de cerrar', 'good'), 8200); }
+  if (R.feria) { W.feriaShow.clear(); cuelgaTema(temaDe(S.day)); lines.push(`Concurso de cestas: ${temaDe(S.day).n.toLowerCase()}`); if (!first) setTimeout(() => ui.toast(`Concurso de cestas en la plaza. Hoy se busca una <b>${temaDe(S.day).n.toLowerCase()}</b>`, 'good'), 8200); }
   if (wd === 4) lines.push('Lonja: pescado ×1,5');
   R.bday = NEIGH_ORDER.find(nb => BDAY[nb] === yday() && S.met[nb]) || null;
   if (R.bday) { lines.push(`Cumple ${NEIGH[R.bday].n}`); if (!first) setTimeout(() => { sfx('heart'); ui.toast(`${c.face(R.bday, 'happy')} Hoy es el cumpleaños de ${NEIGH[R.bday].n}: un regalo cuenta el triple`, 'gold'); }, 9600); }
@@ -358,14 +350,14 @@ export function vidaAction(px, pz, carry, wantedPlot) {
   }
   if (R.zone) return null;
   if (R.trasto && trasto && near(W.evSpot, 2.5)) return { text: 'Ver la manta de Don Trasto', pos: [trasto.x, 2.4, trasto.z], fn: openTrasto, cust: { ch: trasto } };
-  if (R.feria && near(W.evSpot, 2.4)) return { text: S.ribbonDay === S.day ? 'Concurso de cestas: ya presentada' : 'Presentar la cesta al concurso', pos: [W.evSpot[0], 2.2, W.evSpot[1]], fn: openFeria };
+  if (R.feria && near(W.evSpot, 2.4)) return { text: S.ribbonDay === S.day ? 'Tu cesta ya está en la mesa' : 'Presentar una cesta', ok: S.ribbonDay !== S.day, pos: [W.evSpot[0], 2.2, W.evSpot[1]], fn: openFeria };
   if (near(W.travel.huerta, 1.5)) return S.up.huerto ? { text: carry ? 'Al huerto, con las manos libres' : 'Entrar al huerto', ok: !carry, pos: [W.travel.huerta[0], 1.9, W.travel.huerta[1] - 0.5], fn: () => carry ? sfx('no') : c.travel('huerta') } : (c.lvl() >= 1 ? { text: 'El huerto de la abuela, lleno de zarzas. Encarga la obra en la libreta', ok: false, pos: [W.travel.huerta[0], 1.9, W.travel.huerta[1] - 0.5], fn: () => sfx('no') } : null);
   return null;
 }
 /** Lo que espera mañana: se enseña en el cierre de caja. */
 export function vidaTomorrow() {
   const S = c.S, R = c.R, d = S.day + 1, wd = (d - 1) % 7, out = [], nb = NEIGH_ORDER.find(n => BDAY[n] === yday(d) && S.met[n]);
-  if (WEEK_EV[wd] && (wd !== 6 || d >= 7) && (wd !== 2 || d >= 3)) out.push(WEEK_EV[wd].n.toLowerCase() + (wd === 2 ? ' en la plaza' : wd === 6 ? ' y concurso de cestas' : ': el pescado se paga más'));
+  if (WEEK_EV[wd] && (wd !== 6 || d >= 7) && (wd !== 2 || d >= 3)) out.push(WEEK_EV[wd].n.toLowerCase() + (wd === 2 ? ' en la plaza' : wd === 6 ? ` y concurso de cestas: «${temaDe(d).n.toLowerCase()}»` : ': el pescado se paga más'));
   if (nb) out.push(`cumpleaños de ${NEIGH[nb].n}`);
   const se2 = seIdx(d), ready = S.plots.filter((p, i) => p && plotSeason(p.c, i, se2) && (p.r || (p.w && p.d + 1 >= needOf(p)))).length, lost = S.plots.filter((p, i) => p && !plotSeason(p.c, i, se2)).length, dry = S.plots.filter((p, i) => p && !p.r && !p.w && plotSeason(p.c, i, se2)).length;
   if (ready) out.push(`${ready} ${ready === 1 ? 'bancal listo' : 'bancales listos'} en el huerto`); if (lost) out.push(`cambia la estación y se ${lost === 1 ? 'pierde 1 bancal' : `pierden ${lost} bancales`}`); else if (se2 !== seIdx()) out.push(`empieza ${se2 === 0 ? 'la' : 'el'} ${SE_N[se2]}`); if (dry) out.push(`${dry} sin regar no ${dry === 1 ? 'crecerá' : 'crecerán'}`);

@@ -547,7 +547,6 @@ body.shoot #modal{background:none;backdrop-filter:none}
  #modal .offer-board .pantry>div{font-size:12px}
 }
 
-#modal .trasto-market{--stall:#81442e;--wash:#ffe3a8;--edge:#db994e}
 #modal .sheet.market>.x{z-index:5}
 #modal .paper.side>.x{top:7px;right:9px;width:40px;height:40px;font-size:17px}
 #modal .paper.side .sub,#modal .paper.side .wfoot{font:650 15px/1.2 var(--font);color:var(--nut)}
@@ -586,7 +585,7 @@ body.shoot #modal{background:none;backdrop-filter:none}
  #modal .paper .grid .mue{min-width:0;padding:7px}
  #modal .paper .grid .mue .btn{font-size:14px;padding:7px 9px}
  #modal .paper .troph{grid-template-columns:repeat(4,minmax(0,1fr));overflow-y:auto}
- #modal .trasto-market .bfoot .btn{padding:9px 14px;font-size:16px}
+
 }
 
 /* El espacio libre del probador permite girar el personaje con ratón o con el dedo. */

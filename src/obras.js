@@ -14,7 +14,7 @@ function serie(id, l, rol, parent) {
   m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m;
 }
 /** Letras de masa a la medida del sitio que hay. */
-const letrero = (tx, ancho, parent, p, o = {}) => { const r = rotuloFijo(tx, { alto: 1, baila: .05, aire: .01, ...o }); r.scale.multiplyScalar(ancho / r.userData.ancho); r.position.set(...p); r.rotation.y = o.ry || 0; r.userData.m.luz = o.luz ?? .3; parent.add(r); return r; };
+export const letrero = (tx, ancho, parent, p, o = {}) => { const r = rotuloFijo(tx, { alto: 1, baila: .05, aire: .01, ...o }); r.scale.multiplyScalar(ancho / r.userData.ancho); r.position.set(...p); r.rotation.y = o.ry || 0; r.userData.m.luz = o.luz ?? .3; parent.add(r); return r; };
 const cuerda = (pts, parent, r = .012, c = '#6a4a3a') => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), pts.length * 3, r, 5), mat(c, { rough: 1 }), { parent, cast: false });
 
 // ---------- jardineras ----------
@@ -86,7 +86,7 @@ function rincon(W) {
   const [x, z] = W.evSpot, T = W.up.trasto = group({ parent: scene, p: [x, 0, z] }), F = W.up.feria = group({ parent: scene, p: [x, 0, z] });
   pieza('mantatrasto', { parent: T }); W.gramola = pieza('gramola', { parent: T, p: [.98, .04, -.42], r: -.30, s: 1.08 }); pieza('baulillo', { parent: T, p: [-.72, .04, -.42], r: .22 }); pieza('palosombrilla', { parent: T, p: [-1.42, 0, -.72] }); pieza('sombrilla3', { parent: T, p: [-1.42, 2.06, -.72], r: [.05, .2, .09] });
   pieza('cajon', { parent: T, p: [.20, .04, -.48], r: .1, s: .62 }); [['calabaza', .20, .40, -.46, .7], ['uva', -.95, .05, .34, .8], ['fresa', -.42, .05, .44, .8], ['seta', .10, .05, .30, .85], ['miel', .56, .05, .42, .8], ['tomate', 1.02, .05, .30, .8]].forEach(([id, a, b, c, s], i) => { const it = makeItem(id); it.scale.setScalar(s); it.position.set(a, b, c); it.rotation.y = i * 1.1; T.add(it); });
-  pieza('mesacestas', { parent: F }); pieza('pendon', { parent: F }); ['#ffffff', '#ffffff', '#ffffff'].forEach((_, i) => pieza('escarapela', { parent: F, p: [-.8 + i * .8, i === 1 ? .66 : .62, .565], s: i === 1 ? 1.12 : .94 }));
+  pieza('mesacestas', { parent: F }); pieza('podio', { parent: F }); pieza('pendon', { parent: F }); ['#ffffff', '#ffffff', '#ffffff'].forEach((_, i) => pieza('escarapela', { parent: F, p: [-.8 + i * .8, i === 1 ? .66 : .62, .565], s: i === 1 ? 1.12 : .94 }));
   for (const s of [0, 1]) letrero('Concurso de cestas', 2.62, F, [0, 2.44, s ? -.70 : -.555], { baila: .03, ry: s * PI, luz: .35 });
   W.feriaShow = group({ parent: F, p: [0, .86, .30] }); W.cond.trasto = [x - 1.45, z - .85, x + 1.45, z + .85]; W.cond.feria = [x - 1.62, z - .7, x + 1.62, z + .62]; T.visible = F.visible = false; W.trastoSpot = [x + .2, z - 1.35];
 }

@@ -1,5 +1,6 @@
 // Migas, a pie de calle. Dibujamos tejas, mosaicos y guijarros una sola vez.
 import {THREE,mesh,mat,basic,G,canvasTex,rnd} from './gfx.js';
+import {pieza} from './pueblo.js';
 import {PI,cream,honey,dark,cedar,oak,red,sea,sage,ink,place,block,ball,pot,rim,rod,panel,paint,dot,label,petals,plant,lantern,pennants,wellBasket,paintCloth} from './still.js';
 
 export function pave(g,u,v,S){
@@ -73,9 +74,8 @@ function tiles(){
   return tileMap;
 }
 export function tuft(p,x,z,s=1,y=0,c=sage){
-  for(let j=-1;j<=1;j++){
-    mesh(G.ico(1,0),mat(j?c:'#acc859'),{parent:p,p:[x+j*s*.114,y+.11*s,z-.03*j*j],r:[.28,.6*j,-j*.76],s:[.073*s,(j?.172:.227)*s,.065*s],cast:false});
-  }
+  // Seis hojas de masa por mata. `c` queda para quien la quiera teñir.
+  pieza('hierba',{parent:p,p:[x,y,z],r:x*5.3+z*2.9,s:[1.18*s,1.05*s,1.18*s],sombra:false});
 }
 function bayWindow(p,color,glow,home){
   block(p,0,1.45,.025,1.54,1.446,.12,dark,.061);

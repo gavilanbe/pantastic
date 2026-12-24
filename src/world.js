@@ -14,12 +14,14 @@ import { hazOlla, hazPizarra } from './cazuela.js';
 import { parquet, dressBakery } from './bakery.js';
 import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
-import { pieza, siembra, cielo, moverCielo, tejado, casa, materia, hornoU } from './pueblo.js';
+import { pieza, siembra, cielo, moverCielo, tejado, casa, materia, hornoU, abreLibro } from './pueblo.js';
+import { COSAS } from './colgadero.js';
 import { hazHorno, llamas } from './horno.js';
 import { butterfly } from './wildlife.js';
 import { makeItem } from './items.js';
 import { levantaObras, hazReforma, hazCarrete, hazRincon } from './obras.js';
 
+abreLibro(COSAS);
 export const W = {
   obstacles: [], circles: [], up: {}, lamps: [], windows: [], sails: null, ducks: [], t: 0,
   st: {
@@ -397,7 +399,7 @@ function bakery() {
     mesh(G.cyl(0.15, 0.14, 0.24 + (i % 3) * 0.04, 14), mat(jc[i], { rough: 0.9 }), { parent: j, p: [0, 0.14, 0] });
     mesh(G.cyl(0.18, 0.18, 0.06, 14), mat(i % 2 ? '#e9785e' : '#c98a5a'), { parent: j, p: [0, 0.38, 0] });
   }
-  sack(D, -0.7, 0.16, 0.05, 1); sack(D, 0.05, 0.16, 0.08, 0.9, '#e8d4b0'); sack(D, 0.75, 0.16, 0.02, 0.8, '#d9c39a');
+  sack(D, -0.7, 0.16, 0.05, 1); sack(D, 0.05, 0.16, 0.08, 0.9, 'integral'); sack(D, 0.75, 0.16, 0.02, 0.8, 'centeno');
   for (let i = 0; i < 3; i++) mesh(G.box(0.5, 0.22, 0.34, 0.04), mat(['#e9785e', '#9ad1c0', '#ffd166'][i]), { parent: D, p: [-0.75 + i * 0.75, 2.42, 0] });
   W.obstacles.push([5.75, -3.5, 6.5, -1.0]);
   // carro de bandejas: donde dejar lo que llevas en las manos
@@ -417,13 +419,8 @@ function pot(parent, x, z, s = 1, c = '#e9785e') {
   mesh(G.lathe([[0.001, 0], [0.2, 0], [0.28, 0.4], [0.3, 0.42], [0.001, 0.42]], 14, false), mat(c, { rough: 0.7 }), { parent: g });
   for (let i = 0; i < 7; i++) { const a = i * 0.9; mesh(G.sph(1, 10, 8), mat(i % 2 ? '#58b368' : '#7ccf7f', { rough: 0.8, sway: 0.02 }), { parent: g, p: [Math.cos(a) * 0.14, 0.7 + (i % 3) * 0.16, Math.sin(a) * 0.14], s: [0.09, 0.3, 0.16], r: [Math.cos(a) * 0.5, a, Math.sin(a) * 0.5] }); }
 }
-function sack(parent, x, y, z, s = 1, c = '#f1e2c4') {
-  const g = group({ parent, p: [x, y, z], s });
-  mesh(blob((bx, by, bz, vv) => { const k = 1 - Math.pow(Math.abs(by), 3) * 0.25; return vv.set(bx * 0.3 * k, by * 0.42 + 0.4, bz * 0.24 * k); }, { ws: 16, hs: 12 }), mat(c, { rough: 1 }), { parent: g });
-  mesh(G.cyl(0.1, 0.16, 0.12, 10), mat(c, { rough: 1 }), { parent: g, p: [0, 0.84, 0] });
-  mesh(G.tor(0.11, 0.02, 6, 12), mat('#c98a5a'), { parent: g, p: [0, 0.8, 0], r: [Math.PI / 2, 0, 0] });
-  mesh(G.box(0.26, 0.2, 0.02, 0.01), mat('#e9785e'), { parent: g, p: [0, 0.42, 0.24] });
-}
+/** Un saco de Tejo, con su espiga bordada. */
+function sack(parent, x, y, z, s = 1, id = 'harina') { return pieza(id, { parent, p: [x, y + .41 * s, z], s: .62 * s, r: x * 1.7 % .5 }); }
 
 // ---------- exterior ----------
 function outside() {
@@ -461,7 +458,7 @@ function outside() {
   const sc = group({ parent: scene, p: [-13, 0, -4.6] }); pieza('espantapan', { parent: sc, s: 1.42 });
   field(sc);
   // Delante, solo cosas bajas: la plaza se tiene que ver entera.
-  const trees = [[-11.5, 1.2, 1, 'naranjo'], [15.3, 3.2, .98, 'naranjo'], [-15.4, 12.4, 1, 'naranjo'], [7.5, 12.0, .95, 'naranjo'],
+  const trees = [[-11.5, 1.2, 1, 'naranjo'], [15.3, 3.2, .98, 'naranjo'], [-15.4, 12.4, 1, 'naranjo'], [8.7, 12.0, .95, 'naranjo'],
     [10.6, -4.4, .95, 'cerezo'], [-25.6, 7.0, 1.0, 'cerezo'], [9.6, -7.4, 1.15, 'magdalena'], [17.0, -10.6, 1.2, 'fresal'], [-9.4, -11.6, 1.15, 'fresal'], [-19.4, -11.4, 1.2, 'hogazo'], [24.4, -4.4, 1.05, 'magdalena'],
     [8.0, -11.0, 1.05, 'merengue'], [-7.4, -13.6, 1.0, 'merengue2'], [14.4, -9.8, 1.05, 'merengue'], [-17.2, -13.8, 1.1, 'merengue'], [27.8, 9.2, 1.0, 'merengue2'], [-25.3, 1.2, 1.05, 'merengue'],
     [.6, -17.6, 1.2, 'alamo'], [1.9, -18.6, 1.2, 'alamo2'], [-10.2, -18.4, 1.2, 'alamo'], [-15.8, -18.8, 1.25, 'alamo2'], [8.2, -18.6, 1.25, 'alamo2'], [14.8, -17.4, 1.2, 'alamo'], [22.6, -11.6, 1.2, 'alamo2'], [24.2, -10.8, 1.1, 'alamo'],
@@ -541,7 +538,7 @@ function outside() {
   for (const sx of [-1, 1]) { mesh(G.cyl(0.36, 0.36, 0.09, 16), mat('#8f6a4a'), { parent: Ca, p: [sx * 0.7, 0.36, 0.56], r: [Math.PI / 2, 0, 0] }); mesh(G.cyl(0.1, 0.1, 0.1, 8), mat('#e9b949'), { parent: Ca, p: [sx * 0.7, 0.36, 0.57], r: [Math.PI / 2, 0, 0] }); }
   for (const sx of [-1, 1]) mesh(G.cyl(0.035, 0.035, 1.5, 6), mat('#8f6a4a'), { parent: Ca, p: [sx * 0.92, 1.75, -0.4] });
   for (let i = 0; i < 6; i++) mesh(G.box(0.34, 0.05, 1.3, 0.02), mat(i % 2 ? '#fff6e2' : '#6fbfae', { rough: 0.9 }), { parent: Ca, p: [-0.85 + i * 0.34, 2.5, 0.05], r: [0.3, 0, 0] });
-  sack(Ca, -0.6, 1.06, 0.05, 0.55); sack(Ca, -0.1, 1.06, -0.1, 0.5, '#e2c79c');
+  sack(Ca, -0.6, 1.06, 0.05, 0.55); sack(Ca, -0.1, 1.06, -0.1, 0.5, 'integral');
   for (let i = 0; i < 3; i++) { mesh(G.cyl(0.13, 0.12, 0.3, 12), mat(['#93a35a', '#6f5f40', '#ffe27a'][i], { rough: 0.5 }), { parent: Ca, p: [0.35 + i * 0.3, 1.22, 0.1] }); mesh(G.cyl(0.14, 0.14, 0.05, 12), mat('#e2664f'), { parent: Ca, p: [0.35 + i * 0.3, 1.39, 0.1] }); }
   W.obstacles.push([7.3, 6.3, 9.5, 7.75]); W.pipaSpot = [8.9, 8.15];
   // cartel de «Vuelvo enseguida» y casa de Pan
@@ -704,10 +701,9 @@ function places() {
       mesh(G.box(.48,.12,.08,.02),woodD,{parent:H,p:[d*.28,1.57,-1.68]});
     }
     flowers(edgeFlowers,H);
-    mesh(G.sph(.085,8,7),mat('#f9c349',{metal:.5}),{parent:H,p:[.27,.85,-1.67]});
 
     mesh(G.lathe([[2.5, 0], [2.3, 0.7], [1.75, 5.6], [1.7, 6.3], [0.001, 6.3]], 22, false), mat('#fff6ea', { rough: 0.95 }), { parent: H, p: [0, 0, -4.2] }); mesh(G.cone(2.05, 1.9, 22), mat('#d9714e', { rough: 0.9 }), { parent: H, p: [0, 7.2, -4.2] });
-    mesh(G.box(1.0, 1.7, 0.16, 0.4), mat('#8f6a4a'), { parent: H, p: [0, 0.85, -1.78] }); for (const [wx, wy] of [[-1.1, 2.6], [1.0, 3.9]]) mesh(G.cyl(0.3, 0.3, 0.1, 14), mat('#bfe3ff', { rough: 0.3 }), { parent: H, p: [wx, wy, -2.3 - wy * 0.11 + 0.4], r: [Math.PI / 2, 0, 0] });
+    mesh(G.box(1.0, 1.7, 0.16, 0.4), mat('#8f6a4a'), { parent: H, p: [0, 0.85, -1.78] }); 
     // Muela de piedra junto al trigo y un sol de madera en la puerta.
     // La muela de piedra en su artesa, con la viga para empujarla.
     { const mo=W.muela=group({parent:H,p:[-3,0,.03]}); pieza('artesa',{parent:mo,s:.74}); const gi=mo.gira=group({parent:mo,p:[0,.296,0],r:[0,.7,0]}); pieza('muela',{parent:gi,s:.74});
@@ -721,7 +717,7 @@ function places() {
     obst.push([HX-3.56,HZ-.53,HX-2.44,HZ+.59]);
     W.sails2 = group({ parent: H, p: [0, 5.8, -2.2] }); mesh(G.cyl(0.18, 0.18, 0.6, 10), mat('#8f6a4a'), { parent: W.sails2, r: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 4; i++) { const sg = group({ parent: W.sails2, r: [0, 0, i * Math.PI / 2] }); mesh(G.box(0.13, 4.4, 0.1, 0.04), mat('#8f6a4a'), { parent: sg, p: [0, 2.2, 0] }); mesh(G.box(1.05, 3.2, 0.05, 0.02), mat('#fff3d8', { rough: 1 }), { parent: sg, p: [0.56, 2.65, 0.03] }); }
     obst.push([HX - 2.6, HZ - 7, HX + 2.6, HZ - 1.5]);
-    for (const [x, z, s2, c] of [[2.6, -1.0, 1, '#fbf3e2'], [3.3, -1.3, 0.9, '#e2c79c'], [2.95, -0.4, 0.8, '#bfa68a'], [-1.75, -1.25, 1, '#fbf3e2']]) sack(H, x, 0, z, s2, c);
+    for (const [x, z, s2, c] of [[2.6, -1.0, 1, 'harina'], [3.3, -1.3, 0.95, 'integral'], [2.95, -0.4, 0.85, 'centeno'], [-1.75, -1.25, 1, 'harina']]) sack(H, x, 0, z, s2, c);
     const tb = group({ parent: H, p: [3.4, 0, 0.9] }); mesh(G.box(1.5, 0.08, 0.8, 0.03), wood, { parent: tb, p: [0, 0.78, 0] }); for (const [lx, lz] of [[-0.65, -0.3], [0.65, -0.3], [-0.65, 0.3], [0.65, 0.3]]) mesh(G.box(0.08, 0.78, 0.08, 0.02), woodD, { parent: tb, p: [lx, 0.39, lz] }); mesh(G.box(0.34, 0.1, 0.26, 0.03), mat('#e2664f'), { parent: tb, p: [0.3, 0.87, 0] }); mesh(G.cone(0.16, 0.14, 12), cream, { parent: tb, p: [-0.3, 0.89, 0] });
     obst.push([HX + 2.3, HZ - 1.7, HX + 4.3, HZ + 1.4], [HX - 2.2, HZ - 1.7, HX - 1.3, HZ - 0.8]);
     for (let k = 0; k < 2; k++) { const fx = k ? 5.6 : -5.6; for (let i = 0; i < 8; i++) { mesh(G.box(0.12, 0.8, 0.12, 0.04), cream, { parent: H, p: [fx, 0.4, -3 + i * 0.9] }); } mesh(G.zbox(0.05, 0.08, 6.4, 1, 8), cream, { parent: H, p: [fx, 0.5, 0.1] }); }

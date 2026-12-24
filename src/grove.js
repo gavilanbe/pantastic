@@ -320,7 +320,7 @@ export function makeRibbon(W){
 }
 export function ripeTree(W,S){
   // Los puntos de llegada dejan libre el tronco, las mesas y los carteles.
-  const places=[[7.5,12.0,7.5,13.2],[-11.5,1.2,-11.57,2.4],[15.3,3.2,15.29,4.43],[-15.4,12.4,-15.4,13.55]];
+  const places=[[8.7,12.0,8.7,13.2],[-11.5,1.2,-11.57,2.4],[15.3,3.2,15.29,4.43],[-15.4,12.4,-15.4,13.55]];
   const o=W.pickTree,[x,z,atX,atZ]=places[(S.day-1)%places.length];
   Object.assign(o,{x,z,atX,atZ});
   o.g.position.set(x,0,z);o.g.visible=S.orangeDay!==S.day;

@@ -1,5 +1,6 @@
 // Piezas del pueblo. Comparten geometría y paleta y se funden por celdas con packScenery.
 import {THREE,mesh,mat,basic,group,G,canvasTex,rnd} from './gfx.js';
+import {pieza} from './pueblo.js';
 export const PI=Math.PI, cream='#ffe9b6',honey='#f2ae3d', dark='#653622',cedar='#ac5836', oak='#d78948', red='#d94c35', sea='#257976',sage='#609351', ink='#393445';
 const surface=c=>c.isMaterial?c:mat(c);
 export const place=(parent,x,y,z,ry=0,s=1)=>group({parent,p:[x,y,z],r:[0,ry,0],s});
@@ -45,11 +46,8 @@ export function label(parent,x,y,z,w,h,title,base=sea,fg=cream){
   block(parent,x,y,z,w+.055,h+.065,.072,dark,.026);return panel(parent,x,y,z+.04,w,h,tex,false,true);
 }
 export function petals(parent,x,y,z,r,c,tilt=0){
-  const f=place(parent,x,y,z);f.rotation.x=-.75+tilt;
-  for(let i=0;i<5;i++){
-    const t=i*PI*.4;ball(f,Math.cos(t)*r*.52,Math.sin(t)*r*.52,0,r*.56,r*.4,r*.27,c,[0,0,t],false);
-  }
-  ball(f,0,0,.24*r,.39*r,.39*r,.29*r,honey,undefined,false);
+  const [R,V,A]=[1,3,5].map(i=>parseInt(String(c).slice(i,i+2),16));
+  pieza(R-A>70&&V<175?'florecillar':'florecilla',{parent,p:[x,y,z],r:[PI/2-.75+tilt,(x*7+y*3)%6,0],s:r*10.4,sombra:false});
 }
 export function plant(parent,x,y,z,s=1,color=cedar,c=red){
   const p=place(parent,x,y,z,0,s);

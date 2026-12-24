@@ -22,6 +22,7 @@ import {verbenaChecks,tombolaChecks,feriaDedo} from './verbena-checks.mjs';
 import {albaChecks} from './alba-checks.mjs';
 import {obrasChecks,veladaChecks,dormidosChecks} from './noche-checks.mjs';
 import {mostradorChecks,atiende} from './mostrador-checks.mjs';
+import {truequeChecks,ollaChecks,cestasChecks,sacosChecks,zurronDedo} from './zurron-checks.mjs';
 import {amasa,aMaquina,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -175,6 +176,11 @@ const pruebas={
   assert.deepEqual(club,[9,75,['lazo','margarita','trenza']]);
  },
  mostrador:mostradorChecks,
+ trueque:truequeChecks,
+ olla:ollaChecks,
+ cestas:cestasChecks,
+ sacos:sacosChecks,
+ zurrondedo:zurronDedo,
  alba:albaChecks,
  verbena:verbenaChecks,
  tombola:tombolaChecks,

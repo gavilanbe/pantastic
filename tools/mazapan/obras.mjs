@@ -153,10 +153,14 @@ function toldopuesto(){
 function mesacestas(){
   const W=1.40,D=.50,H=.80,tab=bloque([0,H,0],[W,.040,D],.03),pat=[-1,1].flatMap(a=>[-1,1].map(b=>P(churro([[a*1.22,H-.02,b*.36,.052],[a*1.24,.42,b*.38,.066],[a*1.26,-.06,b*.40,.044]],.01,4),0,0)));
   const largo=x=>.40-.055*abs(sin(x*3.1+.7)),pa=forma((x,y,z)=>{const p=.016*sin(x*11+y*3)*paso(.8,.45,y),fr=max(abs(z-D-.030-p)-.013,y-H-.055,largo(x)-y),top=max(abs(y-H-.050)-.012,abs(z)-D-.030);return max(min(fr,top),abs(x)-W+.10)*.76;},[0,.62,.1],1.55);
-  const pisos=[[0,.30,.34],[-.80,.17,.30],[.80,.11,.30]],past=pisos.map(([x,h,r])=>P(forma((X,Y,Z)=>smax(hypot(X-x,Z)-r,abs(Y-H-.05-h/2)-h/2,.030),[x,H+.05+h/2,0],hypot(r,h)),0,0));
+  return {h:.034,luz:.7,capas:[{id:'mesa',h:.028,rug:.55,col:MAD,partes:[P(tab,0,0)]},{id:'patas',h:.028,rug:.6,col:MADOY,partes:pat,recorta:suelo},{id:'pano',h:.0195,rug:.96,wc:.55,error:.0022,col:(x,y,z)=>z>D+.006&&y<largo(x)+.030?F.mar:vichy(x+.07,(z>D?y:H+.05+D-z)+5,.14,F.mar),partes:[P(pa,0,0)]}]};
+}
+/** El podio, que es de bizcocho: tres pisos con su glaseado y sus guindas. Va encima de la mesa. */
+function podio(){
+  const H=.80,pisos=[[0,.30,.34],[-.80,.17,.30],[.80,.11,.30]],past=pisos.map(([x,h,r])=>P(forma((X,Y,Z)=>smax(hypot(X-x,Z)-r,abs(Y-H-.05-h/2)-h/2,.030),[x,H+.05+h/2,0],hypot(r,h)),0,0));
   const nata=pisos.map(([x,h,r],i)=>P(forma((X,Y,Z)=>{const a=atan2(Z,X-x),q=hypot(X-x,Z),t=H+.05+h,go=min(h*.80,.045+.050*(.5+.5*sin(a*7+i*2))*(.6+.4*sin(a*3+i)));return smax(q-r-.018,max(Y-t-.022,t-go-Y),.026)*.85;},[x,H+.05+h-.03,0],r+.12),0,0)),gr=[];
   pisos.forEach(([x,h,r],i)=>{for(let k=0;k<9;k++){const a=k/9*PI*2+.3;gr.push({p:[x+cos(a)*(r-.055),H+.05+h+.040,sin(a)*(r-.055)],r:[.032,.030,.032],col:C.rojo,fino:1,rug:.3});}});
-  return {h:.034,luz:.7,capas:[{id:'mesa',h:.028,rug:.55,col:MAD,partes:[P(tab,0,0)]},{id:'patas',h:.028,rug:.6,col:MADOY,partes:pat,recorta:suelo},{id:'pano',h:.0195,rug:.96,wc:.55,error:.0022,col:(x,y,z)=>z>D+.006&&y<largo(x)+.030?F.mar:vichy(x+.07,(z>D?y:H+.05+D-z)+5,.14,F.mar),partes:[P(pa,0,0)]},{id:'tarta',h:.026,rug:.8,col:(x,y,z)=>mez(C.dorado,C.corteza,par(y,.075)*.5+.3*ruido(x*9,y*9,z*9)),partes:past},{id:'nata',h:.020,rug:.45,col:C.glasa,partes:nata}],granos:gr};
+  return {h:.034,luz:.7,capas:[{id:'tarta',h:.026,rug:.8,col:(x,y,z)=>mez(C.dorado,C.corteza,par(y,.075)*.5+.3*ruido(x*9,y*9,z*9)),partes:past},{id:'nata',h:.020,rug:.45,col:C.glasa,partes:nata}],granos:gr};
 }
 /** Dos palos y un pendón de tela, por los dos lados igual de bonito. Las letras van aparte, a y=2.42. */
 function pendon(){
@@ -255,4 +259,4 @@ function cubopintura(){
   return {h:.016,capas:[{id:'cubo',h:.015,rug:.3,col:(x,y)=>abs(y-.12)<.045?F.rojo:hx('#d9d2cc'),partes:[P(v,0,0)],recorta:suelo},{id:'glasa',h:.015,rug:.25,col:F.mar,partes:[P(gl,0,0),P(cho,0,0),P(huevo([.12,.004,.20],[.085,.010,.060]),0,0)],recorta:suelo},{id:'brocha',h:.014,rug:.6,col:(x,y)=>y>.30?C.dorado:y>.25?C.laton:hx('#8a5a3a'),partes:[P(dedo([-.03,.16,-.02],[-.10,.28,-.05],.034,.030),0,0),P(dedo([-.10,.28,-.05],[-.17,.44,-.09],.020,.015),0,.012)]},{id:'asa',h:.011,rug:.35,col:F.hierro,partes:[P(churro([[-.168,.225,0,.008],[-.13,.10,.16,.008],[0,.06,.205,.008],[.13,.10,.16,.008],[.168,.225,0,.008]],.003,5),0,0)]}],granos:[]};
 }
 
-export const PIEZAS={...DESPACHO,macetero:()=>macetero(0),macetero2:()=>macetero(1),mesita,sillita:()=>sillita(0),sillita2:()=>sillita(1),sombrilla:()=>sombrilla(F.rojo,F.crema),sombrilla2:()=>sombrilla(F.mar,F.crema),sombrilla3:()=>sombrilla(F.uva,F.oro),palosombrilla,capsula,mastil,bancalito,espantapan,bufanda,puestoplaza,toldopuesto,mesacestas,pendon,escarapela,mantatrasto,gramola,baulillo,banderola,coladorplanta,carrete,gallo,galopalo,caballete,herramientas,martillo,escalera,cubopintura};
+export const PIEZAS={...DESPACHO,macetero:()=>macetero(0),macetero2:()=>macetero(1),mesita,sillita:()=>sillita(0),sillita2:()=>sillita(1),sombrilla:()=>sombrilla(F.rojo,F.crema),sombrilla2:()=>sombrilla(F.mar,F.crema),sombrilla3:()=>sombrilla(F.uva,F.oro),palosombrilla,capsula,mastil,bancalito,espantapan,bufanda,puestoplaza,toldopuesto,mesacestas,podio,pendon,escarapela,mantatrasto,gramola,baulillo,banderola,coladorplanta,carrete,gallo,galopalo,caballete,herramientas,martillo,escalera,cubopintura};

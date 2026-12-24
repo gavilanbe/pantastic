@@ -24,6 +24,7 @@ import {ripeTree} from './grove.js';
 import {greetDucks} from './lagoon.js';
 import { mima } from './gato.js';
 import { muele } from './muela.js';
+import { sacos } from './sacos.js';
 import { buenosDias, postStart, postStep, postBake, postSale, postTip, postal, openPost, preview } from './post.js';
 import { fillDisplay, batchTray, displayDetail } from './display.js';
 import { entraFeria, enFeria, vigilaFeria } from './feria.js';
@@ -2446,16 +2447,13 @@ function openFonda() {
   });
 }
 function openMolino() {
-  sfx('page'); const fl = ['harina', 'integral', 'centeno'];
-  const sh = ui.modal(`<button class="x">✕</button><img class="vendor" src="${XI.face.tejo.happy}" alt=""><h2>El molino de Tejo</h2><div class="sub">Ahorras un 25 % comprando el saco. Llevas <b>${S.money} ${coin}</b></div>
-    <div class="grid scroll" style="grid-template-columns:repeat(3,1fr)">${fl.map(id => { const p = Math.round(ingPrice(id) * 10 * 0.75); return `<div class="mue"><img src="${XI.ing[id]}" alt=""><div class="nm">${ING[id].n}</div><div class="ds">Saco de 10 · tienes ${S.ing[id] || 0}</div><button class="btn sm ${S.money >= p ? 'main' : ''}" data-b="${id}" data-p="${p}" ${S.money < p ? 'disabled' : ''}>Comprar · ${p} ${coin}</button></div>`; }).join('')}</div>
-    <div class="bfoot"><button class="btn sm" id="m-rough" ${R.milled?'disabled':''}>Moler integral</button><button class="btn" id="m-free" ${R.milled ? 'disabled' : ''}>${R.milled ? 'Ya has molido hoy' : 'Moler trigo gratis'}</button><span class="grow">2 de harina. Si sale fina, 3.</span></div>`, 'paper market mill-market');
-  sh.querySelector('.x').onclick = () => ui.closeModal();
-  sh.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const p = Number(b.dataset.p), id = b.dataset.b; if (S.money < p) return sfx('no'); S.money -= p; R.today.spent += p; S.ing[id] = (S.ing[id] || 0) + 10; S.sup.tejo = (S.sup.tejo || 0) + p; ui.setMoney(S.money, true); sfx('stamp'); sfx('poof'); burst('flour', pan.x + 1, 1.2, pan.z - 0.6, 14); gainPts('tejo', 1); save(); ui.closeModal(); ui.toast(`${iimg(id)}+10 ${ING[id].n.toLowerCase()}`, 'good'); });
-  sh.querySelector('#m-rough').onclick=()=>{ui.closeModal();useMill('integral')};
-  sh.querySelector('#m-free').onclick = () => {
-    ui.closeModal();useMill();
-  };
+  const Z = W.zones.molino, casa = [...Z.npc];
+  sacos({
+    ch: zoneCh.molino[0], precio: (id) => Math.round(ingPrice(id) * 10 * .75), tiene: (id) => S.ing[id] || 0, dinero: () => S.money, molido: () => !!R.milled, muele: useMill,
+    paga(id, p) { S.money -= p; R.today.spent += p; S.sup.tejo = (S.sup.tejo || 0) + p; ui.setMoney(S.money, true); },
+    llega(id, n) { S.ing[id] = (S.ing[id] || 0) + n; if (n > 10) cnt('aupa'); gainPts('tejo', 1); save(); },
+    acaba() { const c = zoneCh.molino[0]; Object.assign(c, { x: casa[0], z: casa[1], yaw: casa[2], yawTo: casa[2] }); c.root.position.set(c.x, 0, c.z); pan.z = Math.max(pan.z, -2.2); },
+  });
 }
 function useMill(type='harina'){
     if(type!=='integral')type='harina';
@@ -3033,7 +3031,7 @@ function updatePlay(dt) {
   }
   turnMill(dt);mueveArco(dt,R.zone||R.inHome?null:pan);
   updateChar(pan, dt); updateFlying(dt); if (!R.zone) { updateEspino(dt); vidaUpdate(dt); }
-  if (R.zone && zoneCh[R.zone]) for (const zc2 of zoneCh[R.zone]) { zc2.lookAt = zc2.sit ? null : pan; updateChar(zc2, dt); }
+  if (R.zone && zoneCh[R.zone]) for (const zc2 of zoneCh[R.zone]) { if (!zc2.posa) zc2.lookAt = zc2.sit ? null : pan; updateChar(zc2, dt); }
   if (quieto && !ui.modalOpen && !ui.dialogOpen && !toma.a) { updateCustomers(dt); pressE = false; ui.prompt(null); marker.visible = false; return; }
   if (busy) {
     if(speaking && speaking.ch!==espino)updateChar(speaking.ch,dt);
@@ -3372,7 +3370,7 @@ async function boot(art) {
   await checkpoint('graphics');
   await buildWorld(checkpoint); aparta();
   prepareUI(art);
-  initVida({ get relax(){return CFG.relax;}, get S() { return S; }, get R() { return R; }, pan, face, pick, lvl, hit, emote, talk, letter, travel, gainPts, addRep, cnt, save, checkLogros, refreshBaskets, takeE: () => { const e = pressE; pressE = false; return e; }, eDown: () => keys.has('e') || keys.has(' ') || keys.has('enter') || !!joy.e });
+  initVida({ get relax(){return CFG.relax;}, get S() { return S; }, get R() { return R; }, pan, face, pick, lvl, hit, emote, vecino: (nb) => nbChar[nb], talk, letter, travel, gainPts, addRep, cnt, save, checkLogros, refreshBaskets, takeE: () => { const e = pressE; pressE = false; return e; }, eDown: () => keys.has('e') || keys.has(' ') || keys.has('enter') || !!joy.e });
   scene.add(pan.root, marker); nav = walker(pan, () => R, travel); initLife();
   await checkpoint('cast');
   connectGame();
@@ -3545,7 +3543,7 @@ function connectGame(){
       fire() { R.fire = 1; }, info() { return { money: S.money, lvl: lvl(), day: S.day, time: R.time, n: batchN(), wages: wages(), rep: S.rep, recipes: S.recipes, shelf: Object.fromEntries(Object.entries(R.shelf).map(([k, a]) => [k, a.length])), ing: S.ing, today: R.today, tr: S.tr, up: Object.keys(S.up), staff: Object.keys(S.staff) }; },
       cost(kind, id) { return kind === 'track' ? (trk(id) >= TRACKS[id].max ? Infinity : trCost(id)) : kind === 'staff' ? (S.staff[id] || STAFF[id].lvl > lvl() ? Infinity : STAFF[id].p) : (S.up[id] || S.build.includes(id) || (UPG[id].lvl || 0) > lvl() ? Infinity : UPG[id].p); },
       price: (id) => priceOf(id), ingPrice: (id) => ingPrice(id), tracks: TRACK_ORDER, staffs: STAFF_ORDER, works: UPG_ORDER, breads: BREADS,
-    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: confirmClose, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: () => openPhoto(pan, S.day, season().n) }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, endDay, startFiesta, unlock, startKnead, serve, letter,
+    }, vida: { pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z], hang: [[x, z]] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, openShop, openLib: openBook, openWardrobe, abre: { caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: confirmClose, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: () => openPhoto(pan, S.day, season().n) }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, endDay, startFiesta, unlock, startKnead, serve, letter,
   };
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:

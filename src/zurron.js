@@ -21,7 +21,7 @@ export const moneda = (s = .115) => { const g = new THREE.Group(); pieza('moneda
 
 // ---------- la banderita ----------
 const med = document.createElement('canvas').getContext('2d'), anchoDe = (t, s, p = 800) => { med.font = `${p} ${s}px ${F1}`; return med.measureText(t).width; };
-const DIBUJA = {
+export const DIBUJA = {
   /** Una moneda y su cifra. */
   p: { w: (v) => anchoDe(v, 27, 900) + 25, d(g, x, y, v, c) { g.fillStyle = '#d98f25'; g.beginPath(); g.arc(x + 9.5, y + .8, 9.6, 0, 7); g.fill(); g.fillStyle = '#ffd35a'; g.beginPath(); g.arc(x + 9.5, y - .6, 8.2, 0, 7); g.fill(); g.fillStyle = '#f0b037'; g.beginPath(); g.arc(x + 9.5, y - .2, 4.3, 0, 7); g.fill(); letra(g, v, x + 23, y + 1.5, 27, { al: 'left', p: 900, c: c || '#b23a24' }); } },
   x: { w: (v) => anchoDe('×' + v, 21), d(g, x, y, v) { letra(g, '×' + v, x, y + 1.5, 21, { al: 'left', c: '#a5805c' }); } },
@@ -30,6 +30,8 @@ const DIBUJA = {
   cor: { w: (v) => abs(v) * 21, d(g, x, y, v) { for (let i = 0; i < abs(v); i++) { const a = x + 10 + i * 21; g.fillStyle = '#d8402f'; g.beginPath(); g.moveTo(a, y + 9); g.bezierCurveTo(a - 15, y - 2, a - 8, y - 13, a, y - 5); g.bezierCurveTo(a + 8, y - 13, a + 15, y - 2, a, y + 9); g.fill(); } } },
   /** Rosquillas: los puntos del concurso. */
   r: { w: (v) => v * 24, d(g, x, y, v) { for (let i = 0; i < v; i++) { const a = x + 11 + i * 24; g.lineWidth = 7.4; g.strokeStyle = '#d99a52'; g.beginPath(); g.arc(a, y + .8, 6.6, 0, 7); g.stroke(); g.lineWidth = 5; g.strokeStyle = ['#f285a4', '#6b3a24', '#ffe08a'][i % 3]; g.beginPath(); g.arc(a, y - .6, 6.6, 0, 7); g.stroke(); } } },
+  /** Una rosquilla y cuántas. */
+  rn: { w: (v) => anchoDe(v, 27, 900) + 27, d(g, x, y, v, c) { DIBUJA.r.d(g, x, y, 1); letra(g, v, x + 25, y + 1.5, 27, { al: 'left', p: 900, c: c || '#8a4a2a' }); } },
   /** Lunas: las noches que tarda. */
   l: { w: (v) => v * 17, d(g, x, y, v) { for (let i = 0; i < v; i++) { const a = x + 8 + i * 17; g.fillStyle = '#5a6fb0'; g.beginPath(); g.arc(a, y, 7.6, .5, 5.2); g.quadraticCurveTo(a - 1, y - 2, a + 6.7, y + 3.6); g.fill(); } } },
   /** Un tachón: esto, no. */
@@ -61,10 +63,10 @@ export function etiqueta(o = {}) {
   const ser = nace({ g, paso(dt, t) { s.t = ver && m ? 1 : 0; s.step(dt); gi.step(dt); const k = max(.001, s.v) * K * (o.talla || 1); g.visible = s.v > .02; g.scale.set(k, k, k); g.position.set(px(X), py(Y), o.z ?? 38); g.rotation.z = gi.v + .02 * sin(t * 1.7 + X); } });
   return {
     pon(n, d = {}) {
-      const f = n + JSON.stringify(d); if (f === firma) return; const habia = !!firma; firma = f; quita(); const w1 = DIBUJA.p.w(String(n)), wa = d.antes ? anchoDe(d.antes, 19) + 10 : 0, w = w1 + wa + 30; h = 42;
+      const f = n + JSON.stringify(d); if (f === firma) return; const habia = !!firma; firma = f; quita(); const I = DIBUJA[o.icono || 'p'], w1 = I.w(String(n)), wa = d.antes ? anchoDe(d.antes, 19) + 10 : 0, w = w1 + wa + 30; h = 42;
       const tx = tinta(w, h + 22, (c) => {
         c.strokeStyle = '#b98a55'; c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, 0); c.quadraticCurveTo(w / 2 + 3, 12, w / 2, 27); c.stroke(); c.beginPath(); c.moveTo(w / 2 - 13, 21); c.lineTo(w / 2 + 13, 21); c.lineTo(w - 4, 32); c.lineTo(w - 3, h + 17); c.lineTo(4, h + 19); c.lineTo(3, 32); c.closePath(); c.save(); c.shadowColor = 'rgba(70,30,14,.35)'; c.shadowBlur = 5; c.shadowOffsetY = 2.5; c.fillStyle = o.fondo || '#f0d3a0'; c.fill(); c.restore(); c.strokeStyle = 'rgba(140,84,40,.4)'; c.lineWidth = 1.4; c.stroke(); granos(c, w, h + 20, .06);
-        c.fillStyle = '#8a5a34'; c.beginPath(); c.arc(w / 2, 27, 3, 0, 7); c.fill(); if (d.antes) { letra(c, d.antes, 14, 46, 19, { al: 'left', c: '#a5805c' }); c.strokeStyle = '#c8402f'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(11, 49); c.lineTo(11 + wa - 4, 41); c.stroke(); } DIBUJA.p.d(c, 15 + wa, 45, String(n), d.c);
+        c.fillStyle = '#8a5a34'; c.beginPath(); c.arc(w / 2, 27, 3, 0, 7); c.fill(); if (d.antes) { letra(c, d.antes, 14, 46, 19, { al: 'left', c: '#a5805c' }); c.strokeStyle = '#c8402f'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(11, 49); c.lineTo(11 + wa - 4, 41); c.stroke(); } I.d(c, 15 + wa, 45, String(n), d.c);
       });
       m = papel(w, h + 22, tx, { comba: 1.6, orden: 6 }); m.userData.suelta = 1; m.position.y = -(h + 22) / 2; g.add(m); s.v = habia ? min(s.v, .84) : .05; s.vel = 3; gi.kick(1.8);
     },

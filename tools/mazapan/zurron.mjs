@@ -104,5 +104,15 @@ function sacoabono(){
   gr.push({p:[0,.165,.1660],n:[0,0,1],r:[.050,.0050,.050],col:CREMA,fino:1,rug:.9},{p:[0,.166,.1715],n:[0,0,1],r:[.0165,.0050,.036],giro:.5,col:C.hoja,fino:1,rug:.7});
   return suelto([{id:'s',h:.0130,error:.0011,wc:.24,rug:.96,col:(x,y,z)=>{const u=atan2(z,x)*.17;return mez(hx('#d9b27a'),hx('#b98a52'),clamp((.5+.28*sin(u*300)+.28*sin(y*300))*.55+.35*ruido(x*22,y*22,z*22),0,1));},partes:[P(cu,0,0)],hundido:.03},{id:'v',h:.0115,rug:.96,col:hx('#c89c62'),partes:[P(vu,0,0)]},{id:'t',h:.0140,rug:1,col:(x,y,z)=>mez(hx('#3f281d'),hx('#6b4530'),clamp(.5+.8*ruido(x*30,y*30,z*30),0,1)),partes:[P(ti,0,0)]},{id:'b',h:.0080,error:.0010,rug:.55,col:(x,y,z)=>mez(hx('#5fae4d'),hx('#b6e07a'),paso(.03,.10,hypot(x-.012,z))),partes:[P(churro([[0,.335,0,.0110],[.004,.400,0,.0095],[.012,.455,0,.0090]],.004),0,0),P(h([0,.4,.35],.110),0,.004),P(h([0,.4+PI,.50],.092),0,.004)]}],gr,{luz:.36});
 }
-export const ZURRON={zurron,zurrontapa,zurroncinta,balanzapie,balanzabrazo,balanzaplato,olla,hornillo,cucharon,escudilla,cuchara,cestaferia,lupa,pincho,sacoabono,
+/** La gavilla de trigo: un puñado atado por la cintura, con las espigas vencidas hacia fuera. */
+function gavilla(){
+  const t=[],gr=[],AU=2.39996;for(let i=0;i<14;i++){const a=i*AU,q=sqrt((i+.5)/14),x=cos(a),z=sin(a),b=.105*q,w=.052*q,H=.60+.085*((i*7)%5)/5-.05*q,s=.050+.165*q;
+    t.push(P(churro([[x*b,0,z*b,.0098],[x*w,.28,z*w,.0088],[x*(w+.035*q),.44,z*(w+.035*q),.0078],[x*s,H,z*s,.0062]],.004),0,0));
+    const d=[x*(.25+.62*q),.95-.42*q,z*(.25+.62*q)],l=hypot(...d),n=d.map(v=>v/l),u=[-z,0,x],v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+    for(let k=0;k<11;k++){const f=k/10,c=k*2.094+(k%2)*.5,r=.0165*(1-.55*f*f),m=[0,1,2].map(j=>n[j]*.94+(u[j]*cos(c)+v[j]*sin(c))*.42),g=[0,1,2].map(j=>[x*s,H,z*s][j]+n[j]*f*.145+(u[j]*cos(c)+v[j]*sin(c))*r);gr.push({p:g,n:m,r:[.0135,.0255-.006*f,.0115],col:mez(hx('#d8932c'),hx('#ffd978'),clamp(.35+.5*f+.25*sin(k*2.1+i),0,1)),rug:.62,vaiven:.5});}
+    for(let k=0;k<3;k++){const c=k*2.094+i,m=[0,1,2].map(j=>n[j]+(u[j]*cos(c)+v[j]*sin(c))*.24),L=hypot(...m),e=[0,1,2].map(j=>[x*s,H,z*s][j]+n[j]*.135+m[j]/L*.040);gr.push({p:e,n:m.map(q=>q/L),r:[.0026,.052,.0026],col:hx('#f0c766'),rug:.8,vaiven:.6});}}
+  const laza=(g)=>P(movida(girada(forma((x,y,z)=>{const e=hypot((x-.046)/.050,y/.030)-1;return max(abs(e)*.024-.0085,abs(z)-.0130)*.8;},[.05,0,0],.11),[0,0,g]),[0,.262,.082]),0,.004);
+  return suelto([{id:'t',h:.0104,error:.0022,rug:.85,col:(x,y,z)=>mez(hx('#c98f3a'),hx('#efc766'),clamp(.35+.9*y+.4*ruido(x*40,y*8,z*40),0,1)),partes:t},{id:'l',h:.0105,error:.0010,rug:.75,wc:.35,col:ROJO,partes:[P(rosca([0,.262,0],.066,.0165),0,0),laza(.35),laza(PI-.35),P(huevo([0,.262,.090],[.019,.017,.014]),0,.004),P(churro([[.004,.255,.090,.0105],[.030,.200,.104,.0095],[.040,.150,.098,.0085]],.004),0,.004),P(churro([[-.004,.255,.090,.0105],[-.026,.205,.106,.0095],[-.044,.165,.100,.0085]],.004),0,.004)]}],gr);
+}
+export const ZURRON={gavilla,zurron,zurrontapa,zurroncinta,balanzapie,balanzabrazo,balanzaplato,olla,hornillo,cucharon,escudilla,cuchara,cestaferia,lupa,pincho,sacoabono,
   punto:rosquilla(hx('#f58fae'),[hx('#fff6e6'),hx('#ffd84a'),hx('#8fd7e8')]),puntob:rosquilla(hx('#6b3821'),[hx('#fff3de'),hx('#f5b13a'),hx('#f58fae')]),puntoc:rosquilla(hx('#ffe9a8'),[hx('#e2473a'),hx('#7cc275'),hx('#f58fae')])};

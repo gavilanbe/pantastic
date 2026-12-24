@@ -85,4 +85,7 @@ function pinaza(){
   const ag=[];for(let i=0;i<11;i++){const a=i*AU,R=.06+.15*((i*3)%5)/5,x=cos(a)*R,z=sin(a)*R;for(const s of [-.16,.16])ag.push(P(churro([[x,.012,z,.0072],[x+cos(i*1.3+s)*.12,.030,z+sin(i*1.3+s)*.12,.0064],[x+cos(i*1.3+s*1.6)*.23,.012,z+sin(i*1.3+s*1.6)*.23,.0046]],.002,4),0,0));}
   return suelto([{id:'a',h:.0090,error:.0020,rug:.7,col:(x,y,z)=>mez(hx('#4f8f55'),hx('#b98a4a'),clamp(.35+.9*ruido(x*7,0,z*7),0,1)),partes:ag}]);
 }
-export const MATAS={brote,matafresa,tomatera,girasolera,parra,matacalabaza,ajera,romeral,zarzamora,matamenta,esparraguera,esparragos,hojarasca,pinaza};
+/** Lo que crece solo: una mata de hierba y dos florecillas, para sembrar a puñados. */
+const hierba=()=>{const p=[];for(let i=0;i<6;i++){const a=i*2.39996,q=.30+.70*((i*5)%6)/5,H=.155+.115*((i*3)%5)/4,x=cos(a),z=sin(a);p.push(P(churro([[x*.022,-.02,z*.022,.0220],[x*.060*q+x*.012,H*.55,z*.060*q+z*.012,.0200],[x*.165*q+x*.02,H,z*.165*q+z*.02,.0075]],.006),0,.006));}return suelto([{id:'h',h:.0185,error:.0032,rug:.88,wc:.34,col:(x,y,z)=>mez(hx('#4f8f45'),hx('#b9d95f'),clamp(paso(.0,.24,y)*.9+.25*ruido(x*20,y*8,z*20),0,1)),partes:p}]);};
+const florecilla=(c,c2)=>()=>suelto([{id:'p',h:.0150,error:.0024,rug:.82,wc:.30,col:(x,y,z)=>mez(c2,c,paso(.02,.085,hypot(x,z))),partes:[0,1,2,3,4].map(i=>{const a=i*PI*.4;return P(huevo([cos(a)*.058,.012+.010*(i%2),sin(a)*.058],[.050,.018,.050]),0,.004);})},{id:'c',h:.0150,error:.0024,rug:.7,col:hx('#f2b53a'),partes:[P(huevo([0,.024,0],[.034,.026,.034]),0,0)]}]);
+export const MATAS={hierba,florecilla:florecilla(hx('#fff6e6'),hx('#f3dcae')),florecillar:florecilla(hx('#f07f62'),hx('#c9402f')),brote,matafresa,tomatera,girasolera,parra,matacalabaza,ajera,romeral,zarzamora,matamenta,esparraguera,esparragos,hojarasca,pinaza};

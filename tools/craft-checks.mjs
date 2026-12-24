@@ -56,7 +56,7 @@ export async function craftChecks(o){
   const seg=await p.evaluate(()=>piloto.juega(F=>{const[w,a,b,n]=F.ritmo();return n<1&&w<(a+b)/2;},30));
   assert.ok(seg<17,'Moler no se eterniza: '+seg.toFixed(1)+' s');
   await check('A buen paso salen tres de harina, una vez al día',()=>{
-    game.step(.2);game.openMolino();const ya=document.querySelector('#m-free').disabled&&document.querySelector('#m-rough').disabled;game.ui.closeModal();
+    game.step(.2);const ya=game.vida.accion()?.ok===false;
     return ya&&game.R.milled&&game.S.ing.harina===43&&game.S.fairground.work.includes('molino');
   });
   await zone(null);
@@ -92,10 +92,11 @@ export async function fieldChecks(o){
   const plot=async()=>use(...await p.evaluate(()=>[game.W.plots[0].x,game.W.plots[0].z+.9]));
   await zone('huerta');
   await p.evaluate(()=>{game.S.rw.aspersor=false;for(let i=0;i<12;i++)game.S.plots[i]=null;game.vida.apply();});
-  await plot();await p.click('[data-seed=fresa]');await step(.9);await press('Escape');await step(.5);
+  await plot();await step(.9);assert.equal(await p.evaluate(()=>game.faena.a?.estado?.().id),'fresa','En primavera, el primer sobre es el de fresas');await press('e');await p.evaluate(()=>piloto.hasta('listo'));await press('Escape');await step(.6);
   await check('Dejar la siembra deja intacto el bancal y el dinero',()=>!game.S.plots[0]&&game.S.money===3000&&!piloto.f);
-  await plot();await p.click('[data-seed=fresa]');
-  await p.evaluate(()=>{for(let i=0;i<3;i++){piloto.juega(F=>['listo','sube'].includes(F.fase())?'ya':false,4);piloto.punto(.95);}piloto.juega(()=>false,3);});
+  await plot();await step(.9);await press('e');
+  await p.evaluate(()=>{for(let i=0;i<3;i++){piloto.juega(F=>['listo','sube'].includes(F.fase?.())?'ya':false,4);piloto.punto(.95);}piloto.juega(F=>F.nombre==='semillas'?'ya':false,3);});
+  await check('Al acabar, los sobres pasan solos al bancal de al lado',()=>game.faena.a?.nombre==='semillas');await step(.8);await press('q');await step(.6);
   await check('Tres hoyos con el dedo: se paga una vez y queda regado',()=>game.S.plots[0]?.w&&game.S.money===2990&&game.R.today.spent===10||JSON.stringify([game.S.plots[0],game.S.money]));
   await p.evaluate(()=>{game.S.plots[0]={c:'fresa',d:1,w:false,f:0};game.S.plots[4]={c:'romero',d:1,w:false,f:0};game.vida.apply();});
   await plot();
@@ -110,12 +111,6 @@ export async function fieldChecks(o){
   await use(...await p.evaluate(()=>game.W.zones.huerta.st.colmena));
   await p.evaluate(()=>{piloto.hasta('listo');piloto.juega(F=>{const[l,r]=F.nivel();return F.fase()==='listo'||l<r-.155?true:'ya';},9);piloto.juega(()=>false,6);});
   await check('El último hilo de miel llega a la cuerda y paga una vez',()=>game.S.hive===0&&game.S.bag.miel===4||JSON.stringify([game.S.hive,game.S.bag.miel]));
-  await p.evaluate(()=>game.openFonda());await p.click('#f-fish');
-  await p.setViewportSize({width:390,height:844});
-  await p.click('#surplus');
-  await check('Vender repetidos conserva uno de cada producto en vertical',()=>game.S.bag.fresa===1&&game.S.bag.miel===1&&game.R.today.zurron>0&&
-    !document.querySelector('#surplus')&&document.querySelector('.sell-market').getBoundingClientRect().right<=390);
-  await press('Escape');await p.setViewportSize({width:1280,height:720});
 
   await zone('rio');
   await use(...await p.evaluate(()=>game.W.zones.rio.st.muelle));
@@ -168,7 +163,7 @@ export async function fingerChecks(o){
   await p.click('#hands [data-q]');await step(.7);
   await check('Dejarlo a medias no gasta el turno',()=>!game.faena.a&&!game.R.milled);
   await zone('huerta');await step(.7);await point('plot');
-  await check('El toque en una parcela llega hasta el semillero',()=>game.ui.modalOpen&&!!document.querySelector('[data-seed]'));
+  await check('El toque en una parcela llega hasta los sobres',()=>game.faena.a?.nombre==='semillas'||String(game.faena.a?.nombre));
   await press('Escape');await zone('rio');await step(.7);await point('muelle');
   await check('Tocar el muelle lleva hasta el punto de pesca',()=>game.faena.a?.nombre==='pesca');
   await p.evaluate(()=>piloto.hasta('apunta'));

@@ -81,13 +81,9 @@ export const VESTIDOS = [
     ['.rd-knob', { t: 'haz', haz: dial, z: -26 }], ['.rd-eye', { t: 'haz', haz: bola, z: -22, quieto: 1 }], ['.rd-pow', { t: 'haz', haz: interruptor, z: -26 }],
     ['.rd-label', { ...NOTA, z: -18, quieto: 1, con: (w, h) => celo(w, h, .03) }], ['.rd-presets button,.rd-presets span', { ...BOTON, g: 8, tueste: (el) => el.matches('.on') ? 1 : el.disabled || el.matches('.lock') ? 0 : .3 }],
   ] },
-  // La fonda escribe con tiza. El molino vende sobre un tablón.
-  { de: '.inn-market', piezas: [
-    [':hoja', { ...HOJA, ...PIZARRA, r: 10, con: (w, h) => marco(w, h, 22, M.nogal) }], ['h2', TIT], ['.mue', { ...KRAFT, z: -16, tinta: '#5a2f22', tenue: '#8d5d43', con: pinchada }],
-  ] },
+  // Los oficios, sobre un tablón.
   { de: '.market', piezas: [
     [':hoja', { ...HOJA, t: 'madera', ...M.clara, tam: 96, r: 20, g: 28, bis: 7, onda: 1.2, m: [8, 8] }], ['h2', TIT], ['.mue', { ...PAPEL, z: -18, comba: 5, con: pinchada }],
-    ['.mill-market .mue > img', { t: 'cosa', id: (el) => el.closest('.mue').querySelector('[data-b]')?.dataset.b, z: -2, k: .92, alto: 16, giro: [.08, -.1, 0], quieto: 1 }],
   ] },
   // La cesta del pan: un cajón con sus etiquetas.
   { de: '.basket-view', piezas: [[':hoja', { ...HOJA, t: 'madera', ...M.miel, tam: 74, r: 16, g: 34, bis: 6, onda: 1, m: [10, 10] }], ['.folio-head', { t: 'madera', ...M.clara, tam: 200, r: 12, g: 10, bis: 4, onda: 1, z: -16, quieto: 1, m: [-4, -2], con: (w, h) => clavos(w, h, 13) }], ['.folio-head h2', TIT2], ['.loaf-lot', { ...PAPEL, z: -16, comba: 3, quieto: 1 }], ['.lot-picture img', { t: 'pan', id: (el) => el.dataset.pan, z: 0, k: 1.2, quieto: 1 }]] },
