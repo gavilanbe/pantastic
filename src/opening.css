@@ -1,79 +1,23 @@
-/* La postal ocupa la primera pintura. Las animaciones solo mueven capas. */
-#boot{position:fixed;inset:0;z-index:10000;overflow:hidden;isolation:isolate;color:#fff4d5;background:linear-gradient(#69c6d6 0%,#a7ded9 21%,#ffe8ae 48%,#ffc587 67%,#386248 68%);transition:opacity .24s;pointer-events:auto}
-#morning{position:absolute;inset:0;pointer-events:none}
-#morning svg{position:absolute;overflow:visible;stroke-linecap:round;stroke-linejoin:round}
-#boot .am-sun{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,#fffad3 0%,#fff5b8c2 20%,#fff2a253 35%,transparent 62%)}
-.am-horizon{inset:0;width:100%;height:100%}
-.am-roofs{bottom:31%;left:50%;width:min(97%,161vh);transform:translateX(-50%)}
-.am-mill,.am-shop{width:min(43%,76vh);bottom:14%}
-.am-mill{left:0}
-.am-shop{right:0}
-.am-field{bottom:-2px;width:min(44vw,70vh)}
-.am-field.west{left:0}
-.am-field.east{right:0;transform:scaleX(-1)}
-.am-birds{width:min(19%,30vh);left:20%;top:20%}
-.am-balloon{will-change:transform;height:min(61%,84vw);left:50%;top:39%;translate:-50% -50%;animation:am-flight 3.2s ease-in-out infinite alternate;filter:drop-shadow(0 6px 0 #b4662d24)}
-#boot .kiln{position:absolute;display:flex;flex-direction:column;align-items:center;text-align:center;left:50%;bottom:max(7%,env(safe-area-inset-bottom));transform:translateX(-50%);width:100%;gap:11px;font:800 clamp(19px,3.8vh,34px)/1.07 var(--font);text-shadow:0 3px 0 #63371c,0 1px 5px #16372d}
-#boot .kiln strong{font:inherit}
-#kiln-track{width:min(67vw,355px,51vh);height:clamp(16px,2.95vh,25px);padding:3px;border-radius:20px;box-shadow:0 0 0 3px #fff3cd,0 5px 0 2px #284232,inset 0 3px 5px #442016;background:#783622;overflow:hidden}
-#kiln-track i{will-change:transform;height:100%;display:block;border-radius:14px;background:repeating-linear-gradient(117deg,transparent 0 15px,#fffddd44 15px 26px),linear-gradient(#ffe97e,#ffb134 65%,#f68a28);box-shadow:inset 0 2px #fffeb397;transform:scaleX(0);transform-origin:0 50%;transition:transform .14s cubic-bezier(.15,.83,.5,1)}
+/* La carga: el horno a oscuras que se va encendiendo con cada fase. */
+#boot{--k:0;position:fixed;inset:0;z-index:10000;overflow:hidden;isolation:isolate;color:#5a2f22;background:radial-gradient(70% 60% at 50% 42%,#2a130c,#120705);transition:opacity .5s;pointer-events:auto}
+#boot .boveda{position:absolute;inset:0;background:url(arranque/horno-h.webp) center/cover;filter:brightness(calc(.13 + .87*var(--k))) saturate(calc(.55 + .45*var(--k)));transition:filter .5s ease-out}
+#boot[data-horno=vela] .boveda{background-image:url(arranque/vela-h.webp)}
+#boot .resol{position:absolute;inset:0;mix-blend-mode:screen;opacity:calc(.2 + .6*var(--k));background:radial-gradient(46% 52% at 4% 96%,#ff8f2e73,transparent 72%),radial-gradient(46% 52% at 96% 96%,#ff8f2e73,transparent 72%);animation:resol 1.1s ease-in-out infinite alternate}
+#boot[data-horno=vela] .resol{background:radial-gradient(26% 34% at 50% 50%,#ffc06a80,transparent 72%)}
+@keyframes resol{0%{opacity:calc(.12 + .4*var(--k))}40%{opacity:calc(.2 + .7*var(--k))}70%{opacity:calc(.14 + .5*var(--k))}100%{opacity:calc(.22 + .75*var(--k))}}
+#boot .kiln{position:absolute;left:50%;bottom:max(5.5%,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:11px;font:800 24px/1.1 var(--font)}
+#boot:not([data-state=failed]) .kiln strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Siete ascuas: una por fase. */
+#kiln-track{display:flex;gap:7px;align-items:flex-end}
+#kiln-track i{width:25px;height:19px;border-radius:46% 54% 44% 56%/62% 56% 44% 38%;background:radial-gradient(circle at 42% 28%,#5b382d,#26120d 78%);box-shadow:0 3px 7px #0008;transition:background .3s,box-shadow .3s}
+#kiln-track i:nth-child(2n){height:16px;width:22px;rotate:9deg;border-radius:58% 42% 52% 48%/50% 60% 40% 50%}#kiln-track i:nth-child(3n){height:22px;rotate:-7deg}
+#kiln-track i.on{background:radial-gradient(circle at 46% 34%,#fff2b0,#ffb842 34%,#ee6a24 68%,#8c2a13);box-shadow:0 0 15px #ff8a2c99,0 3px 7px #0008}
 #boot.out{opacity:0;pointer-events:none}
-#boot[data-state=failed] .kiln{bottom:4%;gap:9px;padding:17px 20px;width:min(93vw,540px);background:#254f48;border-radius:22px;border:3px solid #fff3cc;box-shadow:0 6px 0 #152e25}
+#boot[data-state=failed] .kiln{bottom:auto;top:50%;translate:0 -50%;width:min(92vw,470px);padding:26px 30px 24px;gap:14px;background:#f6e3bd;border-radius:5px;rotate:-1deg;box-shadow:0 14px 30px #0009}
 #boot[data-state=failed] #kiln-track{display:none}
-#boot .kiln p{font:650 17px/1.26 var(--font);margin:0;text-shadow:none}
-#boot .kiln button{padding:10px 24px;font:800 18px/1.1 var(--font);border-radius:14px;background:#ffe5a0;color:#6b3620;box-shadow:0 4px #d39149;border:2px solid #fff3c9;cursor:pointer}
-#boot .kiln button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#boot .am-clouds svg{animation:am-drift 14s ease-in-out infinite alternate}
-.am-wings{animation:am-sails 14s linear infinite}
-.am-eyes,.am-wave,.am-sparks,.am-puff{transform-box:fill-box;transform-origin:center}
-.am-wave{transform-origin:84% 90%;animation:am-hello 1.22s ease-in-out infinite}
-.am-eyes{animation:am-blink 3.15s ease-in-out infinite}
-.am-puff{animation:am-puff 3.5s ease-in-out infinite alternate;transform-origin:bottom}
-.am-sparks{animation:am-shine 1.45s ease-in-out infinite alternate}
-@keyframes am-sails{from{transform:rotate(32deg)}to{transform:rotate(392deg)}}
-@keyframes am-flight{from{transform:translateY(1.3vh) rotate(-3deg)}to{transform:translateY(-1.5vh) rotate(3deg)}}
-@keyframes am-hello{0%,55%,100%{transform:rotate(-9deg)}27%,76%{transform:rotate(11deg)}}
-@keyframes am-blink{0%,68%,74%,100%{transform:scaleY(1)}71%{transform:scaleY(.06)}}
-@keyframes am-puff{from{transform:skewX(-11deg) scale(.9);opacity:.84}to{transform:translateY(-12px) skewX(-5deg) scale(1.12);opacity:.48}}
-@keyframes am-drift{from{transform:translateX(-6%)}to{transform:translateX(10%)}}
-@keyframes am-shine{from{opacity:1}to{transform:scale(1.06);opacity:.35}}
-@media(max-aspect-ratio:6/5){
- .am-mill,.am-shop{width:53%;bottom:16%}
- .am-mill{left:-7%}.am-shop{right:-7%}
- .am-balloon{top:34%;height:min(54%,82vw)}
- .am-roofs{width:115%;bottom:31%}
- .am-field{width:54%}.am-field.west{left:-9%}.am-field.east{right:-9%}
- .am-birds{left:11%;top:19%}
- #boot .kiln{bottom:9%}
-}
-@media(max-aspect-ratio:3/4){
- .am-mill,.am-shop{width:65%;bottom:19%}
- .am-mill{left:-11%}.am-shop{right:-10%}
- .am-roofs{width:139%;bottom:31%}
- .am-field{width:72%}.am-field.west{left:-13%}.am-field.east{right:-13%}
- .am-birds{left:5%;top:14%;width:30%}
- .am-balloon{top:31%;height:min(47%,96vw)}
- #boot .kiln{font-size:clamp(19px,6.1vw,30px);bottom:max(12%,env(safe-area-inset-bottom))}
- #boot #kiln-track{width:59%;height:19px}
- #boot .am-clouds svg{scale:1.55}
-}
-@media(max-height:500px){
- #boot .kiln{gap:7px;bottom:7%;font-size:clamp(16px,4.7vh,21px)}
- #boot #kiln-track{height:14px;padding:2px;box-shadow:0 0 0 2px #fff3cd,0 4px 0 1px #284232}
- .am-balloon{height:58%;top:36%}
-}
-#boot.still,#boot.still *,body.gentle #boot,body.gentle #boot *{animation:none!important;transition:none!important}
-@media(prefers-reduced-motion:reduce){#boot,#boot *{animation:none!important;transition:none!important}}
-.am-wings{transform:rotate(32deg)}
-
-.am-meadow{bottom:0;left:0;width:100%;height:34%}
-#boot .am-mill,#boot .am-shop{mask-image:linear-gradient(to bottom,#000 79%,transparent 100%),linear-gradient(to right,#000 87%,transparent 100%);mask-composite:intersect}
-#boot .am-shop{mask-image:linear-gradient(to bottom,#000 79%,transparent 100%),linear-gradient(to left,#000 87%,transparent 100%)}
-@media(max-aspect-ratio:3/4){
- .am-horizon{left:-39%;width:178%}
- .am-mill,.am-shop{bottom:20%}
- .am-meadow{height:31%}
- .am-birds{top:12%;left:10%}
- #boot .am-clouds svg{scale:1.26}
-}
-
+#boot .kiln p{font:650 18px/1.3 var(--font);margin:0}
+#boot .kiln button{padding:11px 26px;font:800 18px/1.1 var(--font);border-radius:22px;background:#e79b4f;color:#4d2415;border:0;box-shadow:inset 0 3px 0 #f6bd78,0 4px 0 #a9602b;cursor:pointer}
+#boot .kiln button:focus-visible{outline:3px dashed #7a3b1e;outline-offset:3px}
+@media(max-aspect-ratio:1/1){#boot .boveda{background-image:url(arranque/horno-v.webp)}#boot[data-horno=vela] .boveda{background-image:url(arranque/vela-v.webp)}}
+#boot.still *{animation:none!important}
+@media(prefers-reduced-motion:reduce){#boot *{animation:none!important;transition:none!important}}

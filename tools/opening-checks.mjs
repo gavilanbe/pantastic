@@ -16,21 +16,20 @@ export async function openingChecks(browser,url){
       await route.continue();
     });
     await page.goto(url,{waitUntil:'commit'});
-    await page.waitForSelector('#boot .am-balloon');
-    await check('La postal se ve antes de que llegue el motor',()=>
-      !window.game&&document.querySelector('.am-clouds use').getBBox().width>0&&
+    await page.waitForSelector('#boot .boveda');
+    await check('El horno se ve antes de que llegue el motor, y sin partidas está frío',()=>
+      !window.game&&document.querySelector('#boot').dataset.horno==='vela'&&getComputedStyle(document.querySelector('.boveda')).backgroundImage.includes('vela-h')&&
       document.querySelectorAll('#boot [id]').length===new Set([...document.querySelectorAll('#boot [id]')].map(e=>e.id)).size);
     for(const [width,height] of [[1280,780],[390,844],[568,320]]){
       await page.setViewportSize({width,height});
-      await check('El globo y la barra de carga caben a '+width,()=>{
-        const rect=s=>document.querySelector(s).getBoundingClientRect();
-        const art=rect('.am-balloon'),name=rect('#kiln-label'),track=rect('#kiln-track');
-        return art.top>=0&&art.bottom<name.top&&name.bottom<track.top&&track.bottom<innerHeight&&
-          [art,name,track].every(b=>b.left>=0&&b.right<=innerWidth&&b.width>70);
+      await check('Las siete ascuas caben a '+width,()=>{
+        const r=document.querySelector('#kiln-track').getBoundingClientRect(),vertical=innerWidth<innerHeight;
+        return document.querySelectorAll('#kiln-track i').length===7&&r.left>=0&&r.right<=innerWidth&&r.bottom<innerHeight&&r.width>120&&
+          getComputedStyle(document.querySelector('.boveda')).backgroundImage.includes(vertical?'vela-v':'vela-h');
       });
     }
     await page.emulateMedia({reducedMotion:'reduce'});
-    await check('Movimiento reducido deja la postal quieta',()=>!document.querySelector('#boot').getAnimations({subtree:true}).length);
+    await check('Movimiento reducido deja el horno quieto',()=>!document.querySelector('#boot').getAnimations({subtree:true}).length);
     await page.evaluate(()=>{
       const track=document.querySelector('#kiln-track');
       window.milestones=[0];
@@ -39,9 +38,9 @@ export async function openingChecks(browser,url){
       }).observe(track,{attributeFilter:['aria-valuenow'],attributeOldValue:true});
     });
     release();
-    await page.waitForSelector('#t-imp');
+    await page.waitForFunction(()=>window.game?.PORTADA);
     await page.waitForSelector('#boot',{state:'detached'});
-    await check('El progreso completa siete fases y deja las libretas accesibles',()=>{
+    await check('El progreso completa siete fases y deja la portada en marcha',()=>{
       const stages=performance.getEntriesByType('mark').filter(e=>e.name.startsWith('opening-'));
       return game.ready&&game.mode==='title'&&window.milestones.join()==='0,1,2,3,4,5,6,7'&&
         stages.length===7&&stages.at(-1).name==='opening-ready';
@@ -60,7 +59,7 @@ export async function openingChecks(browser,url){
     await page.waitForSelector('#boot[data-state=failed] button',{timeout:6000});
     await check('Sin WebGL hay un aviso explícito y un reintento',()=>document.querySelector('#boot p').innerText.includes('WebGL 2'));
     await page.click('#boot button');
-    await page.waitForSelector('#t-imp');
-    await check('Reintentar vuelve a abrir las libretas',()=>game.ready&&game.mode==='title');
+    await page.waitForFunction(()=>window.game?.PORTADA);
+    await check('Reintentar vuelve a encender el horno',()=>game.ready&&game.mode==='title');
   }finally{release();await page.close();}
 }

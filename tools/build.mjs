@@ -24,7 +24,7 @@ const code=outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const html=read('index.html')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,name)=>{
     const css=read(name).replace(/\.\.\/fonts\/([\w.-]+)/g,(_,f)=>'data:font/woff2;base64,'+read('fonts/'+f,'base64'));
-    return '<style>'+css+'</style>';
+    return '<style>'+css.replace(/url\((arranque\/[\w.-]+)\)/g,(_,f)=>'url(data:image/webp;base64,'+read('src/'+f,'base64')+')')+'</style>';
   })
   .replace(/<script type="importmap">.*?<\/script>/,'')
   .replace('<script src="src/opening.js"></script>',()=>'<script>'+read('src/opening.js')+'</script>')

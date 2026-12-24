@@ -105,40 +105,18 @@ body:has(#dialog:not(.hide)) #tools { visibility:hidden }
   .club-seals i { width:32px }
 }
 /* Tapas de tela */
-#title.libros { justify-content:center; padding:0; background:radial-gradient(ellipse at 50% 30%,#3e201508 24%, #39211665 95%),linear-gradient(transparent 45%,#38192080); backdrop-filter:blur(2px) }
-#title.libros .logo, body.small #title.libros .logo { position:relative; flex:none; top:0; left:auto; transform:none; width:432px; margin:-8px 0 -9px; animation:stamp-logo .68s cubic-bezier(.27,1.34,.4,1) }
+
 @keyframes stamp-logo { from { opacity:0; transform:translateY(-46px) scale(.8) } }
-#title.libros > * { zoom:min(var(--title-size,1),1.4) }
-#title.libros .libs-h { margin:0 0 18px; font-size:23px }
-#title .lib { filter:brightness(.93) }
-#title .lib.sel { filter:none }
-#title .lib-c0 { --lc:#cc4d36; --lc2:#923421; --lc3:#ef8861 }
-#title .lib-c1 { --lc:#307764; --lc2:#24594c; --lc3:#69b890 }
-#title .lib-c2 { --lc:#395b9a; --lc2:#2e4572; --lc3:#809fd4 }
-#title .lib.empty .cover {
-  background:linear-gradient(90deg, var(--lc2) 0 30px,#ffffff40 30px 33px, transparent 33px),
-    var(--grain), repeating-linear-gradient(45deg,transparent 0 5px,#ffe0af0a 5px 8px),
-    linear-gradient(160deg, var(--lc3), var(--lc));
-  box-shadow:0 7px 0 var(--lc2), 0 14px 28px #32150775, inset 0 0 0 3px #ffffff42; gap:7px; color:#fff9de; padding:14px 12px 18px 43px
-}
-#title .lib.empty.sel .cover { box-shadow:0 7px 0 var(--lc2),0 20px 34px #2c130b99,inset 0 0 0 3px #fff3cc50,0 0 0 5px #ffe49a }
-#title .lib.empty .cover:after { content:""; position:absolute; inset:9px 9px 10px 40px; border-radius:4px 14px 14px 4px; border:2px dashed #fff4bb80; pointer-events:none }
-#title .lib.empty small { color:#fff2c0; font-size:17px }
+
 .serial { font:800 14px var(--font); letter-spacing:2px; color:#fff3bf }
 .serial:before,.serial:after { content:"✦"; font-size:12px; margin:0 10px }
 .exlibris { width:164px; height:164px; border-radius:50%; border:6px solid #fff3ca; box-shadow:0 4px 0 #57221858,0 0 0 2px #60371d44; margin-bottom:9px; overflow:hidden }
-.lib.empty .nw { font:700 28px/1.1 var(--hand); text-shadow:0 2px 0 #5c281d60 }
+
 .sails { transform-origin:90px 61px; animation:turn-mill 20s linear infinite }
 @keyframes turn-mill { to { transform:rotate(360deg) } }
 .duckling { animation:float-duck 2.8s ease-in-out infinite alternate }
 @keyframes float-duck { to { transform:translate(6px,3px) } }
-#title .tfoot { background:#4423199e; padding:3px 20px; border-radius:30px }
-#title:not(.leaving) .lib.sel .go { animation:pop .35s ease-out }
-@media (max-aspect-ratio:1/1) {
-  #title.libros .libs { gap:8px; width:600px; justify-content:center }
-  #title.libros .lib { margin:0 -36px }
-  #title.libros .lib.sel { z-index:5 }
-}
+
 #ui:has(#batches:not(:empty)) #toasts { top:auto; bottom:122px }
 #toasts .toast { max-width:min(660px,85vw); white-space:normal; line-height:1.28 }
 #hud:has(#batches:not(:empty)) #next-stop { z-index:0 }
@@ -191,17 +169,15 @@ body.small .rcards { padding:34px 14px; gap:32px 15px }
   #ui:has(#batches:not(:empty)) #toasts { bottom:auto; top:190px }
 }
 @media (prefers-reduced-motion:reduce) {
-  .duckling,.sails,#title .lib,#next-stop,.bpage.r.turn,.sheet { animation:none!important }
+  .duckling,.sails,#next-stop,.bpage.r.turn,.sheet { animation:none!important }
   .rcard,#tools button { transition:none }
 }
-.lib-index { display:none }
+
 @media (max-aspect-ratio:1/1) {
-  #title.libros .libs { width:410px }
-  #title.libros .lib:not(.sel) { display:none }
-  #title.libros .lib-index { display:flex; gap:18px; margin:9px 0 3px }
-  .lib-index button { font:800 21px var(--font); width:51px; height:51px; background:var(--lc); color:white; border:2px solid #fff3cd; border-radius:50%; box-shadow:0 3px var(--lc2); cursor:pointer }
-  .lib-index [aria-pressed=true] { outline:4px solid #ffd06e; transform:translateY(-3px) }
-  #title .tfoot span { display:none }
+
+
+
+
   .board .x { top:-22px; right:-8px }
 }
 @media(min-width:651px) {
@@ -255,6 +231,4 @@ body.shoot #modal { backdrop-filter:none; padding:0; background:none }
   .atlas-foot .btn { font-size:23px }
   body.small .sheet.lettersheet { width:127vw; zoom:.72; max-height:125dvh }
 }
-@media (max-aspect-ratio:1/1) {
-  #title.libros .lib-index { margin:18px 0 3px }
-}
+

@@ -83,4 +83,16 @@ const palahorno=()=>({aire:1,h:.016,luz:.15,capas:[{id:'p',h:.0155,col:(x,y,z)=>
 const rociador=()=>({aire:1,h:.010,luz:.12,capas:[{id:'v',h:.0105,wc:.5,col:(x,y,z)=>mez(mez(hx('#7fd0c4'),hx('#2f8b7b'),paso(.02,.17,y)),hx('#fff1d2'),paso(.036,.026,abs(y-.085))),rug:.12,partes:[P(junta(.03,huevo([0,.085,0],[.082,.088,.082]),taco([0,.19,0],.034,.05,.012)),0,0)],recorta:(d,x,y)=>smax(d,-y,.015)},{id:'l',h:.0085,col:lat,rug:.25,partes:[P(taco([0,.250,0],.040,.026,.01),0,0),P(dedo([0,.285,-.05],[0,.300,.075],.027,.018),0,.01),P(churro([[0,.262,.040,.010],[0,.225,.066,.010],[0,.185,.058,.009]],.003),0,.006)]}],granos:[]});
 /** La nariz: un bollo en su aro, justo en la clave del arco. */
 const narizhorno=()=>({aire:1,h:.011,luz:.12,capas:[{id:'a',h:.0105,col:lat,rug:.28,partes:[P(rosca([0,0,0],.128,.026,[PI/2,0,0]),0,0)]},{id:'n',h:.0105,col:(x,y,z)=>mez(hx('#f3c27a'),hx('#c9753a'),paso(-.02,.11,z+y*.3)),rug:.5,partes:[P(huevo([0,.005,.02],[.112,.092,.075]),0,0)],quita:[P(junta(0,esfera([-.034,.0,.105],.019),esfera([.034,.0,.105],.019)),0,.008)]}],granos:[]});
-export const HORNO={narizhorno,horno,hornodentro,brasas,tizon,tirohorno,ojohorno,parpado,palahorno,rociador};
+/** Bandeja esmaltada: blanca, con el canto azul saltado de tanto uso y harina en el fondo. */
+function esmaltada(){
+  const A=.80,B=.30,R=.11,H=.046,pl=(x,z)=>{const a=abs(x)-A+R,b=abs(z)-B+R;return hypot(max(a,0),max(b,0))+min(max(a,b),0)-R;};
+  const f=forma((x,y,z)=>{const q=pl(x,z),fuera=smax(q+.030*paso(.05,-.01,y),abs(y-H/2)-H/2,.012),hueco=smax(q+.030+.018*paso(.05,.0,y),.013-y,.010),v=smax(fuera,-hueco,.008);return smin(v,hypot(q+.008,y-H)-.0125,.006);},[0,.02,0],.9);
+  const picado=(x,y,z)=>paso(.52,.66,ruido(x*21+3,y*20,z*21))*paso(-.05,-.005,pl(x,z));
+  return {aire:1,h:.013,luz:.16,capas:[{id:'e',h:.0098,rug:.30,wc:.25,col:(x,y,z,nx,ny)=>{const q=pl(x,z),bor=paso(-.034,-.020,q)*paso(.024,.034,y),ha=paso(.42,.62,.5+.5*ruido(x*5,1,z*7)+.22*ruido(x*22,3,z*22))*paso(-.05,-.16,q);let c=mez(hx('#fdf3e0'),hx('#e9d9c4'),.5+.5*ruido(x*3,2,z*3));c=mez(c,hx('#fffdf6'),ha);c=mez(c,hx('#2f6fb0'),bor);return mez(c,hx('#4a3340'),picado(x,y,z)*.85);},partes:[P(f,0,0)],caja:[[-.86,-.02,-.36],[.86,.09,.36]]}],granos:[]};
+}
+/** Palmatoria: platillo de latón con su asa y un cabo de vela que ha llorado lo suyo. */
+const palmatoria=()=>({aire:1,h:.010,luz:.14,capas:[
+  {id:'l',h:.0082,rug:.28,col:lat,partes:[P(quita(taco([0,.018,0],.100,.018,.012),taco([0,.036,0],.082,.020,.010),.006),0,0),P(taco([0,.034,0],.038,.020,.008),0,.012),P(rosca([.124,.026,0],.032,.0095,[PI/2,0,0]),0,.006)]},
+  {id:'c',h:.0082,rug:.55,wc:.6,col:(x,y,z)=>mez(hx('#fff3d6'),hx('#ffd58a'),paso(.10,.20,y)),brillo:(x,y,z)=>.42*paso(.10,.19,y),partes:[P(junta(.012,taco([0,.112,0],.029,.074,.010),dedo([.028,.172,.004],[.031,.098,.006],.008,.0125),dedo([-.010,.180,.026],[-.013,.128,.030],.007,.011),dedo([-.022,.178,-.018],[-.025,.088,-.020],.007,.012)),0,0)]},
+  {id:'m',h:.006,rug:.9,col:hx('#3a2420'),partes:[P(dedo([0,.180,0],[.004,.212,.002],.0055,.0045),0,0)]}],granos:[]});
+export const HORNO={esmaltada,palmatoria,narizhorno,horno,hornodentro,brasas,tizon,tirohorno,ojohorno,parpado,palahorno,rociador};

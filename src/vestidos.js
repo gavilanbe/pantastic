@@ -17,6 +17,14 @@ const TIT = { t: 'rotulo', z: -29, quieto: 1 }, TIT2 = { t: 'rotulo', z: -9, qui
 const pinchada = (w, h, el) => chincheta(0, h / 2 - 9, orden(el));
 
 export const VESTIDOS = [
+  // La etiqueta de un tarro, sobre la tela que lo tapaba.
+  { de: '.etiqueta', giro: -1.6, piezas: [
+    [':hoja', { ...HOJA, t: 'tela', c1: '#fff5e0', c2: (el) => ['#dc4b3c', '#3f9a68', '#3f74c0'][[0, 1, 2].findIndex(i => el.matches('.tela' + i))], tam: 34, r: 7, g: 7, bis: 2, onda: 2.2, comba: 12, m: [10, 8] }],
+    ['.te-hoja', { ...PAPEL, z: -20, r: 5, comba: 0, quieto: 1, con: (w, h) => cordel([[-w * .30, h / 2 + 22, 2], [-w * .05, h / 2 - 12, 7], [w * .05, h / 2 - 12, 7], [w * .30, h / 2 + 20, 2]], 2.4) }],
+    ['.polaroid', { ...NOTA, c1: '#fffdf6', c2: '#f4ead4', z: -10, quieto: 1, comba: 2, con: (w, h) => celo(w, h, -.08) }],
+    ['.te-dias button', { ...KRAFT, z: -10, comba: 2, r: 4, alza: si('.on'), c1: (el) => el.matches('.on') ? '#ffd98c' : '#ecd0a0', c2: (el) => el.matches('.on') ? '#eaa945' : '#cfa56a', clave: (el) => el.className, con: (w, h) => pinzas(w, h, { n: 1, s: 17, x: 0 }) }],
+    ['.te-tira', { ...BOTON, z: 4, claro: FRESA, canto: FRESA2, tueste: (el) => el.matches('.va') ? 1 : .16, clave: (el) => el.className }], ['footer .btn', { ...BOTON, z: 4 }],
+  ] },
   // Mesa de amasar.
   { de: '.recipe-board', giro: -1.4, piezas: [
     [':hoja', { ...HOJA, t: 'madera', ...M.clara, tam: 118, r: 30, g: 30, bis: 7, onda: 1.2, m: [10, 10] }],

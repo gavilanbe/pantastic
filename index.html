@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="src/mesa.css">
 <link rel="stylesheet" href="src/paper.css">
 <link rel="stylesheet" href="src/routes.css">
-<link rel="stylesheet" href="src/spotlight.css">
+<link rel="stylesheet" href="src/portada.css">
 <link rel="stylesheet" href="src/oven.css">
 <link rel="stylesheet" href="src/colgadero.css">
 <link rel="stylesheet" href="src/viste.css">
@@ -24,11 +24,11 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="boot" data-state="sky" aria-labelledby="kiln-label">
-  <div id="morning" aria-hidden="true"></div>
+<div id="boot" data-state="dark" aria-labelledby="kiln-label">
+  <div class="boveda"></div><div class="resol"></div>
   <div class="kiln">
-    <strong id="kiln-label" role="status">Rumbo a Migas…</strong>
-    <div id="kiln-track" role="progressbar" aria-labelledby="kiln-label" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><i></i></div>
+    <strong id="kiln-label" role="status">Encendiendo el horno</strong>
+    <div id="kiln-track" role="progressbar" aria-labelledby="kiln-label" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <p hidden></p><button hidden type="button">Volver a intentar</button>
     <noscript>Activa JavaScript para jugar a Pantastic!</noscript>
   </div>
@@ -75,7 +75,6 @@
   <div id="toasts"></div>
   <div id="dialog" class="hide" role="dialog" aria-modal="true" aria-labelledby="dlg-name"></div>
   <div id="modal" class="hide"></div>
-  <div id="title" class="hide"></div>
 </div>
 <script type="module" src="src/main.js"></script>
 </body>

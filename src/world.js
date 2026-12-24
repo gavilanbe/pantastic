@@ -1005,8 +1005,8 @@ export function updateWorld(dt, hour, o = {}) {
   for (const l of W.llamas) { const co = o.baking?.[l.lower ? 1 : 0], br = (o.fire ?? .6); l.m.visible = br > .04; l.f.value = (.30 + .95 * br) * (co ? .74 : 1); }
   const f = 1.1 + Math.sin(t * 9) * 0.18 + Math.sin(t * 23) * 0.1;
   const fl = 0.04 + (o.fire ?? 0.6) * 1.54;
-  hornoU.value = Math.min(1, .10 + (o.fire ?? .6) * 1.15) * (.92 + .10 * Math.sin(t * 9) + .06 * Math.sin(t * 23)); W.horno.paso(dt, { fire: o.fire, mira: o.panEn, crudo: o.crudo });
-  W.ovenLight.intensity = (1.48 + n * 1.35) * f * .58 * fl * (W.ovenLight.k ?? 1);
+  hornoU.value = Math.max(0, Math.min(1, .10 + (o.fire ?? .6) * 1.15)) * (.92 + .10 * Math.sin(t * 9) + .06 * Math.sin(t * 23)); W.horno.paso(dt, { fire: o.fire, mira: o.panEn, crudo: o.crudo });
+  W.ovenLight.intensity = W.ovenLight.fijo ?? (1.48 + n * 1.35) * f * .58 * fl * (W.ovenLight.k ?? 1);
   if(W.regOpen>0){
     W.regOpen=Math.max(0,W.regOpen-dt*1.3);
     const ro=Math.sin(Math.min(1,W.regOpen*1.6)*Math.PI/2);

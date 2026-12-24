@@ -32,11 +32,11 @@ let cerca0 = 1;
 export function adentro() {
   V || monta(); const H = W.hornoH.position, Zw = (l) => H.z + DZ + l, al = alta(); if (!V.g.visible) cerca0 = camera.near;
   W.hornoFuera.visible = false; V.g.visible = true; V.fa.m.visible = al; for (const b of V.fa.g) b.visible = al; V.pala.visible = true; V.roc.visible = false; dentroU.value = .34; camera.near = .06; camera.updateProjectionMatrix();
-  const l = W.ovenLight, rb = dressBakery.rebote; l.position.set(H.x + .15, H.y + 2.05, Zw(-1.05)); l.color.setHex(0xffbe80); l.k = 3.4; l.distance = 6; rb.position.set(H.x - .25, H.y + 1.62, Zw(.70)); rb.k = 2.0; rb.distance = 4; dressBakery.motas.visible = false; return V;
+  const l = W.ovenLight, rb = dressBakery.rebote; rb.c0 ??= rb.color.getHex(); l.position.set(H.x + .15, H.y + 2.05, Zw(-1.05)); l.color.setHex(0xffbe80); l.k = 3.4; l.distance = 6; rb.position.set(H.x - .25, H.y + 1.62, Zw(.70)); rb.k = 2.0; rb.distance = 4; dressBakery.motas.visible = false; return V;
 }
 export function afuera() {
   W.hornoFuera.visible = true; V.g.visible = false; dentroU.value = 1; camera.near = cerca0; camera.updateProjectionMatrix(); const l = W.ovenLight, rb = dressBakery.rebote;
-  l.position.set(5.1, 1.62, -4.27); l.color.setHex(0xff9a3c); l.k = 1; l.distance = 7; rb.position.set(.35, 2.84, -4.75); rb.color.setHex(rb.c0 ?? rb.color.getHex()); rb.k = null; rb.distance = 8; dressBakery.motas.visible = true;
+  l.position.set(5.1, 1.62, -4.27); l.color.setHex(0xff9a3c); l.fijo = null; l.k = 1; l.distance = 7; rb.position.set(.35, 2.84, -4.75); rb.color.setHex(rb.c0 ?? rb.color.getHex()); rb.k = null; rb.distance = 8; dressBakery.motas.visible = true;
 }
 export const ZW = (l) => W.hornoH.position.z + DZ + l;
 /**

@@ -1,8 +1,8 @@
-// Las libretas: tres partidas guardadas en el navegador, cada una con su foto, sus mañanas para rebobinar
+// Los tarros: tres partidas guardadas en el navegador, cada una con su foto, sus mañanas para rebobinar
 // y la posibilidad de llevársela en un archivo a otro ordenador.
 export const SLOTS = 3;
 const KEY = (i) => 'pantastic-s' + i, SHOT = (i) => 'pantastic-shot' + i, CUR = 'pantastic-cur', OLD = 'pantastic-v1', BIN = 'pantastic-bin';
-const NAMES = ['La libreta roja', 'La libreta verde', 'La libreta azul'];
+const NAMES = ['El tarro rojo', 'El tarro verde', 'El tarro azul'], DE_ANTES = ['La libreta roja', 'La libreta verde', 'La libreta azul'];
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const valid = (r) => !!(r && r.S && r.S.v === 1);
 /** Escribe sin romper la partida si el navegador se queda sin sitio: antes de rendirse suelta las fotos y las mañanas viejas. */
@@ -16,11 +16,11 @@ function put(k, v) {
 const clean = (S) => { const c = JSON.parse(JSON.stringify(S)); delete c.mid; return c; };
 
 export const saves = {
-  defName: (i) => NAMES[i] || 'Libreta',
-  nameOf: (S, i) => (S && S.name) || NAMES[i] || 'Libreta',
+  defName: (i) => NAMES[i] || 'Un tarro',
+  nameOf: (S, i) => { const n = S && S.name, k = DE_ANTES.indexOf(n); return k >= 0 ? NAMES[k] : n || NAMES[i] || 'Un tarro'; },
   cur() { const c = Number(localStorage.getItem(CUR)); return c >= 0 && c < SLOTS ? c : 0; },
   setCur(i) { try { localStorage.setItem(CUR, String(i)); } catch { /* da igual */ } },
-  /** La partida única de antes pasa a ser la primera libreta. */
+  /** La partida única de antes pasa a ser el primer tarro. */
   migrate() {
     const old = get(OLD); if (!old || old.v !== 1) return;
     let i = 0; while (i < SLOTS && this.read(i)) i++; if (i >= SLOTS) return;
@@ -35,7 +35,7 @@ export const saves = {
     r.hist = r.hist.filter(h => h.day < S.day); r.hist.push({ day: S.day, at: Date.now(), S: clean(S) }); r.hist = r.hist.slice(-3); r.S = S; put(KEY(i), r);
   },
   mornings(i) { const r = this.read(i); return r ? (r.hist || []).map(h => ({ day: h.day, at: h.at, money: h.S.money })) : []; },
-  /** Devuelve la libreta a la mañana de ese día. Lo posterior se pierde. */
+  /** Devuelve la partida a la mañana de ese día. Lo posterior se pierde. */
   rewind(i, day) {
     const r = this.read(i); if (!r) return false; const h = (r.hist || []).find(x => x.day === day); if (!h) return false;
     const name = r.S.name, played = r.S.played; r.S = clean(h.S); r.S.name = name; r.S.played = played; r.S.last = Date.now(); r.hist = r.hist.filter(x => x.day <= day); return put(KEY(i), r);
@@ -44,18 +44,20 @@ export const saves = {
   getShot(i) { return localStorage.getItem(SHOT(i)) || ''; },
   rename(i, name) { const r = this.read(i); if (!r) return; r.S.name = String(name).trim().slice(0, 26) || NAMES[i]; put(KEY(i), r); },
   free() { for (let i = 0; i < SLOTS; i++) if (!this.read(i)) return i; return -1; },
-  copy(i) { const j = this.free(), r = this.read(i); if (j < 0 || !r) return -1; const c = JSON.parse(JSON.stringify(r)); c.S.name = (c.S.name || NAMES[i]).slice(0, 18) + ' (copia)'; if (!put(KEY(j), c)) return -1; const s = this.getShot(i); if (s) this.shot(j, s); return j; },
-  /** Tirar una libreta la deja un rato en la papelera, por si era sin querer. */
+  copy(i) { const j = this.free(), r = this.read(i); if (j < 0 || !r) return -1; const c = JSON.parse(JSON.stringify(r)); c.S.name = this.nameOf(c.S, i).slice(0, 18) + ' (copia)'; if (!put(KEY(j), c)) return -1; const s = this.getShot(i); if (s) this.shot(j, s); return j; },
+  /** Tirar un tarro lo deja un rato en la papelera, por si era sin querer. */
   remove(i) { const r = this.read(i); if (!r) return; put(BIN, { i, r, shot: this.getShot(i) }); localStorage.removeItem(KEY(i)); localStorage.removeItem(SHOT(i)); },
   undo() { const b = get(BIN); if (!b || !valid(b.r)) return -1; const i = this.read(b.i) ? this.free() : b.i; if (i < 0) return -1; put(KEY(i), b.r); if (b.shot) this.shot(i, b.shot); localStorage.removeItem(BIN); return i; },
   clearBin() { localStorage.removeItem(BIN); },
-  /** Descarga la libreta como archivo para llevarla a otro navegador u ordenador. */
+  /** El hueco del que se tiró un tarro que aún se puede recuperar. */
+  tirado() { const b = get(BIN); return b && valid(b.r) ? b.i : -1; },
+  /** Descarga la partida como archivo para llevarla a otro navegador u ordenador. */
   export(i) {
-    const r = this.read(i); if (!r) return; const slug = (r.S.name || 'libreta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'libreta';
+    const r = this.read(i); if (!r) return; const slug = this.nameOf(r.S, i).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tarro';
     const blob = new Blob([JSON.stringify({ pantastic: 1, S: r.S, hist: r.hist || [], shot: this.getShot(i) })], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `pantastic-${slug}-dia${r.S.day}.pan`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
-  /** Trae una libreta desde un archivo al primer hueco libre. Devuelve el hueco, -1 si no cabe o -2 si el archivo no vale. */
+  /** Trae una partida desde un archivo al primer hueco libre. Devuelve el hueco, -1 si no cabe o -2 si el archivo no vale. */
   import(text) {
     let o; try { o = JSON.parse(text); } catch { return -2; }
     if (!o || o.pantastic !== 1 || !o.S || o.S.v !== 1 || typeof o.S.day !== 'number') return -2;

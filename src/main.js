@@ -5,7 +5,6 @@ import { montarBocadillos, sube, sello, migas, IND } from './bocadillos.js';
 import { montarRincon, RIN, MADRE } from './rincon.js';
 import { montarLetrero, LET } from './letrero.js';
 import { montarCharla } from './charla.js';
-import {spotlight} from './spotlight.js';
 import {clothBooth} from './country.js';
 import {packProp} from './scenery.js';
 import {portraitReady} from './rooms.js';
@@ -40,6 +39,7 @@ import { startClub, earnStamp, openClub } from './club.js';
 import { walker, guidance, pickTarget } from './walk.js';
 import { tillTotal } from './atelier.js';
 import { asoma, boca } from './boca.js';
+import { abrePortada, PORTADA } from './portada.js';
 import { BAKE, bakeStep, timers, heatOf, speedOf, steamable, perfect, steamStart, nextTray, ovenIntent } from './batches.js';
 import { mat as gmat, mesh as gmesh, G as GG } from './gfx.js';
 import { THREE, groundAt, initGfx, scene, renderer, render, present, trackFrame, setTimeOfDay, updateCamera, initParticles, updateParticles, drizzle, windU, cam, camTarget, burst, fx, Spring, clamp, lerp, rnd, light } from './gfx.js';
@@ -67,7 +67,6 @@ import { ITEMS } from './data.js';
 import { ING, BREADS, BREAD_ORDER, PRICE_LV, REP, NEIGH, NEIGH_ORDER, HEART_AT, UPG, UPG_ORDER, CAPS, PIPA, DIAS, TIEMPO, CARTA, CARTA_ROSCA, VISIT_LINES, NO_STOCK, CARO, CORREO, HALLAZGO, PIPA_LOOK, SUP, SUP_ORDER, MUEBLES, MUE_ORDER, TRACKS, TRACK_ORDER, STAFF, STAFF_ORDER, SEASONS, BONDS, LOGROS, STORY, ESPINO } from './data.js';
 import { renderExtras } from './icons.js';
 import { initLife, updateLife, cat } from './life.js';
-import { logoURL } from './logo.js';
 import { ui, img, coin, stars, ingChip, $, ICON, XI } from './ui.js';
 import { initAudio, resumeAudio, sfx, blip, note, music, toggleMute } from './audio.js';
 import { partir } from './lena.js';
@@ -84,7 +83,6 @@ import { openRadio, radioAt } from './radio.js';
 import { RADIO } from './data.js';
 import { itemModels, addToque, makeItem } from './items.js';
 import { saves } from './saves.js';
-import { openTitle } from './title.js';
 import { openSeeds, openTrasto, openFeria, initVida, vidaDefaults, applyVida, vidaStartDay, vidaUpdate, vidaAction, vidaTomorrow, vidaAway, vidaLogros, vidaTab, VIDA_TABS, startFish, ofLvl, xp, openSell, openGift, canGift, tasteHTML, toqueK, toqueName, toqueFits, toqueList, useToque, almReady, give as giveItem, bagN, ii, fishK } from './vida.js';
 
 const touchScreen = matchMedia('(pointer: coarse)').matches;
@@ -2689,7 +2687,7 @@ function openPause() {
     <div class="extra"><button class="btn sm" id="p-brb">${R.brb?'Quitar cartel':'Vuelvo enseguida'}</button><button class="btn sm" id="p-radio">Radio</button><button class="btn sm" id="p-photo">Cámara · C</button></div>
     <details><summary>Controles y atajos</summary><div class="ctl"><span><kbd>I</kbd></span><span>agenda o explorar el lugar</span><span><kbd>U</kbd></span><span>reservas y recuerdos</span><span><kbd>Z</kbd> / <kbd>X</kbd></span><span>acabado de la masa</span><span><kbd>H</kbd><kbd>P</kbd></span><span>correo · verbena</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>andar · Mayús para correr</span><span><kbd>E</kbd></span><span>acción o confirmar</span><span><kbd>F</kbd></span><span>mantener para adelantar el reloj</span><span><kbd>L</kbd></span><span>libreta</span><span><kbd>B</kbd></span><span>cartel «Vuelvo enseguida»</span><span><kbd>M</kbd></span><span>silenciar</span><span><kbd>R</kbd></span><span>radio</span><span><kbd>G</kbd> <kbd>J</kbd></span><span>mapa · retos del día</span><span><kbd>O</kbd></span><span>mirar el horno · ↑ ↓ para mover la pala</span><span><kbd>V</kbd></span><span>vapor cerca del horno</span></div></details>
     </section></div>
-    <div class="bfoot"><button class="btn" id="p-title">Cambiar libreta</button><button class="btn main" id="p-go">Seguir horneando</button></div>`, 'paper pause');
+    <div class="bfoot"><button class="btn" id="p-title">Cambiar de tarro</button><button class="btn main" id="p-go">Seguir horneando</button></div>`, 'paper pause');
   sh.querySelector('#p-name').textContent = saves.nameOf(S,slot);
   const help=sh.querySelector('.tools-panel details');
   help.ontoggle=()=>{if(help.open)help.scrollIntoView({block:'nearest'});};
@@ -2811,14 +2809,14 @@ function useRadio() {
 
 // ---------- quién lleva el obrador ----------
 const heroTx = (() => { const T = [[/Querida Pan/g, 'Querido Isart'], [/mi niña/g, 'mi niño'], [/(, |¡|>|^)Pan(?=[!.?,:»<]|$)/g, '$1Isart'], [/despacha Pan/g, 'despacha Isart'], [/la nieta/g, 'el nieto'], [/\bhija\b/g, 'hijo'], [/chiquilla/g, 'chiquillo'], [/de niña/g, 'de niño'], [/Querida por/g, 'Querido por'], [/Amiga del/g, 'Amigo del'], [/Leñadora fina/g, 'Leñador fino'], [/Maestra panadera/g, 'Maestro panadero'], [/Maestra de/g, 'Maestro de'], [/Buena jefa/g, 'Buen jefe'], [/Jefa\b/g, 'Jefe'], [/jefa\b/g, 'jefe'], [/panadera a la que/g, 'panadero al que'], [/señora panadera/g, 'señor panadero'], [/la panadera/g, 'el panadero'], [/panadera/g, 'panadero'], [/más ligera/g, 'más ligero'], [/precio de amiga/g, 'precio de amigo']]; return (s) => { for (const [a, b] of T) s = s.replace(a, b); return s; }; })();
-let PK=null;
-function startPick(i,onDone,onBack){
-  mode='pick';ui.prompt(null);
-  PK=spotlight(hero=>{
-    PK=null;cam.zoom=cam.zoomTo=.72;frame.snap=true;onDone(hero);
-  },()=>{
-    PK=null;mode='title';onBack();
-  });
+// ---------- la portada ----------
+let empieza = null;
+/** Viste a quien se asoma como en esa partida, sin empezarla. */
+function visteDe(s) { const a = S; S = { look: {}, ...s, hero: s.hero || 'pan' }; rebuildPan(); S = a; }
+function portada() {
+  return abrePortada({ ui, caras: XI.face, pan, viste: visteDe, otro: (hero) => hero === 'isart' ? ISART_LOOK : PAN_LOOK, calla: () => ui.toast(toggleMute() ? 'Sin sonido' : 'Con sonido'),
+    juega: (i, s) => empieza(i, s), carta: (hero, listo) => { ui.tx = hero === 'isart' ? heroTx : null; letter(CARTA, 'Una carta dentro del horno', listo); },
+    nuevo: (i, hero) => empieza(i, { ...fresh(), hero, intro: true }, true) });
 }
 
 // ---------- lo que cuelga por delante ----------
@@ -3084,9 +3082,9 @@ function stillMenu(){
 }
 function drawFrame(){
   moverCapa(drawTime);
-  const frozenView=stillMenu(),active=boca.i>=0||!!photo||pan.speed>.1||mode==='pick';
+  const frozenView=stillMenu(),active=boca.i>=0||!!PORTADA||!!photo||pan.speed>.1;
   const lead=counter?.c.ch || speaking?.ch;
-  if(!frozenView&&mode!=='knead'&&mode!=='pick'){
+  if(!frozenView&&mode!=='knead'){
     const distance=camera.position.distanceTo(camTarget);
     const pixels=renderer.domElement.height*camera.projectionMatrix.elements[5]/(2*distance);
     displayDetail(W.basketGroups,cam.zoom,pixels);
@@ -3112,7 +3110,6 @@ function drawFrame(){
 }
 function frame(dt) {
   drawTime+=dt;
-  if(mode==='pick'&&PK){PK.tick(dt);pressE=false;return;}
   if(stillMenu()){
     arcade?.tick(dt);pressE=false;ui.prompt(null);return;
   }
@@ -3123,11 +3120,11 @@ function frame(dt) {
   if (mode === 'play' || mode === 'knead') updatePlay(dt);
   else if (mode === 'reveal') { updateReveal(dt); updateChar(pan, dt); if (miga) updateChar(miga, dt); if (leva) updateChar(leva, dt); ui.prompt(null); }
   else if (mode === 'fiesta') { updateFiesta(dt); updateChar(pan, dt); if (miga) updateChar(miga, dt); }
-  else if (mode === 'title') { cam.yawTo = Math.sin(tSec * 0.1) * 0.35; updateChar(pan, dt); }
+  else if (mode === 'title') updateChar(pan, dt);
   else { updateChar(pan, dt); if (R) for (const c of R.cust) updateChar(c.ch, dt); }
   if (mode === 'summary' && R?.ended && !toma.a && !ui.modalOpen && !ui.dialogOpen) { frame.sw = (frame.sw || 0) + dt; if (frame.sw > 2.2) { frame.sw = 0; R.showSum?.(); } } else frame.sw = 0;
   { const want = 9.5; frame.hr = frame.hr == null ? want : frame.hr + clamp(want - frame.hr, -dt * 9, dt * 9); }
-  const hour = toma.a?.hora ?? photo?.hour ?? (R ? R.time / 60 : frame.hr), wd = R ? { lluvia: 0.85, nubes: 0.45 }[R.weather] || 0 : 0;
+  const hour = PORTADA?.hora ?? toma.a?.hora ?? photo?.hour ?? (R ? R.time / 60 : frame.hr), wd = R ? { lluvia: 0.85, nubes: 0.45 }[R.weather] || 0 : 0;
   if (R?.decor) { const dg = W.home.fur[R.decor.own[R.decor.i]]; frame.df = innerWidth/innerHeight>=1.32?{x:60,z:-2.76}:{ x: clamp(60 + dg.position.x, 58.6, 61.4), z: clamp(-3 + dg.position.z - 0.3, -4.2, -2.2) }; } else frame.df = null;
   const inside = pan.z < 0.8 && Math.abs(pan.x) < 6.6, inHome = R?.inHome && mode !== 'reveal';
   pan.root.position.y=walkingHeight(pan.x,pan.z,R?.zone)+(pan.peana||0);
@@ -3175,12 +3172,12 @@ function frame(dt) {
   }
   setTimeOfDay(hour, wd);
   if(fittingRoom){hemi.intensity+=.52;fill.intensity+=.65;}
-  updateWorld(dt, hour, { rain:R?.weather==='lluvia',lluvia:R?.weather==='lluvia',gentle:reduced(),wind: R?.weather === 'viento', baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });
+  updateWorld(dt, hour, { rain:R?.weather==='lluvia',lluvia:R?.weather==='lluvia',gentle:reduced(),wind: R?.weather === 'viento', baking: R ? [!!R.oven[0], !!R.oven[1]] : null, fire: PORTADA?.lumbre ?? R?.fire, zone: R?.zone, fermOpen: R?.fermOpen > 0, fermBusy: R?.ferm.some(x => x), panEn: R && !R.zone ? [pan.x, 1.1 + pan.root.position.y, pan.z] : null });
   // flecha del tutorial sobre el sitio al que toca ir, sonido ambiente y música más baja al hablar
   if(!frame.sub)guideFrame(); if (lejos !== (R?.zone || null)) acerca(R?.zone || null);
   if(photo || counter || ui.dialogOpen || K || cam.libre) marker.visible=false;
   if (ui.dialogOpen !== frame.dk) { frame.dk = ui.dialogOpen; duck(frame.dk); }
-  { const z = R?.zone || null, town = R && !z, free = !R || ['title', 'pick', 'fiesta', 'letter'].includes(mode);
+  { const z = R?.zone || null, town = R && !z, free = !R || ['title', 'fiesta', 'letter'].includes(mode);
     audioScene({ free, inside: inside && !z, home: !!R?.inHome, zone: z, rain: R?.weather === 'lluvia', wind: R?.weather === 'viento', night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
     if (radio && town && inside && !S.radio?.off && mode === 'play') { radio.t = (radio.t || 3) - dt; radio.g.rotation.z = Math.sin(tSec * 9) * 0.03; if (radio.t < 0) { radio.t = 5 + Math.random() * 5; ui.unanchor(radio.note);radio.note=emote([RADIO_AT[0], RADIO_AT[1] + 0.55, RADIO_AT[2]], pick(['♪', '♫', '♪'])); } } else if (radio) radio.g.rotation.z = 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
@@ -3230,7 +3227,7 @@ async function boot(art) {
     opening.dataset.state=key;
     progress.setAttribute('aria-valuenow',n);
     progress.setAttribute('aria-valuetext',steps[key]);
-    progress.firstElementChild.style.transform=`scaleX(${n/names.length})`;
+    opening.style.setProperty('--k',(n/names.length).toFixed(3));for(let i=0;i<n;i++)progress.children[i].classList.add('on');
     performance.mark('opening-'+key);
     // Deja que se pinte el progreso entre bloques costosos. No hay un
     // temporizador de carga ni esperas de animación para entrar en el juego.
@@ -3263,7 +3260,7 @@ async function boot(art) {
   opening.classList.add('out');
   const release=()=>opening.remove();
   opening.addEventListener('transitionend',e=>{if(e.target===opening)release();});
-  setTimeout(release,320);
+  setTimeout(release,620);
   if(!TEST){last=performance.now();requestAnimationFrame(loop);}
 }
 function connectGame(){
@@ -3390,22 +3387,23 @@ function connectGame(){
   $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal' && mode === 'play') fittingRoom?dragLook(e):ui.closeModal(); });
 
   saves.migrate();
-  const begin = (i, s) => {
+  const begin = empieza = (i, s, nueva) => {
+    mode = 'play';
     slot = i; saves.setCur(i); S = s || fresh(); S.name ||= saves.defName(i); S.look ||= {}; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; applyRadio(); S.hero ||= 'pan'; ui.tx = S.hero === 'isart' ? heroTx : null; W.homeSign?.(S.hero === 'isart' ? 'Isart' : 'Pan'); S.own ||= {}; for (const sl of WEAR_ORDER) if (S.look[sl] && WEAR[sl].items.some(x => x[0] === S.look[sl])) S.own[sl + ':' + S.look[sl]] = 1; if (Object.keys(S.look).length || S.hero === 'isart') rebuildPan(); S.build ||= []; S.baked ||= {}; S.wood ??= 6; S.lata ??= 0; S.home ||= {}; S.sup ||= {}; S.tr ||= {}; S.staff ||= {}; S.hornadas ??= 0; S.bond ||= {}; S.ach ||= {}; S.cnt ||= {}; S.look ||= {}; S.story ||= {}; S.homePos ||= {}; S.pm ??= 0; S.ayer ||= []; S.years ??= 0; S.style ||= 'miel'; vidaDefaults(S); applyUpgrades(); cam.yawTo = 0; cam.pitchTo = 0; cam.zoomTo = 0.72;
     if (!S.intro) { S.intro = true; mode = 'letter'; R = null; music('title'); pan.x = 1.6; pan.z = -2.6; letter(CARTA, 'Una carta dentro del horno', () => { startDay(true); morningPost(S,R,'opening'); sfx('day'); }); }
+    else if (nueva) { startDay(true); morningPost(S, R, 'opening'); sfx('day'); }
     else { const previous=S.last; startDay(); if(!R.ended&&mode!=='fiesta')awayReport(previous); }
   };
   if (TEST) { S = fresh(); vidaDefaults(S); S.intro = true; S.radio ||= { f: 89.3, off: false, found: { migas: 1 }, last: 'migas' }; if (Q.has('rich')) { S.money = 3000; S.rep = 700; S.recipes = BREAD_ORDER.filter(x => x !== 'rosca'); NEIGH_ORDER.forEach(id => { S.met[id] = true; S.pts[id] = 20; S.gave[id] = true; }); S.tut = 7; S.roscaLetter = true; S.recipes.push('rosca'); for (const k in ING) S.ing[k] = 40; if (Q.has('up')) UPG_ORDER.forEach(id => S.up[id] = true); S.day = Number(Q.get('day') || 5); } if(Q.has('firma'))S.firma=FACIL.map(t=>t.map(p=>[...p])); applyUpgrades(); cam.zoom = cam.zoomTo = 0.72; startDay(true); frame.snap = true; }
   else {
-    mode = 'title'; pan.x = 1.2; pan.z = 1.6; pan.act('wave'); cam.zoom = cam.zoomTo = 1.0; cam.pitchTo = 0.25; frame.snap = true; music('title');
-    setInterval(() => { if (mode === 'title') pan.act('wave'); }, 4000);
+    mode = 'title'; cam.zoom = cam.zoomTo = 1.0; frame.snap = true; music('title');
     const go = sessionStorage.getItem('pantastic-go'); sessionStorage.removeItem('pantastic-go'); const rec = go != null ? saves.read(Number(go)) : null;
     if (rec) { cam.zoom = cam.zoomTo = 0.72; begin(Number(go), rec.S); }
-    else { const title = () => openTitle({ onPlay: (i, s) => { initAudio(); resumeAudio(); if (s) begin(i, s); else startPick(i, (hero) => begin(i, { ...fresh(), hero }), title); }, sfx, faces: { pan: XI.face.pan.happy, isart: XI.face.isart.happy } }); title(); }
+    else portada();
   }
   // API de pruebas
   window.game = { scene, faena, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
-    ready: true, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
+    ready: true, portada: () => { mode = 'title'; return portada(); }, get PORTADA() { return PORTADA; }, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { nav.cancel(); pan.goto = null; pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
     key(k) { if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return ui.onKey?.(k); if (k === 'e') pressE = true; else if (k === 'l') openBook(); },
