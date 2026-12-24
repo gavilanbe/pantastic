@@ -37,7 +37,7 @@ try{
   }));
   // Deja que termine la preparación de la mesa antes de cronometrar el pueblo.
   await page.waitForTimeout(650);
-  for (const name of ['obrador','plaza','paseo','mostrador','horaPunta','bandeja','verbena','masa']){
+  for (const name of ['obrador','plaza','paseo','mostrador','horaPunta','bandeja','verbena','molino','huerta','rio','masa']){
     const result=await page.evaluate(async({name,rounds})=>{
       const {renderer:r,composer,scene}=await import('./src/gfx.js');
       const gl=r.getContext(),pixel=new Uint8Array(4);
@@ -61,13 +61,17 @@ try{
         window.resetRandom(18405);
         R.weather='lluvia';game.step(19);
       }
+      if(['molino','huerta','rio'].includes(name)){
+        game.faena.a?.deja(true);game.step(.6);game.ui.closeModal();R.carry=game.pan.carry=null;R.weather='sol';for(let i=0;i<200&&name==='molino'&&!game.W.campo;i++)await new Promise(q=>setTimeout(q,40));
+        game.travel(name);for(let i=0;i<40;i++){game.step(.1);await new Promise(q=>setTimeout(q,16));}
+      }
       if(name==='bandeja')game.carry('margarita');
       if(name==='verbena'){
         game.ui.closeModal();game.R.carry=null;game.S.fairground.vista=1;document.querySelector('#btn-fair').click();
         const F=await import('./src/feria.js');for(let i=0;i<300&&game.faena.a?.nombre!=='verbena';i++){await new Promise(r=>setTimeout(r,20));game.step(.02);}
         F.pasea({x:-1});game.step(1.5);
       }
-      if(name==='masa'){game.ui.closeModal();game.startKnead('barra');game.step(.55);
+      if(name==='masa'){if(R.zone){game.travel(null);for(let i=0;i<40;i++){game.step(.1);await new Promise(q=>setTimeout(q,16));}}game.ui.closeModal();game.startKnead('barra');game.step(.55);
         const area=document.querySelector('#hands');
         const E=new PointerEvent('pointerdown',{bubbles:true,clientX:640,clientY:360,pointerId:1});
         area.dispatchEvent(E);}

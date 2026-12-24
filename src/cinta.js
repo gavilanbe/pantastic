@@ -6,12 +6,12 @@ export const SEG = 200;
 /** Tramos dibujados: más que puntos, que entre punto y punto la cinta se curva. */
 const VER = 380;
 /** Orden de los dibujos: es el índice que recibe el sombreador. */
-export const TRAZOS = ['lavanda', 'lluvia', 'monte', 'guiso', 'canela', 'tinta', 'noche', 'azahar', 'humo', 'rosca'];
+export const TRAZOS = ['lavanda', 'lluvia', 'monte', 'guiso', 'canela', 'tinta', 'noche', 'azahar', 'humo', 'rosca', 'trigo'];
 // Cara, revés y detalle de cada olor.
 export const TONOS = {
   lavanda: ['#b9a2ff', '#7c5ed6', '#f7efff'], lluvia: ['#8fd4ec', '#4590bb', '#f0feff'], monte: ['#93cf62', '#4c9147', '#f0ffb4'],
   guiso: ['#ffab4a', '#d9622a', '#ffecb0'], canela: ['#d98346', '#94431f', '#ffdfae'], tinta: ['#4c63c8', '#28357e', '#c6d2ff'],
-  noche: ['#5850be', '#2c2775', '#ffe99a'], azahar: ['#fff0cf', '#f58a35', '#ff9a3c'], humo: ['#8b8086', '#5a5058', '#c9bfc4'], rosca: ['#f7b456', '#b9561f', '#fff3dc'],
+  noche: ['#5850be', '#2c2775', '#ffe99a'], azahar: ['#fff0cf', '#f58a35', '#ff9a3c'], humo: ['#8b8086', '#5a5058', '#c9bfc4'], rosca: ['#f7b456', '#b9561f', '#fff3dc'], trigo: ['#ffd873', '#c98a2c', '#fff6cf'],
 };
 const VERT = `
 precision highp sampler2D;
@@ -47,7 +47,7 @@ void main(){
   vec3 A=uA[k], B=uB[k], C=uC[k]; float cara=smoothstep(-.10,.10,vC); vec3 col=mix(B,A,cara);
   // Estrías del azúcar estirado.
   float es=sin(v*8.5+sin(u*.35)*.7); col=mix(col,mix(col,C,.55),smoothstep(.55,.98,es)*.55*cara);
-  if(k==0){ // una espiga que corre por la cinta
+  if(k==0||k==10){ // una espiga que corre por la cinta
     col=mix(col,C,smoothstep(.07,.03,av)*.8); float q=u*1.25; for(int i=0;i<2;i++){ float si=i==0?1.:-1.; vec2 g=vec2(fract(q+float(i)*.5)-.5,v-si*.30); g=vec2(g.x*.86-g.y*si*.5,g.x*si*.5+g.y*.86); float d=length(g*vec2(1.,1.75)); col=mix(col,C,smoothstep(.34,.27,d)); col=mix(col,A*.86,smoothstep(.13,.07,length(g*vec2(1.,2.4)))*.7);} }
   else if(k==1){ float x=fract(u*.42+v*.55-uT*.9); col=mix(col,C,smoothstep(.16,.04,abs(x-.5))*smoothstep(.95,.55,av)*.95); a*=.90; }
   else if(k==2){ float z=abs(fract(u*.55)-.5)*2.; if(vF<.5&&av>.70+.30*z)discard; col=mix(col,C,smoothstep(.10,.05,av)); col=mix(col,C,smoothstep(.10,.03,abs(av-(1.-fract(u*.55+.5))*.8))*.55*cara); }

@@ -10,7 +10,7 @@ import { dicho } from './repisa.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, atan2, ceil, random } = Math, V3 = THREE.Vector3;
 export const HX = -92, HZ = -3, ERA = [0, 1.55, 3.02], TORRE = [0, -4.6], CARRO = [4.72, -1.02, -.34], MUELA = [-3, .03], CABEN = 6;
-const TOLVA = [2.45, -2.5];
+export const TOLVA = [2.45, -2.5];
 
 // ---------- dónde crece ----------
 /** Cuánto se sale de la glorieta que rodea la era: menos de 1, claro; más, campo. */
@@ -97,7 +97,7 @@ export const callaTejo = () => { if (!voz) return; voz.b.tira(); for (const b of
 export function pasoMolino(W, dt, t, o) {
   if (!W.campo) return; const U = W.molino, P = o.pan, d = min(dt, .033), T = W.trigal, v = P.speed || 0;
   // Las aspas: el viento se ve en ellas antes que en ningún sitio.
-  U.vel = lerp(U.vel ?? .45, (o.viento ? 1.75 + .35 * sin(t * .7) : .42 + .16 * sin(t * .5) + .08 * sin(t * 1.7)) * (o.suave ? .4 : 1) * (U.freno ?? 1), 1 - exp(-dt * .9)); W.sails2.rotation.z -= dt * U.vel;
+  U.vel = lerp(U.vel ?? .45, U.mando ? U.mando : (o.viento ? 1.75 + .35 * sin(t * .7) : .42 + .16 * sin(t * .5) + .08 * sin(t * 1.7)) * (o.suave ? .4 : 1), 1 - exp(-dt * (U.mando ? 1.6 : .9))); W.sails2.rotation.z -= dt * U.vel;
   U.tiembla = lerp(U.tiembla || 0, o.viento && !o.suave ? 1 : 0, 1 - exp(-dt * 2)); U.salto ||= new Spring(0, 160, 8); U.salto.step(d); const s = U.salto.v + .004 * U.tiembla * sin(t * 13); U.torre.scale.set(1 - s * .5, 1 + s, 1 - s * .5);
   // El trigo se aparta por donde se anda, y cuchichea.
   E.length = 0; E.push([P.x, P.z, .78, 1.12]); for (const e of o.empujes || []) E.push(e); pasoTrigal(T, dt, E, o); if (T.roza > .3 && v > .5) { U.roce = (U.roce || 0) - dt * (v / 4); if (U.roce < 0) { U.roce = .17 + random() * .08; o.sfx?.('step_grass', { v: .34, pitch: 1.25 + random() * .5 }); if (random() < .55) burst('crumb', P.x + (random() - .5) * .8, .9 + random() * .3, P.z + (random() - .5) * .5, 1, { color: 0xffe3a0, tam: .55, v: [0, .7, 0] }); } }

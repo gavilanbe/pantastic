@@ -52,7 +52,7 @@ const FORMA = {
   noche: (t, T, s) => [(t - .5) * 4.6, .95 + .36 * sin(t * 5 + T * .55 + s) + .14 * sin(t * 11 - T * .8) + .4 * sin(s), .8 * sin(t * 4 + T * .4 + s)],
   azahar: (t, T, s) => { const a = t * 5.4 + T * .5 + s * 2.4, r = 1.10 + .16 * sin(t * 9 + T); return [cos(a) * r, 1.35 + t * 1.5 + .12 * sin(t * 7 + T), sin(a) * r]; },
 };
-const GORDO = { lavanda: .18, lluvia: .15, monte: .19, guiso: .23, canela: .19, tinta: .13, noche: .21, azahar: .17, humo: .2 };
+const GORDO = { lavanda: .18, lluvia: .15, monte: .19, guiso: .23, canela: .19, tinta: .13, noche: .21, azahar: .17, humo: .2, trigo: .20 };
 
 let G = null, C = null, T = 0, mano = null; const viajes = new Set(), perennes = new Map();
 /** Se monta una vez, con lo que necesita de la partida. */

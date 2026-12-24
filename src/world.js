@@ -322,7 +322,7 @@ function bakery() {
   const M = group({ parent: B, p: [0.8, 0.1, -5.05] });
   pieza('mesaobrador', { parent: M }); pieza('tablamasa', { parent: M, p: [-0.612, 0.9185, 0.076] });
   const pin = W.rodillo = group({ parent: M, p: [-0.706, 0.983, -0.425], r: [0, 0.095, 0] }); pieza('rodillo', { parent: pin, s: 0.30 });
-  pieza('cuencoharina', { parent: M, p: [0.62, 0.92, -0.27], r: [0, -0.25, 0] }); pieza('boteutensilios', { parent: M, p: [1.0, 0.92, -0.40] }); pieza('rasqueta', { parent: M, p: [-0.02, 0.938, 0.46], r: [-Math.PI / 2, 0, 0.35], s: 0.17 });
+  pieza('cuencoharina', { parent: M, p: [0.62, 0.92, -0.27], r: [0, -0.25, 0] }); pieza('boteutensilios', { parent: M, p: [1.0, 0.92, -0.40] }); W.recien = group({ parent: M, p: [0.20, 0.92, -0.37] }); pieza('rasqueta', { parent: M, p: [-0.02, 0.938, 0.46], r: [-Math.PI / 2, 0, 0.35], s: 0.17 });
   const sc = W.bascula = group({ parent: M, p: [0.50, 0.92, 0.292], r: [0, -0.09, 0], s: 1.08 }); pieza('bascula', { parent: sc }); W.basculaPlato = group({ parent: sc, p: [0, 0.243, 0] }); pieza('basculaplato', { parent: W.basculaPlato }); W.basculaAguja = group({ parent: sc, p: [0, 0.12, 0.1405], r: [0, 0, 0.72] }); pieza('basculaaguja', { parent: W.basculaAguja });
   W.mixer = group({ parent: M, p: [0.90, 0.92, 0.225], s: 1.02 }); pieza('amasadora', { parent: W.mixer }); W.mixerHook = group({ parent: W.mixer, p: [0, 0.44, 0.125] }); pieza('amasadoragancho', { parent: W.mixerHook }); W.mixer.visible = false; W.mixerSpin = 0;
   // saco y cajón bajo la mesa
