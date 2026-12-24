@@ -229,17 +229,17 @@ MUEBLES.baul = { n: 'Baúl de la abuela', p: 110, d: 'Huele a lavanda y a harina
 MUEBLES.libros = { n: 'Librería', p: 180, d: 'Novelas, atlas y un recetario que no es tuyo. Aún.' };
 export const MUE_ORDER = ['planta', 'alfombra', 'tetera', 'lampara', 'baul', 'cuadro', 'sillon', 'libros', 'gramola'];
 
-// Un ratito al día con uno de ellos. haz: el aviso; hoy: lo que cambia; cuelga: lo que pone en la estampa.
+// Un ratito al día con uno de ellos. da: lo que promete en el catálogo; haz: el aviso; hoy: lo que cambia; cuelga: lo que pone en la estampa.
 export const RATOS = {
-  planta: { haz: 'Regar la costilla', hoy: 'Hoy lo que recojas viene <b>por dos</b>.', cuelga: 'por dos' },
-  alfombra: { haz: 'Tumbarse un rato', hoy: 'Pies descansados. Hoy <b>andas más deprisa</b>.', cuelga: 'pies ligeros' },
-  tetera: { haz: 'Servirse un té', hoy: 'Hoy la gente viene <b>sin prisa</b>.', cuelga: 'sin prisa' },
-  lampara: { haz: 'Leer sus notas', hoy: 'Hoy las <b>tres primeras masas</b> te salen casi solas.', cuelga: 'buena mano' },
-  baul: { haz: 'Revolver el baúl', hoy: 'Eso estaba ahí <b>para hoy</b>.', cuelga: 'hallazgo' },
-  cuadro: { haz: 'Enderezar el retrato', hoy: 'Hoy cada vecino te coge <b>el doble de cariño</b>.', cuelga: 'cariño doble' },
-  sillon: { haz: 'Echar una cabezada', hoy: 'Hoy el día <b>da más de sí</b>.', cuelga: 'día largo' },
-  libros: { haz: 'Leer un capítulo', hoy: 'Ahora sabes <b>algo más</b> de alguien.', cuelga: 'algo sabes' },
-  gramola: { haz: 'Poner un disco', hoy: 'Hoy vas tarareando y caen <b>más propinas</b>.', cuelga: 'tarareo' },
+  planta: { da: 'Riégala y ese día recoges el doble.', haz: 'Regar la costilla', hoy: 'Hoy lo que recojas viene <b>por dos</b>.', cuelga: 'por dos' },
+  alfombra: { da: 'Túmbate un rato y ese día andas más deprisa.', haz: 'Tumbarse un rato', hoy: 'Pies descansados. Hoy <b>andas más deprisa</b>.', cuelga: 'pies ligeros' },
+  tetera: { da: 'Con un té, la gente viene sin prisa.', haz: 'Servirse un té', hoy: 'Hoy la gente viene <b>sin prisa</b>.', cuelga: 'sin prisa' },
+  lampara: { da: 'Con sus notas, las tres primeras masas salen casi solas.', haz: 'Leer sus notas', hoy: 'Hoy las <b>tres primeras masas</b> te salen casi solas.', cuelga: 'buena mano' },
+  baul: { da: 'Revuélvelo y siempre sale algo.', haz: 'Revolver el baúl', hoy: 'Eso estaba ahí <b>para hoy</b>.', cuelga: 'hallazgo' },
+  cuadro: { da: 'Enderézalo y ese día te cogen el doble de cariño.', haz: 'Enderezar el retrato', hoy: 'Hoy cada vecino te coge <b>el doble de cariño</b>.', cuelga: 'cariño doble' },
+  sillon: { da: 'Una cabezada y el día da más de sí.', haz: 'Echar una cabezada', hoy: 'Hoy el día <b>da más de sí</b>.', cuelga: 'día largo' },
+  libros: { da: 'Un capítulo y sabes algo más de alguien.', haz: 'Leer un capítulo', hoy: 'Ahora sabes <b>algo más</b> de alguien.', cuelga: 'algo sabes' },
+  gramola: { da: 'Pon un disco y caen más propinas.', haz: 'Poner un disco', hoy: 'Hoy vas tarareando y caen <b>más propinas</b>.', cuelga: 'tarareo' },
 };
 
 // Mejoras por niveles (coste = base · g^nivel) y equipo que automatiza (precio de alta + jornal diario).

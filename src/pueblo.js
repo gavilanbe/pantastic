@@ -24,6 +24,8 @@ float ka=smoothstep(.05,-.12,a.x)*smoothstep(.16,.05,fw),kb=smoothstep(.06,-.10,
 diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.70,.46),lm*clamp(ka*.95+kb*.60,0.,1.));diffuseColor.rgb*=1.+lm*(ka*a.y*.20+kb*b.y*.12);}}`;
 /** Brillo de brasa del horno: 0 apagado, 1 a pleno fuego. */
 export const hornoU = { value: .7 }, dentroU = { value: 1 };
+/** Lo cocido que está el mueble que se está comprando (papel 'hornada'). El papel 'cruda' es siempre masa. */
+export const hornadaU = { value: 0 };
 /** Hasta dónde llega el olor de la llamada: x, z, radio y cuánto manda. Dentro, ventanas encendidas; fuera, a oscuras. */
 export const alcance = new THREE.Vector4(0, 0, 0, 0);
 const LISO = { value: 0 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
@@ -35,7 +37,7 @@ export function materia(rol = 'cosa') {
   m.userData.pieza = true; if (fresco || casero) m.userData.cocido = true; else if (!arriba) m.userData.crudo = true;
   const antes = m.onBeforeCompile;
   m.onBeforeCompile = function (sh) {
-    antes.call(this, sh); sh.uniforms.uNoche = hornal ? hornoU : calorU.noche; sh.uniforms.uBruma = BRUMA; sh.uniforms.uAlcance = { value: alcance }; if (arriba) sh.uniforms.uBendK = LISO;
+    antes.call(this, sh); sh.uniforms.uNoche = hornal ? hornoU : calorU.noche; sh.uniforms.uBruma = BRUMA; sh.uniforms.uAlcance = { value: alcance }; if (arriba) sh.uniforms.uBendK = LISO; if (rol === 'cruda' || rol === 'hornada') { sh.uniforms.uCalorF = rol === 'cruda' ? LISO : hornadaU; sh.uniforms.uNieve = LISO; }
     if (tejado) { sh.uniforms.uFirma = TEX; sh.uniforms.uFirmaK = FIRMAK; } if (miga || tapa) { if (miga) sh.uniforms.uNieve = LISO; /* las paredes no se hunden: de ellas cuelgan cosas */ sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('mix(.62,1.,caV)', '1.').replace('void main() {', 'void main() { vObj=position;'); sh.fragmentShader = 'varying vec3 vObj;\n' + POROS + sh.fragmentShader; }
     sh.vertexShader = `attribute vec4 aCol; attribute vec4 aDat; varying vec4 vCol; varying vec4 vDat;${tejado ? 'varying vec3 vObj;' : ''}\n` + sh.vertexShader
       .replace('void main() {', `void main() { vCol=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vDat=aDat;${tejado ? 'vObj=position;' : ''}`)

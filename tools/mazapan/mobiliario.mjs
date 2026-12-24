@@ -218,6 +218,12 @@ function tarrovieja(){
   return suelto([{id:'v',h:.024,error:.0022,wc:.3,rug:.18,col:(x,y,z)=>mez(hx('#e9dcc0'),hx('#cfe0d2'),paso(.26,.31,y)*.6+.2*paso(.9,1,abs(cos(atan2(z,x)*2)))),partes:[v]},{id:'t',h:.024,error:.0023,rug:.95,col:(x,y,z)=>{const u=mod(floor(x/.036),2),w=mod(floor(z/.036),2);return u&&w?ROJO:u||w?mez(ROJO,HARINA,.55):HARINA;},partes:[P(te,0,0)]},{id:'c',h:.013,rug:.8,col:hx('#c99a56'),partes:[P(rosca([0,.312,0],.166,.011),0,0),P(rosca([-.03,.300,.172],.026,.007,[PI/2,.3,0]),0,0),P(rosca([.03,.300,.172],.026,.007,[PI/2,-.3,0]),0,0)]}],[],{luz:.2});
 }
 /** Bandeja de horno de latón para el cajón de los logros: 1,9 × .74 por dentro; la chapa a y=0. */
+/** La masa madre que vive en la lata de la abuela: un domo con burbujas a punto de abrirse. */
+function masalata(){
+  const B=[[.09,.05,.052],[-.10,.07,.040],[-.02,-.11,.058],[.13,-.07,.034],[-.13,-.04,.030],[.03,.14,.030],[.00,.02,.026]];
+  const d=forma((x,y,z)=>{const q=hypot(x,z);let a=.052*(1-(q/.236)**2)+.010*ruido(x*9,2,z*9);for(const [u,v,r] of B){const k=hypot(x-u,z-v)/r;a+=r*.42*Math.exp(-k*k*1.7);}return max(smax(q-.231,y-a,.026),-y-.05)*.8;},[0,0,0],.26);
+  return suelto([{id:'m',h:.0105,error:.0012,rug:.62,col:(x,y,z,nx,ny)=>{let c=mez(hx('#e2ad62'),hx('#ffdc98'),clamp(.45+ny*.4+.5*ruido(x*7,y*7,z*7),0,1));for(const [u,v,r] of B)c=mez(c,hx('#fff0c8'),paso(r*.9,r*.2,hypot(x-u,z-v))*.6);return mez(c,hx('#c08a4c'),paso(.55,.80,ruido(x*31,3,z*31)*.5+.5)*.35);},partes:[P(d,0,0)]}],[],{luz:.35});
+}
 function bandejalog(){
   const f=quita(bloque([0,.030,0],[1.02,.050,.425],.045),bloque([0,.075,0],[.975,.075,.380],.035),.012);
   return suelto([{id:'b',h:.024,error:.0024,rug:.34,col:(x,y,z,nx,ny)=>mez(mez(hx('#8f8fa0'),hx('#6b6677'),clamp(.5+.6*ruido(x*3,y*3,z*3),0,1)),hx('#c9c2c4'),paso(.045,.075,y)*.6),partes:[P(f,0,0)]}],[],{luz:.2});
@@ -306,4 +312,4 @@ function banasta(){
 
 export const MUEBLES={barrapan,mesamaria:()=>mesamaria(ROJO),mesamaria2:()=>mesamaria(hx('#eda22f')),mesamaria3:()=>mesamaria(MAR),sillalazo:()=>sillalazo(ROJO),sillalazo2:()=>sillalazo(hx('#eda22f')),sillalazo3:()=>sillalazo(MAR),repisafonda,sarten,cazo,ristraajos:()=>ristra(0),ristraguindillas:()=>ristra(1),candilcazo,banasta,
   camapan,peluche,mesalata,lataabuela,latatapa,vitrinapan,cajonvitrina,camillapan,armariochoco,puertachoco,maletas,apliquecono,marcotrenza,felpudogofre,
-  costilla,hojacosti,manivela,tarrovieja,bandejalog,...Object.fromEntries(Object.keys(SIL).flatMap(k=>[['g_'+k,()=>galletita(k)],['gl_'+k,()=>glasita(k)]])),lamparapie,marcoretrato,silloncruasan,baulpan,baultapa,libreriapan,gramolapan,disco,zapatillas,blonda,mesate,teterita,tazate,porcion};
+  costilla,hojacosti,manivela,tarrovieja,bandejalog,masalata,...Object.fromEntries(Object.keys(SIL).flatMap(k=>[['g_'+k,()=>galletita(k)],['gl_'+k,()=>glasita(k)]])),lamparapie,marcoretrato,silloncruasan,baulpan,baultapa,libreriapan,gramolapan,disco,zapatillas,blonda,mesate,teterita,tazate,porcion};

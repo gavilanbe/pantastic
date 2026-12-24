@@ -136,6 +136,12 @@ export function cuelgaFoto(W, url) {
 const HUECOS = [2.00, 1.50, 1.00, .50];
 /** Sitio de cada pan en la vitrina, por orden de la libreta. */
 export const enVitrina = (i) => [(-1.5 + i % 4) * .545, .1 + HUECOS[floor(i / 4)] + .012, .05];
+/** Tres cuentas en el canto de la balda, bajo cada pan: tostadas, las que ya se dominan. */
+export function cuentas(W, dominio) {
+  const m = W.home.cuentas ||= (() => { const q = new THREE.InstancedMesh(new THREE.SphereGeometry(.0185, 14, 10), mat('#ffffff', { rough: .45, nocache: true }), dominio.length * 3); q.material.userData.cocido = true; q.frustumCulled = false; W.home.g.add(q); return q; })();
+  dominio.forEach((n, i) => { const [x, y] = enVitrina(i); for (let k = 0; k < 3; k++) { m.setMatrixAt(i * 3 + k, M.makeTranslation(-.6 + x + (k - 1) * .058, y - .052, -2.578)); m.setColorAt(i * 3 + k, K.set(n > k ? '#c9731f' : n < 0 ? '#d9b98c' : '#fff2d8')); } });
+  m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+}
 function montaCasa(W) {
   const h = W.home, H = h.g, m = MED.casa, F = h.fur, p = (id, o) => pieza(id, { parent: H, rol: 'fresco', ...o });
   mantel(H, m, ['#5c3140', '#4b2736', '#3b1f2d', '#2a1622']); p('cuchillopanero', { p: [5.95, -.05, 1.1], r: [0, -.10, 0] });
