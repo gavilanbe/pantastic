@@ -67,7 +67,9 @@ export async function mostradorChecks({p,load,press,step,check}){
   v=await atiende(p);await step(.4);await check('De los panes de una cesta se le da el mejor, y es ese el que sale',()=>game.R.today.sold===1&&game.R.shelf.hogaza.length===4&&game.R.shelf.hogaza.filter(l=>l.q===3).length===1||JSON.stringify(game.R.shelf.hogaza));
   await p.evaluate(()=>game.openBasket('hogaza',game.R.cust.find(c=>c.st==='wait')));await atiende(p,{hasta:'elige'});await step(.5);await press('f');
   for(let i=0;i<60&&await p.evaluate(()=>!!game.faena.a);i++)await step(.1);
-  await check('Regalarlo no lo cobra, y se lo lleva puesto',()=>game.R.today.sold===1&&game.S.cnt.gifts===1&&game.R.shelf.hogaza.length===3&&game.R.cust.some(c=>c.ch.bag));await check('Y se recoge',LIMPIO);
+  await check('Regalarlo no lo cobra, y se lo lleva puesto',()=>game.R.today.sold===1&&game.S.cnt.gifts===1&&game.R.shelf.hogaza.length===3&&game.R.cust.some(c=>c.ch.bag));// La bajada del cajón acaba después de devolver el control a Pan.
+  for(let i=0;i<8&&await p.evaluate(()=>game.R.cust.some(c=>c.sube>0));i++)await step(.1);
+  await check('Y se recoge',LIMPIO);
 
   // ---- la cesta a solas: patos, restos y salir ----
   const espera=async()=>{for(let i=0;i<80&&!await p.evaluate(()=>game.faena.a?.estado?.().fase==='elige');i++)await step(.05);await step(.35);};

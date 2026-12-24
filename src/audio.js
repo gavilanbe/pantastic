@@ -1,23 +1,25 @@
 // Sonido. Dos maneras de sonar: grabado (efectos, ambientes y música de snd/, con posición y una radio en el obrador)
 // y sintetizado (lo de siempre: osciladores y «Masa madre», el tema del obrador en 6/8), que además hace de reserva mientras carga lo grabado.
+import { creaAire } from './aire.js';
 import { createScore, isUnderscore } from './score.js';
 import { separaTomas } from './efectos.js';
 import { SFX_LIST, PICK, GAIN, CORTES, soundURL } from './snd.js';
 let ac, master, musicBus, sfxBus, ambBus, radioF, radioG, delay, started = false, muted = false, volM = 0.5, volS = 0.8, real = true, station = 'migas', stFiles = { day: ['mus_day', 'mus_day2'], eve: ['mus_eve'] }, staticG = null; const tune = { sig: 1, noise: 0 };
 let memoriaBus, recuerdo = null, estirando = null;
-export function setVolume(m, s) {
-  volM = m; volS = s;
+let volA = .8, aire, entorno = null;
+export function setVolume(m, s, ambiente = s) {
+  volM = m; volS = s; volA = ambiente;
   if (!ac) return;
   if (!s) { tirante(0); amasadora(false); }
   mezclaMusica();
   level(sfxBus.gain, s, ac.currentTime, .02);
-  level(ambBus.gain, s, ac.currentTime, .04);
+  if (!volA) aire(null);
 }
 const M = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const N = { C: 0, 'C#': 1, Db: 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 const n = (s) => { const m = s.match(/^([A-G][b#]?)(\d)$/); return 12 * (Number(m[2]) + 1) + N[m[1]]; };
 
-export function initAudio() {
+export function initAudio(juego = true) {
   if (started) return;
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!Context) return;
@@ -33,22 +35,23 @@ export function initAudio() {
   // la música pasa por «la radio»: un filtro y un volumen que dependen de dónde esté Pan
   radioF = ac.createBiquadFilter(); radioF.type = 'lowpass'; radioF.frequency.value = 18000; radioF.Q.value = 0.4; radioG = ac.createGain();
   musicBus.connect(radioF); radioF.connect(radioG); radioG.connect(master); radioG.connect(delay); sfxBus.connect(master);
-  ambBus = ac.createGain(); ambBus.gain.value = volS; ambBus.connect(master);
+  ambBus = ac.createGain(); ambBus.gain.value = volA; ambBus.connect(master);
+  aire = creaAire(ac, ambBus, audioBytes, level);
   // el ruido entre emisoras: sale por la misma radio que la música
   { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = l * 0.6 + w * 0.4; d[i] = l * (0.7 + 0.3 * Math.sin(i / 900)) + (Math.random() < 0.0006 ? (Math.random() - 0.5) * 3 : 0); }
     const src = ac.createBufferSource(); src.buffer = b; src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.35; staticG = ac.createGain(); staticG.gain.value = 0; src.connect(bp); bp.connect(staticG); staticG.connect(musicBus); src.start(); }
   if (mood) { playing = true; nextT = ac.currentTime + .12; }
   setInterval(tick, 50);
-  if (real) preload();
+  if (real && juego) preload();
   addEventListener('storage', e => {
     if (e.key !== 'pantastic-snd-pick') return;
     try { picks = JSON.parse(e.newValue) || {}; } catch { picks = {}; }
-    if (real) preload();
+    if (real && juego) preload();
   });
   addEventListener('blur', () => { tirante(0); amasadora(false); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { tirante(0); amasadora(false); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { tirante(0); amasadora(false); aire(null); } });
 }
-export function toggleMute() { muted = !muted; if (muted) { tirante(0); amasadora(false); } if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; }
+export function toggleMute() { muted = !muted; if (muted) { tirante(0); amasadora(false); aire?.(null); } if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05); return muted; }
 export function resumeAudio() { if (ac && ac.state === 'suspended') ac.resume(); }
 
 // Lo que se pide al sonar (más bajo, más agudo) también vale para lo sintetizado.
@@ -253,6 +256,8 @@ function mezclaMusica() {
   const sig = real && synthOn() ? tune.sig ** 1.5 : 1;
   const prioridad = recuerdo ? .11 : ducked ? .4 : estirando ? .63 : 1;
   level(musicBus.gain, volM * sig * prioridad, ac.currentTime, recuerdo || estirando ? .06 : .15);
+  const fondo = recuerdo ? .22 : estirando ? .36 : ducked ? .56 : entorno?.manos ? .68 : entorno?.summary ? .48 : 1;
+  level(ambBus.gain, volA * fondo, ac.currentTime, !volA || estirando ? .045 : .18);
   level(memoriaBus.gain, volM * (ducked ? .67 : 1), ac.currentTime, .08);
 }
 export function duck(on) { ducked = on; mezclaMusica(); }
@@ -316,6 +321,7 @@ function lead(kind, m, t, d) {
 }
 function tick() {
   if (!ac) return; pumpLoops();
+  aire(real && volA && !muted && !document.hidden ? entorno : null);
   if (nextT < ac.currentTime - .5) nextT = ac.currentTime + .04;
   if (!playing || !mood) return; if (!synthOn()) { nextT = ac.currentTime + 0.1; return; }
   const md = MOODS[mood], e = 60 / md.bpm;             // duración de la corchea
@@ -337,7 +343,7 @@ function tick() {
 
 // ---------- sonido grabado ----------
 const bufs = {}, loading = {}; let picks = {}; try { picks = JSON.parse(localStorage.getItem('pantastic-snd-pick')) || {}; } catch { /* sin elección */ }
-async function audioBytes(file){
+async function audioBytes(file, signal){
   if(typeof __PANTASTIC_OFFLINE__ !== 'undefined' && __PANTASTIC_OFFLINE__){
     // La edición portátil puede estar pintando el menú mientras el navegador
     // termina de leer las pistas. Esperar solo aquí, nunca en el arranque.
@@ -348,7 +354,7 @@ async function audioBytes(file){
     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
     return bytes.buffer;
   }
-  const response=await fetch(soundURL(file));
+  const response=await fetch(soundURL(file), { signal });
   if(!response.ok)throw new Error(file);
   return response.arrayBuffer();
 }
@@ -383,7 +389,7 @@ export function callaMuestra() {
   if (audicion) { cortar(audicion, ac.currentTime); audicion = null; }
 }
 export async function preparaMuestras() {
-  initAudio(); resumeAudio();
+  initAudio(false); resumeAudio();
   if (!ac) return false;
   await Promise.all([load('fx_manos'), load('fx_fiesta')]);
   return !!(bufs.tensa_a && bufs.fibra_a);
@@ -391,7 +397,7 @@ export async function preparaMuestras() {
 export async function escuchaToma(id, letra) {
   callaMuestra();
   const turno = solicitud;
-  initAudio(); resumeAudio();
+  initAudio(false); resumeAudio();
   if (!ac || !familia[id]) return false;
   await load(familia[id]);
   if (turno !== solicitud) return;
@@ -409,7 +415,7 @@ export async function escuchaToma(id, letra) {
 }
 
 // El silencio final y el ataque pertenecen a cada interpretación. Al repetir
-// se solapa solo su cola. Los ambientes llevan fundidos más largos.
+// se solapa solo su cola. Los ambientes se mezclan aparte.
 const colas = {
   mus_title: .65, mus_day: .85, mus_day2: .85, mus_cola: .54, mus_plaza: .5, mus_huerta: .7,
   mus_rio: 1.15, mus_molino: .45, mus_fonda: .46, mus_swing: .18, mus_lluvia: .34,
@@ -418,8 +424,7 @@ const colas = {
 const loops = {};
 function loop(key, files, bus) {
   if (loops[key]) return loops[key];
-  const disco = key.startsWith('m_');
-  const recordar = disco && !['mus_title', 'mus_cierre', 'mus_charanga', 'mus_fiesta'].includes(files[0]);
+  const recordar = !['mus_title', 'mus_cierre', 'mus_charanga', 'mus_fiesta'].includes(files[0]);
   const L = { files, i: 0, want: 0, next: 0, g: ac.createGain(), until: 0, inicio: 0, offset: 0 };
   L.g.gain.value = 0; L.g.connect(bus);
   const sources = new Map();
@@ -431,9 +436,9 @@ function loop(key, files, bus) {
     if (!activo || L.next) L.g.gain.setTargetAtTime(v, ac.currentTime, tc);
     if (activo) {
       L.until = 0;
-      if (!antes) L.inicio = ac.currentTime + (disco && tune.sig < .95 ? .16 : 0);
+      if (!antes) L.inicio = ac.currentTime + (tune.sig < .95 ? .16 : 0);
     } else if (antes) {
-      if (L.next) L.until = ac.currentTime + (disco ? Math.max(1.25, tc * 6) : 5);
+      if (L.next) L.until = ac.currentTime + Math.max(1.25, tc * 6);
       else for (const file of files) soltar(file);
     }
   };
@@ -471,10 +476,10 @@ function loop(key, files, bus) {
     const b = bufs[file], t = Math.max(ahora + .015, L.next);
     const offset = file === 'mus_cierre' && !L.next ? 13.95 : L.offset;
     const s = ac.createBufferSource(), e = ac.createGain();
-    const end = t + b.duration - offset, x = Math.min(disco ? colas[file] || .5 : 1.6, (end - t) / 4);
+    const end = t + b.duration - offset, x = Math.min(colas[file] || .5, (end - t) / 4);
     s.buffer = b;
-    if (!L.next) L.g.gain.setTargetAtTime(L.want, t, disco ? (actual ? .28 : .045) : .45);
-    const ataque = disco ? .022 : x;
+    if (!L.next) L.g.gain.setTargetAtTime(L.want, t, actual ? .28 : .045);
+    const ataque = .022;
     e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(1, t + ataque);
     e.gain.setValueAtTime(1, end - x); e.gain.linearRampToValueAtTime(0, end);
     s.connect(e); e.connect(L.g);
@@ -492,9 +497,6 @@ const score = createScore(), discos = new WeakMap();
 function disco(files) {
   if (!discos.has(files)) discos.set(files, loop('m_' + files.join('+'), files, musicBus));
   return discos.get(files);
-}
-function ambiente(id) {
-  return loops[id] || loop(id, [id], ambBus);
 }
 let actual = null, destino = null, limite = 0;
 function cambiar(files, gain, dial) {
@@ -527,6 +529,7 @@ function level(param,value,time,smooth){
 }
 export function audioScene(o) {
   if (!ac) return; const t = ac.currentTime;
+  entorno = o;
   const programa = stFiles && (stFiles[mood] || stFiles.day);
   const files = score(mood, station, programa, o, t);
   const escena = real && !o.pegado && isUnderscore(files);
@@ -549,17 +552,15 @@ export function audioScene(o) {
   cambiar(!synthOn() && rg && volM ? files : null, .92 * sig ** 1.5, o.pegado);
   mezclaMusica();
   amasadora(o.mixer);
-  if (!real || !volS) { for (const k in loops) if (k[0] === 'a') loops[k].set(0); return; }
-  // ambiente: el pueblo se cuela en el obrador, que está abierto a la calle, pero no en casa
-  const play = !o.free && !o.fair, out = !play ? 0 : o.home ? .06 : o.inside ? .18 : 1, n = o.night || 0, dry = o.rain ? 0.2 : 1;
-  ambiente('amb_mesa').set(play && !o.place && o.inside && !o.summary ? .53 : 0);
-  ambiente('amb_aspas').set(play && o.place === 'molino' ? (o.wind ? .48 : .34) : 0);
-  ambiente('amb_faroles').set(o.fair ? .6 : 0);
-  ambiente('amb_day').set(0.5 * out * (1 - n) * dry); ambiente('amb_eve').set(0.45 * out * n * dry);
-  ambiente('amb_rain').set(o.rain && play ? (o.home ? 0.2 : o.inside ? 0.4 : 0.6) : 0); ambiente('amb_wind').set(o.wind && play ? 0.45 * out : 0);
-  ambiente('amb_fire').set(play && o.ovenD != null ? Math.pow(cl(1 - o.ovenD / 7.5), 1.6) * (0.2 + (o.fire || 0) * 0.5) : 0, 0.25);
-  ambiente('amb_fountain').set(play && o.fountainD != null ? Math.pow(cl(1 - o.fountainD / 7), 1.5) * 0.5 : 0, 0.25);
-  ambiente('amb_river').set(play && o.riverD != null ? Math.pow(cl(1 - o.riverD / 9), 1.3) * 0.55 : 0, 0.3);
+}
+
+// La mesa de escucha usa el mismo mezclador, sin arrancar la radio.
+export function escuchaEntorno(o) {
+  if (o) { initAudio(false); resumeAudio(); }
+  if (!ac) return false;
+  entorno = o;
+  aire(o);
+  return true;
 }
 /** Cuánto pega ahora mismo lo que sale por la radio (graves, de 0 a 1). null si no hay nada que medir. */
 let oido = null, oidoD = null, oidoT = -1, oidoV = 0;
@@ -570,6 +571,7 @@ export function nivelRadio() {
 export function setStyle(isReal) {
   if (real === isReal) return;
   tirante(0); amasadora(false); real = isReal;
+  if (!real) aire?.(null);
   if (ac && real) preload();
   if (!real && recuerdo) recuerdo.stop();
 }

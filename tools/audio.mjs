@@ -167,5 +167,63 @@ await page.keyboard.up('Space');
 check(await page.locator('#resultado').textContent()==='¡En su punto!', 'probar el aviso y el pliegue en la mesa');
 await page.keyboard.down('Space');await page.waitForTimeout(1790);await page.keyboard.up('Space');
 check((await page.locator('#resultado').textContent()).includes('partido'), 'se distingue la rotura');
+// La sala y la partida usan las mismas reglas de distancia y clima.
+const pruebaAire = await page.evaluate(async () => {
+  const { paisaje } = await import('./src/paisaje.js');
+  const { detalles, empalme } = await import('./src/aire.js');
+  const { AMB_LIST, soundURL } = await import('./src/snd.js');
+  const escena = opts => {
+    const capas = {};
+    paisaje({hora:8,x:0,z:4,doorD:3, ...opts}, (id, v, pan = 0, hz = 16500, rate = 1) => {
+      if (v >= .025) capas[id] = {v,pan,hz,rate};
+    });
+    return capas;
+  };
+  const ctx = new AudioContext(), mal = [];
+  for (const id of Object.keys(AMB_LIST)) {
+    const b = await ctx.decodeAudioData(await (await fetch(soundURL(id))).arrayBuffer());
+    const [de, fin] = empalme(b).map(x=>Math.round(x*b.sampleRate));
+    for(let i=0;i<b.numberOfChannels;i++) {
+      const pcm = b.getChannelData(i), pico = pcm.reduce((v,x)=>Math.max(v,Math.abs(x)),0);
+      if (!(pico>.02 && pico<1 && pcm[fin-1]===pcm[de-1])) mal.push(id);
+    }
+  }
+  await ctx.close();
+  const casa=escena({place:'home',x:60,z:-3,rain:true,inside:false});
+  const huerta={place:'huerta',x:-87,z:61,abejas:true};
+  const horno={x:3,z:-3,fire:.8,leva:1,corteza:.95,waiting:3,doorD:5};
+  const pan=escena(horno), quieto=escena({...horno,fire:0,leva:0,corteza:0,waiting:0});
+  const molino={place:'molino',x:-93,z:-3,inside:true};
+  const rapido=escena({...molino,wind:true,giro:3.2}), lento=escena(molino);
+  const sol=escena({hora:13,estacion:'verano'}), nieve=escena({hora:13,estacion:'invierno'});
+  const noche=escena({place:'rio',hora:19,x:0,z:90});
+  const fiesta=escena({fair:true,free:true,rain:true,x:92,z:92});
+  const fuente=escena({fuente:true,x:-8,z:7}), vuelta=escena({fuente:true,x:-8,z:7,dx:-1});
+  const detalle=detalles(), sucesos=[];
+  const escucha=(hora,t)=>detalle({hora},t,id=>sucesos.push(id));
+  escucha(11.9,0);escucha(12,1);escucha(12.1,14);
+  return {
+    tomas:mal.length===0 && Object.keys(AMB_LIST).length===38,
+    azotea:!!casa.hogar && casa.tejado.v>casa.rain.v && casa.rain.hz<escena({rain:true}).rain.hz,
+    abejas:!!escena(huerta).abejas && !escena({...huerta,rain:true}).abejas && !escena({...huerta,oscuro:true}).abejas,
+    horno:['pan','levadura','fire','lumbre','cola'].every(k=>pan[k]&&!quieto[k]),
+    velocidad:rapido.aspas.rate>lento.aspas.rate && !!rapido.piedra && !lento.piedra && !rapido.tejado,
+    estacion:!!sol.sol && !!nieve.invierno && !nieve.sol && !escena({hora:13,rain:true}).sol,
+    rio:!!noche.ranas && !!noche.corriente && !!noche.noche && !noche.day,
+    feria:!!fiesta.feria && !!fiesta.faroles && !fiesta.rain,
+    fuente:fuente.fountain?.pan<0 && vuelta.fountain?.pan>0 && !escena({x:-8,z:7}).fountain,
+    horas:sucesos.join(',')==='campana',
+    titulo:Object.keys(escena({free:true})).length===0
+  };
+});
+for(const [k, ok] of Object.entries(pruebaAire)) check(ok,'ambiente de Migas · '+k);
+await page.locator('#oir').click();
+await page.selectOption('#tiempo','lluvia');
+await page.selectOption('#lugar','home');
+check((await page.locator('#capas').textContent()).includes('tejas'),'la lluvia cambia al entrar en casa');
+await page.selectOption('#lugar','feria');
+check(await page.locator('#hora').isDisabled() && !(await page.locator('#capas').textContent()).includes('Lluvia'),'la verbena conserva su hora y su cielo');
+await page.locator('#oir').click();
+check(await page.locator('#oir').getAttribute('aria-pressed')==='false','se puede parar el paseo');
 check(!miss.length, 'todas las pistas solicitadas están disponibles');
 console.log(bad ? `${bad} problema(s)` : 'todo bien'); await browser.close(); srv.kill(); process.exit(bad ? 1 : 0);

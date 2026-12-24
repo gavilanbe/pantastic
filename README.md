@@ -110,13 +110,21 @@ En la pausa están el modo tranquilo (más tiempo, nada se quema, nadie se va), 
 
 En **89.3 FM**, Radio Migas alterna dos piezas en el obrador. La música cambia con la lluvia, al llenarse el mostrador y al salir a la plaza. Si vuelves, la radio continúa por donde iba. La huerta y el río tienen música propia. El molino y la fonda conservan sus emisoras. La verbena, la Hornada y el cierre de caja tienen cada uno su propio tema.
 
-En el juego, pulsa **R** para sintonizar la radio. La pausa permite ajustar la música y los efectos por separado. Mientras estiras la masa, la radio baja y se oye cómo ceden las fibras. Si la sueltas o cambias de ventana, ese sonido se corta.
+En el juego, pulsa **R** para sintonizar la radio. La pausa permite ajustar la música, los efectos y el ambiente por separado. Mientras estiras la masa, la radio baja y se oye cómo ceden las fibras. Si la sueltas o cambias de ventana, ese sonido se corta.
 
 ### El sonido de las manos
 
 [Prueba a estirar la masa](https://gavilanbe.github.io/pantastic/escucha.html#efectos). El primer toque de cristal señala el momento de soltar. En la partida, el aviso sigue la ventana de acierto de cada tirón, incluida la ayuda al amasar. El pliegue se oye al soltar y el golpe cuando la masa toca la madera. La fermentadora avisa con una burbuja y el horno con una campana.
 
 Los 99 efectos y sus 214 tomas proceden de grabaciones de Sound editadas para el juego. Se cargan en cinco bancos mono. El juego y la sala comparten cortes, ganancias y tomas. Las coordenadas de `src/bancosSfx.js` cuentan muestras a 48 kHz. Al cambiar una grabación hay que conservar los márgenes de 2.304 muestras, actualizar sus cortes y comprobar los ataques iniciales de `src/efectos.js`. Con `node tools/audio.mjs` se verifican los efectos, el dial y la sala.
+
+### Un paseo por Migas
+
+[Escucha el pueblo a tu ritmo](https://gavilanbe.github.io/pantastic/escucha.html#ambientes). Elige la plaza con lluvia y cruza al obrador. El agua de los adoquines se aleja y las gotas resuenan en las tejas. También puedes abrir la fuente, encender el horno o moler trigo. La verbena conserva su propia noche despejada.
+
+En el modo **Grabado**, el reloj de la partida, el clima y la estación cambian el paisaje sonoro. La posición de Pan y la dirección de la cámara sitúan el fuego, la corriente, la colmena y otros sonidos cercanos. Al hablar o estirar la masa, el fondo baja. En la pausa, **Ambiente** parte del volumen que ya tenías en **Efectos**.
+
+Las 38 tomas de Sound se han recortado y nivelado para el juego. Hay 33 bucles y cinco sonidos ocasionales. La partida y la sala comparten las reglas de mezcla de `src/paisaje.js`. El mezclador de `src/aire.js` pide solo las capas audibles, limita la reproducción a doce fuentes incluso durante los cambios de lugar y libera las anteriores al terminar el fundido. La mezcla de ambiente se actualiza con el reloj de audio cada 50 ms.
 
 ## Partidas
 

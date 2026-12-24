@@ -58,6 +58,20 @@
   #pistas button:focus-visible { outline:3px solid var(--chalk); outline-offset:-4px; }
   .take button { padding:9px 10px; }
   .take .use { padding:9px 8px; }
+  #paseo { display:grid; gap:16px; }
+  #paseo p { margin:5px 0 0; }
+  #paseo .prueba { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:12px; }
+  #paseo label { display:grid; gap:4px; }
+  #paseo select { width:100%; min-width:0; }
+  .cielo { background:var(--cielo,#b3dddb); border-radius:14px; height:95px; overflow:hidden; position:relative; transition:background .5s; }
+  .cielo svg { position:absolute; bottom:0; left:50%; transform:translateX(-50%); height:95px; min-width:100%; }
+  .cielo time { position:absolute; top:10px; left:12px; background:#fff5da; color:#663410; font:bold 21px var(--hand); padding:3px 12px; border-radius:12px; box-shadow:0 2px 0 #944e2540; }
+  #hora { width:100%; cursor:ew-resize; accent-color:var(--red); }
+  #paseo .mandos { display:flex; flex-wrap:wrap; align-items:center; gap:13px; }
+  #paseo button { min-width:130px; }
+  #paseo .actividad { display:flex; align-items:center; gap:7px; cursor:pointer; }
+  #paseo input[type=checkbox] { width:19px; height:19px; accent-color:#719051; }
+  #capas { color:#78431f; font:700 19px/1.26 var(--hand); }
   @media(max-width:720px) {
     body { padding:18px 14px 178px; }
     h1 { font-size:40px; }
@@ -104,12 +118,49 @@
   <div id="filtro"><label for="grupo">Escucha por acción</label><select id="grupo"><option value="">Todas las familias</option></select><span id="cuantas"></span></div>
   <p>Prueba cada toma. Si aparece «usar», puedes elegir la que sonará en tu partida en este navegador. En los demás casos el juego alterna las tomas disponibles.</p>
   <div class="grid" id="sfx"></div>
-  <h2 id="ambientes">Ambientes en bucle</h2><div class="grid long" id="amb"></div>
+  <h2 id="ambientes">Ambientes</h2>
+  <section class="mesa" id="paseo" aria-labelledby="paseo-titulo">
+    <div><h3 id="paseo-titulo">Un paseo por Migas</h3>
+      <p>Enciende el sonido y mueve el reloj. Prueba a cruzar de la plaza al obrador cuando llueve.</p>
+    </div>
+    <div class="cielo" aria-hidden="true">
+      <svg viewBox="0 0 720 95" xmlns="http://www.w3.org/2000/svg" fill="none" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <pattern id="gota" width="32" height="23" patternUnits="userSpaceOnUse"><path d="M5 5l-2 5m21 4-2 5" stroke="white" opacity=".58" stroke-width="1.6" stroke-linecap="round"/></pattern>
+          <g id="casa"><rect width="43" height="42" rx="3" fill="#ffe2aa"/><path d="M-5 4 21-18 48 4Z" fill="#c15f43"/><path d="M7 11h7v10H7zm22 0h7v10h-7z" fill="#986344"/><path d="M17 37V24a5 5 0 0 1 10 0v13" fill="#784633"/></g>
+          <g id="cipres"><rect x="-2" y="3" width="4" height="40" fill="#8f6048"/><ellipse cy="9" rx="8" ry="23" fill="#518064"/></g>
+          <g id="villa"><use href="#casa" x="85" y="68"/><use href="#cipres" x="145" y="63"/><use href="#casa" x="158" y="74"/><use href="#casa" x="218" y="60"/><use href="#cipres" x="215" y="56"/><use href="#casa" x="248" y="74"/><use href="#cipres" x="300" y="65"/></g>
+        </defs>
+        <circle id="astro" cx="265" cy="24" r="13" fill="#ffef91"/>
+        <path d="M0 64Q120 28 244 55T455 52T720 58V95H0Z" fill="#76987a"/>
+        <path d="M0 64Q137 89 347 55T720 69V95H0Z" fill="#a5b564"/>
+        <use href="#villa"/><use href="#villa" x="250" y="6"/>
+        <path d="M316 94l6-55h28l7 55" fill="#fff0c4"/><path d="M315 43l20-19 22 19" fill="#ac5843"/><path d="M331 92V74a5 5 0 0 1 10 0v18" fill="#975534"/>
+        <path d="M310 17l52 52M310 69l52-52" stroke="#794435" stroke-width="4" stroke-linecap="round"/>
+        <path d="M310 17l16 16m20 20 16 16M310 69l16-16m20-20 16-16" stroke="#fbdb93" stroke-width="8"/>
+        <circle cx="336" cy="43" r="4.5" fill="#844431"/>
+        <path d="M0 82Q109 70 314 89T720 83V95H0Z" fill="#6d973e"/>
+        <rect width="720" height="95" id="sombra" fill="#302351" opacity="0"/>
+        <rect width="720" height="95" id="lloviendo" fill="url(#gota)" opacity="0"/>
+      </svg><time id="reloj">08:00</time>
+    </div>
+    <label>Hora del día<input id="hora" type="range" min="420" max="1290" step="15" value="480"></label>
+    <div class="prueba">
+      <label>Lugar<select id="lugar"></select></label>
+      <label>Tiempo<select id="tiempo"><option value="sol">Sol</option><option value="nubes">Nubes</option><option value="lluvia">Lluvia</option><option value="viento">Viento</option></select></label>
+      <label>Estación<select id="estacion"><option value="primavera">Primavera</option><option value="verano">Verano</option><option value="otoño">Otoño</option><option value="invierno">Invierno</option></select></label>
+    </div>
+    <div class="mandos"><button class="btn main" type="button" aria-pressed="false" id="oir">Escuchar</button>
+    <label class="actividad"><input id="actividad" type="checkbox" checked><span id="accion"></span></label></div>
+    <output id="capas" aria-live="polite"></output>
+  </section>
+  <h2>Los sonidos por separado</h2><div class="grid long" id="amb"></div>
 </main>
 <div id="bar" class="hide"><span id="count"></span><button class="btn main" id="copy">Copiar mi elección</button><button class="btn" id="reset">Restaurar tomas</button></div>
 <script type="module">
 import { SFX_LIST, AMB_LIST, MUS_LIST, PICK, FAMILIAS, CORTES, soundURL } from './src/snd.js';
 import { preparaMuestras, escuchaToma, callaMuestra, sfx, tirante } from './src/audio.js';
+import { montaPaseo } from './src/paseo.js';
 import { TACTO, pliegaMasa, caeMasa } from './src/tacto.js';
 const bar = document.getElementById('bar');
 new IntersectionObserver(([entry]) => bar.classList.toggle('hide', !entry.isIntersecting)).observe(document.getElementById('sfx'));
@@ -122,7 +173,8 @@ const parar = () => {
   clearTimeout(golpe); prueba = null; tirante(0); callaMuestra();
   boton.textContent = 'Estirar'; pan.disabled = false;
 };
-const silencia = () => { for (const a of document.querySelectorAll('audio')) a.pause(); parar(); };
+const cierraPaseo = montaPaseo(parar);
+const silencia = () => { cierraPaseo(); for (const a of document.querySelectorAll('audio')) a.pause(); parar(); };
 const play = async (id, letra) => {
   silencia();
   if (await escuchaToma(id, letra) === false) estado.textContent = 'No se pudo cargar esta toma.';
@@ -222,7 +274,7 @@ fromLink();
 window.addEventListener('hashchange', fromLink);
 
 player.onended = () => { if (index+1 < tracks.length) { select(index+1); player.play(); } };
-document.addEventListener('play', e => { parar(); for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause(); }, true);
+document.addEventListener('play', e => { cierraPaseo(); parar(); for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause(); }, true);
 const draw = () => {
   const box = document.getElementById('sfx'); box.innerHTML = '';
   let total = 0;
@@ -236,7 +288,7 @@ const draw = () => {
   document.getElementById('cuantas').textContent = box.childElementCount + ' efectos · ' + total + ' tomas';
   const ch = Object.entries(picks).filter(([k, v]) => v !== (PICK[k] || 'a')).length; document.getElementById('count').textContent = ch ? `${ch} ${ch === 1 ? 'toma cambiada' : 'tomas cambiadas'} respecto a lo publicado` : 'Todo como está publicado';
 };
-for (const [id, name] of Object.entries(AMB_LIST)) document.getElementById('amb').append(el('div', 'snd', `<b>${name}</b><audio controls loop preload="none" src="snd/${id}.mp3"></audio>`));
+for (const [id, name] of Object.entries(AMB_LIST)) document.getElementById('amb').append(el('div', 'snd', `<b>${name}</b><audio controls loop preload="none" src="${soundURL(id)}"></audio>`));
 document.getElementById('copy').onclick = async (e) => { const all = {}; for (const id in SFX_LIST) if (!SFX_LIST[id][2]) all[id] = picks[id] || PICK[id] || 'a'; await navigator.clipboard.writeText('Elección de sonidos de Pantastic: ' + JSON.stringify(all)); e.target.textContent = '¡Elección copiada!'; setTimeout(() => e.target.textContent = 'Copiar mi elección', 2200); };
 document.getElementById('reset').onclick = () => { picks = {}; localStorage.removeItem(KEY); draw(); };
 grupo.onchange = draw;

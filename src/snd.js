@@ -1,8 +1,45 @@
 // En SFX_LIST el tercer valor activa la rotación de tomas. Las demás se
 // pueden elegir en la sala de escucha y conservan la preferencia del jugador.
 export { SFX_LIST, GAIN, FAMILIAS, CORTES } from './bancosSfx.js';
-export const AMB_LIST = { amb_day: 'Pueblo de mañana', amb_eve: 'Atardecer con grillos', amb_rain: 'Lluvia', amb_wind: 'Viento', amb_fire: 'Fuego del horno', amb_fountain: 'Fuente', amb_river: 'Río',
-  amb_mesa: 'En la mesa de harina', amb_aspas: 'Las velas del molino', amb_faroles: 'Papel de verbena',
+export const AMB_LIST = {
+  amb_day: 'Mirlos al abrir las persianas',
+  amb_sol: 'Cigarras de mediodía',
+  amb_eve: 'La primera luz de las farolas',
+  amb_noche: 'Un búho entre los tejados',
+  amb_nubes: 'La arboleda bajo las nubes',
+  amb_wind: 'Ráfagas entre los álamos',
+  amb_rain: 'Lluvia sobre los adoquines',
+  amb_tejado: 'Gotas sobre las tejas',
+  amb_invierno: 'El pueblo bajo la nieve',
+  amb_hojas: 'Hojas secas en la calle',
+  amb_plaza: 'El mercado de la plaza',
+  amb_fountain: 'Los caños de la fuente',
+  amb_mesa: 'Harina sobre la mesa',
+  amb_levadura: 'Burbujas de masa madre',
+  amb_lumbre: 'El tiro del horno',
+  amb_fire: 'Chasquidos de las brasas',
+  amb_pan: 'La corteza se abre',
+  amb_cola: 'Hay cola en el mostrador',
+  amb_hogar: 'El reloj de casa',
+  amb_casa: 'El pestillo de la ventana',
+  amb_fonda: 'La vajilla de la fonda',
+  amb_olla: 'La olla de Charca',
+  amb_trigo: 'Oleadas de espigas',
+  amb_aspas: 'Las velas del molino',
+  amb_piedra: 'El grano bajo la piedra',
+  amb_abejas: 'La colmena en flor',
+  amb_riego: 'Del botijo a la acequia',
+  amb_corriente: 'La corriente bajo el puente',
+  amb_river: 'Agua contra el embarcadero',
+  amb_juncos: 'Juncos en la orilla',
+  amb_ranas: 'La charca al anochecer',
+  amb_faroles: 'Farolillos de papel',
+  amb_feria: 'Los puestos de la verbena',
+  amb_campana: 'Una campanada en el valle',
+  amb_alas: 'Las palomas alzan el vuelo',
+  amb_vencejos: 'Llamadas sobre los tejados',
+  amb_charcos: 'Las últimas gotas del árbol',
+  amb_trueno: 'Trueno tras las colinas',
 };
 export const MUS_LIST = {
   mus_title: 'La huella de Pan · Portada',
@@ -24,6 +61,6 @@ export const MUS_LIST = {
   mus_firma: 'La firma · Primer pan',
   mus_vuelta: 'La respuesta de Hogaza · Reencuentro',
 };
-export const soundURL = id => 'snd/' + id + '.mp3' + (id.startsWith('mus_') ? '?v=huella1' : id.startsWith('fx_') ? '?v=manos1' : '');
+export const soundURL = id => 'snd/' + id + '.mp3' + (id.startsWith('mus_') ? '?v=huella1' : id.startsWith('fx_') ? '?v=manos1' : id.startsWith('amb_') ? '?v=aire1' : '');
 /** Toma elegida de cada efecto (a o b). */
 export const PICK = { place: 'b', coin: 'b', bell: 'b', quack: 'b', no: 'b' };

@@ -2128,8 +2128,16 @@ function findAction(wanted, wantedPlot) {
   if (R.espino && Math.hypot(px - espino.x, pz - espino.z) < 1.8) return { text: S.metEspino && S.duckBag > 0 ? `Dar pan a los patos (${S.duckBag} en la bolsa)` : 'Hablar con Don Espino', pos: [espino.x, 2.3, espino.z], fn: espinoTalk, cust: { ch: espino } };
   // La harina del suelo espera; una masa subida o un pan dorado, no.
   const urge = (k, si) => si && Math.hypot(px - W.st[k].x, pz - W.st[k].z) < 1.35, listo = !c && (urge('ferm', R.ferm.some(b => b && b.t >= b.need)) || urge('horno', R.oven.some(b => b && b.t >= BAKE.gold0)));
-  if (!c && !R.zone && !wanted && !listo) for (const d of R.dirt) if (Math.hypot(px - DIRT_AT[d][0], pz - DIRT_AT[d][1]) < 0.95) return { text: 'Barrer la harina', pos: [DIRT_AT[d][0], 1.2, DIRT_AT[d][1]], fn: () => sweep(d) };
   let bs = null, bd = 1.35; for (const [k, s] of Object.entries(W.st)) { if (k === 'mostrador') continue; const d = Math.hypot(px - s.x, pz - s.z); if (d < bd) { bd = d; bs = k; } }
+  // Una mancha recién caída junto a la mesa no debe robar la siguiente hornada.
+  if (!c && !R.zone && !wanted && !listo && R.dirt.length) {
+    let suelo = bs === 'mesa' ? Math.min(.95, bd) : .95, mancha;
+    for (const d of R.dirt) {
+      const [x, z] = DIRT_AT[d], distancia = Math.hypot(px - x, pz - z);
+      if (distancia < suelo) { suelo = distancia; mancha = DIRT_AT[d]; }
+    }
+    if (mancha) return { text: 'Barrer la harina', pos: [mancha[0], 1.2, mancha[1]], fn: sweep };
+  }
   if (bs) {
     const s = W.st[bs], pos = [s.ox, bs === 'horno' ? 2.55 : bs === 'ferm' ? 3.05 : 1.9, s.oz + 0.4];
     if (bs === 'lena') return c?.stage === 'wood' ? { text: 'Devolver la leña a la leñera', pos: [8.0, 2.0, -2.9], fn: returnWood, st:s } : { text: c ? 'Leñera' : `Coger leña (${S.wood})`, ok: !c && S.wood > 0, pos: [8.0, 2.0, -2.9], fn: takeWood, st:s };
@@ -2747,7 +2755,7 @@ function openPause() {
   if (tweens.length) updateTweens(.34);
   snap(); saveMid();
   const saveCfg = () => {
-    applyComfort(); setVolume(CFG.mus, CFG.sfx);
+    applyComfort(); setVolume(CFG.mus, CFG.sfx, CFG.amb);
     try { localStorage.setItem('pantastic-cfg', JSON.stringify(CFG)); }
     catch { ui.toast('Los ajustes solo se aplicarán durante esta sesión.'); }
   };
@@ -2757,7 +2765,7 @@ function openPause() {
     <section class="save-panel">
     <div class="psave lib-c${slot}"><div class="ph">${shot ? `<img src="${shot}" alt="">` : emblem('book')}</div><div class="pi"><b id="p-name"></b><small id="p-when">Se guarda sola. Recién guardada</small><div class="pb"><button class="btn sm" id="p-save">Guardar ahora</button><button class="btn sm" id="p-redo" ${can ? '' : 'disabled'}>Repetir el día</button></div></div></div>
     </section><section class="sound-panel"><h3>Imagen y sonido</h3>
-    <div class="set"><label for="v-m">Música</label><input type="range" min="0" max="1" step="0.05" value="${CFG.mus}" id="v-m"><label for="v-s">Efectos</label><input type="range" min="0" max="1" step="0.05" value="${CFG.sfx}" id="v-s"><span>Gráficos</span><span class="seg"><button data-q="auto" title="Adapta la resolución y los efectos a la fluidez de la partida" class="btn sm ${CFG.q === 'auto' ? 'main' : ''}">Auto</button> <button data-q="alta" class="btn sm ${CFG.q === 'alta' ? 'main' : ''}">Nítidos</button> <button data-q="media" class="btn sm ${CFG.q === 'media' ? 'main' : ''}">Ligeros</button></span><span>Sonido</span><span class="seg"><button data-snd="real" class="btn sm ${CFG.snd !== 'synth' ? 'main' : ''}">Grabado</button> <button data-snd="synth" class="btn sm ${CFG.snd === 'synth' ? 'main' : ''}">De sintetizador</button></span></div>
+    <div class="set"><label for="v-m">Música</label><input type="range" min="0" max="1" step="0.05" value="${CFG.mus}" id="v-m"><label for="v-s">Efectos</label><input type="range" min="0" max="1" step="0.05" value="${CFG.sfx}" id="v-s"><label for="v-a">Ambiente</label><input type="range" min="0" max="1" step="0.05" value="${CFG.amb ?? CFG.sfx}" id="v-a"><span>Gráficos</span><span class="seg"><button data-q="auto" title="Adapta la resolución y los efectos a la fluidez de la partida" class="btn sm ${CFG.q === 'auto' ? 'main' : ''}">Auto</button> <button data-q="alta" class="btn sm ${CFG.q === 'alta' ? 'main' : ''}">Nítidos</button> <button data-q="media" class="btn sm ${CFG.q === 'media' ? 'main' : ''}">Ligeros</button></span><span>Sonido</span><span class="seg"><button data-snd="real" class="btn sm ${CFG.snd !== 'synth' ? 'main' : ''}">Grabado</button> <button data-snd="synth" class="btn sm ${CFG.snd === 'synth' ? 'main' : ''}">De sintetizador</button></span></div>
     </section><section class="play-panel"><h3>A tu ritmo</h3>
     <label class="ease"><input type="checkbox" id="p-relax" ${CFG.relax ? 'checked' : ''}><span><b>Modo tranquilo</b>Más tiempo para amasar. El horno mantiene el pan dorado y los clientes esperan sin perder la paciencia.</span></label>
     <label class="classic"><input id="p-fast" type="checkbox" ${CFG.fastSale?'checked':''}>Venta directa</label>
@@ -2793,6 +2801,8 @@ function openPause() {
   };
   sh.querySelector('#p-save').onclick = (e) => { if (saveMid() === false) { sfx('no'); ui.toast('No se pudo guardar. Comprueba el espacio disponible.'); return; } snap(); sfx('stamp'); ui.saved('Guardada'); const b = e.currentTarget; b.textContent = '¡Guardada!'; sh.querySelector('#p-when').textContent = 'Guardada ahora mismo, con foto nueva'; const im = sh.querySelector('.ph'); if(saves.getShot(slot))im.innerHTML = `<img src="${saves.getShot(slot)}" alt="">`; setTimeout(() => { if (b.isConnected) b.textContent = 'Guardar ahora'; }, 1400); };
   const redo = sh.querySelector('#p-redo'); redo.onclick = () => { if (!redo.dataset.sure) { redo.dataset.sure = 1; redo.textContent = '¿Seguro? Se pierde lo de hoy'; redo.classList.add('main'); sfx('tick'); return; } if (saves.rewind(slot, S.day)) { sfx('page'); ui.fade(1); setTimeout(() => jump(slot), 350); } else { sfx('no'); redo.textContent = 'No hay mañana guardada de hoy'; } };
+  CFG.amb ??= CFG.sfx;
+  sh.querySelector('#v-a').oninput = e => { CFG.amb = Number(e.target.value); saveCfg(); };
   sh.querySelector('#v-m').oninput = (e) => { CFG.mus = Number(e.target.value); saveCfg(); }; sh.querySelector('#v-s').oninput = (e) => { CFG.sfx = Number(e.target.value); saveCfg(); sfx('pop'); };
   sh.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { CFG.q = b.dataset.q; setQuality(CFG.q); saveCfg(); sh.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('main', x === b)); });
   sh.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { CFG.snd = b.dataset.snd; saveCfg(); setSound(CFG.snd !== 'synth'); sh.querySelectorAll('[data-snd]').forEach(x => x.classList.toggle('main', x === b)); sfx('bell'); });
@@ -3335,8 +3345,24 @@ function frame(dt) {
     const gr = z === 'home' ? !!S.home?.gramola : z === 'fonda' || z === 'molino';
     let waiting = 0;
     if (town) for (const c of R.slots) if (c?.st === 'wait') waiting++;
+    let leva = 0, corteza = 0, horneando = false;
+    if (town) {
+      for (const b of R.ferm) if (b && b.t < b.need) leva++;
+      for (const b of R.oven) if (b && b.t < BAKE.burnt) {
+        horneando = true;
+        corteza = Math.max(corteza, clamp((b.t - BAKE.raw) / (BAKE.gold0 - BAKE.raw), 0, 1));
+      }
+    }
+    const vista = camera.matrixWorld.elements;
     audioScene({ free, place: z, fair: alli, mixer: town && R.mix?.left > 0 && inside, summary: mode === 'summary', hour: R?.time / 60, waiting,
-      inside: inside && !z || gr, home: z === 'home', zone: gr ? null : z, pegado: faena.a?.nombre === 'radio', rain: llueve, wind: R?.weather === 'viento' && !alli, night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - 0.9), ovenD: town ? Math.hypot(pan.x - 5.1, pan.z + 4.3) : null, fountainD: town && S.up.fuente ? Math.hypot(pan.x - W.fountainPos[0], pan.z - W.fountainPos[1]) : null, riverD: z === 'rio' ? 2.5 : town ? Math.hypot(pan.x - W.travel.rio[0], pan.z - W.travel.rio[1]) + 3 : null });
+      inside: inside && !z || gr, home: z === 'home', zone: gr ? null : z, pegado: faena.a?.nombre === 'radio',
+      rain: llueve, wind: R?.weather === 'viento' && !alli, night: light.night, fire: R?.fire, doorD: Math.hypot(pan.x, pan.z - .9),
+      hora: hour, x: pan.x, z: pan.z, dx: vista[0], dz: vista[2], mapa: W, estacion: W.estacion?.n,
+      nubes: R?.weather === 'nubes', mojado: R?.mojado, oscuro: light.night > .5, hornada: mode === 'fiesta',
+      tarea: faena.a?.nombre, ocupado: ui.modalOpen || ui.dialogOpen || !!toma.a, manos: !!K,
+      fuente: !!S?.up?.fuente, abierto: R?.open, ausente: R?.brb, festivo: R?.fair, paseantes: R?.stroll.length,
+      horneando, corteza, leva, lampara: R?.rato === 'lampara', aspas: W.molino?.vel, giro: faena.a?.giro,
+      acequia: W.sprinkler?.visible, abejas: W.hive?.visible, flor: z === 'huerta' && S.plots?.some(p => p?.r) });
     pasoRadio(dt, tSec, { S, cerca: !z && (!R || inside || !!cam.libre || Math.hypot(pan.x + 5.6, pan.z + 3.5) < 6.8), quieto: reduced(), escena: faena.a?.nombre === 'radio' }); pan.son = town && inside && mode === 'play' && !pan.carry && !faena.a && suena() ? .22 : 0; }
   if (R && mode === 'play' && !R.inHome) { frame.amb = (frame.amb || 2) - dt; if (frame.amb < 0) { frame.amb = 0.25 + Math.random() * 0.5; const outside = pan.z > 0.9 || Math.abs(pan.x) > 6.8; if (outside && R.weather !== 'lluvia' && light.night < 0.5 && Math.random() < 0.3) ambient('chirp'); if (Math.hypot(pan.x - 5.1, pan.z + 3.8) < 4 && Math.random() < 0.45 + R.fire * 0.4) ambient('crackle'); if (S.up.fuente && Math.hypot(pan.x + 10.2, pan.z - 7) < 5) ambient('water'); } }
   updateLife(dt, tSec, pan, { follow:R?.petted&&!R?.zone,away:R?.zone,rain: R?.weather === 'lluvia', night: light.night > 0.6 || (R && season().n === 'invierno'), onFlush: () => sfx('whoosh') });
@@ -3494,7 +3520,7 @@ function connectGame(){
   { const ck = document.querySelector('#cal .clock'); ck.addEventListener('pointerdown', (e) => { e.stopPropagation(); ffHold = true; }); addEventListener('pointerup', () => { ffHold = false; }); addEventListener('pointercancel', () => { ffHold = false; }); }
   setInterval(() => { if (!TEST && S && mode === 'play' && !ui.modalOpen) saveMid(); }, 5000); addEventListener('visibilitychange', () => { if (document.hidden && S && !TEST) saveMid(); }); addEventListener('pagehide', () => { if (S && !TEST) saveMid(); });
   addEventListener('pointerdown', () => { initAudio(); resumeAudio(); });
-  setVolume(CFG.mus, CFG.sfx); setSound(CFG.snd !== 'synth'); montaRadio(stOpen); buildPercha();
+  setVolume(CFG.mus, CFG.sfx, CFG.amb); setSound(CFG.snd !== 'synth'); montaRadio(stOpen); buildPercha();
   const fit = () => { const st = document.documentElement.style, base = Math.min(innerWidth / 1280, innerHeight / 720), small = base < 0.8;
     // en pantallas pequeñas la interfaz no encoge con la ventana: se queda en un tamaño que se lee y las hojas se recolocan
     const z = small ? clamp(Math.min(0.8, innerWidth / 600), 0.5, 0.8) : Math.min(base, 1.3), zs = small ? clamp(Math.min(innerWidth / 900, innerHeight / 470), 0.5, 0.82) : Math.min(base, 1.3);

@@ -32,7 +32,7 @@ export async function muestrasChecks(o){
   let r=await amasa(p);assert.equal(r?.valores.length,4,'Otro clic y a amasar: '+JSON.stringify(r));
   await check('Se amasa lo elegido y se gasta lo suyo',()=>game.R.carry?.id==='centeno');assert.equal(await p.evaluate(()=>game.S.ing.centeno),gasta-3);await check('Nada por medio',()=>Z.limpio());
   // ---- dos veces E, sin mirar ----
-  await p.evaluate(()=>{game.R.orders=[];game.R.antojo=null;Z.mesa();});await press('e');await press('e');r=await amasa(p);assert.equal(r?.valores.length,4,'E, E y ya se está amasando');
+  await p.evaluate(()=>{game.R.orders=[];game.R.antojo=null;game.R.dirt=[0,1];Z.mesa();});await press('e');await press('e');r=await amasa(p);assert.equal(r?.valores.length,4,'E, E y ya se está amasando');
   await check('Sin que nadie espere nada, repite la última',()=>game.R.carry?.id==='centeno');
 
   // ---- toque y olor ----

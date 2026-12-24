@@ -31,6 +31,7 @@ export function muele(o) {
       t += dt; tolva.step(min(dt, .03)); lleno.step(min(dt, .03)); if (fase === 'llega') { if (!llega(dt)) return; cu.coge(); di(nh ? 'echa' : 'muele'); } if (fase === 'echa' && caen(dt)) di('muele');
       { const q = max(.02, lleno.v * (1 - .93 * p)); grano.scale.set(.80 + .20 * q, max(.05, q * .9 + tolva.v * .12), .80 + .20 * q); grano.visible = q > .06; grano.position.y = .735 - .05 * (1 - q); }
       const tira = fase === 'muele' && (G.conmuta ? F.fijo : F.mano); w += (tira ? (5.6 - w) * .95 : -(w * .55 + .45)) * dt; if (G.relax) w = min(w, B1 - .12); w = clamp(w, 0, 6); if (fase === 'fin') w *= exp(-dt * 3);
+      F.giro = w;
       gi.rotation.y += w * dt; vuelta += w * dt; const e = w < .25 ? 'nada' : w < B0 ? 'corta' : w > B1 ? 'quema' : 'buena'; if (e !== estado) { estado = e; if (e === 'buena') P.di?.('sonrie', 1.4); if (e === 'quema') P.di?.('susto', 1.2); }
       // Lo que cae alrededor cuenta cómo va.
       const caudal = e === 'buena' ? 1 : e === 'corta' ? .30 : 0; if (fase === 'muele') { p = min(1, p + dt * caudal * .155); tot += dt * (e === 'nada' ? 0 : 1); if (e === 'buena') ok += dt; } echa += dt * (e === 'buena' ? 34 : e === 'corta' ? 13 * w : e === 'quema' ? 20 : 0) * (fase === 'muele' ? 1 : 0);
