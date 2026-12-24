@@ -84,4 +84,19 @@ export async function mostradorChecks({p,load,press,step,check}){
   await p.evaluate(()=>{const g=game;g.R.bell=1;g.R.cust.length=0;g.R.spawns=['lana','tejo',null,'brinco'].map((nb,i)=>({t:g.R.time+60+i*9,nb,want:'barra'}));g.stock('barra',5,2);g.tp(1,-1.2,0);});
   await press('t');await step(.3);await press('t');await step(.3);await press('t');await step(.3);await press('t');await step(1.6);
   await check('Tres toques de campana llaman a tres, y es un solo uso',()=>!game.R.bell&&game.R.spawns.filter(s=>!s.bell).length===1&&!game.pan.manosA||JSON.stringify([game.R.bell,game.R.spawns.length,!!game.pan.manosA]));
+
+  // ---- sin prisa, sin movimiento, venta directa y con dos toques ----
+  const ajuste=async(cfg)=>{await p.evaluate(c=>localStorage.setItem('pantastic-cfg',JSON.stringify({mus:0,sfx:0,...c})),cfg);await load('?test&rich&day=4');await p.evaluate(()=>{for(const id of ['barra','hogaza'])game.stock(id,6,3);game.S.total.sold=8;});await cola(['barra','hogaza','barra']);};
+  const pide=(t,n=8)=>p.evaluate(([t,n])=>{const c=game.R.cust.find(c=>c.st==='wait');c.request={gusto:1,variante:0,type:t};game.S.total.sold=n;game.serve(c);return game.faena.a?.nombre||null;},[t,n]);
+  await ajuste({relax:true});for(const t of ['corta','unta','ata']){await pide(t);v=await atiende(p);await step(.5);assert.ok(!v.sigue&&v.seg<14,`Con calma, ${t} también acaba: ${v.seg}`);}
+  await check('Con calma se atiende a los tres',()=>game.R.today.sold===3);await check('Y con calma no queda nada',LIMPIO);
+  await p.emulateMedia({reducedMotion:'reduce'});await ajuste({});for(const t of ['corta','unta','ata']){await pide(t);v=await atiende(p);await step(.5);assert.ok(!v.sigue,`Sin movimiento, ${t} también acaba`);}
+  await check('Con el movimiento reducido se atiende igual',()=>game.R.today.sold===3);await check('Y sin movimiento no queda nada',LIMPIO);await p.emulateMedia({reducedMotion:null});
+  await ajuste({fastSale:true});assert.equal(await pide('corta'),null,'La venta directa no abre la escena');await step(.5);await check('La venta directa vende de una',()=>game.R.today.sold===1);
+  await ajuste({fullServe:true});assert.equal(await pide('unta',9),'mostrador','Al detalle, todas las ventas van a la tabla');await atiende(p);
+  await ajuste({toggleHold:true});await pide('ata');await atiende(p,{hasta:'nudo'});await step(.3);await press('e');
+  const tieso=await p.evaluate(()=>{const F=game.faena.a;for(let i=0;i<900&&game.faena.a===F;i++){const s=F.estado();if(s.fase==='nudo'&&s.tira>=s.CEN-.02)break;game.step(1/60);}return F.estado();});
+  await press('e');await step(2.2);await check('Alternando al tocar, el segundo toque suelta el lazo',()=>game.R.today.sold===1&&!game.faena.a||JSON.stringify([game.R.today.sold,game.faena.a?.estado?.()]));
+  assert.ok(tieso.tira>=tieso.CEN-.03,'El lazo se tensa solo');
+  await p.evaluate(()=>localStorage.removeItem('pantastic-cfg'));
 }

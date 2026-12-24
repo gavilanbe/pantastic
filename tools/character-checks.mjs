@@ -52,13 +52,13 @@ export async function characterChecks({p,load,press,step,check}){
     game.ui.dlgNext();
   });
   await step(1);
-  await check('El servicio conserva la mirada, el retrato y el cliente correcto',()=>{
-    const guest=document.querySelector('.guest-art');
-    return !game.ui.dialogOpen && guest?.naturalWidth>0 && document.querySelector('.who').textContent===window.cust.bub.querySelector('.nm').textContent;
+  await check('Tras el saludo, quien se sube al cajón es quien había pedido',()=>{
+    const s=game.faena.a?.estado?.(),c=window.cust;
+    return !game.ui.dialogOpen&&s?.nb===c.nb&&c.st==='mostrador'&&c.sube>0&&!!c.ch.lookAt&&Math.abs(c.ch.yaw-Math.PI/2)<.6||JSON.stringify([s,c.st,c.sube,c.ch.yaw]);
   });
-  await press('Escape');await step(.65);
+  await press('Escape');await step(1.1);
   await check('Cancelar el pedido devuelve la cámara al obrador y mantiene la cola',()=>!game.ui.modalOpen &&
-    !game.ui.dialogOpen && game.cam.zoomTo===.72 && window.cust.st==='wait' && game.W.reg.visible);
+    !game.ui.dialogOpen && !game.faena.a && !game.cam.libre && !window.cust.sube && window.cust.st==='wait' && !!window.cust.bub && game.W.reg.visible);
   await p.setViewportSize({width:844,height:390});await step(1);await p.waitForTimeout(120);await step(.1);
   await check('Los pedidos tampoco se solapan en horizontal',ordered);
   await load('?test&rich&day=2');

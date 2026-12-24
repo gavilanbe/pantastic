@@ -17,12 +17,13 @@ function cestapan(){
   const lado=(x,y,z)=>abs(x)-a(y)>abs(z)-b(y)?z:x;
   const pared=forma((x,y,z)=>{
     const d=caja2(x,z,a(y),b(y),R),u=lado(x,y,z),j=floor(y/FI),v=(y/FI-j)*2-1,q=sqrt(max(0,1-v*v));
-    return max(abs(d+.010)-.011-q*(.007+.0085*cos(u*PI/OL+(((j%2)+2)%2)*PI)),abs(y-H/2)-H/2)*.62;},[0,H/2,0],.56);
+    // Por dentro, lisa: ahí siempre la tapa el paño.
+    return max(d-.001-q*(.007+.0085*cos(u*PI/OL+(((j%2)+2)%2)*PI)),-(d+.026),abs(y-H/2)-H/2)*.62;},[0,H/2,0],.56);
   const base=forma((x,y,z)=>max(caja2(x,z,A-.01,B-.01,R),abs(y-.018)-.014),[0,.018,0],.50);
   const soga=forma((x,y,z)=>{const d=caja2(x,z,a(H),b(H),R)+.006,Y=y-H-.004,g=atan2(Y,d),u=lado(x,y,z);return (hypot(d,Y)-.0215-.0045*sin(u*74+g*2))*.8;},[0,H,0],.56);
   const mi=(x,y,z)=>{const u=lado(x,y,z),n=par(u+OL*.5+(floor(y/FI)%2?OL:0),OL);return mez(mez(hx('#d99a52'),hx('#b87433'),.35*n+.45*ruido(u*26,y*40,4)+.25*paso(.10,0,y)),hx('#f0bd75'),paso(.3,.9,ruido(u*9,y*60,8))*.5);};
-  return suelto([{id:'m',h:.0128,error:.0024,wc:.05,rug:.84,col:mi,partes:[P(pared,0,0)]},{id:'b',h:.022,rug:.9,col:hx('#a9682d'),partes:[P(base,0,0)]},
-    {id:'s',h:.0118,error:.0022,wc:.05,rug:.72,col:(x,y,z)=>mez(hx('#efb768'),hx('#c17f3a'),.5+.5*sin(lado(x,y,z)*74+atan2(y-H,caja2(x,z,a(H),b(H),R))*2)),partes:[P(soga,0,0)]}],[],{luz:.22});
+  return suelto([{id:'m',h:.0128,error:.0026,wc:.05,rug:.84,col:mi,partes:[P(pared,0,0)]},{id:'b',h:.022,rug:.9,col:hx('#a9682d'),partes:[P(base,0,0)]},
+    {id:'s',h:.0126,error:.0040,wc:.05,rug:.72,col:(x,y,z)=>mez(hx('#efb768'),hx('#c17f3a'),.5+.5*sin(lado(x,y,z)*74+atan2(y-H,caja2(x,z,a(H),b(H),R))*2)),partes:[P(soga,0,0)]}],[],{luz:.22});
 }
 /** Tabla de pan con reguero, agujero y muchos años de cuchillo. Va a lo largo de x. */
 function tablapan(){

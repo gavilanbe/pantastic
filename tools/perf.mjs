@@ -55,7 +55,7 @@ try{
         game.spawn('lana');game.S.met.lana=true;R.cust[0].want='barra';game.step(18);game.serve(R.cust[0]);game.step(2);
       }
       if(name==='horaPunta'){
-        game.ui.closeModal();game.tp(.6,-2.8);
+        game.ui.closeModal();game.faena.a?.deja(true);game.step(.6);game.tp(.6,-2.8);
         for(const id of ['caracola','trenza','margarita'])game.stock(id,6);
         for(let i=0;i<3;i++){window.resetRandom(719+i*804);game.spawn();}
         window.resetRandom(18405);

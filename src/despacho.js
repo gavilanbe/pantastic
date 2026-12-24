@@ -24,7 +24,7 @@ const caja2 = (x, z, a, b, r) => { const u = abs(x) - a + r, v = abs(z) - b + r;
 const pared = (c, s, a, b, r) => { let i = 0, o = .8; for (let k = 0; k < 18; k++) { const m = (i + o) / 2; if (caja2(c * m, s * m, a, b, r) < 0) i = m; else o = m; } return i; };
 let geo = null;
 function hazPano() {
-  const n = 96, m = 21, P = [], U = [], I = [], rc = .046, ro = .0345;
+  const n = 76, m = 16, P = [], U = [], I = [], rc = .046, ro = .0345;
   for (let j = 0; j <= n; j++) {
     const g = j / n * 2 * PI, c = cos(g), s = sin(g), d0 = pared(c, s, A - .038, B - .038, .08), d1 = pared(c, s, A - .012, B - .016, .09), lado = abs(c * d1) / A > abs(s * d1) / B, w = abs(s * d1 + .018);
     // Solo por delante y por detrás asoma el pico; a los lados el paño se remete.
