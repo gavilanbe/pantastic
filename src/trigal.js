@@ -1,6 +1,7 @@
 // El trigal de Tejo: miles de espigas que ondean, se apartan al pasar y se siegan.
 // Una rejilla lo sabe todo: hacia dónde está vencida cada celda y lo crecida que va.
 import { THREE, clamp, lerp, rnd } from './gfx.js';
+import { parcelas } from './scenery.js';
 import { siembra, materia, geometria } from './pueblo.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, atan2, floor, round, random } = Math;
@@ -51,7 +52,26 @@ export function hazTrigal(padre, ox, oz, o) {
   }
   // El que no se pisa: rodea el campo y no guarda cuentas.
   for (const [x, z, s] of o.fondo?.(r) || []) S.trigob.push([x, -.01, z, r() * 6.28, s * (o.talla || 1)]);
-  T.mallas = Object.entries(S).filter(([, l]) => l.length).map(([id, l]) => { const rol = id === 'rastrojo' ? 'rastrojo' : id === 'amapola' || id === 'aciano' ? 'trigoflor' : 'trigal'; material(rol, rol === 'rastrojo' ? 2 : rol === 'trigoflor' ? 1 : 0); const m = siembra(id, l, rol); m.castShadow = false; m.userData.id = id; padre.add(m); return m; });
+  T.mallas = Object.entries(S).filter(([, l]) => l.length).map(([id, l]) => {
+    const rol = id === 'rastrojo' ? 'rastrojo' : id === 'amapola' || id === 'aciano' ? 'trigoflor' : 'trigal';
+    material(rol, rol === 'rastrojo' ? 2 : rol === 'trigoflor' ? 1 : 0);
+    const m = siembra(id, l, rol);
+    m.castShadow = false; m.userData.id = id;
+    if (rol !== 'rastrojo') parcelas(m, l, ox, oz);
+    padre.add(m); return m;
+  });
+  const resto = T.mallas.find(m => m.userData.id === 'rastrojo');
+  const matrices = resto.instanceMatrix.array.slice();
+  resto.count = 0;
+  T.resto = resto;
+  T.indice = new Uint16Array(N);
+  T.movidas = new Set();
+  T.celdas.forEach((k, i) => { T.indice[k] = i; });
+  T.rastrojo = k => {
+    const i = T.indice[k] * 16;
+    resto.instanceMatrix.array.set(matrices.subarray(i, i + 16), 16 * resto.count++);
+    resto.instanceMatrix.needsUpdate = true;
+  };
   T.mat = materia('trigal'); T.verdor = uVerdor; return T;
 }
 export const celda = (T, x, z) => { const i = floor((x - T.ox - X0) / PASO), j = floor((z - T.oz - Z0) / PASO); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : i + j * NX; };
@@ -64,26 +84,86 @@ export function alcance(T, x, z, yaw, R, ab) {
   for (let j = max(0, j0 - n); j <= min(NZ - 1, j0 + n); j++) for (let i = max(0, i0 - n); i <= min(NX - 1, i0 + n); i++) { const k = i + j * NX; if (!T.hay[k] || T.veto[k] || T.meta[k] < MADURO || T.et[k] < 3.5) continue; const [cx, cz] = centro(T, k), dx = cx - x, dz = cz - z, d = hypot(dx, dz); if (d > R) continue; let a = atan2(dx, dz) - yaw; a = atan2(sin(a), cos(a)); if (d > .28 && abs(a) > ab) continue; l.push([k, a, d]); }
   return l;
 }
-export function siega(T, k) { T.meta[k] = 0; T.et[k] = 0; T.datos[k * 4 + 2] = 0; T.sucio = true; }
+export function siega(T, k) {
+  if (!T.hay[k] || T.meta[k] === 0) return;
+  T.rastrojo(k);
+  T.meta[k] = 0; T.et[k] = 0; T.datos[k * 4 + 2] = 0; T.sucio = true; }
+// Solo las celdas que toca un impulso y las que aún oscilan necesitan
+// integrar el muelle. El viento de fondo se calcula en la GPU.
+function activa(T, x, z, radio) {
+  const i0 = floor((x - T.ox - X0) / PASO), j0 = floor((z - T.oz - Z0) / PASO);
+  const n = Math.ceil(radio / PASO);
+  for (let j = max(0, j0 - n); j <= min(NZ - 1, j0 + n); j++) {
+    for (let i = max(0, i0 - n); i <= min(NX - 1, i0 + n); i++) {
+      const k = i + j * NX;
+      if (T.hay[k]) T.movidas.add(k);
+    }
+  }
+}
 /** Lo que pasa por encima. empujes: [x, z, radio, fuerza] en el mundo. */
 export function pasoTrigal(T, dt, empujes, o) {
   const d = min(dt, .033), va = o.viento ? 1 : 0; T.fase += dt * (o.suave ? .5 : 1) * lerp(1.15, 2.9, T.k = lerp(T.k ?? va, va, 1 - exp(-dt * .8))); uAire.value.set(T.fase, (o.suave ? .4 : 1) * lerp(.13, .40, T.k)); T.roza = 0; const D = T.datos, K = 24, C = 3.7; let cambia = T.sucio;
-  for (const k of T.celdas) {
+  for (const [x, z, R] of empujes) activa(T, x, z, R);
+  for (const k of T.movidas) {
     let x = T.bx[k], z = T.bz[k], u = T.vx[k], w = T.vz[k]; let quieta = abs(x) + abs(z) + abs(u) + abs(w) < .004; const cx = T.ox + X0 + ((k % NX) + .5) * PASO, cz = T.oz + Z0 + (floor(k / NX) + .5) * PASO;
     for (const [ex, ez, R, f] of empujes) { const dx = cx - ex, dz = cz - ez; if (abs(dx) > R || abs(dz) > R) continue; const q = hypot(dx, dz); if (q >= R) continue; const e = (1 - q / R) ** .7 * f, l = q || .001, mx = dx / l * e, mz = dz / l * e, s = 1 - exp(-d * 20); x += (mx - x) * s; z += (mz - z) * s; u = (mx - x) * 2; w = (mz - z) * 2; quieta = false; if (T.et[k] > 1.5) T.roza = max(T.roza, e); }
     if (T.et[k] !== T.meta[k]) { T.et[k] += clamp(T.meta[k] - T.et[k], -dt * 9, dt * 1.6); D[k * 4 + 2] = round(T.et[k] / MADURO * 255); cambia = true; }
-    if (quieta) { if (x || z) { T.bx[k] = T.bz[k] = T.vx[k] = T.vz[k] = 0; D[k * 4] = D[k * 4 + 1] = 128; cambia = true; } continue; }
+    if (quieta) { T.movidas.delete(k); if (x || z || u || w) { T.bx[k] = T.bz[k] = T.vx[k] = T.vz[k] = 0; D[k * 4] = D[k * 4 + 1] = 128; cambia = true; } continue; }
     u += (-x * K - u * C) * d; w += (-z * K - w * C) * d; x += u * d; z += w * d; T.bx[k] = x; T.bz[k] = z; T.vx[k] = u; T.vz[k] = w; D[k * 4] = clamp(round(128 + x / 1.45 * 127), 1, 255); D[k * 4 + 1] = clamp(round(128 + z / 1.45 * 127), 1, 255); cambia = true;
   }
   if (cambia) T.tx.needsUpdate = true; T.sucio = false;
 }
 /** Un golpe de aire en un punto: las espigas se abren y vuelven. */
-export function soplo(T, x, z, R, f) { for (const k of T.celdas) { const [cx, cz] = centro(T, k), dx = cx - x, dz = cz - z, q = hypot(dx, dz); if (q < R) { const e = (1 - q / R) * f, l = q || .1; T.vx[k] += dx / l * e; T.vz[k] += dz / l * e; } } }
+export function soplo(T, x, z, R, f) { activa(T, x, z, R); for (const k of T.movidas) { const [cx, cz] = centro(T, k), dx = cx - x, dz = cz - z, q = hypot(dx, dz); if (q < R) { const e = (1 - q / R) * f, l = q || .1; T.vx[k] += dx / l * e; T.vz[k] += dz / l * e; } } }
 
 // ---------- lo que se guarda ----------
-const B36 = (n) => n.toString(36).padStart(2, '0');
-/** Solo lo que no está maduro: dos letras de celda y una de altura. */
-export const guardaTrigal = (T) => T.celdas.filter(k => T.meta[k] < MADURO).map(k => B36(k) + T.meta[k]).join('');
+// Hay 2304 casillas. A partir de 1296 hacen falta tres cifras en base 36.
+// El prefijo distingue los registros fijos nuevos incluso si solo se segó una fila.
+export function guardaTrigal(T) {
+  let s = '';
+  for (const k of T.celdas) if (T.meta[k] < MADURO) s += k.toString(36).padStart(3, '0') + T.meta[k];
+  return s ? 'v2:' + s : '';
+}
+
+function leeAnterior(T, txt) {
+  // Antes se escribían dos O tres cifras seguidas de la altura. Las celdas
+  // estaban ordenadas, de modo que solo puede haber un cambio de longitud.
+  let fin = txt.length, siguiente = N;
+  const cortes = new Set([fin]);
+  while (fin >= 4) {
+    const k = parseInt(txt.slice(fin - 4, fin - 1), 36);
+    if (k < 1296 || k >= siguiente || !T.hay[k] || !/[0-3]/.test(txt[fin - 1])) break;
+    siguiente = k; fin -= 4; cortes.add(fin);
+  }
+  let hasta = 0, anterior = -1;
+  for (let i = 0; i + 3 <= txt.length; i += 3) {
+    const k = parseInt(txt.slice(i, i + 2), 36);
+    if (!T.hay[k] || k <= anterior || !/[0-3]/.test(txt[i + 2])) break;
+    anterior = k;
+    if (cortes.has(i + 3)) hasta = i + 3;
+  }
+  if (!cortes.has(hasta)) return '';
+  let c = '';
+  for (let i = 0; i < hasta; i += 3) c += '0' + txt.slice(i, i + 3);
+  return c + txt.slice(hasta);
+}
+
 /** Pone el campo como estaba, y lo que ha crecido desde entonces. */
-export function ponTrigal(T, txt = '', dias = 0) { T.meta.fill(MADURO); for (let i = 0; i + 2 < (txt || '').length; i += 3) { const k = parseInt(txt.slice(i, i + 2), 36), e = +txt[i + 2]; if (T.hay[k] && e >= 0) T.meta[k] = min(MADURO, e + dias); } for (const k of T.celdas) { T.et[k] = T.meta[k]; T.datos[k * 4 + 2] = round(T.meta[k] / MADURO * 255); } T.sucio = true; }
+export function ponTrigal(T, txt = '', dias = 0) {
+  T.meta.fill(MADURO);
+  const c = typeof txt !== 'string' || txt.length > N * 4 + 3 ? '' :
+    txt.startsWith('v2:') ? txt.slice(3) : leeAnterior(T, txt);
+  const crecimiento = Number.isFinite(dias) ? max(0, floor(dias)) : 0;
+  for (let i = 0; i + 3 < c.length; i += 4) {
+    const k = parseInt(c.slice(i, i + 3), 36), e = +c[i+3];
+    if (T.hay[k] && e >= 0 && e < MADURO) T.meta[k] = min(MADURO, e + crecimiento);
+  }
+  T.resto.count = 0;
+  for (const k of T.celdas) {
+    if (T.meta[k] === 0) T.rastrojo(k);
+    T.et[k] = T.meta[k];
+    T.datos[k * 4 + 2] = round(T.meta[k] / MADURO * 255);
+  }
+  T.sucio = true;
+}
 export const segadas = (T) => T.celdas.reduce((n, k) => n + (T.meta[k] < MADURO ? 1 : 0), 0);

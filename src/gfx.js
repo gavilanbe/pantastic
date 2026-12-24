@@ -1,7 +1,7 @@
 // Motor gráfico: mundo en rodillo, materiales de juguete, luz por hora y posproceso.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { frameScenery } from './scenery.js';
+import { frameScenery, Stage } from './scenery.js';
 import { FrameBudget } from './cadence.js';
 import { DioramaPass } from './contact.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -48,8 +48,13 @@ float calorEn(vec2 p){
 }`;
 const CRUDO_VERT = `
 float caV = smoothstep(.22,.74,calorEn(bw.xz));
-float odV = distance(bw.xz,uOnda.xy)-uOnda.z;
-if(bw.y>0.) bw.y *= mix(.62,1.,caV)*(1.+.26*exp(-odV*odV*1.3)*uOnda.w);
+if(bw.y>0.) {
+  bw.y *= mix(.62,1.,caV);
+  if(uOnda.w!=0.) {
+    float odV = distance(bw.xz,uOnda.xy)-uOnda.z;
+    bw.y *= 1.+.26*exp(-odV*odV*1.3)*uOnda.w;
+  }
+}
 vMundo = bw.xyz;
 `;
 const CRUDO_FRAG_HEAD = `
@@ -60,6 +65,9 @@ float rc2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hc2(
 // La masa es pálida y mate; en la frontera se queda el filo tostado y, al avanzar, la brasa.
 const CRUDO_FRAG = (luz) => `{
   float ca=calorEn(vMundo.xz);
+  // A partir de .68 incluso ca-.18*(1.-ca*ca) supera .56.
+  // La superficie ya tiene su color final salvo con nieve u onda.
+  if(ca<.68 || uOnda.w!=0.${luz ? ' || uNieve!=0.' : ''}) {
   float n1=rc2(vMundo.xz*.8+vMundo.y*.55),n2=rc2(vMundo.xz*3.3+vMundo.y*1.9);
   float cx=smoothstep(.40,.56,ca+(n1-.5)*.26*(1.-ca*ca)+(n2-.5)*.10*(1.-ca*ca));
   float lc=dot(diffuseColor.rgb,vec3(.3,.59,.11));
@@ -76,11 +84,15 @@ const CRUDO_FRAG = (luz) => `{
   float nv=uNieve*smoothstep(.30,.78,inverseTransformDirection(normal,viewMatrix).y+(n2-.5)*.5);
   nv*=.80+.16*n2;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.72,.84)*(.9+.18*n1),nv);roughnessFactor=mix(roughnessFactor,.8,nv);` : 'diffuseColor.rgb+=vec3(1.,.36,.07)*br*.5;'}
+  }
 }`;
 /** Marca un material como cosa del pueblo: estará crudo donde aún no haya calor. */
 export function crudo(m) { if (m && !m.userData.crudo && !m.userData.cocido && m.userData.finish) { m.userData.crudo = true; m.needsUpdate = true; } return m; }
 const VERT_PROJ = (sway, cr) => `
 vec4 mvPosition = vec4( transformed, 1.0 );
+#ifdef USE_BATCHING
+  mvPosition = batchingMatrix * mvPosition;
+#endif
 #ifdef USE_INSTANCING
   mvPosition = instanceMatrix * mvPosition;
 #endif
@@ -271,7 +283,7 @@ export function smoothNoise(x, y, z) {
 }
 
 // ---------- escena ----------
-export const scene = new THREE.Scene();
+export const scene = new Stage();
 export const camera = new THREE.PerspectiveCamera(26, 16 / 9, 1, 200);
 export let renderer, composer;
 let tiltH, grade, bloom, diorama;

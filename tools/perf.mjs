@@ -38,11 +38,15 @@ try{
   // Deja que termine la preparación de la mesa antes de cronometrar el pueblo.
   await page.waitForTimeout(650);
   for (const name of ['obrador','plaza','paseo','mostrador','horaPunta','bandeja','verbena','molino','huerta','rio','masa']){
+    if(name==='masa'||name==='molino'){
+      // La cámara de la verbena sigue activa durante su transición de salida.
+      await page.reload();await page.waitForFunction(()=>window.game?.ready);await page.waitForTimeout(650);
+    }
     const result=await page.evaluate(async({name,rounds})=>{
       const {renderer:r,composer,scene}=await import('./src/gfx.js');
       const gl=r.getContext(),pixel=new Uint8Array(4);
       const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-      const step=()=>game.step(1/60,1/60);
+      const step=()=>game.fotograma();
       // Three también usa Math.random para crear identificadores. Reiniciar
       // aquí impide que una malla más o menos cambie los clientes del ensayo.
       window.resetRandom(81094);
@@ -71,10 +75,14 @@ try{
         const F=await import('./src/feria.js');for(let i=0;i<300&&game.faena.a?.nombre!=='verbena';i++){await new Promise(r=>setTimeout(r,20));game.step(.02);}
         F.pasea({x:-1});game.step(1.5);
       }
-      if(name==='masa'){if(R.zone){game.travel(null);for(let i=0;i<40;i++){game.step(.1);await new Promise(q=>setTimeout(q,16));}}game.ui.closeModal();game.startKnead('barra');game.step(.55);
-        const area=document.querySelector('#hands');
-        const E=new PointerEvent('pointerdown',{bubbles:true,clientX:640,clientY:360,pointerId:1});
-        area.dispatchEvent(E);}
+      if(name==='masa'){
+        game.tp(0,-4);game.startKnead('barra');game.step(1.2);
+        // El gesto empieza en el lienzo. #hands solo recibe los botones superpuestos.
+        const area=r.domElement;
+        area.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:640,clientY:360,pointerId:1}));
+        area.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:730,clientY:360,pointerId:1}));
+        if(game.K?.chef.fase!=='tira')throw Error('No ha empezado el tirón');
+      }
       for(let j=0;j<12;j++)step();
       sync();
       r.info.autoReset=false;
@@ -85,8 +93,8 @@ try{
         const t=performance.now();
         for(let j=0;j<N;j++){
           if(name==='masa'){
-            const x=640+218*Math.sin((i*N+j)*.086);
-            document.querySelector('#hands').dispatchEvent(new PointerEvent('pointermove',{pointerId:1,clientX:x,clientY:360}));
+            const x=730+29*Math.sin((i*N+j)*.086);
+            r.domElement.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:1,clientX:x,clientY:360}));
           }
           if(name==='paseo')game.tp(-12+Math.sin((i*N+j)*.036)*4,5+Math.cos((i*N+j)*.021)*1.5);
           step();
@@ -95,6 +103,8 @@ try{
         times.push((performance.now()-t)/N);
         calls+=r.info.render.calls;tris+=r.info.render.triangles;
       }
+      if(name==='masa'&&(game.K?.chef.fase!=='tira'||!game.K.chef.r))throw Error('No se está estirando la masa');
+      if(['molino','huerta','rio'].includes(name)&&(game.R.zone!==name||game.faena.a||game.rodando))throw Error('No se llegó a '+name);
       r.info.autoReset=true;times.sort((a,b)=>a-b);
       return {name,ms:+times[Math.floor(rounds/2)].toFixed(2),calls:Math.round(calls/N/rounds),tris:Math.round(tris/N/rounds),mode:game.mode,mem:r.info.memory.geometries};
     },{name,rounds:Number(process.env.ROUNDS||5)});

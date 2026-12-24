@@ -29,19 +29,36 @@ export function abreEtiqueta(i, o) {
   }; });
   sh.querySelector('.te-otro').onclick = () => { firma(); const j = saves.copy(i); if (j < 0) return sfx('no'); sfx('stamp'); cierra(() => o.listo(j)); };
   sh.querySelector('.te-lleva').onclick = (e) => { const b = e.currentTarget; firma(); saves.export(i); sfx('page'); b.textContent = 'Empaquetado'; };
-  manten(sh.querySelector('.te-tira'), () => { saves.remove(i); sfx('whoosh'); cierra(() => o.listo(i)); });
+  manten(sh.querySelector('.te-tira'), () => { if (!saves.remove(i)) {
+    sfx('no'); o.ui.toast('No hay espacio para recuperarlo. Tu partida sigue en su tarro.');
+    return cierra(() => o.listo(i));
+  }
+  sfx('whoosh'); cierra(() => o.listo(i)); });
   return sh;
 }
 /** Hay que mantenerlo: el texto va subiendo de color y, si se suelta antes, no pasa nada. */
 function manten(b, hecho) {
   let r = 0, t0 = 0, fin = false; const de = b.textContent, pinta = (k) => b.style.setProperty('--h', k.toFixed(3));
-  const para = () => { cancelAnimationFrame(r); r = 0; if (!fin) { pinta(0); b.classList.remove('va'); b.textContent = de; } }, paso = () => { const k = Math.min(1, (performance.now() - t0) / 1100); pinta(k); if (k >= 1) { fin = true; hecho(); } else r = requestAnimationFrame(paso); };
+  const para = () => { cancelAnimationFrame(r); r = 0; if (!fin) { pinta(0); b.classList.remove('va'); b.textContent = de; } }, paso = () => { if (!b.isConnected || document.hidden || !document.hasFocus()) return para(); const k = Math.min(1, (performance.now() - t0) / 1100); pinta(k); if (k >= 1) { fin = true; hecho(); } else r = requestAnimationFrame(paso); };
   const va = (e) => { if (r || fin) return; e.preventDefault(); t0 = performance.now(); b.classList.add('va'); b.textContent = 'Mantén…'; sfx('tick'); r = requestAnimationFrame(paso); };
+  b.onblur = para;
   b.onpointerdown = va; b.onpointerup = b.onpointerleave = b.onpointercancel = para; b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') va(e); }; b.onkeyup = para;
 }
 
 /** Trae un tarro guardado en un archivo. `listo` recibe el hueco, -1 si no cabe o -2 si eso no es un tarro. */
 export function traeTarro(listo) {
-  const f = document.querySelector('#trae-tarro') || document.body.appendChild(Object.assign(document.createElement('input'), { id: 'trae-tarro', type: 'file', accept: '.pan,.json,application/json', hidden: true }));
-  f.value = ''; f.onchange = async () => { const a = f.files[0]; if (a) listo(saves.import(await a.text())); }; f.click();
+  const f = document.createElement('input');
+  Object.assign(f, { id: 'trae-tarro', type: 'file', accept: '.pan,.json,application/json', hidden: true });
+  document.querySelector('#trae-tarro')?.remove();
+  document.body.append(f);
+  f.oncancel = () => f.remove();
+  f.onchange = async () => {
+    const a = f.files[0];
+    let respuesta = -2;
+    try { if (a) respuesta = saves.import(await a.text()); }
+    catch { /* archivo ilegible */ }
+    finally { f.remove(); }
+    if (a) listo(respuesta);
+  };
+  f.click();
 }

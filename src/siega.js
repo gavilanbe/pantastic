@@ -49,24 +49,28 @@ function espigar(x, z, lado, yaw) {
 export function apuntaCampo(S) { if (W.trigal) S.trigal = { d: S.day, c: guardaTrigal(W.trigal) }; }
 function suelta() { const P = G.pan; if (!A) return; apuntaCampo(G.S); if (P.guion === guion) P.guion = null; if (P.manosA === A.H) P.manosA = null; P.goma = 0; P.sinManias = A.sin; P.quieta = A.quietaP; A = null; hoz.visible = haz.visible = false; estela.visible = false; }
 /** Con las manos ocupadas o saliendo de la zona se recoge todo. */
-export function dejaHoz() { suelta(); vuelan.length = 0; if (espigas) espigas.count = 0; for (const v of atadas) v.g.removeFromParent(); atadas.length = 0; }
+export function dejaHoz() { suelta(); vuelan.length = 0; if (espigas) espigas.count = 0; for (const v of atadas) v.g.removeFromParent(); if (atadas.length) carga(W, G.S.gavillas); atadas.length = 0; }
 const atadas = [];
 function ata() {
-  const S = G.S, i = (S.gavillas || 0) + atadas.length; S.haz = 0; const g = new THREE.Group(); pieza('gavilla', { parent: g, rol: 'fresco', s: 1.0, p: [0, -.30, 0] }); g.position.copy(haz.position); g.quaternion.copy(haz.quaternion); scene.add(g); atadas.push({ g, t: 0, de: g.position.clone(), a: huecoCarro(W, i), q: g.quaternion.clone(), i }); A && (A.haz.v = .02); sfx('pop', { pitch: .9 }); note(7, .12); setTimeout(() => note(11, .10), 80); G.pan.say?.('happy', 1); G.cuenta?.();
+  // El haz ya es del jugador mientras vuela. Cambiar de zona o guardar no lo pierde.
+  const S = G.S, i = S.gavillas || 0;
+  if (i >= CABEN) return;
+  S.haz -= CADA; S.gavillas = i + 1;
+  const g = new THREE.Group(); pieza('gavilla', { parent: g, rol: 'fresco', s: 1.0, p: [0, -.30, 0] }); g.position.copy(haz.position); g.quaternion.copy(haz.quaternion); scene.add(g); atadas.push({ g, t: 0, de: g.position.clone(), a: huecoCarro(W, i), q: g.quaternion.clone(), i }); A && (A.haz.v = .02); sfx('pop', { pitch: .9 }); note(7, .12); setTimeout(() => note(11, .10), 80); G.pan.say?.('happy', 1); G.cuenta?.();
 }
 function llega(b, ch) {
-  const S = G.S; S.gavillas = min(CABEN, (S.gavillas || 0) + 1); carga(W, S.gavillas); golpeCarro(W, 3); b.g.removeFromParent(); sfx('thud', { pitch: 1.2, v: .5 }); sfx('step_grass', { v: .5 }); burst('crumb', b.a.x, b.a.y + .2, b.a.z, 12, { color: [0xffe08e, 0xe0a23c, 0xfff0c4] }); burst('dust', b.a.x, .5, b.a.z, 5);
+  const S = G.S; carga(W, max(0, S.gavillas - atadas.length)); golpeCarro(W, 3); b.g.removeFromParent(); sfx('thud', { pitch: 1.2, v: .5 }); sfx('step_grass', { v: .5 }); burst('crumb', b.a.x, b.a.y + .2, b.a.z, 12, { color: [0xffe08e, 0xe0a23c, 0xfff0c4] }); burst('dust', b.a.x, .5, b.a.z, 5);
   if (S.gavillas >= CABEN) { suelta(); if (ch) comenta(ch, 'Hmf. El carro va lleno. <b>Ahora, a moler.</b>', 'sonrie'); } else if (ch && novato('gavilla', 1)) comenta(ch, 'Hmf. Siegas como tu abuela. <b>Torcido.</b>', 'pillo'); G.guarda?.();
 }
 /** o: { baja: ¿sigue pulsado?, libre: ¿manos libres?, ch: Tejo } */
 export function pasoSiega(dt, o) {
   const P = G.pan, d = min(dt, .033), S = G.S; if (A && !o.libre) suelta();
   if (A) {
-    A.t += d; A.saca.step(d); const y0 = walkingHeight(P.x, P.z, 'molino'); if (A.t >= DUR && (A.pide || o.baja) && (S.gavillas || 0) + atadas.length < CABEN) tajo(!!A.bien); A.quieta = A.t > DUR ? A.quieta + d : 0;
+    A.t += d; A.saca.step(d); const y0 = walkingHeight(P.x, P.z, 'molino'); if (A.t >= DUR && (A.pide || o.baja) && (S.gavillas || 0) < CABEN) tajo(!!A.bien); A.quieta = A.t > DUR ? A.quieta + d : 0;
     const u = clamp((A.t - PRE) / BARRE, 0, 1), e = u * u * (3 - 2 * u), va = lerp(-1.95, 1.72, e) * A.lado, listo = A.t > PRE + BARRE; A.phi = A.t < PRE ? lerp(A.phi, -2.05 * A.lado, 1 - exp(-d * 34)) : listo ? lerp(A.phi, 1.35 * A.lado, 1 - exp(-d * 7)) : va;
     // La hoja va cortando por donde pasa.
     while (A.l.length && (listo || A.l[0][1] * A.lado <= A.phi * A.lado + .10)) { const [k, a] = A.l.shift(), [x, z] = [P.x, P.z]; if (W.trigal.meta[k] < 4) continue; const c = [W.trigal.ox - 9.6 + (k % 64 + .5) * .3, W.trigal.oz - 5 + (floor(k / 64) + .5) * .3]; siega(W.trigal, k); espigar(c[0], c[1], A.lado, A.yaw + a); if ((A.son -= 1) <= 0) { A.son = 3; sfx('cut', { pitch: 1.1 + random() * .5, v: .34 }); burst('crumb', c[0], .45, c[1], 2, { color: [0xffe08e, 0xe0a23c], tam: .8 }); } S.haz = (S.haz || 0) + 1; }
-    if (S.haz >= CADA && listo && !A.atando) A.atando = .30; if (A.atando) { A.atando -= d; if (A.atando <= 0) { A.atando = 0; ata(); } }
+    if (S.haz >= CADA && (S.gavillas || 0) < CABEN && listo && !A.atando) A.atando = .30; if (A.atando) { A.atando -= d; if (A.atando <= 0) { A.atando = 0; ata(); } }
     if (A.quieta > .55 && !A.atando) { A.saca.t = 0; if (A.saca.v < .06) suelta(); } else A.saca.t = 1;
   }
   if (A) {

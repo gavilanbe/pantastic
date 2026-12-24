@@ -130,7 +130,7 @@ export function firmar(o) {
   function toca(x, y) { if (k.fase === 'horno' || k.fase === 'tejado') { if (tf > .4) cierra(); return; } if (k.fase !== 'dibuja') return; const [a, b] = bajo(x, y); if (hypot(a, b) > 1.35) return; const m = mete(a, b); q.x = q.X = m[0]; q.z = q.Z = m[1]; empieza('mano'); }
   function mueve(x, y) { if (k.fase !== 'dibuja') return; const [a, b] = bajo(x, y); if (!actual && hypot(a, b) > 1.7) return; const m = mete(a, b); q.X = m[0]; q.Z = m[1]; quieta = 0; if (!actual) modo = 'mano'; }
   telon(monta, { dir: 1, vel: 1.5 });
-  return Object.assign(k, { tick, press, lift, toca, mueve, suelta() { if (modo === 'mano') acaba(); }, hornea, alisa, cierra() { desmonta?.(); desmonta = null; k.fase = 'fuera'; } });
+  return Object.assign(k, { tick, press, lift, toca, mueve, interrumpe() { teclas.clear(); if (k.fase === 'dibuja') acaba(); }, suelta() { if (modo === 'mano') acaba(); }, hornea, alisa, cierra() { desmonta?.(); desmonta = null; k.fase = 'fuera'; } });
 }
 
 /** Los que no se cortan se pintan de huevo, se azucaran, se riegan de aceite o se llenan de pipas. */

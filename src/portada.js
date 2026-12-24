@@ -245,7 +245,7 @@ export function abrePortada(o) {
     if (k === 'q') { $('#hands [data-q]')?.click(); return true; } if (k === 'z' && fase === 'tarros' && !tar[sel]?.S && saves.tirado() === sel) { recupera(); return true; } if (k === 'escape') { if (fase === 'tarros') rueda(aRotulo()); else if (fase === 'elige' && hay.length) otraVez(); else if (fase === 'sopla') { hecho = 1; } return true; } return !!d;
   }
   // ---- lo que dicen ----
-  function habla(html, donde, seg = 2.4, voz = 1) { if (dicho) { dicho.e.suelta(); dicho = null; } const p = parrafo(html, 250, 18.5, { parejo: 1 }), W1 = p.w + 34, H1 = p.h + 22, e = globo(W1, H1, { cola: [0, -H1 / 2 - 18], anchoCola: 12, tueste: .15, grosor: 13, dibuja: (c) => p.pinta(c, 17, 11) }); dicho = { e, t: 0, seg, donde, n: 0, voz }; dicho.ser = nace({ g: e.g, paso() {} }); }
+  function habla(html, donde, seg = 2.4, voz = 1) { if (dicho) { muere(dicho.ser); dicho = null; } const p = parrafo(html, 250, 18.5, { parejo: 1 }), W1 = p.w + 34, H1 = p.h + 22, e = globo(W1, H1, { cola: [0, -H1 / 2 - 18], anchoCola: 12, tueste: .15, grosor: 13, dibuja: (c) => p.pinta(c, 17, 11) }); dicho = { e, t: 0, seg, donde, n: 0, voz }; dicho.ser = nace({ g: e.g, paso() {} }); }
   function pasoDicho(dt) { const d = dicho; d.t += dt; if (d.n < 5 && d.t > .06 + d.n * .1) { d.n++; blip(d.voz + random() * .12); } if (d.t > d.seg && !d.e.muere) d.e.muere = .001; const [x, y] = d.donde(); d.e.en(clamp(x, d.e.w / 2 * K + 10, ancho - d.e.w / 2 * K - 10), max(d.e.h * K, y - (d.e.h / 2 + 20) * K), 80); if (d.e.paso(dt, t)) { muere(d.ser); dicho = null; } }
   /** Deja el horno como estaba. */
   function fuera() {

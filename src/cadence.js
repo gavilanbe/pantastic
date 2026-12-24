@@ -5,9 +5,17 @@ export class FrameBudget {
   reset(){
     this.level=0;this.slow=0;this.stable=0;this.recovery=8;this.restart();
   }
-  restart(){this.total=0;this.frames=0;}
+  restart(){this.total=0;this.frames=0;this.stalls=0;}
   add(seconds){
-    if(seconds<=0||seconds>.15){this.restart();return false;}
+    if(!Number.isFinite(seconds)||seconds<=0){this.restart();return false;}
+    // Una pausa aislada no baja la calidad. Si ni siquiera se llega a
+    // siete imágenes por segundo, esperar ventanas normales no funciona.
+    if(seconds>.15){
+      this.total=this.frames=this.stable=0;
+      if(++this.stalls<5||this.level===3)return false;
+      this.restart();this.slow=0;this.level++;return true;
+    }
+    this.stalls=0;
     this.total+=seconds;this.frames++;
     if(this.total<.95)return false;
     const ms=1000*this.total/this.frames;

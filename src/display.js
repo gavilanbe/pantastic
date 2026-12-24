@@ -123,6 +123,7 @@ export function estira(b,x,y,z){
 function releaseTray(){
   this.removeEventListener('removed',releaseTray);
   trays.delete(this);
+  this.userData.punto?.suelta();
   fillDisplay(this,[]);
 }
 function setDetail(parent){

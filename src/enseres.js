@@ -19,8 +19,20 @@ const MARRON = '#5a2f22', ROJO = '#d2493a';
 
 /** Coloca el botón invisible justo encima de su objeto. */
 export function tacto(sel, x, y, w, h) {
-  const e = typeof sel === 'string' ? $(sel) : sel; if (!e) return; const k = [x, y, w, h].map(round).join(); if (e.dataset.tk === k) return e; e.dataset.tk = k; e.classList.add('tacto');
-  e.style.setProperty('--tx', round(x - w / 2) + 'px'); e.style.setProperty('--ty', round(y - h / 2) + 'px'); e.style.setProperty('--tw', round(w) + 'px'); e.style.setProperty('--th', round(h) + 'px'); return e;
+  const e = typeof sel === 'string' ? $(sel) : sel;
+  if (!e) return;
+  const left = round(x - w / 2), top = round(y - h / 2), width = round(w), height = round(h);
+  let p = e._tacto;
+  if (!p || !e.hasAttribute('data-tk')) {
+    p = e._tacto = {};
+    e.dataset.tk = '1';
+    e.classList.add('tacto');
+  }
+  if (p.x !== left) { p.x = left; e.style.setProperty('--tx', left + 'px'); }
+  if (p.y !== top) { p.y = top; e.style.setProperty('--ty', top + 'px'); }
+  if (p.w !== width) { p.w = width; e.style.setProperty('--tw', width + 'px'); }
+  if (p.h !== height) { p.h = height; e.style.setProperty('--th', height + 'px'); }
+  return e;
 }
 const fotos = new Map();
 /** Imagen cargada de antemano; avisa cuando llega. */
@@ -116,7 +128,7 @@ function cuerda() {
     soga.traza(en, K);
   });
   let reposo = 0;
-  return nace({ g, sale: [-40, 300], cuerda: S, toque() { S.ov -= 80; for (const c of cosas) c.p.toque(4); }, paso(dt, t) {
+  return nace({ g, sale: [-40, 300], duerme: true, cuerda: S, toque() { S.ov -= 80; for (const c of cosas) c.p.toque(4); }, paso(dt, t) {
     const { R } = contexto(), viento = R?.weather === 'viento' ? sin(t * 1.3) * 3 + sin(t * 3.7) * 2.2 : sin(t * .7) * .12;
     if ((sucio -= dt) < 0) { sucio = .2; leer(); }
     S.sag.step(dt); S.ov += (-S.onda * 190 - S.ov * 5) * dt; S.onda += S.ov * dt; g.position.set(0, 0, 0); soga.traza(en, K);
@@ -193,7 +205,7 @@ function bolsillo() {
   });
   // El farol del bolsillo se enciende solo cuando en la Verbena hay algo esperando.
   let fl = 0, flT = 2;
-  return nace({ g, sale: [40, -240], items, llama(sel) { const i = items.find(i => i.sel === sel); if (i) { i.e.kick(260); i.g.kick(7); } }, paso(dt, t) {
+  return nace({ g, sale: [40, -240], duerme: true, items, llama(sel) { const i = items.find(i => i.sel === sel); if (i) { i.e.kick(260); i.g.kick(7); } }, paso(dt, t) {
     const p = ancho < 700; g.position.set(px(ancho - (p ? 116 : 122) * K), py(alto - 14 * K), 0); g.scale.setScalar(K); sp.step(dt); tela.scale.set(112 * (2 - sp.v), 112 * sp.v, 112);
     const { S } = contexto(), hay = S && S.tut >= 6 && llamaFeria(S) ? 1 : 0; fl += (hay - fl) * (1 - exp(-dt * 3)); if (hay && (flT -= dt) < 0) { flT = 7; items[0].e.kick(150); items[0].g.kick(4); }
     items.forEach((i, j) => { i.e.t = i.on ? 34 : 0; i.e.step(dt); i.g.step(dt); const v = i.e.v; i.o.position.set(i.x + v * -i.r * .6, i.y + v + sin(t * 1.3 + j * 1.7) * .8, -16 + v * .3); i.o.rotation.set(.04, i.g.v * .5 + sin(t * .8 + j) * .06, i.r * (1 - v / 60) + i.g.v * .12); i.o.userData.m.luz = max(0, v / 34) * .10 + (j ? 0 : fl * (.62 + .12 * sin(t * 3.1) + .05 * sin(t * 11))); const a = enPagina(g, i.x, 74 + v * .5); tacto(i.sel, a.x, a.y + 6 * K, 51 * K, 108 * K); });

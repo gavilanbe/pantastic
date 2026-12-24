@@ -4,6 +4,7 @@
 // materiales, donde una unidad es un píxel. Los botones de la página siguen
 // debajo del dedo, transparentes: el dibujo es de aquí.
 import { THREE, renderer, light, bend, see, Spring, clamp, lerp, camera, hemi, sun } from './gfx.js';
+import { Stage } from './scenery.js';
 import { libro } from './libro.js';
 import { masa, bollo, chapa, rotulo } from './masa.js';
 import { makeBread, makeDough, DOUGH_TINT, releaseSprinkles } from './breads.js';
@@ -11,7 +12,7 @@ import { reduced } from './feel.js';
 
 const COSAS = await libro('cosas');
 const { sin, cos, abs, min, max, PI, exp, hypot, floor, random, sqrt } = Math;
-export const escena = new THREE.Scene(), lente = new THREE.PerspectiveCamera(18, 1, 10, 6000);
+export const escena = new Stage(), lente = new THREE.PerspectiveCamera(18, 1, 10, 6000);
 const luzC = new THREE.HemisphereLight(0xfff6e6, 0xc79a78, 1.5), luzS = new THREE.DirectionalLight(0xfff0d6, 2.35), luzR = new THREE.DirectionalLight(0xcfe2ff, .5);
 luzS.position.set(-.55, .95, .85); luzR.position.set(.9, .1, .6); escena.add(luzC, luzS, luzR);
 export let ancho = 1, alto = 1, K = 1;
@@ -118,7 +119,22 @@ export function mover(dt) {
   luzC.color.set(0xfff6e6).lerp(_c.set(0xb9b6e6), n * .55); luzC.groundColor.set(0xc79a78).lerp(_c.set(0x8a5a5a), n * .6); luzC.intensity = 1.16 - .24 * n;
   luzS.color.set(0xfff0d6).lerp(_c.set(0xffa765), tar * .75); luzS.intensity = 2.5 - .6 * n; luzR.intensity = .5 + .3 * n;
   recogido.t = ctx.visible() ? 0 : 1; recogido.step(dt); const r = recogido.v;
-  for (const s of [...seres]) { s.paso?.(dt, T); if (s.sale) { let q = r; if (s.fijo) { s.r ??= new Spring(r, 95, 15); s.r.t = s.fijo() ? 0 : recogido.t; s.r.step(dt); q = s.r.v; } s.g.visible = q < .985; s.g.position.x += s.sale[0] * q * K; s.g.position.y += s.sale[1] * q * K; } }
+  for (const s of [...seres]) {
+    // Solo se duermen los adornos sin acciones pendientes. La hucha y
+    // otros elementos siguen resolviendo sus vuelos fuera de pantalla.
+    if (s.duerme && recogido.t && r >= .985) { s.g.visible = false; continue; }
+    s.paso?.(dt, T);
+    if (!s.sale) continue;
+    let q = r;
+    if (s.fijo) {
+      s.r ??= new Spring(r, 95, 15);
+      s.r.t = s.fijo() ? 0 : recogido.t;
+      s.r.step(dt); q = s.r.v;
+    }
+    s.g.visible = q < .985;
+    s.g.position.x += s.sale[0] * q * K;
+    s.g.position.y += s.sale[1] * q * K;
+  }
 }
 const _c = new THREE.Color();
 let sombraT = 1, sombraEn = -1, vent = null;
@@ -132,15 +148,28 @@ export function pintar(ligero) {
     if (!ligero && ((sombraT = (sombraT + 1) % 2) === 0 || abs(T - sombraEn) > .06) || ligero === 'fijo') {
       sombraEn = T;
       renderer.getClearColor(_c); const ca = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
-      renderer.setRenderTarget(RTa); renderer.clear(); escena.overrideMaterial = negro; const sinS = []; escena.traverse(o => { if (o.visible && (o.userData.sinSombra || o.material?.isShaderMaterial)) { o.visible = false; sinS.push(o); } }); renderer.render(escena, lente); for (const o of sinS) o.visible = true; escena.overrideMaterial = null;
+      renderer.setRenderTarget(RTa); renderer.clear();
+      // La sombra y el color comparten postura. Actualizar también los
+      // objetos sin sombra antes de ocultarlos para la primera pasada.
+      escena.updateMatrixWorld();
+      escena.matrixWorldAutoUpdate = false;
+      escena.overrideMaterial = negro;
+      const sinS = [];
+      escena.traverseVisible(o => {
+        if (o.userData.sinSombra || o.material?.isShaderMaterial) { o.visible = false; sinS.push(o); }
+      });
+      try { renderer.render(escena, lente); } finally {
+        for (const o of sinS) o.visible = true;
+        escena.overrideMaterial = null;
+      }
       const r = 1.5 * K; difumina.uniforms.t.value = RTa.texture; difumina.uniforms.d.value.set(r / RTa.width, 0); pase(difumina, RTb); difumina.uniforms.t.value = RTb.texture; difumina.uniforms.d.value.set(0, r / RTa.height); pase(difumina, RTa);
       difumina.uniforms.t.value = RTa.texture; difumina.uniforms.d.value.set(r * 1.6 / RTa.width, 0); pase(difumina, RTb); difumina.uniforms.t.value = RTb.texture; difumina.uniforms.d.value.set(0, r * 1.6 / RTa.height); pase(difumina, RTa);
       renderer.setClearColor(_c, ca);
     }
     if (!ligero || ligero === 'fijo') { pega.uniforms.t.value = RTa.texture; pega.uniforms.o.value.set(-7 * K / ancho, 11 * K / alto); pase(pega, null); }
     // Las piezas de una ventana se dan sombra entre ellas.
-    if (vent) { renderer.shadowMap.needsUpdate = true; vent(); }
+    if (vent) { escena.matrixWorldAutoUpdate = true; renderer.shadowMap.needsUpdate = true; vent(); }
     renderer.setRenderTarget(null); renderer.clearDepth(); renderer.render(escena, lente);
-  } finally { bend.k.value = kb; see.p.value.w = ks; renderer.autoClear = ac; renderer.shadowMap.needsUpdate = sm; }
+  } finally { escena.matrixWorldAutoUpdate = true; bend.k.value = kb; see.p.value.w = ks; renderer.autoClear = ac; renderer.shadowMap.needsUpdate = sm; }
 }
 export { Pendulo, COSAS, granos, px, py, F1, F2, luzS };

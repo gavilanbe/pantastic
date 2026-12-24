@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 /** La portada: elegir quién enciende, la carta, soplar, y lo que se hace con los tarros. */
 export async function spotlightChecks(browser,url){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
+  // Activar la interceptación de archivos antes del primer atajo. El navegador
+  // puede abrir el selector antes de que waitForEvent termine de activarla.
+  page.on('filechooser',()=>{});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(20000);
@@ -47,8 +50,9 @@ export async function spotlightChecks(browser,url){
     await key('z');await check('Recuperado',()=>!!localStorage.getItem('pantastic-s1')&&!!game.PORTADA.tarros[1].M);
     const paquete=await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('pantastic-s1'));r.S.name='Traído';return JSON.stringify({pantastic:1,S:r.S,hist:[],shot:''});});
     await key('ArrowRight');
+    await check('Q ofrece traer una partida al tarro vacío',()=>game.PORTADA.sel===2 && document.querySelector('#hands [data-q]')?.getAttribute('aria-label')==='Traer un tarro');
     const [abre]=await Promise.all([page.waitForEvent('filechooser'),key('q')]);await abre.setFiles({name:'x.pan',mimeType:'application/json',buffer:Buffer.from('{"nada":1}')});
-    await page.waitForTimeout(150);await check('Un archivo que no es un tarro no entra',()=>!localStorage.getItem('pantastic-s2'));
+    await page.waitForSelector('#trae-tarro',{state:'detached'});await check('Un archivo que no es un tarro no entra',()=>!localStorage.getItem('pantastic-s2'));
     const [abre2]=await Promise.all([page.waitForEvent('filechooser'),key('q')]);await abre2.setFiles({name:'x.pan',mimeType:'application/json',buffer:Buffer.from(paquete)});
     await page.waitForFunction(()=>localStorage.getItem('pantastic-s2')&&game.PORTADA.sel===2);await check('Un tarro traído de fuera se coloca en el hueco',()=>!!game.PORTADA.tarros[2].M);
     await key('ArrowRight');await key('q');await page.waitForSelector('[data-dia="4"]');await page.click('[data-dia="4"]');

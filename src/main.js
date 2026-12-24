@@ -6,7 +6,7 @@ import { montarRincon, RIN, MADRE } from './rincon.js';
 import { montarLetrero, LET } from './letrero.js';
 import { montarCharla } from './charla.js';
 import {clothBooth} from './country.js';
-import {packProp,zonaALaVista} from './scenery.js';
+import {packProp,zonaALaVista,batchVillage} from './scenery.js';
 import {portraitReady,cuelgaFoto,abreHogar,abreTapa,enVitrina,cuentas} from './hogar.js';
 import { ratito, hojas } from './ratito.js';
 import { abreLata, nocheLata } from './lata.js';
@@ -148,13 +148,17 @@ const marker = gmesh(GG.cone(0.11, 0.2, 4), gmat('#fff6da', { emissive: '#ffd98a
 function fresh() { return { v: 1, day: 1, money: 30, rep: 0, ing: { harina: 8, levadura: 4 }, recipes: ['barra', 'hogaza'], prices: {}, pts: {}, met: {}, gave: {}, up: {}, build: [], baked: {}, wood: 6, lata: 0, home: {}, sup: {}, tr: {}, staff: {}, hornadas: 0, lastFiesta: 0, bond: {}, ach: {}, cnt: {}, look: {}, story: {}, ayer: [], years: 0, style: 'miel', tut: 0, intro: false, roscaLetter: false, fiesta: false, total: { sold: 0, earned: 0 }, seenLvl: 0 }; }
 let slot = 0, albumFotos = {}, frozen = false, lastShot = 0, lastSave = 0;
 function save() {
-  if (TEST || frozen || !S) return;
+  if (TEST || frozen || !S || mode === 'knead') return;
   if (mode === 'play' && R && !R.ended) {
     if (tweens.some(w=>w.dir<0)) return;
     snapshotDay();
   }
-  S.last = lastSave = Date.now();
-  saves.write(slot, S);
+  S.last = Date.now();
+  const guardado = saves.write(slot, S);
+  if (!guardado && !save.avisado) ui.toast('No se pudo guardar. Comprueba el espacio disponible en el navegador.');
+  if (guardado) lastSave = S.last;
+  save.avisado = !guardado;
+  return guardado;
 }
 /** Foto del momento para la tapa de la libreta: se saca del lienzo recién pintado. */
 function snap() { if (TEST || frozen || !S) return; try { render(); const cv = document.getElementById('c'), o = document.createElement('canvas'); o.width = 320; o.height = 200; const k = Math.max(320 / cv.width, 200 / cv.height), w = 320 / k, h = 200 / k; o.getContext('2d').drawImage(cv, (cv.width - w) / 2, (cv.height - h) / 2, w, h, 0, 0, 320, 200); saves.shot(slot, o.toDataURL('image/jpeg', 0.7)); lastShot = Date.now(); } catch { } }
@@ -478,6 +482,8 @@ function suggestedFinish(id){
 }
 function gastaOlor(ol) { const i = tengo(S).indexOf(ol); if (i >= 0) S.olor.splice(i, 1); }
 function startKnead(id, tq = null, style='normal', ol = null) {
+  // Si el navegador se cierra con la masa en la mesa, retomar antes de gastar los ingredientes.
+  save();
   if (ol) gastaOlor(ol);
   for (const [k, n] of Object.entries(BREADS[id].ing)) S.ing[k] -= n; if (tq) useToque(tq);
   mode='knead';nav.cancel();pan.goto=null;document.body.classList.add('kneading');
@@ -502,7 +508,7 @@ function endKnead(quality,finish) {
   if (q >= .7) earnStamp(S,R,'knead');
   if(mark>=96)earn(S,'hands');
   if(q>=.8)postal(S,R,'soft');
-  if (S.tut === 0) S.tut = 1; K = null; addDirt(); pan.nariz = 1;
+  if (S.tut === 0) S.tut = 1; K = null; addDirt(); pan.nariz = 1; save();
 }
 function useFerm() {
   const c = R.carry;
@@ -2733,7 +2739,11 @@ function takePhoto() {
 function openPause() {
   if (tweens.length) updateTweens(.34);
   snap(); saveMid();
-  const saveCfg = () => { applyComfort();localStorage.setItem('pantastic-cfg', JSON.stringify(CFG)); setVolume(CFG.mus, CFG.sfx); };
+  const saveCfg = () => {
+    applyComfort(); setVolume(CFG.mus, CFG.sfx);
+    try { localStorage.setItem('pantastic-cfg', JSON.stringify(CFG)); }
+    catch { ui.toast('Los ajustes solo se aplicarán durante esta sesión.'); }
+  };
   const can = mode === 'play' && !R.ended, shot = saves.getShot(slot);
   const sh = ui.modal(`<button class="x">✕</button><header class="folio-head">${emblem('book')}<div><small>Día ${S.day} · ${$('#dc-time').textContent}</small><h2>Pausa</h2></div><b>${S.money} ${coin}</b></header>
     <div class="settings-body">
@@ -2768,7 +2778,7 @@ function openPause() {
   sh.querySelector('#p-brb').onclick = () => { ui.closeModal(); toggleBrb(); };
   sh.querySelector('#p-radio').onclick = () => { ui.closeModal(); useRadio(); };
   sh.querySelector('.x').onclick = sh.querySelector('#p-go').onclick = () => ui.closeModal(); sh.querySelector('#p-title').onclick = () => { saveMid(); jump(null); };
-  sh.querySelector('#p-save').onclick = (e) => { snap(); saveMid(); sfx('stamp'); ui.saved('Guardada'); const b = e.currentTarget; b.textContent = '¡Guardada!'; sh.querySelector('#p-when').textContent = 'Guardada ahora mismo, con foto nueva'; const im = sh.querySelector('.ph'); if(saves.getShot(slot))im.innerHTML = `<img src="${saves.getShot(slot)}" alt="">`; setTimeout(() => { if (b.isConnected) b.textContent = 'Guardar ahora'; }, 1400); };
+  sh.querySelector('#p-save').onclick = (e) => { if (saveMid() === false) { sfx('no'); ui.toast('No se pudo guardar. Comprueba el espacio disponible.'); return; } snap(); sfx('stamp'); ui.saved('Guardada'); const b = e.currentTarget; b.textContent = '¡Guardada!'; sh.querySelector('#p-when').textContent = 'Guardada ahora mismo, con foto nueva'; const im = sh.querySelector('.ph'); if(saves.getShot(slot))im.innerHTML = `<img src="${saves.getShot(slot)}" alt="">`; setTimeout(() => { if (b.isConnected) b.textContent = 'Guardar ahora'; }, 1400); };
   const redo = sh.querySelector('#p-redo'); redo.onclick = () => { if (!redo.dataset.sure) { redo.dataset.sure = 1; redo.textContent = '¿Seguro? Se pierde lo de hoy'; redo.classList.add('main'); sfx('tick'); return; } if (saves.rewind(slot, S.day)) { sfx('page'); ui.fade(1); setTimeout(() => jump(slot), 350); } else { sfx('no'); redo.textContent = 'No hay mañana guardada de hoy'; } };
   sh.querySelector('#v-m').oninput = (e) => { CFG.mus = Number(e.target.value); saveCfg(); }; sh.querySelector('#v-s').oninput = (e) => { CFG.sfx = Number(e.target.value); saveCfg(); sfx('pop'); };
   sh.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { CFG.q = b.dataset.q; setQuality(CFG.q); saveCfg(); sh.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('main', x === b)); });
@@ -2787,7 +2797,9 @@ function snapshotDay() {
 function saveMid() {
   if (mode !== 'play' || !R || R.ended) return;
   if (tweens.some(w=>w.dir<0)) updateTweens(.34);
-  save(); if (!R.zone && Date.now() - lastShot > 40000 && !ui.modalOpen && !ui.dialogOpen) snap();
+  const ok = save();
+  if (ok && !R.zone && Date.now() - lastShot > 40000 && !ui.modalOpen && !ui.dialogOpen) snap();
+  return ok;
 }
 function loadMid() {
   const m = S.mid; if (!m || m.day !== S.day) return; R.petted=m.petted; R.fed=m.fed; R.fedDucks=m.fedDucks; R.milled=m.milled;
@@ -3317,10 +3329,13 @@ function frame(dt) {
     ui.update(inside&&!R?.zone&&mode==='play');
   }
 }
-let last = performance.now();
+let last = performance.now(), sinImagen = false;
 function loop(now) {
-  const elapsed=(now-last)/1000,dt=Math.min(.05,Math.max(0,elapsed));last=now;
-  trackFrame(elapsed,mode==='play'&&!ui.modalOpen&&!ui.dialogOpen&&!ffOn);
+  if (sinImagen || document.hidden) { last = now; requestAnimationFrame(loop); return; }
+  const elapsed=(now-last)/1000; last=now;
+  if (!(elapsed>0)) { requestAnimationFrame(loop); return; }
+  const dt=Math.min(.05,elapsed);
+  trackFrame(elapsed,(mode==='play'||mode==='knead')&&!ui.modalOpen&&!ui.dialogOpen&&!ffOn);
   const want = keys.has('f') || ffHold, why = want ? ffWhy() : 'x', on = want && why === '';
   if (on !== ffOn) { ffOn = on; document.body.classList.toggle('ff', on); if (on) sfx('whoosh'); }
   if (want && why && why !== 'x' && why !== loop.why) { ui.toast(why); if(!why.includes('Vapor'))sfx('no'); } loop.why = want ? why : null;
@@ -3372,7 +3387,7 @@ async function boot(art) {
   initGfx(document.getElementById('c')); initParticles();
   delete opening.dataset.problem;
   await checkpoint('graphics');
-  await buildWorld(checkpoint); aparta(); abreHogar(W).catch(() => {}); abreMolino(W).catch(() => {});
+  await buildWorld(checkpoint); aparta(); batchVillage(scene, renderer); abreHogar(W).catch(() => {}); abreMolino(W).catch(() => {});
   if(!art?.extra?.face?.pan)await abreHogar(W).catch(()=>{});
   prepareUI(art);
   initVida({ get relax(){return CFG.relax;}, get S() { return S; }, get R() { return R; }, pan, face, pick, lvl, hit, emote, vecino: (nb) => nbChar[nb], talk, letter, travel, gainPts, addRep, cnt, save, checkLogros, refreshBaskets, takeE: () => { const e = pressE; pressE = false; return e; }, eDown: () => keys.has('e') || keys.has(' ') || keys.has('enter') || !!joy.e });
@@ -3429,7 +3444,28 @@ function connectGame(){
 
   });
   addEventListener('keyup', (e) => {const k=e.key.toLowerCase();keys.delete(k);faena.a?.tecla(k,false);K?.chef?.lift(k);});
-  addEventListener('blur', () => { keys.clear(); faena.a?.suelta(); ffHold = joy.e = joy.on = pressE = false; $('#stick i').style.transform=''; });
+  function sueltaMandos() {
+    keys.clear();
+    if (faena.a) {
+      faena.a.teclas.clear(); faena.a.dedo = null; faena.a.suelta();
+    }
+    if (K) { K.dedo = null; K.chef.interrumpe(); }
+    ffHold = joy.e = joy.on = pressE = false;
+    joy.x = joy.y = holdT = eBuf = 0;
+    $('#stick i').style.transform = '';
+  }
+  addEventListener('blur', sueltaMandos);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) sueltaMandos();
+    else last = performance.now();
+  });
+  // Al perder WebGL tampoco avanzan el horno, los pedidos ni los tirones.
+  renderer.domElement.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); sinImagen = true; sueltaMandos(); if (mode === 'play') save();
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    last = performance.now(); sinImagen = false; frame.snap = true;
+  });
   { const ck = document.querySelector('#cal .clock'); ck.addEventListener('pointerdown', (e) => { e.stopPropagation(); ffHold = true; }); addEventListener('pointerup', () => { ffHold = false; }); addEventListener('pointercancel', () => { ffHold = false; }); }
   setInterval(() => { if (!TEST && S && mode === 'play' && !ui.modalOpen) saveMid(); }, 5000); addEventListener('visibilitychange', () => { if (document.hidden && S && !TEST) saveMid(); }); addEventListener('pagehide', () => { if (S && !TEST) saveMid(); });
   addEventListener('pointerdown', () => { initAudio(); resumeAudio(); });
@@ -3483,8 +3519,16 @@ function connectGame(){
   cv.addEventListener('pointerdown', (e) => {
     if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return;
     if(toma.a)return saltaToma();
-    if(ocupada())return faena.a.puntero('down',e);
-    if (mode === 'knead') { K.dedo = e.pointerId; K.chef.toca(e.clientX, e.clientY); return; }
+    if (ocupada() || mode === 'knead') {
+      // Mantener el gesto al salir del lienzo. El segundo dedo no roba el primero.
+      if ((ocupada() ? faena.a.dedo : K.dedo) != null) return;
+      if (e.isTrusted) {
+        try { cv.setPointerCapture?.(e.pointerId); }
+        catch { /* Si el puntero ya se ha soltado, aún quedan los eventos de la ventana. */ }
+      }
+      if (ocupada()) return faena.a.puntero('down', e);
+      K.dedo = e.pointerId; K.chef.toca(e.clientX, e.clientY); return;
+    }
 
     if (mode === 'reveal') return;
     if (mode !== 'play') return;
@@ -3507,9 +3551,12 @@ function connectGame(){
   cv.addEventListener('pointermove', e=>{ if(e.pointerType==='mouse') cv.style.cursor=canNavigate() && pickTarget(R,e.clientX,e.clientY) ? 'pointer' : ''; });
   addEventListener('pointermove', (e) => { if (joy.on && e.pointerId === joy.id) { const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy), m = Math.min(1, d / 46); joy.dragged ||= d>6; joy.x = d > 6 ? dx / d * m : 0; joy.y = d > 6 ? dy / d * m : 0; $('#stick i').style.transform = `translate(${joy.x * 34}px, ${joy.y * 34}px)`; } });
   addEventListener('pointermove', (e) => { faena.a?.puntero('move', e); });
-  addEventListener('pointermove', (e) => { if (K && (e.pointerId === K.dedo || K.firma)) K.chef.mueve(e.clientX, e.clientY); });
-  const up = (e) => { faena.a?.puntero('up', e); if (K && e.pointerId === K.dedo) { K.dedo = null; K.chef.suelta(); } if (joy.on && e.pointerId === joy.id) { if(e.type==='pointerup' && !joy.dragged && canNavigate()) nav.click(joy.ox,joy.oy); joy.on = false; joy.x = joy.y = 0; $('#stick i').style.transform = ''; } keys.delete('e'); joy.e = false; };
+  addEventListener('pointermove', (e) => { if (K && (e.pointerId === K.dedo || K.firma && K.dedo == null)) K.chef.mueve(e.clientX, e.clientY); });
+  const up = (e) => { faena.a?.puntero('up', e); if (K && e.pointerId === K.dedo) { K.dedo = null; if (e.type === 'pointerup') K.chef.suelta(); else K.chef.interrumpe(); } if (joy.on && e.pointerId === joy.id) { if(e.type==='pointerup' && !joy.dragged && canNavigate()) nav.click(joy.ox,joy.oy); joy.on = false; joy.x = joy.y = 0; $('#stick i').style.transform = ''; } keys.delete('e'); joy.e = false; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  cv.addEventListener('lostpointercapture', e => {
+    if (K?.dedo === e.pointerId || faena.a?.dedo === e.pointerId) up(e);
+  });
   $('#tapE').addEventListener('pointerdown', (e) => { e.stopPropagation(); initAudio(); resumeAudio(); if (ui.dialogOpen) return ui.dlgNext?.();  if (mode === 'knead') return kneadKey('e'); if (ocupada()) return faena.a.puntero('down', e); pressE = true; joy.e = true; });
   $('#btn-lib').onclick = () => { if (mode === 'play' && !ui.modalOpen && !ui.dialogOpen) openBook(); };
   $('#modal').addEventListener('pointerdown', (e) => { if (e.target.id === 'modal' && mode === 'play') fittingRoom?dragLook(e):ui.closeModal(); });
@@ -3533,6 +3580,8 @@ function connectGame(){
   // API de pruebas
   window.game = { scene, faena, saveMid, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
     ready: true, gana: gainPts, siete: () => siete({ pan, S }), reabuela: () => ponAbuela(S, R), resaca: () => ponSaca(S, R), cartaDeHoy: () => cartaDeHoy(S), primeraManana, openMail, asomaMigas, portada: () => { mode = 'title'; return portada(); }, get PORTADA() { return PORTADA; }, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
+    // Un fotograma real para el perfilador, incluidas las sombras y una sola pasada de la interfaz.
+    fotograma(dt = 1 / 60) { frame(dt); drawFrame(); },
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { nav.cancel(); pan.goto = null; pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },
     key(k) { if (ui.dialogOpen) return ui.dlgNext?.(); if (ui.modalOpen) return ui.onKey?.(k); if (k === 'e') pressE = true; else if (k === 'l') openBook(); },

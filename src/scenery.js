@@ -2,6 +2,21 @@
 // puertas, cajones, obras, muebles, cosechas y luces siguen siendo modificables.
 import * as T from 'three';
 
+// Ambas escenas son raíces fijas. El renderer pide la actualización sin
+// argumentos. Las consultas explícitas con force conservan la ruta de Three.
+export class Stage extends T.Scene {
+  constructor() {
+    super();
+    this.matrixAutoUpdate = false;
+  }
+  updateMatrixWorld(force) {
+    if (force || this.matrixWorldNeedsUpdate || this.matrixAutoUpdate || this.parent) {
+      return super.updateMatrixWorld(force);
+    }
+    for (const o of this.children) if (o.visible) o.updateMatrixWorld(false);
+  }
+}
+
 // Una pradera entera en una sola instancia seguía dibujándose al asomar
 // una flor. Cada parcela comparte geometría y material con sus vecinas.
 export function tileInstances(source,size,padding=0){
@@ -108,9 +123,10 @@ export function packProp(root,live=new Set()){
   root.traverse(o=>{
     if(!o.isMesh||o.children.length||o.isInstancedMesh||!o.visible||live.has(o)||o.material.userData.sway||o.material.userData.pieza)return;
     const m=o.material;
-    if(!m.isMeshStandardMaterial||m.transparent||m.map||m.vertexColors||live.has(m)||m.emissive.getHex()!==0)return;
+    if(!m.isMeshStandardMaterial||m.transparent||m.vertexColors||m.userData.noPack||live.has(m)||m.emissive.getHex()!==0)return;
+    if(m.map&&(!o.geometry.attributes.uv||m.alphaTest||m.alphaMap))return;
     for(let n=o.parent;n!==root;n=n.parent)if(live.has(n)||!n.visible)return;
-    const key=[m.customProgramCacheKey(),m.side,m.roughness,m.metalness,+o.castShadow,+o.receiveShadow].join('/');
+    const key=[m.customProgramCacheKey(),m.map?.id,m.side,m.roughness,m.metalness,+m.flatShading,+o.castShadow,+o.receiveShadow].join('/');
     if(!sets.has(key))sets.set(key,[]);
     sets.get(key).push(o);
   });
@@ -118,7 +134,7 @@ export function packProp(root,live=new Set()){
     if(list.length<2)continue;
     const first=list[0],src=first.material,m=src.clone();
     m.color.set(0xffffff);m.vertexColors=true;m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey;
-    const combined=new T.Mesh(combineGeometry(list,false,inverse),m);
+    const combined=new T.Mesh(combineGeometry(list,!!m.map,inverse),m);
     combined.castShadow=first.castShadow;combined.receiveShadow=first.receiveShadow;
     for(const o of list)o.removeFromParent();
     root.add(combined);
@@ -186,7 +202,97 @@ function onScreen(box,z,k){
   curved.min.y-=k*reach*reach;
   return frustum.intersectsBox(curved);
 }
+// En el molino hay miles de plantas, pero solo una parte del campo
+// entra en la pantalla. Conservar un único dibujo por especie y copiar
+// matrices solo si cambia el conjunto de parcelas visibles.
+const campos = [];
+export function parcelas(m, sitios, ox, oz) {
+  const partes = new Map(), src = m.instanceMatrix.array;
+  const g = m.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const {min, max} = g.boundingBox;
+  // El viento puede tumbar la espiga en cualquier dirección.
+  const alto = Math.max(Math.abs(min.y), Math.abs(max.y));
+  const radio = alto + Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
+  const v = new T.Vector3();
+  sitios.forEach(([x, y, z, giro, escala], i) => {
+    const key = Math.floor(x / 1.5) + '/' + Math.floor(z / 1.5);
+    if (!partes.has(key)) partes.set(key, { box: new T.Box3(), ids: [] });
+    const trozo = partes.get(key), r = radio * escala;
+    trozo.ids.push(i);
+    trozo.box.expandByPoint(v.set(ox + x - r, y + min.y * escala, oz + z - r));
+    trozo.box.expandByPoint(v.set(ox + x + r, y + max.y * escala, oz + z + r));
+  });
+  const lotes = [...partes.values()].map(({ box, ids }) => {
+    const matrices = new Float32Array(ids.length * 16);
+    ids.forEach((id, i) => matrices.set(src.subarray(id * 16, id * 16 + 16), i * 16));
+    return {box, matrices, visible: true};
+  });
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  campos.push({m, lotes});
+  lastZ = null;
+}
+function encuadraCampo(z, k) {
+  for (const {m, lotes} of campos) {
+    let cambio = false;
+    for (const p of lotes) {
+      const visible = onScreen(p.box, z, k);
+      if (p.visible !== visible) { p.visible = visible; cambio = true; }
+    }
+    if (!cambio) continue;
+    const attr = m.instanceMatrix;
+    let n = 0;
+    for (const p of lotes) if (p.visible) {
+      attr.array.set(p.matrices, n); n += p.matrices.length;
+    }
+    m.count = n / 16;
+    attr.needsUpdate = true;
+  }
+}
 let aLaVista=null;
+// Cuando WebGL admite varios dibujos por llamada, enviar juntas las piezas
+// fijas del mismo material. Cada molde se copia una vez. Los bloques siguen
+// tomando la decisión de visibilidad y las sombras usan sus propias siluetas.
+export function batchVillage(scene, renderer) {
+  if (!renderer.extensions.has('WEBGL_multi_draw')) return;
+  const sets = new Map();
+  for (const cell of blocks) for (const o of cell.children) {
+    const m = o.material, g = o.geometry;
+    if (cell.zona || !m.userData.pieza || m.userData.noPack || o.castShadow ||
+        !o.receiveShadow || !g.index || !g.attributes.aDat || g.attributes.aLuz) continue;
+    if (!sets.has(m)) sets.set(m, []);
+    sets.get(m).push(o);
+  }
+  for (const [material, list] of sets) {
+    if (list.length < 6) continue;
+    const ids = new Map();
+    let vertices = 0, indices = 0;
+    for (const {geometry:g} of list) if (!ids.has(g)) {
+      ids.set(g, null);
+      vertices += g.attributes.position.count;
+      indices += g.index.count;
+    }
+    const m = material.clone();
+    m.onBeforeCompile = material.onBeforeCompile;
+    m.customProgramCacheKey = material.customProgramCacheKey;
+    // Los cambios de color de otoño e invierno siguen al material de origen.
+    m.color = material.color;
+    const batch = new T.BatchedMesh(list.length, vertices, indices, m);
+    batch.frustumCulled = batch.perObjectFrustumCulled = batch.sortObjects = false;
+    batch.matrixAutoUpdate = batch.matrixWorldAutoUpdate = false;
+    batch.receiveShadow = true;
+    for (const g of ids.keys()) ids.set(g, batch.addGeometry(g));
+    for (const o of list) {
+      const cell = o.parent, id = batch.addInstance(ids.get(o.geometry));
+      batch.setMatrixAt(id, o.matrixWorld);
+      batch.setVisibleAt(id, false);
+      (cell.piezas ||= []).push({ batch, id, fixedSphere: o.fixedSphere, fixedBounds: o.fixedBounds });
+      o.removeFromParent();
+    }
+    scene.add(batch);
+  }
+  lastZ = null;
+}
 /** Solo se dibujan los bloques de la zona en la que se está. */
 export function zonaALaVista(zona){aLaVista=zona;lastZ=null;}
 export function frameScenery(camera,z,k){
@@ -196,9 +302,14 @@ export function frameScenery(camera,z,k){
   if(lastZ===z&&lastK===k&&previous.equals(clip))return;
   lastZ=z;lastK=k;previous.copy(clip);
   frustum.setFromProjectionMatrix(clip);
+  if (aLaVista === 'molino') encuadraCampo(z, k);
   for(const block of blocks){
-    block.visible=block.zona===undefined?true:block.zona===aLaVista;
+    const antes=block.visible;
+    block.visible=block.zona===undefined?!aLaVista:block.zona===aLaVista;
     if(block.visible)block.visible=onScreen(block.bounds,z,k);
+    if(block.piezas && (antes||block.visible))for(const o of block.piezas){
+      o.batch.setVisibleAt(o.id,block.visible&&frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k));
+    }
     if(block.visible)for(const o of block.children)o.visible=frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k);
   }
 }
@@ -206,7 +317,7 @@ export function frameScenery(camera,z,k){
 export function packScenery(scene,world,roots){
   const live=liveObjects(world),cells=new Map(),palettes=new Map();
   scene.updateMatrixWorld(true);
-  for(const root of [world.trasera,world.rodillo,world.boat,world.sails,world.fermDoor,world.logs,world.reg,world.regDrawer,world.up.puesto,...world.plots.map(p=>p.g)])packProp(root,live);
+  for(const root of [world.trasera,world.aparador,world.rodillo,world.boat,world.sails,world.fermDoor,world.logs,world.reg,world.regDrawer,world.up.puesto,...world.plots.map(p=>p.g)])packProp(root,live);
   scene.matrixAutoUpdate=false;
   const tiles=new Map(),fixed=[];
   function caster(o,tile){

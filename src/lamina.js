@@ -11,8 +11,13 @@ float hz(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float vz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hz(i),hz(i+vec2(1.,0.)),f.x),mix(hz(i+vec2(0.,1.)),hz(i+vec2(1.,1.)),f.x),f.y);}
 vec2 celda(vec2 p){vec2 i=floor(p),f=fract(p);vec2 r=vec2(9.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=vec2(hz(i+g),hz(i+g+17.3));float d=length(g+o-f);if(d<r.x){r.y=r.x;r.x=d;}else if(d<r.y)r.y=d;}return r;}`;
 
-export function lamina(color, o = {}) {
-  const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), fin = new Float32Array(NV), gru = new Float32Array(NV), idx = [];
+// La costura, el relieve y los perfiles del borde son iguales para todas las
+// masas. Se calculan una sola vez, después de redondear las UV como en la GPU.
+let molde;
+function preparaMolde() {
+  const uv = new Float32Array(NV * 2), gru = new Float32Array(NV), idx = [];
+  const radio = new Float64Array(NV), alto = new Float64Array(NV), fino = new Float64Array(NV);
+  const borde = new Float64Array(NV), poro = new Float64Array(NV);
   // Dos caras de un disco cosidas por el borde.
   const id = (c, j, i) => { i = (i + SE) % SE; return j === AN ? AN * SE + i : c ? (AN + 1) * SE + j * SE + i : j * SE + i; };
   for (let c = 0; c < 2; c++) for (let j = 0; j <= AN; j++) for (let i = 0; i < SE; i++) {
@@ -20,8 +25,43 @@ export function lamina(color, o = {}) {
     const s = (c ? -1 : 1) * sqrt(max(0, 1 - r * r)); gru[k] = sin(u * 9.1 + v * 5.3 + s * 4) * .5 + sin(v * 11.7 - u * 6.1 + s * 7) * .38 + sin(u * 17 + v * 19 + s * 13) * .26;
   }
   for (let c = 0; c < 2; c++) for (let j = 0; j < AN; j++) for (let i = 0; i < SE; i++) { const a = id(c, j, i), b = id(c, j, i + 1), d = id(c, j + 1, i), e = id(c, j + 1, i + 1); if (c) idx.push(a, d, b, b, d, e); else idx.push(a, b, d, b, e, d); }
+  for (let n = 0; n < NV; n++) {
+    const u = uv[2*n], v = uv[2*n+1], r = sqrt(u*u + v*v), dome = sqrt(max(0, 1 - r*r));
+    radio[n] = r;
+    alto[n] = pow(dome, .92);
+    fino[n] = pow(dome, .30);
+    borde[n] = exp(-(((r - .86) / .13) ** 2));
+    poro[n] = 1 - suave(.50, .82, r + .05 * sin((n % SE) * .7));
+  }
+  return { uv, gru, idx: new Uint16Array(idx), radio, alto, fino, borde, poro };
+}
+
+// La malla siempre es indexada y contigua. Sumar directamente el producto
+// vectorial conserva la ponderación por área de computeVertexNormals.
+function normales(pos, idx, normal) {
+  const a = normal.array;
+  a.fill(0);
+  for (let i = 0; i < idx.length; i += 3) {
+    const p = 3*idx[i], q = 3*idx[i+1], r = 3*idx[i+2];
+    const x = pos[r]-pos[q], y = pos[r+1]-pos[q+1], z = pos[r+2]-pos[q+2];
+    const u = pos[p]-pos[q], v = pos[p+1]-pos[q+1], w = pos[p+2]-pos[q+2];
+    const nx = y*w-z*v, ny = z*u-x*w, nz = x*v-y*u;
+    a[p] += nx; a[p+1] += ny; a[p+2] += nz;
+    a[q] += nx; a[q+1] += ny; a[q+2] += nz;
+    a[r] += nx; a[r+1] += ny; a[r+2] += nz;
+  }
+  for (let i = 0; i < a.length; i += 3) {
+    const x = a[i], y = a[i+1], z = a[i+2], f = 1 / (sqrt(x*x+y*y+z*z) || 1);
+    a[i] = x*f; a[i+1] = y*f; a[i+2] = z*f;
+  }
+  normal.needsUpdate = true;
+}
+
+export function lamina(color, o = {}) {
+  const { uv, gru, idx, radio, alto, fino, borde, poro } = molde ||= preparaMolde();
+  const pos = new Float32Array(NV * 3), fin = new Float32Array(NV);
   const g = new THREE.BufferGeometry(), aP = new THREE.BufferAttribute(pos, 3), aF = new THREE.BufferAttribute(fin, 1); aP.usage = aF.usage = THREE.DynamicDrawUsage;
-  g.setAttribute('position', aP); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aF', aF); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+  g.setAttribute('position', aP); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aF', aF); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.attributes.normal.usage = THREE.DynamicDrawUsage; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
   const U = { uTen: { value: 0 }, uRot: { value: 0 }, uSeda: { value: 0 }, uMota: { value: o.mota || 0 }, uCen: { value: new THREE.Vector2() }, uContra: { value: new THREE.Color() }, uMotaC: { value: new THREE.Color(o.motaC || '#7a4a22') } };
   const m = patch(new THREE.MeshStandardMaterial({ color, roughness: .85, transparent: true }), { rim: .34 }), antes = m.onBeforeCompile; m.userData.noPack = m.userData.cocido = true;
   m.onBeforeCompile = function (sh, r) {
@@ -33,10 +73,13 @@ export function lamina(color, o = {}) {
         float dr=length((vUV2-uCen)*vec2(1.,.62))+(nz-.5)*.16+(nf-.5)*.05;
         if(uRot>0.&&dr<uRot)discard;
         float labio=uRot>0.?1.-smoothstep(uRot,uRot+.10,dr):0.;
+        float fina=0.,poro=0.;
+        if(vFina>0.){
         vec2 cw=vUV2+vec2(vz(vUV2*5.+1.),vz(vUV2*5.+8.))*.16; vec2 ce=celda(cw*vec2(4.6,6.2)+7.),cf=celda(cw*vec2(10.,13.)+3.); float hebra=max(1.-smoothstep(.0,.26,ce.y-ce.x),(1.-smoothstep(.0,.22,cf.y-cf.x))*.45);
-        float fina=clamp(vFina*(1.-labio)*(1.-.62*hebra)*(.80+.4*nz),0.,1.);
+        fina=clamp(vFina*(1.-labio)*(1.-.62*hebra)*(.80+.4*nz),0.,1.);
         // A punto de romperse se abren poros por donde ya entra la luz.
-        float poro=smoothstep(.80,1.,uTen)*smoothstep(.17,.05,ce.x)*step(.55,vFina)*step(.35,nf);
+        poro=smoothstep(.80,1.,uTen)*smoothstep(.17,.05,ce.x)*step(.55,vFina)*step(.35,nf);
+        }
         diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.,.95,.84)*(.92+.14*nz),vec3(1.,.975,.92),smoothstep(.50,.78,nz*.62+nf*.38)*(1.-uSeda)*.75);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,1.,.92),labio);
         if(uMota>0.){vec2 cm=vUV2*vec2(11.,9.);vec2 q=floor(cm);float hh=hz(q+3.1);vec2 of=vec2(hz(q+1.7),hz(q+5.9))*.5+.25;vec2 dl=(fract(cm)-of);float an=hh*6.28;dl=mat2(cos(an),-sin(an),sin(an),cos(an))*dl;float mo=smoothstep(.20,.14,length(dl*vec2(1.,2.1)))*step(1.-uMota*.55,hz(q+9.7));diffuseColor.rgb=mix(diffuseColor.rgb,uMotaC*(.7+.6*hh),mo);fina*=1.-mo;}
@@ -51,20 +94,21 @@ export function lamina(color, o = {}) {
     /** k estirada 0..1, r tensión 0..1, q chafado, gr grumos, on ola, t reloj, parte 0..1 rota en dos, hu huella de las manos */
     forma(k, r, q, gr, on, t, parte, hu) {
       const ks = suave(.02, .42, k), A = lerp(.235, .56, min(1, k)) * (1 + (1 - q) * .55 * (1 - ks)), B = lerp(.205, .235, ks) * (1 + (1 - q) * .55 * (1 - ks)), Hh = lerp(.205, .10, ks) * q, fi = lerp(.05, .006, r); M.a = A; M.b = B;
-      for (let c = 0; c < 2; c++) for (let j = 0; j <= AN; j++) for (let i = 0; i < SE; i++) {
-        if (c && j === AN) continue; const n = id(c, j, i), u = uv[n * 2], v = uv[n * 2 + 1], ro = sqrt(u * u + v * v), dome = sqrt(max(0, 1 - ro * ro));
-        // Al tirar, el cuerpo adelgaza y queda un cordón por el borde.
-        const canto = exp(-(((ro - .86) / .13) ** 2)), al = (1 - ks) * Hh * pow(dome, .92) + ks * (fi * .5 + (.052 - .022 * r) * canto) * pow(dome, .30), cint = 1 - .34 * ks * (1 - u * u) * (1 - u * u);
+      const temblor = ks * pow(r, 5) * .010, tension = suave(.18, .95, r);
+      for (let n = 0; n < NV; n++) {
+        const c = n >= (AN + 1) * SE, u = uv[n * 2], v = uv[n * 2 + 1], ro = radio[n];
+        const al = (1 - ks) * Hh * alto[n] + ks * (fi * .5 + (.052 - .022 * r) * borde[n]) * fino[n];
+        const cint = 1 - .34 * ks * (1 - u * u) * (1 - u * u);
         let X = u * A, Z = v * B * cint, Y = c ? -al * lerp(.10, 1, ks) : al;
         const g0 = gru[n] * gr * (1 - ks * .55) * (c ? .2 : 1) * (1 - .6 * ro * ro); Y += g0 * .021 * (c ? -1 : 1); X += g0 * .012 * u; Z += g0 * .012 * v;
         // Las manos se hunden cuando descansa en la mesa.
         if (!c && hu) for (const h of hu) { const dx = X - h[0], dz = Z - h[1], e = exp(-(dx * dx + dz * dz) / .0052) * h[2]; Y -= e * .085; }
         // Cuelga por el centro y tiembla cada vez más.
-        Z -= ks * .045 * (1 - u * u) * (.6 + .4 * r); Y += on * .030 * sin(ro * 8 - t * 25) * (1 - .4 * ro) + ks * pow(r, 5) * .010 * sin(u * 21 + t * 71) * (1 - ro * ro);
+        Z -= ks * .045 * (1 - u * u) * (.6 + .4 * r); Y += on * .030 * sin(ro * 8 - t * 25) * (1 - .4 * ro) + temblor * sin(u * 21 + t * 71) * (1 - ro * ro);
         if (parte > 0) { const s = u >= M.cu ? 1 : -1; X = lerp(X, s * A * (.90 + .10 * abs(u)), parte); Z = lerp(Z, v * B * .55 - .10 * (1 - abs(u)) * parte, parte); Y *= 1 + parte * .8; }
-        pos[n * 3] = X; pos[n * 3 + 1] = Y; pos[n * 3 + 2] = Z; fin[n] = ks * (1 - suave(.50, .82, ro + .05 * sin(i * .7))) * suave(.18, .95, r);
+        pos[n * 3] = X; pos[n * 3 + 1] = Y; pos[n * 3 + 2] = Z; fin[n] = ks * poro[n] * tension;
       }
-      aP.needsUpdate = aF.needsUpdate = true; g.computeVertexNormals();
+      aP.needsUpdate = aF.needsUpdate = true; normales(pos, idx, g.attributes.normal);
       U.uTen.value = r; U.uContra.value.setRGB(1, .74 - .10 * light.night, .36 - .06 * light.night).multiplyScalar(lerp(.95, .60, light.night));
     },
     cu: 0,

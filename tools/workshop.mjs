@@ -2,6 +2,7 @@
 // independiente: corren varios a la vez y al final se cuentan todos los fallos.
 //   node tools/workshop.mjs [nombre…] [--par=5] [--semilla=7] [--foto]
 // El azar va sembrado para que un fallo se pueda repetir; cambia la semilla para buscar otros.
+import {tirones,firmaDedo,trigal,tarros,continuidad} from './continuidad-checks.mjs';
 import {villageChecks} from './village-checks.mjs';
 import {performanceChecks} from './performance-checks.mjs';
 import {spotlightChecks,trayChecks,hearthChecks} from './spotlight-checks.mjs';
@@ -244,6 +245,7 @@ const pruebas={
     return disposed===parts.length && b.items.children.length===0;
   });
  },
+ tirones, firmadedo:firmaDedo, trigal, tarros, continuidad,
  rendimiento:performanceChecks,
  correo:postChecks,
  oficio:craftChecks,
