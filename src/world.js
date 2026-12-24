@@ -1,6 +1,7 @@
 // El pueblo de Migas y el obrador de Pan.
 import { THREE, mat, basic, mesh, group, G, canvasTex, rnd, blob, smoothNoise, scene, light, burst, patch, crudo, calorU } from './gfx.js';
-import { furnishHome,familyPortrait,dressInn,updateRooms } from './rooms.js';
+import { updateRooms } from './hogar.js';
+import { tours, patchCanvas } from './trails.js';
 import { promenade, updatePromenade } from './promenade.js';
 import { pondGarden,updatePond } from './lagoon.js';
 import { lawn, setts, rambles } from './fieldArt.js';
@@ -557,53 +558,15 @@ function waterMat(col) {
   return mat('#ffffff', { map: t, rough: 0.15, transparent: true, opacity: 0.92, rim: 0.5 });
 }
 
-// ---------- la casa de Pan por dentro (una maqueta aparte, lejos del pueblo) ----------
+// ---------- la casa por dentro: aquí solo el plano; las piezas las coloca hogar.js ----------
 function home() {
-  const HX = 60, HZ = -3, H = group({ parent: scene, p: [HX, 0, HZ] }), wood = mat('#c98a5a', { rough: 0.8 }), woodD = mat('#a36b42', { rough: 0.85 }), cream = mat('#fff6e4', { rough: 0.9 });
-  W.home = { fur: {}, obst: [], g: H, trophies: group({ parent: H, p: [-0.6, 0, -2.78] }) };
+  const HX = 60, HZ = -3, H = group({ parent: scene, p: [HX, 0, HZ] });
+  W.home = { fur: {}, obst: [], g: H, trophies: group({ parent: scene, p: [HX - .6, 0, HZ - 2.80] }), tin: group({ parent: H }), mobile: group({ parent: H }), badges: {} };
   const ob = (x0, z0, x1, z1) => W.home.obst.push([HX + x0, HZ + z0, HX + x1, HZ + z1]);
-  mesh(G.zbox(8.2, 0.16, 6.2, 1, 12), mat('#ffffff', { map: T.wood, rough: 0.75 }), { parent: H, p: [0, 0.02, 0], cast: false });
-  const wallT = canvasTex(512, 256, (g) => { g.fillStyle = '#f9e3d2'; g.fillRect(0, 0, 512, 256); g.fillStyle = 'rgba(226,102,79,.16)'; for (let i = 0; i < 16; i++) g.fillRect(i * 32 + 10, 0, 12, 256); g.fillStyle = '#c98a5a'; g.fillRect(0, 232, 512, 24); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, 232, 512, 5); });
-  mesh(G.box(8.6, 3.5, 0.3, 0.08), mat('#ffffff', { map: wallT, rough: 0.95 }), { parent: H, p: [0, 1.75, -3.25] });
-  for (const sx of [-1, 1]) { mesh(G.zbox(0.3, 3.5, 2.4, 1, 5), mat('#f9e3d2', { rough: 0.95 }), { parent: H, p: [sx * 4.2, 1.75, -2.05] }); mesh(G.zbox(0.3, 1.2, 3.9, 1, 8), mat('#f9e3d2', { rough: 0.95 }), { parent: H, p: [sx * 4.2, 0.6, 1.1] }); mesh(G.zbox(0.36, 0.1, 3.95, 1, 8), wood, { parent: H, p: [sx * 4.2, 1.22, 1.1] }); }
-  // cama
-  const B = group({ parent: H, p: [2.75, 0.1, -1.75] }); const quilt = canvasTex(256, 256, (g) => { const c = ['#e2664f', '#f2b84b', '#6fbfae', '#fff6e2', '#8fa8ff', '#f6b8a6']; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = c[(i * 3 + j * 5) % 6]; g.fillRect(i * 64, j * 64, 64, 64); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.setLineDash([6, 5]); g.strokeRect(i * 64 + 5, j * 64 + 5, 54, 54); } });
-  mesh(G.box(1.8, 0.4, 2.5, 0.08), woodD, { parent: B, p: [0, 0.2, 0] }); mesh(G.box(1.66, 0.3, 2.36, 0.12), cream, { parent: B, p: [0, 0.5, 0] }); mesh(G.box(1.72, 0.14, 1.6, 0.07), mat('#ffffff', { map: quilt, rough: 1 }), { parent: B, p: [0, 0.66, 0.4] });
-  mesh(G.box(1.1, 0.2, 0.5, 0.1), mat('#fffdf5', { rough: 1 }), { parent: B, p: [0, 0.72, -0.85] }); mesh(G.box(1.9, 1.3, 0.14, 0.12), wood, { parent: B, p: [0, 0.65, -1.25] });
-  ob(1.75, -3.1, 3.75, -0.4);
-  // mesita con la lata de la abuela
-  const D = group({ parent: H, p: [-3.2, 0.1, -2.45] }); mesh(G.box(1.2, 0.08, 0.8, 0.03), wood, { parent: D, p: [0, 0.8, 0] }); for (const [lx, lz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) mesh(G.box(0.08, 0.8, 0.08, 0.02), woodD, { parent: D, p: [lx, 0.4, lz] });
-  const tin = group({ parent: D, p: [0.1, 0.84, 0] }); mesh(G.cyl(0.26, 0.26, 0.34, 20), mat('#e2664f', { rough: 0.35, metal: 0.4 }), { parent: tin, p: [0, 0.17, 0] }); mesh(G.cyl(0.275, 0.275, 0.07, 20), mat('#f2b84b', { rough: 0.3, metal: 0.6 }), { parent: tin, p: [0, 0.36, 0] }); mesh(G.box(0.3, 0.16, 0.02, 0.01), cream, { parent: tin, p: [0, 0.17, 0.255] }); W.home.tin = tin;
-  mesh(G.cyl(0.05, 0.07, 0.3, 8), mat('#9ad1c0'), { parent: D, p: [-0.4, 0.99, -0.1] }); mesh(G.sph(0.09, 8, 6), mat('#ff8fa3'), { parent: D, p: [-0.4, 1.2, -0.1] });
-  ob(-3.9, -2.95, -2.5, -1.95);
-  // vitrina de trofeos
-  const V = group({ parent: H, p: [-0.6, 0.1, -2.82] }); mesh(G.box(2.3, 2.5, 0.1, 0.03), mat('#f7e3bd'), { parent: V, p: [0, 1.3, -0.16] }); for (let i = 0; i < 4; i++) mesh(G.box(2.4, 0.07, 0.5, 0.03), wood, { parent: V, p: [0, 0.3 + i * 0.72, 0] }); for (const sx of [-1, 1]) mesh(G.box(0.09, 2.6, 0.5, 0.03), woodD, { parent: V, p: [sx * 1.2, 1.3, 0] });
-  ob(-1.9, -3.1, 0.7, -2.5);
-  // mesa camilla con el catálogo
-  const C = group({ parent: H, p: [3.2, 0.1, 1.5] }); mesh(G.cyl(0.55, 0.55, 0.06, 20), wood, { parent: C, p: [0, 0.7, 0] }); mesh(G.cyl(0.5, 0.62, 0.62, 20, true), mat('#6fbfae', { rough: 1, side: THREE.DoubleSide }), { parent: C, p: [0, 0.38, 0] });
-  mesh(G.box(0.42, 0.03, 0.56, 0.01), mat('#f2b84b'), { parent: C, p: [0.05, 0.75, 0], r: [0, 0.3, 0] }); mesh(G.box(0.3, 0.012, 0.2, 0.005), cream, { parent: C, p: [0.05, 0.77, -0.08], r: [0, 0.3, 0] });
-  mesh(G.lathe([[0.001, 0], [0.09, 0], [0.13, 0.1], [0.09, 0.2], [0.001, 0.22]], 12), mat('#e2664f', { rough: 0.4 }), { parent: C, p: [-0.25, 0.73, 0.2] });
-  W.home.obst.push([HX + 2.65, HZ + 0.95, HX + 3.75, HZ + 2.05]);
-  // armario con espejo
-  const Ar = group({ parent: H, p: [-3.62, 0.1, -0.55] }); mesh(G.box(0.7, 2.3, 1.5, 0.06), woodD, { parent: Ar, p: [0, 1.15, 0] }); for (const sz of [-1, 1]) { mesh(G.box(0.05, 2.0, 0.66, 0.03), wood, { parent: Ar, p: [0.36, 1.18, sz * 0.36] }); mesh(G.sph(0.035, 8, 6), mat('#e9b949', { metal: 0.6, rough: 0.3 }), { parent: Ar, p: [0.4, 1.15, sz * 0.08] }); } mesh(G.box(0.02, 1.2, 0.42, 0.01), mat('#cfe8f5', { rough: 0.1, metal: 0.4 }), { parent: Ar, p: [0.39, 1.35, -0.36] }); mesh(G.box(0.76, 0.1, 1.56, 0.04), wood, { parent: Ar, p: [0, 2.32, 0] });
-  ob(-4.0, -1.35, -3.2, 0.25);
-  // felpudo de salida
-  mesh(G.box(1.4, 0.04, 0.7, 0.02), mat('#e2664f', { rough: 1 }), { parent: H, p: [0, 0.12, 2.75], cast: false });
-  // muebles que se compran
-  const F = W.home.fur, f = (id, x, z, ry = 0) => (F[id] = group({ parent: H, p: [x, 0.1, z], r: [0, ry, 0] }));
-  const rugT = canvasTex(256, 256, (g) => { const c = ['#e2664f', '#fff6e2', '#f2b84b', '#6fbfae', '#fff6e2', '#8fa8ff']; for (let i = 0; i < 6; i++) { g.fillStyle = c[i]; g.beginPath(); g.arc(128, 128, 128 - i * 21, 0, 7); g.fill(); } });
-  mesh(G.cyl(1.5, 1.5, 0.03, 36), mat('#ffffff', { map: rugT, rough: 1 }), { parent: f('alfombra', 0, 0.4), p: [0, 0.015, 0], cast: false });
-  const pl = f('planta', 3.55, -0.05); mesh(G.lathe([[0.001, 0], [0.24, 0], [0.33, 0.5], [0.36, 0.52], [0.001, 0.52]], 14, false), mat('#fff6e4', { rough: 0.7 }), { parent: pl }); for (let i = 0; i < 8; i++) { const a = i * 0.8, st = group({ parent: pl, p: [0, 0.5, 0], r: [0.5 + (i % 3) * 0.2, a, 0] }); mesh(G.cyl(0.015, 0.02, 0.9, 5), mat('#5aa85a'), { parent: st, p: [0, 0.45, 0] }); mesh(G.sph(1, 12, 8), mat(i % 2 ? '#4fa862' : '#69c274', { rough: 0.7 }), { parent: st, p: [0, 0.98, 0], s: [0.24, 0.3, 0.04] }); }
-  const la = f('lampara', -3.55, 2.45); mesh(G.cyl(0.2, 0.24, 0.06, 14), woodD, { parent: la, p: [0, 0.03, 0] }); mesh(G.cyl(0.03, 0.03, 1.7, 8), woodD, { parent: la, p: [0, 0.88, 0] }); mesh(G.cyl(0.2, 0.36, 0.42, 16, true), mat('#f2b84b', { rough: 0.8, side: THREE.DoubleSide, emissive: '#ffb347', ei: 0.5 }), { parent: la, p: [0, 1.85, 0] }); const lb = mat('#fff3cf', { emissive: '#ffcc77', ei: 0.4, nocache: true }); W.lamps.push(lb); mesh(G.sph(0.1, 10, 8), lb, { parent: la, p: [0, 1.8, 0], cast: false });
-  const cu = f('cuadro', 1.2, -3.07); cu.position.y = 0; const pt = familyPortrait();
-  mesh(G.box(1.0, 1.15, 0.08, 0.03), mat('#e9b949', { rough: 0.35, metal: 0.5 }), { parent: cu, p: [0, 2.12, 0] }); mesh(G.plane(0.82, 0.97), basic('#ffffff', { map: pt }), { parent: cu, p: [0, 2.12, 0.045], cast: false });
-  const si = f('sillon', -3.0, 1.2, Math.PI / 2), sm = mat('#8fa8ff', { rough: 1 }); mesh(G.box(1.1, 0.5, 1.0, 0.16), sm, { parent: si, p: [0, 0.3, 0] }); mesh(G.box(1.1, 1.0, 0.3, 0.14), sm, { parent: si, p: [0, 0.75, -0.42] }); for (const sx of [-1, 1]) { mesh(G.box(0.26, 0.5, 0.95, 0.12), sm, { parent: si, p: [sx * 0.55, 0.52, 0.02] }); mesh(G.box(0.2, 0.5, 0.22, 0.09), sm, { parent: si, p: [sx * 0.5, 1.12, -0.36] }); } mesh(G.box(0.7, 0.16, 0.6, 0.07), mat('#f2b84b', { rough: 1 }), { parent: si, p: [0, 0.6, 0.08] });
-  const gr = f('gramola', 1.15, -2.72); mesh(G.box(0.7, 0.75, 0.55, 0.05), woodD, { parent: gr, p: [0, 0.38, 0] }); mesh(G.cyl(0.24, 0.24, 0.03, 20), mat('#2a1d1a', { rough: 0.3 }), { parent: gr, p: [0, 0.78, 0.02] }); mesh(G.cyl(0.07, 0.07, 0.035, 12), mat('#e2664f'), { parent: gr, p: [0, 0.785, 0.02] }); const horn = new THREE.ConeGeometry(0.34, 0.6, 16, 1, true); mesh(horn, mat('#e9b949', { rough: 0.3, metal: 0.7, side: THREE.DoubleSide }), { parent: gr, p: [0.25, 1.25, -0.1], r: [0.5, 0, -2.4] }); mesh(G.cyl(0.02, 0.02, 0.4, 6), mat('#e9b949', { metal: 0.7, rough: 0.3 }), { parent: gr, p: [0.26, 0.95, -0.2] });
-  const ba = f('baul', 1.3, -0.2); mesh(G.box(1.1, 0.5, 0.6, 0.06), woodD, { parent: ba, p: [0, 0.25, 0] }); mesh(G.box(1.14, 0.2, 0.64, 0.1), wood, { parent: ba, p: [0, 0.56, 0] }); for (const sx of [-1, 1]) mesh(G.box(0.08, 0.72, 0.66, 0.02), mat('#e9b949', { metal: 0.6, rough: 0.3 }), { parent: ba, p: [sx * 0.36, 0.34, 0] }); mesh(G.box(0.12, 0.14, 0.04, 0.02), mat('#e9b949', { metal: 0.6, rough: 0.3 }), { parent: ba, p: [0, 0.42, 0.31] });
-  const li = f('libros', -1.9, 2.45, 0); mesh(G.box(1.3, 1.7, 0.4, 0.04), woodD, { parent: li, p: [0, 0.85, 0] }); for (let r2 = 0; r2 < 3; r2++) { mesh(G.box(1.18, 0.05, 0.36, 0.01), wood, { parent: li, p: [0, 0.3 + r2 * 0.5, 0.03] }); for (let b2 = 0; b2 < 7; b2++) mesh(G.box(0.12, 0.3 + (b2 % 3) * 0.05, 0.24, 0.015), mat(['#e2664f', '#6fbfae', '#f2b84b', '#8fa8ff', '#fff6e4', '#c9556b', '#7fae6a'][(b2 + r2 * 2) % 7], { rough: 0.8 }), { parent: li, p: [-0.48 + b2 * 0.16, 0.5 + r2 * 0.5, 0.08], r: [0, 0, b2 === 5 ? 0.25 : 0] }); }
-  const te = f('tetera', 1.2, 2.2); mesh(G.cyl(0.36, 0.36, 0.05, 16), wood, { parent: te, p: [0, 0.55, 0] }); mesh(G.cyl(0.05, 0.07, 0.55, 8), woodD, { parent: te, p: [0, 0.27, 0] }); mesh(G.cyl(0.2, 0.24, 0.04, 12), woodD, { parent: te, p: [0, 0.02, 0] }); mesh(G.sph(0.14, 12, 10), mat('#8fa8ff', { rough: 0.35 }), { parent: te, p: [-0.05, 0.7, 0], s: [1, 0.85, 1] }); mesh(G.tor(0.07, 0.018, 6, 12, Math.PI), mat('#8fa8ff', { rough: 0.35 }), { parent: te, p: [-0.2, 0.7, 0], r: [0, 0, Math.PI / 2] }); mesh(G.cone(0.03, 0.14, 6), mat('#8fa8ff', { rough: 0.35 }), { parent: te, p: [0.11, 0.73, 0], r: [0, 0, -1.1] }); mesh(G.cyl(0.06, 0.045, 0.07, 10), cream, { parent: te, p: [0.17, 0.615, 0.12] });
-  furnishHome(W,H,B,F,V,Ar);
-  for (const id in F) { F[id].visible = false; F[id].userData.home = [F[id].position.x, F[id].position.z, F[id].rotation.y]; }
+  ob(1.75, -3.1, 3.75, -0.4); ob(-3.9, -2.95, -2.5, -1.95); ob(-1.95, -3.1, 0.75, -2.5); ob(2.58, 0.88, 3.82, 2.12); ob(-4.05, -1.35, -3.15, 0.25);
+  for (const s of [-1, 1]) ob(s < 0 ? -4.2 : 3.22, 2.62, s < 0 ? -3.22 : 4.2, 3.4);
+  for (const [id, x, z, r] of [['alfombra', 0, .4, 0], ['planta', 3.52, .24, 0], ['lampara', -3.42, 2.42, 0], ['cuadro', 1.2, -3.07, 0], ['sillon', -2.42, 1.86, 1.15], ['gramola', 1.15, -2.72, 0], ['baul', 1.3, -.2, 0], ['libros', -3.74, 1.18, Math.PI / 2], ['tetera', 1.2, 2.2, 0]]) { const g = W.home.fur[id] = group({ parent: H, p: [x, id === 'cuadro' ? 0 : .1, z], r: [0, r, 0] }); g.visible = false; g.userData.home = [x, z, r]; }
+  for (const key of tours) { const t = new THREE.CanvasTexture(patchCanvas(key)); t.colorSpace = THREE.SRGBColorSpace; const b = W.home.badges[key] = mesh(G.plane(.36, .36), basic('#fff', { map: t, transparent: true }), { parent: H, cast: false }); b.visible = false; } W.home.mobile.visible = false;
   W.home.light = new THREE.PointLight(0xffe2bd, 0, 14, 1.2); W.home.light.position.set(HX, 2.6, HZ + 0.5); scene.add(W.home.light);
   W.zones.home = { b: [56.45, 63.55, -5.6, -0.15], obst: W.home.obst, cam: [58.6, 61.4, -4.2, -2.84], zoom: 0.715, enter: [60, -0.9, Math.PI], back: [12.2, -4.6, -1.2] };
   W.home.st = { cama: [HX + 1.35, HZ - 1.7, Math.PI / 2], lata: [HX - 3.1, HZ - 1.55, Math.PI], vitrina: [HX - 0.6, HZ - 2.1, Math.PI], catalogo: [HX + 2.35, HZ + 1.5, Math.PI / 2], armario: [HX - 2.75, HZ - 0.55, -Math.PI / 2], salir: [HX, HZ + 2.6, 0] };
@@ -649,24 +612,12 @@ function places() {
   const grass=fieldSurface('grass'),path=fieldSurface('path');
   W.meadow=grass;
   const wood = mat('#c98a5a', { rough: 0.8 }), woodD = mat('#a36b42', { rough: 0.85 }), cream = mat('#fff6e4', { rough: 0.9 }), iron = mat('#4a4654', { rough: 0.55 });
-  // --- fonda ---
+  // --- fonda: el plano; las piezas, en hogar.js ---
   { const HX = 92, HZ = -3, H = group({ parent: scene, p: [HX, 0, HZ] }), obst = [], ob = (x0, z0, x1, z1) => obst.push([HX + x0, HZ + z0, HX + x1, HZ + z1]);
-    mesh(G.zbox(9.2, 0.16, 6.6, 1, 12), mat('#ffffff', { map: T.tile, rough: 0.7 }), { parent: H, p: [0, 0.02, 0], cast: false });
-    mesh(G.box(9.6, 3.6, 0.3, 0.08), mat('#dfeecb', { rough: 0.95 }), { parent: H, p: [0, 1.8, -3.45] }); mesh(G.box(9.6, 1.1, 0.34, 0.04), mat('#7fae6a', { rough: 0.8 }), { parent: H, p: [0, 0.6, -3.44] });
-    for (const sx of [-1, 1]) { mesh(G.zbox(0.3, 3.6, 2.4, 1, 5), mat('#dfeecb', { rough: 0.95 }), { parent: H, p: [sx * 4.7, 1.8, -2.25] }); mesh(G.zbox(0.3, 1.2, 4.3, 1, 8), mat('#dfeecb', { rough: 0.95 }), { parent: H, p: [sx * 4.7, 0.6, 1.1] }); mesh(G.zbox(0.36, 0.1, 4.35, 1, 8), wood, { parent: H, p: [sx * 4.7, 1.22, 1.1] }); }
-    // barra con cazuelas
-    mesh(G.box(4.2, 1.0, 0.8, 0.06), woodD, { parent: H, p: [-2.1, 0.6, -1.7] }); mesh(G.box(4.4, 0.1, 0.96, 0.04), wood, { parent: H, p: [-2.1, 1.14, -1.7] }); ob(-4.4, -2.2, 0.1, -1.2);
-    mesh(G.box(4.2, 0.08, 0.5, 0.03), wood, { parent: H, p: [-2.1, 2.3, -3.15] }); for (let i = 0; i < 6; i++) { mesh(G.lathe([[0.001, 0], [0.13, 0], [0.17, 0.2], [0.15, 0.22], [0.001, 0.22]], 12, false), mat(['#e2664f', '#f2b84b', '#6fbfae', '#8fa8ff', '#fff6e4', '#c98a5a'][i], { rough: 0.5 }), { parent: H, p: [-3.8 + i * 0.68, 2.34, -3.15] }); }
+    ob(-4.4, -2.2, 0.2, -1.2); W.fonda = { g: H, mesas: [[1.9, -.9], [2.9, 1.4], [-2.4, 1.5]] }; W.fondaSeats = []; for (const [x, z] of W.fonda.mesas) { for (const sd of [-1, 1]) W.fondaSeats.push([HX + x + sd, HZ + z, -sd * Math.PI / 2]); ob(x - .75, z - .7, x + .75, z + .7); }
+    ob(-4.7, 2.0, -3.6, 3.4); ob(3.65, 2.05, 4.7, 3.4);
     W.fondaOlla = hazOlla(H, [-3.0, 1.19, -1.68]); W.fondaPot = [HX - 3.0, 1.75, HZ - 1.68]; W.fondaPizarra = hazPizarra(H, [1.7, 2.2, -3.146]);
-    mesh(G.box(1.5, 1.15, 0.06, 0.03), woodD, { parent: H, p: [1.7, 2.2, -3.185] });
-    // mesas
-    W.fondaSeats = [];
-    for (const [x, z, c] of [[1.9, -0.9, '#e2664f'], [2.9, 1.4, '#f2b84b'], [-2.4, 1.5, '#6fbfae']]) { const t = group({ parent: H, p: [x, 0.1, z] }); mesh(G.cyl(0.62, 0.62, 0.07, 22), wood, { parent: t, p: [0, 0.72, 0] }); mesh(G.cyl(0.66, 0.8, 0.5, 22, true), mat(c, { rough: 1, side: THREE.DoubleSide }), { parent: t, p: [0, 0.5, 0] }); mesh(G.cyl(0.07, 0.1, 0.72, 8), woodD, { parent: t, p: [0, 0.36, 0] }); mesh(G.cyl(0.16, 0.12, 0.03, 12), cream, { parent: t, p: [0.2, 0.775, 0.1] }); const b = makeBread('hogaza'); b.scale.setScalar(0.42); b.position.set(-0.18, 0.76, -0.05); t.add(b);
-      for (const sd of [-1, 1]) { const ch = group({ parent: t, p: [sd * 1.0, 0, 0] }); mesh(G.cyl(0.26, 0.26, 0.06, 14), woodD, { parent: ch, p: [0, 0.4, 0] }); for (let i = 0; i < 4; i++) mesh(G.cyl(0.03, 0.03, 0.4, 5), woodD, { parent: ch, p: [Math.cos(i * 1.57 + 0.78) * 0.18, 0.2, Math.sin(i * 1.57 + 0.78) * 0.18] }); mesh(G.box(0.06, 0.5, 0.46, 0.03), woodD, { parent: ch, p: [sd * 0.24, 0.66, 0] }); W.fondaSeats.push([HX + x + sd * 1.0, HZ + z, -sd * Math.PI / 2]); } obst.push([HX + x - 0.75, HZ + z - 0.7, HX + x + 0.75, HZ + z + 0.7]); }
-    mesh(G.box(1.5, 0.04, 0.7, 0.02), mat('#7fae6a', { rough: 1 }), { parent: H, p: [0, 0.12, 2.95], cast: false });
     W.fondaLight = new THREE.PointLight(0xffe2bd, 0, 14, 1.2); W.fondaLight.position.set(HX, 2.7, HZ + 0.5); scene.add(W.fondaLight);
-    dressInn(W,H);
-    for (let i = 0; i < 5; i++) pieza('plato', { parent: H, p: [-2.58 + (i % 2) * .012, 1.19 + i * .040, -1.60], r: [0, i * 1.7, 0], s: .86 });
     W.zones.fonda = { b: [HX - 4.4, HX + 4.4, HZ - 0.95, HZ + 2.95], obst, cam: [HX - 1.6, HX + 1.6, HZ - 1.4, HZ + 0.07], zoom: 0.732, enter: [HX, HZ + 2.3, Math.PI], back: [22.0, 4.3, -Math.PI / 2], st: { charca: [HX - 2.1, HZ - 0.85], salir: [HX, HZ + 2.75] }, npc: [HX - 2.1, HZ - 2.5, 0] }; }
   // --- molino ---
   { const HX = -92, HZ = -3, H = group({ parent: scene, p: [HX, 0, HZ] }), obst = [];
@@ -867,8 +818,8 @@ export function updateWorld(dt, hour, o = {}) {
   for (const m of W.windows) m.emissiveIntensity = n * 1.8;
   if (W.up.farolillos.visible) W.farolillos.paso(dt, t, o.wind);
   W.gallo.rotation.y = Math.sin(t * .31) * .5 + (o.wind ? Math.sin(t * 1.9) * .5 : 0) + 2.2;
-  updateRooms(W,o,t,n);
-  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 2.6 : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 2.6 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='fonda')W.fondaOlla.paso(dt,t);if(o.zone==='rio'){
+  updateRooms(W,o,t,n,dt);
+  W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 5.2 : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 5.0 : 0); W.sails2.rotation.z -= dt * 0.6; if(o.zone==='fonda')W.fondaOlla.paso(dt,t);if(o.zone==='rio'){
     W.river.map.offset.x=t*.036;
     const wave=o.gentle?0:t;
     W.boat.position.y=.069+Math.sin(wave*1.74)*.029;

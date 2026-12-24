@@ -76,7 +76,7 @@ export function schoolScene(record){
     mesh(G.box(1.37,.96,.06,.05),mat('#83472d'),{parent:sign});
     mesh(G.plane(1.26,.85),paper,{parent:sign,p:[0,0,.041],cast:false});
     mesh(G.box(.19,.135,.05,.025),mat('#df5843'),{parent:sign,p:[0,.446,.09]});
-    painting=mesh(G.plane(.79,.55),paper,{parent:W.home.fur.cuadro,p:[0,2.1,.07],cast:false});
+    painting=mesh(G.plane(.58,.40),paper,{parent:W.home.g,p:[-3.63,1.92,.262],r:[0,0,.05],cast:false});
   }
   sign.visible=painting.visible=true;
   draw(texture.userData.g,record);texture.needsUpdate=true;

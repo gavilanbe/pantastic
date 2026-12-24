@@ -42,7 +42,6 @@ function liveObjects(world){
   visit(world);
   // La caja se retira en primeros planos. Los expositores fijos sí se agrupan.
   live.delete(world.tipJar);
-  live.delete(world.home.g); // La estructura es fija. Los muebles y trofeos siguen vivos.
   for(const basket of world.basketGroups)live.delete(basket.g);
   return live;
 }
@@ -203,7 +202,7 @@ export function frameScenery(camera,z,k){
 export function packScenery(scene,world,roots){
   const live=liveObjects(world),cells=new Map(),palettes=new Map();
   scene.updateMatrixWorld(true);
-  for(const root of [world.trasera,world.rodillo,world.boat,world.sails,world.sails2,world.fermDoor,world.logs,world.reg,world.regDrawer,world.home.mobile,world.up.puesto,...Object.values(world.home.fur),...world.plots.map(p=>p.g)])packProp(root,live);
+  for(const root of [world.trasera,world.rodillo,world.boat,world.sails,world.sails2,world.fermDoor,world.logs,world.reg,world.regDrawer,world.up.puesto,...world.plots.map(p=>p.g)])packProp(root,live);
   scene.matrixAutoUpdate=false;
   const tiles=new Map(),fixed=[];
   function caster(o,tile){

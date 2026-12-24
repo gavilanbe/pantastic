@@ -7,7 +7,7 @@ import { montarLetrero, LET } from './letrero.js';
 import { montarCharla } from './charla.js';
 import {clothBooth} from './country.js';
 import {packProp} from './scenery.js';
-import {portraitReady,cuelgaFoto} from './rooms.js';
+import {portraitReady,cuelgaFoto,abreHogar,abreTapa,enVitrina} from './hogar.js';
 import {places,tours,countPatches,patchURL,scrapbook} from './trails.js';
 import { productCard,shoppingPlan,itemPicker } from './shop.js';
 import {hills,grain,envelope,basket,seal,purse,medal} from './paper.js';
@@ -83,7 +83,7 @@ import { montarRepisa, ponRepisa, pasoRepisa, mirarRepisa, RECUERDO_N } from './
 import { buildWorld, updateWorld, walkingHeight, W, setUpgrade, setSeason, setStyle, setDucklings, collide } from './world.js';
 import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK, randomLook } from './chars.js';
 import { sun, hemi, fill } from './gfx.js';
-import { makeTray as createTray, makeBread, releaseSprinkles, renderIcons, FIRMADOS } from './breads.js';
+import { makeTray as createTray, makeBread, releaseSprinkles, renderIcons, conPunto, FIRMADOS } from './breads.js';
 import { ITEMS } from './data.js';
 import { ING, BREADS, BREAD_ORDER, PRICE_LV, REP, NEIGH, NEIGH_ORDER, HEART_AT, UPG, UPG_ORDER, CAPS, PIPA, DIAS, TIEMPO, CARTA, CARTA_ROSCA, PROPIAS, RESPUESTAS, DOMINGOS, VISIT_LINES, NO_STOCK, CARO, CORREO, HALLAZGO, PIPA_LOOK, SUP, SUP_ORDER, MUEBLES, MUE_ORDER, TRACKS, TRACK_ORDER, STAFF, STAFF_ORDER, SEASONS, BONDS, LOGROS, STORY, ESPINO } from './data.js';
 import { renderExtras } from './icons.js';
@@ -2299,22 +2299,29 @@ function aparta() {
     let luz = o.isMesh; o.traverse(q => { luz ||= q.isLight; });
     if (luz) o.traverse(q => { if (q.isMesh && q.layers.mask === 1) q.layers.set(LEJOS); }); else lejanos.push(o);
   }
-  lejanos.push(W.home.trophies); acerca(null);
+  lejanos.push(W.home.trophies); for (const g of [W.home.g, W.fonda?.g]) if (g && !lejanos.includes(g)) lejanos.push(g); acerca(null);
 }
 function acerca(z) { lejos = z; const m = z ? 'enable' : 'disable'; camera.layers[m](LEJOS); sun.shadow.camera.layers[m](LEJOS); for (const o of lejanos) o.visible = !!z; for (const [k, l] of Object.entries(zoneCh)) for (const c of l) c.root.visible = k === z; }
+/** La vitrina: cada pan de la libreta en su blonda, más hecho cuanto más se domina. */
+function llenaVitrina() {
+  const T = W.home.trophies; releaseSprinkles(T); for (const b of [...T.children]) { b.userData.punto?.suelta(); b.removeFromParent(); }
+  BREAD_ORDER.forEach((id, i) => { if (!S.recipes.includes(id)) return; const b = makeBread(id), m = mastery(id); b.scale.setScalar(.90); b.position.set(...enVitrina(i)); b.rotation.y = (i * 2.4) % .9 - .45; T.add(b); if (m < 3) (b.userData.punto = conPunto(b, [.10, .55, .80][m])); });
+}
 function travel(to, after) {
-  if (mode !== 'play') return; nav.cancel(); pan.goto=null; pan.vx=pan.vz=0; mode = 'move'; ui.prompt(null); const from = R.zone;
+  if (mode !== 'play') return;
+  if (to && !W.hogar && (to === 'home' || to === 'fonda')) return void abreHogar(W).then(() => travel(to, after), () => ui.toast('La puerta se ha atascado. Prueba otra vez.'));
+  nav.cancel(); pan.goto=null; pan.vx=pan.vz=0; mode = 'move'; ui.prompt(null); const from = R.zone;
   cambia(() => {
     R.zone = to; R.inHome = !!to; $('#hud').classList.toggle('away',!!to);
     $('#goal').title=to?'Agenda de hoy':'Agenda de hoy (I)';
     if (to) {
       const Z = W.zones[to]; if (!R.brb && !miga) { toggleBrb(); R.autoBrb = true; } pan.x = Z.enter[0]; pan.z = Z.enter[1]; pan.yaw = pan.yawTo = Z.enter[2]; cam.zoomTo = cam.zoom = Z.zoom;
-      if (to === 'home') { applyHomePos(); cuelgaFoto(W, S.foto); for (const id of MUE_ORDER) W.home.fur[id].visible = !!S.home[id]; releaseSprinkles(W.home.trophies); W.home.trophies.clear(); const shown=S.recipes.filter(id => mastery(id) > 0).slice(0, 9); for(const [index,g] of Object.entries(W.home.fillers))g.visible=+index>=shown.length; shown.forEach((id, i) => { const b = makeBread(id); b.scale.setScalar(0.6); b.position.set(-0.75 + (i % 3) * 0.75, 0.44 + Math.floor(i / 3) * 0.72, 0.05); b.rotation.y = i; W.home.trophies.add(b); }); }
-      else if (Z.npc && !zoneCh[to]) { const nb = to === 'fonda' ? 'charca' : 'tejo', ch = makeChar(NEIGH[nb].look); ch.root.position.y=to==='fonda'?.32:walkingHeight(Z.npc[0],Z.npc[1],to); ch.x = Z.npc[0]; ch.z = Z.npc[1]; ch.yaw = ch.yawTo = Z.npc[2]; scene.add(ch.root); zoneCh[to] = [ch]; if (to === 'fonda') [0, 3].forEach((si, k) => { const g = makeChar(randomLook(40 + k * 7)); const st = W.fondaSeats[si]; g.x = st[0]; g.z = st[1]; g.yaw = g.yawTo = st[2]; g.sit=true;g.seatHeight=.43;g.root.position.y=.1;scene.add(g.root);zoneCh[to].push(g); }); }
+      if (to === 'home') { applyHomePos(); cuelgaFoto(W, S.foto); for (const id of MUE_ORDER) W.home.fur[id].visible = !!S.home[id]; llenaVitrina(); }
+      else if (Z.npc && !zoneCh[to]) { const nb = to === 'fonda' ? 'charca' : 'tejo', ch = makeChar(NEIGH[nb].look); ch.root.position.y=to==='fonda'?.52:walkingHeight(Z.npc[0],Z.npc[1],to); ch.x = Z.npc[0]; ch.z = Z.npc[1]; ch.yaw = ch.yawTo = Z.npc[2]; scene.add(ch.root); zoneCh[to] = [ch]; if (to === 'fonda') [0, 3].forEach((si, k) => { const g = makeChar(randomLook(40 + k * 7)); const st = W.fondaSeats[si]; g.x = st[0]; g.z = st[1]; g.yaw = g.yawTo = st[2]; g.sit=true;g.seatHeight=.43;g.root.position.y=.1;scene.add(g.root);zoneCh[to].push(g); }); }
       if (to === 'fonda') W.fondaPizarra.pinta(cartaFonda());
       if (Z.npc) comoVa(zoneCh[to][0], to === 'fonda' ? 'charca' : 'tejo', S);
     } else { const Z = W.zones[from]; if (R.autoBrb && R.brb) toggleBrb(); R.autoBrb = false; pan.x = Z.back[0]; pan.z = Z.back[1]; pan.yaw = pan.yawTo = Z.back[2]; cam.zoomTo = cam.zoom = 0.72; }
-    frame.snap = true; mode = 'play'; if(to)welcomePatch(to); after?.();
+    frame.snap = true; mode = 'play'; if(to)welcomePatch(to); if (TOMAS && !reduced()) abreTapa(W, to); after?.();
   }, {dir:(W.zones[to||from]?.back?.[0]??0)<0?-1:1,vel:1.25});
 }
 /** Lo que hay escrito hoy en la pizarra de la fonda. */
@@ -2553,7 +2560,16 @@ function openVitrina() {
   sh.querySelector('.x').onclick = () => ui.closeModal();
   const pb = sh.querySelector('#v-pm'); if (pb) pb.onclick = () => { if (pb.dataset.sure) chooseWorkshop(); else { pb.dataset.sure = 1; pb.textContent = '¿Seguro? Pulsa otra vez'; pb.classList.add('main'); sfx('tick'); } };
 }
-function applyHomePos() { for (const id of MUE_ORDER) { const g = W.home.fur[id], p = (S.homePos || {})[id] || g.userData.home; g.position.x = p[0]; g.position.z = p[1]; g.rotation.y = p[2]; g.scale.setScalar(1); } }
+const ANCHO_MUE={alfombra:1.04,sillon:.518,libros:.61,baul:.51,lampara:.298};
+// La casa es una hogaza: las esquinas son redondas y el zócalo de soletilla se come un palmo.
+function cabeEnCasa(x,z,r){
+  const hx=3.80-r,z0=-2.86+r,z1=3.02-r,c=Math.max(0,.62-r);
+  x=clamp(x,-hx,hx);z=clamp(z,z0,z1);
+  const ex=Math.abs(x)-(hx-c),ez=z<(z0+z1)/2?(z0+c)-z:z-(z1-c);
+  if(c&&ex>0&&ez>0){const d=Math.hypot(ex,ez);if(d>c){const k=c/d;x=Math.sign(x)*(hx-c+ex*k);z=z<(z0+z1)/2?z0+c-ez*k:z1-c+ez*k;}}
+  return [x,z];
+}
+function applyHomePos() { for (const id of MUE_ORDER) { const g = W.home.fur[id], p = (S.homePos || {})[id] || g.userData.home, [x, z] = id === 'cuadro' ? [clamp(p[0], -3.3, 3.3), p[1]] : cabeEnCasa(p[0], p[1], ANCHO_MUE[id] || .39); g.position.x = x; g.position.z = z; g.rotation.y = p[2]; g.scale.setScalar(1); } }
 function startDecor(selected) {
   const own=MUE_ORDER.filter(id=>S.home[id]);
   if(!own.length)return ui.toast('Mira el catálogo para elegir tu primer mueble.'),sfx('no');
@@ -2590,9 +2606,9 @@ function decorKey(k){
 }
 function moveDecor(x,z){
   const D=R.decor,id=D.own[D.i],g=W.home.fur[id];
-  if(id==='cuadro'){g.position.x=clamp(x,-3.39,3.39);return;}
-  const radius={alfombra:1.04,sillon:.518,libros:.61,baul:.51,lampara:.298}[id]||.39;
-  x=clamp(x,-3.988+radius,3.988-radius);z=clamp(z,-2.945+radius,2.964-radius);
+  if(id==='cuadro'){g.position.x=clamp(x,-3.3,3.3);return;}
+  const radius=ANCHO_MUE[id]||.39;
+  [x,z]=cabeEnCasa(x,z,radius);
   if(id!=='alfombra'){
     const inside=(a,b,c,d)=>x>a&&x<c&&z>b&&z<d;
     if(inside(-.68,2.1,.68,3)||W.home.obst.some(([a,b,c,d])=>inside(a-60.16,b+2.84,c-59.84,d+3.16)))return;
@@ -3265,7 +3281,7 @@ async function boot(art) {
   initGfx(document.getElementById('c')); initParticles();
   delete opening.dataset.problem;
   await checkpoint('graphics');
-  await buildWorld(checkpoint); aparta();
+  await buildWorld(checkpoint); aparta(); abreHogar(W).catch(() => {});
   prepareUI(art);
   initVida({ get relax(){return CFG.relax;}, get S() { return S; }, get R() { return R; }, pan, face, pick, lvl, hit, emote, vecino: (nb) => nbChar[nb], talk, letter, travel, gainPts, addRep, cnt, save, checkLogros, refreshBaskets, takeE: () => { const e = pressE; pressE = false; return e; }, eDown: () => keys.has('e') || keys.has(' ') || keys.has('enter') || !!joy.e });
   scene.add(pan.root, marker); nav = walker(pan, () => R, travel); initLife();

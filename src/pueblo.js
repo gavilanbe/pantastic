@@ -11,6 +11,17 @@ const OTROS = [OBRAS, COSECHA];
 export const abreLibro = (l) => { if (!OTROS.includes(l)) OTROS.push(l); };
 export const PIEZAS = LIBRO.ids, geometria = (id) => (LIBRO.hay(id) ? LIBRO : OTROS.find(l => l.hay(id)) || LIBRO).geometria(id);
 const mats = new Map();
+// La miga cortada: alvéolos chicos en el propio material, con su borde iluminado. Solo donde es miga; la corteza no tiene.
+const POROS = `float hp(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hp(i),hp(i+vec3(1,0,0)),f.x),mix(hp(i+vec3(0,1,0)),hp(i+vec3(1,1,0)),f.x),f.y),mix(mix(hp(i+vec3(0,0,1)),hp(i+vec3(1,0,1)),f.x),mix(hp(i+vec3(0,1,1)),hp(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec2 poros(vec3 p){vec3 b=floor(p-.5);float d=9.,l=0.;for(int i=0;i<8;i++){vec3 c=b+vec3(float(i&1),float((i>>1)&1),float((i>>2)&1));float h=hp(c),g=hp(c+17.3);vec3 v=p-(c+.5+(vec3(h,g,hp(c+5.1))-.5)*.62);v*=vec3(.82,1.12,1.);float r=.07+.40*g*g*g,q=length(v)-r;if(q<d){d=q;l=dot(v,vec3(-.35,-.80,.45))/max(.05,length(v));}}return vec2(d,l);}\n`;
+// La corteza de la tapa: los anillos de harina que deja el cesto, y la corteza viva entre medias.
+const ANILLOS = `{float lc=smoothstep(.60,.36,dot(vCol.rgb,vec3(.3,.59,.11)));vec3 q=vObj*vec3(.9,.5,1.12)-vec3(0.,0.,.15);
+float n=mix(hp(floor(vObj*26.)),.5,.35),w=vn(vObj*1.7)-.5,v=vn(vObj*6.)-.5,r=length(q)+w*.16;float an=smoothstep(.30,.78,.5+.5*sin(r*9.5)+v*.55)*smoothstep(.5,2.2,vObj.y+w);
+diffuseColor.rgb*=1.+lc*(v*.34+w*.30);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.93,.80),lc*an*(.62+.30*n));}`;
+const ALVEOLO = `{float lm=smoothstep(.40,.66,dot(vCol.rgb,vec3(.3,.59,.11)));if(lm>.01){float fw=length(fwidth(vObj));vec2 a=poros(vObj*6.4),b=poros(vObj*14.+7.7);
+float ka=smoothstep(.05,-.12,a.x)*smoothstep(.16,.05,fw),kb=smoothstep(.06,-.10,b.x)*smoothstep(.06,.018,fw);
+diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.70,.46),lm*clamp(ka*.95+kb*.60,0.,1.));diffuseColor.rgb*=1.+lm*(ka*a.y*.20+kb*b.y*.12);}}`;
 /** Brillo de brasa del horno: 0 apagado, 1 a pleno fuego. */
 export const hornoU = { value: .7 }, dentroU = { value: 1 };
 /** Hasta dónde llega el olor de la llamada: x, z, radio y cuánto manda. Dentro, ventanas encendidas; fuera, a oscuras. */
@@ -19,21 +30,21 @@ const LISO = { value: 0 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
 /** Un material por papel (casa, copa, lejos, cielo…): comparten programa y solo cambia el tinte. */
 export function materia(rol = 'cosa') {
   if (mats.has(rol)) return mats.get(rol);
-  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno', farol = rol === 'farolillo', fresco = rol === 'fresco';
+  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno', farol = rol === 'farolillo', fresco = rol === 'fresco', casero = rol === 'casero', miga = rol === 'miga', tapa = rol === 'tapa';
   const m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 }), { rim: arriba ? 0 : .16 });
-  m.userData.pieza = true; if (fresco) m.userData.cocido = true; else if (!arriba) m.userData.crudo = true;
+  m.userData.pieza = true; if (fresco || casero) m.userData.cocido = true; else if (!arriba) m.userData.crudo = true;
   const antes = m.onBeforeCompile;
   m.onBeforeCompile = function (sh) {
     antes.call(this, sh); sh.uniforms.uNoche = hornal ? hornoU : calorU.noche; sh.uniforms.uBruma = BRUMA; sh.uniforms.uAlcance = { value: alcance }; if (arriba) sh.uniforms.uBendK = LISO;
-    if (tejado) { sh.uniforms.uFirma = TEX; sh.uniforms.uFirmaK = FIRMAK; }
+    if (tejado) { sh.uniforms.uFirma = TEX; sh.uniforms.uFirmaK = FIRMAK; } if (miga || tapa) { if (miga) sh.uniforms.uNieve = LISO; /* las paredes no se hunden: de ellas cuelgan cosas */ sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('mix(.62,1.,caV)', '1.').replace('void main() {', 'void main() { vObj=position;'); sh.fragmentShader = 'varying vec3 vObj;\n' + POROS + sh.fragmentShader; }
     sh.vertexShader = `attribute vec4 aCol; attribute vec4 aDat; varying vec4 vCol; varying vec4 vDat;${tejado ? 'varying vec3 vObj;' : ''}\n` + sh.vertexShader
       .replace('void main() {', `void main() { vCol=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vDat=aDat;${tejado ? 'vObj=position;' : ''}`)
       .replace('float bd = bw.z - uBendZ;', `if(aDat.z>.01){float sv=aDat.z*.11;bw.x+=sin(uWind*1.7+bw.x*.8+bw.z*.6)*sv;bw.z+=cos(uWind*1.3+bw.x*.5)*sv*.6;}
       float bd = bw.z - uBendZ;`);
     sh.fragmentShader = `varying vec4 vCol; varying vec4 vDat; uniform float uNoche; uniform vec3 uBruma; uniform vec4 uAlcance;${tejado ? 'varying vec3 vObj; uniform sampler2D uFirma; uniform float uFirmaK; float hzt(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vzt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hzt(i),hzt(i+vec2(1,0)),f.x),mix(hzt(i+vec2(0,1)),hzt(i+vec2(1,1)),f.x),f.y);}' : ''}\n` + sh.fragmentShader
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vCol.rgb;' + (tejado ? TAJO : ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vCol.rgb;' + (tejado ? TAJO : miga ? ALVEOLO : tapa ? ANILLOS : ''))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vDat.x;')
-      .replace('#include <emissivemap_fragment>', arriba ? 'totalEmissiveRadiance+=diffuseColor.rgb*vDat.y*.75;' : fresco ? 'totalEmissiveRadiance+=vDat.y*vec3(1.,.42,.10)*.85;' : hornal ? 'totalEmissiveRadiance+=vDat.y*uNoche*mix(vec3(1.,.20,.03),vec3(1.,.55,.14),vDat.y*uNoche)*2.1;' : 'totalEmissiveRadiance+=vDat.y*mix(uNoche,smoothstep(uAlcance.z,uAlcance.z-2.6,distance(vMundo.xz,uAlcance.xy))*1.15,uAlcance.w)*vec3(1.,.60,.22)*1.9;')
+      .replace('#include <emissivemap_fragment>', arriba ? 'totalEmissiveRadiance+=diffuseColor.rgb*vDat.y*.75;' : fresco ? 'totalEmissiveRadiance+=vDat.y*vec3(1.,.42,.10)*.85;' : casero ? 'totalEmissiveRadiance+=vDat.y*(.10+uNoche)*mix(diffuseColor.rgb,vec3(1.,.64,.27),step(.5,vDat.y))*1.7;' : hornal ? 'totalEmissiveRadiance+=vDat.y*uNoche*mix(vec3(1.,.20,.03),vec3(1.,.55,.14),vDat.y*uNoche)*2.1;' : 'totalEmissiveRadiance+=vDat.y*mix(uNoche,smoothstep(uAlcance.z,uAlcance.z-2.6,distance(vMundo.xz,uAlcance.xy))*1.15,uAlcance.w)*vec3(1.,.60,.22)*1.9;')
       // Lo hundido se va a malva, no a gris: es luz de horno, no de laboratorio.
       .replace('#include <lights_physical_fragment>', `diffuseColor.rgb*=mix(vec3(.50,.34,.36),vec3(1.),pow(clamp(vCol.a,0.,1.),.82));
       #include <lights_physical_fragment>`);
@@ -43,7 +54,7 @@ export function materia(rol = 'cosa') {
     if (lejos) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight=mix(outgoingLight,uBruma,smoothstep(26.,96.,vSee.z)*.62);
       #include <opaque_fragment>`);
   };
-  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'pz' + clave.call(this) + (arriba ? 'a' : lejos ? 'l' : tejado ? 't' : hornal ? 'h' : farol ? 'f' : ''); };
+  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'pz' + clave.call(this) + (arriba ? 'a' : lejos ? 'l' : tejado ? 't' : hornal ? 'h' : farol ? 'f' : casero ? 'k' : miga ? 'm' : tapa ? 'p' : ''); };
   mats.set(rol, m); return m;
 }
 /** Coloca una pieza. o: {p,r,s,rol,parent,sombra} */
