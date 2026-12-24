@@ -96,13 +96,15 @@ function pliego(ax, az, h, firma) {
 export function mandaPan(o) {
   const P = o.pan, firma = o.S.firma?.length ? o.S.firma : FACIL, al = alta(), g = new THREE.Group(), q = S0, antes = { x: P.x, z: P.z, yaw: P.yaw }, cu = ocupa({ guion: (p) => { p.lx += .10; p.kx += .12 + mira * .12; p.lz += lado * .02; } }); g.position.set(CAJA[0], TAPA, CAJA[2]); g.rotation.y = GIRO; scene.add(g);
   const A = al ? { x: 7.80, y: 2.32, z: 5.0, mx: 7.72, my: 1.10, mz: 1.66, ancho: .74, alto: 1.28 } : { x: 7.98, y: 2.12, z: 4.7, mx: 7.80, my: 1.00, mz: 1.62, ancho: 1.42, alto: .80 }, B = al ? { x: 8.25, y: 1.90, z: 5.3, mx: 7.95, my: 1.02, mz: 1.66, ancho: .84, alto: 1.46 } : { x: 8.6, y: 1.72, z: 4.9, mx: 7.92, my: .98, mz: 1.66, ancho: 1.36, alto: .765 };
-  let F = null, fase = 'elige', k = 0, i = 0, pan = null, plg = null, t = 0, mano = false, mira = 0, lado = 0, vb = 0, hecho = false, tf = 0, son = 0, suelo0 = 0, cam01 = 0, H = cu.H; const sq = new Spring(1, 170, 10), giro = new Spring(0, 90, 10), lz = new Spring(0, 190, 10), pal = [v3(), v3()], tmp = v3();
+  let F = null, fase = 'elige', k = 0, i = 0, pan = null, plg = null, t = 0, mano = false, mira = 0, lado = 0, vb = 0, hecho = false, tf = 0, son = 0, suelo0 = 0, cam01 = 0, H = cu.H, meta = 0; const sq = new Spring(1, 170, 10), giro = new Spring(0, 90, 10), lz = new Spring(0, 190, 10), pal = [v3(), v3()], tmp = v3();
   function pon(d = 0) {
     if (pan) { releaseSprinkles?.(pan); pan.removeFromParent(); } plg?.quita(); const id = o.panes[i]; pan = new THREE.Group(); const m = makeBread(id); pan.add(m); m.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(m), s = c.getSize(tmp), e = min(1.22, .60 / max(s.x, .001), .44 / max(s.z, .001)), h = s.y * e; m.scale.multiplyScalar(e); const ce = c.getCenter(v3()).multiplyScalar(e); m.position.set(-ce.x, -c.min.y * e + .008, -ce.z); pan.traverse(x => { x.frustumCulled = false; });
     plg = pliego(s.x * e / 2 + .030, s.z * e / 2 + .030, h, firma); plg.pon(0); g.add(pan, plg.g); sq.v = .55; sq.t = 1; sq.kick(4); giro.v = d * .8; giro.t = 0; if (d) { sfx('pop', { pitch: .95 + random() * .2 }); burst('flour', CAJA[0], TAPA + .08, CAJA[2], 6, { tam: .16, spread: .4 }); }
   }
   const otro = (d) => { if (fase !== 'elige' || o.panes.length < 2) return; i = (i + d + o.panes.length) % o.panes.length; pon(d); P.act('nod'); };
-  const elige = () => { if (fase !== 'elige') return; fase = 'envuelve'; sfx('page'); P.say('talk', .8); asas([{ tx: 'Mantén y envuelve', te: 'E', fn() {}, baja: () => { mano = true; }, sube: () => { mano = false; } }], 'Mantén E para envolver el pan'); };
+  // Manteniendo se envuelve seguido; a toques, un pliegue por toque.
+  const agarra = () => { mano = true; meta = min(1, max(k, meta) + .17); };
+  const elige = () => { if (fase !== 'elige') return; fase = 'envuelve'; sfx('page'); P.say('talk', .8); asas([{ tx: 'Mantén y envuelve', te: 'E', fn() {}, baja: agarra, sube: () => { mano = false; } }], 'Mantén E para envolver el pan'); };
   const echa = () => { if (fase !== 'listo') return; fase = 'vuela'; tf = 0; sinAsas(); sfx('whoosh'); P.manosA = null; P.act('toss'); P.yawTo = .75; };
   ponte({
     nombre: 'saca', limpio: true, suelto: true, vivo: false, vista: { ...A, curva: .0092, cerrado: true, luz: [3, 4.6, 7.5], luzK: .24, sube: 0 }, entra: .55,
@@ -110,7 +112,7 @@ export function mandaPan(o) {
       F = f; F.vista.mezcla = 0; Object.assign(P, { x: CAJA[0], z: CAJA[2] - .66, yaw: 0, yawTo: 0, speed: 0 }); P.teleporta = true; P.goma = .75; cu.coge(); pon(); sfx('whoosh', { v: .4 });
       asas(o.panes.length > 1 ? [{ tx: 'Este', te: 'E', fn: elige }, { tx: 'Otro', te: 'Q', claro: 1, fn: () => otro(1) }] : [{ tx: 'Este', te: 'E', fn: elige }], 'Elige el pan que le vas a mandar a Hogaza');
     },
-    pulsa(F) { if (fase === 'elige') { if (F.dedo != null && F.px < innerWidth * .28) return otro(-1); if (F.dedo != null && F.px > innerWidth * .72) return otro(1); return F.t > .35 ? elige() : 0; } if (fase === 'listo') return echa(); mano = true; },
+    pulsa(F) { if (fase === 'elige') { if (F.dedo != null && F.px < innerWidth * .28) return otro(-1); if (F.dedo != null && F.px > innerWidth * .72) return otro(1); return F.t > .35 ? elige() : 0; } if (fase === 'listo') return echa(); if (fase === 'envuelve') agarra(); },
     suelta() { mano = false; },
     tecla(F, c) { if (fase === 'elige' && (c === 'a' || c === 'arrowleft')) { otro(-1); return true; } if (fase === 'elige' && (c === 'd' || c === 'arrowright')) { otro(1); return true; } return false; },
     paso(F, dt) {
@@ -118,7 +120,7 @@ export function mandaPan(o) {
       cam01 += ((fase === 'listo' || fase === 'vuela' || fase === 'ya' ? 1 : 0) - cam01) * (1 - exp(-dt * 4.2)); for (const c in A) F.vista[c] = lerp(A[c], B[c], cam01);
       if (pan) { pan.scale.set(2 - sq.v, sq.v, 2 - sq.v); pan.rotation.y = giro.v; }
       if (fase === 'envuelve') {
-        if (mano) { const a = k; k = min(1, k + dt / 1.55); for (const c of [.05, .16, .56, .67]) if (a < c && k >= c) { sfx('page', { pitch: .9 + c * .5 }); note(Math.round(c * 8), .06); } } else k = max(0, k - dt * .10); plg.pon(k); pan.visible = k < .97; lado = sin(k * PI * 2);
+        if (mano || k < meta) { const a = k; k = min(1, k + dt / 1.55); for (const c of [.05, .16, .56, .67]) if (a < c && k >= c) { sfx('page', { pitch: .9 + c * .5 }); note(Math.round(c * 8), .06); } } else k = max(0, k - dt * .10); plg.pon(k); pan.visible = k < .97; lado = sin(k * PI * 2);
         // Una mano por pico: primero los lados, después el de delante y el de detrás.
         const par = k < .50 ? [2, 0] : [1, 3]; for (const j of [0, 1]) { const p = plg.picos[par[j]].punta; pal[j].set(p.x * .92, max(.05, p.y + .035), p.z * .92).applyMatrix4(g.matrixWorld); if (par[j] === 3) pal[j].z -= .02; H[1 - j].lerp(pal[j], 1 - exp(-dt * 16)); }
         if (k >= 1) { fase = 'ata'; tf = 0; mano = false; sinAsas(); pan.visible = false; sfx('whoosh', { pitch: 1.4 }); }

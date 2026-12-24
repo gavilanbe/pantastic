@@ -348,7 +348,7 @@ const pruebas={
 const args=process.argv.slice(2),par=Number(args.find(a=>a.startsWith('--par='))?.slice(6)||5);
 const semilla=Number(args.find(a=>a.startsWith('--semilla='))?.slice(10)||7);
 const nombres=args.filter(a=>!a.startsWith('--')),cola=(nombres.length?nombres:Object.keys(pruebas)).map(n=>{assert.ok(pruebas[n],'No existe el recorrido '+n);return n;});
-const port=6001+Math.floor(Math.random()*500),t0=Date.now(),fallos=[];
+const port=7001+Math.floor(Math.random()*90)*8,t0=Date.now(),fallos=[];
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve.mjs',import.meta.url)),String(port)]);
 const abiertos=[];
 try {
@@ -369,6 +369,8 @@ try {
     const step=t=>p.evaluate(t=>game.step(t),t);
     const position=()=>p.evaluate(()=>[game.pan.x,game.pan.z]);
     const press=async k=>{await p.keyboard.press(k);await step(.05);};
+    // El aviso de cambio de tamaño llega después: sin esperarlo, el paso siguiente aún mide la ventana vieja.
+    const talla=p.setViewportSize.bind(p);p.setViewportSize=async v=>{await talla(v);await p.evaluate(({width,height})=>new Promise(r=>{let n=0;const f=()=>innerWidth===width&&innerHeight===height&&++n>2||n>60?r():requestAnimationFrame(f);f();}),v);};
     // Una comprobación puede devolver un texto: es el motivo del fallo.
     const check=async(what,fn)=>{const r=await p.evaluate(`(async()=>{const r=await (${fn})();return typeof r==='string'?{motivo:r}:!!r;})()`);assert.ok(r===true,what+' · '+(r?.motivo||(await position()).join(',')));hechos.push(what);};
     try{

@@ -3419,7 +3419,7 @@ function connectGame(){
     else portada();
   }
   // API de pruebas
-  window.game = { scene, faena, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
+  window.game = { scene, faena, saveMid, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
     ready: true, siete: () => siete({ pan, S }), reabuela: () => ponAbuela(S, R), resaca: () => ponSaca(S, R), cartaDeHoy: () => cartaDeHoy(S), primeraManana, openMail, asomaMigas, portada: () => { mode = 'title'; return portada(); }, get PORTADA() { return PORTADA; }, get S() { return S; }, get R() { return R; }, get mode() { return mode; }, get K() { return K; }, pan, W, ui, cam,
     step(sec, h = 1 / 30) { for (let t = 0; t < sec; t += h) { frame(h); moverCapa(h); } drawTime = 0; drawFrame(); }, capa, get EN() { return EN; }, get RIN() { return RIN; }, get MADRE() { return MADRE; },
     tp(x, z, yaw) { nav.cancel(); pan.goto = null; pan.x = x; pan.z = z; if (yaw != null) pan.yaw = pan.yawTo = yaw; frame.snap = true; },

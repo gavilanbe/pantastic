@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
-const port=process.argv[2]||String(6200+Math.floor(Math.random()*500));
+const port=process.argv[2]||String(7100+Math.floor(Math.random()*500));
 const server=process.argv[2]?null:spawn(process.execPath,[fileURLToPath(new URL('./serve.mjs',import.meta.url)),port]);
 const cache=process.env.HOME+'/Library/Caches/ms-playwright';
 const exe=fs.existsSync(cache)?fs.readdirSync(cache).filter(x=>x.startsWith('chromium_headless_shell-')).sort()

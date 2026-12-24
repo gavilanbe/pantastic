@@ -127,14 +127,6 @@ function tex() {
     for (let i = 0; i < 26; i++) for (let j = 0; j < 4; j++) { const x = i * 40 + (j % 2) * 20 - 20, y = y0 + j * 39; g.fillStyle = ['#9fc4e8', '#fffaf0', '#8fb8e0', '#fffaf0'][(i + j * 2) % 4]; g.fillRect(x, y, 38, 37); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + 3, y + 3, 32, 5); }
     g.fillStyle = '#f2b84b'; g.fillRect(0, y0 - 14, w, 16); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, y0 - 14, w, 4);
   });
-  T.brick = canvasTex(512, 256, (g, w, h) => {
-    const r = rnd(8); g.fillStyle = '#e9d9c2'; g.fillRect(0, 0, w, h);
-    for (let j = 0; j < 8; j++) for (let i = -1; i < 9; i++) {
-      g.fillStyle = ['#d98a5f', '#cf7c52', '#e29a70', '#c8734c', '#dd9068'][Math.floor(r() * 5)];
-      g.beginPath(); g.roundRect(i * 64 + (j % 2) * 32 + 3, j * 32 + 3, 58, 26, 6); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(i * 64 + (j % 2) * 32 + 7, j * 32 + 5, 50, 4);
-    }
-  }, { repeat: [2, 1] });
   T.roof = canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#d9714e'; g.fillRect(0, 0, w, h);
     for (let j = 0; j < 9; j++) for (let i = -1; i < 9; i++) {
