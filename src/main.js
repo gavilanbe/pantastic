@@ -1,4 +1,4 @@
-import { pide } from './prensa.js';
+import { adelanto, pide } from './prensa.js';
 import { capa } from './capa.js';
 import { montarCelebra, sinCelebrar, nivel, renombre, propinazo, sacada, entregado, detalle, granFiesta } from './celebra.js';
 import { caja as abreCaja, granDia, hojaDelDia } from './cierre.js';
@@ -3572,7 +3572,7 @@ function connectGame(){
     else portada();
   }
   // API de pruebas
-  window.game = { scene, faena, saveMid, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, toma: rueda, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
+  window.game = { scene, faena, saveMid, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
     cabeMueble, vistaRato: (id, desde) => vistaDe({ id, g: W.home.fur[id], W, libre: libreEnCasa }, desde),
     rito: enRito, armario: enArmario, hogar: enCasa, haz: n => haz(pan, n), estando, planEnCasa: n => ponPlan(pan, { pan, R, libre: libreEnCasa, fur: W.home.fur }, n),
     /** Dormir ya, según haya ido el día. */
@@ -3602,7 +3602,7 @@ function connectGame(){
   window.game.limpio = limpio;
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:
-  TEST&&Q.has('generate')?null:pide('./src/previews.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  TEST&&Q.has('generate')?null:adelanto('previews').then(r=>r||pide('./src/previews.json')).then(r=>r.ok?r.json():null).catch(()=>null);
 const typeReady=Promise.allSettled([document.fonts.load('800 20px "Baloo 2"'),document.fonts.load('20px "Patrick Hand"')]);
 Promise.all([previews,TEST&&Q.has('generate')?portraitReady:null,Promise.race([typeReady,new Promise(r=>setTimeout(r,2500))])])
   .then(([art])=>boot(art))

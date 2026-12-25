@@ -80,11 +80,19 @@ export async function pide(url, veces = 4) {
     await new Promise(s => setTimeout(s, 250 * i * i));
   }
 }
+/** Dónde está un libro. En la web publicada (tools/web.mjs) lleva su huella, para que nadie abra uno viejo con el código nuevo. */
+const HUELLAS = typeof __PANTASTIC_HUELLAS__ === 'undefined' ? {} : __PANTASTIC_HUELLAS__;
+export const donde = (nombre) => new URL('./' + nombre + '.bin' + (HUELLAS[nombre] ? '?v=' + HUELLAS[nombre] : ''), import.meta.url);
+/** Lo que la página pidió nada más abrirse, antes de tener el motor (tools/precarga.mjs). Se recoge una vez; si no llegó bien, nada. */
+export async function adelanto(nombre) {
+  const A = globalThis.__ADELANTO__, p = A?.[nombre]; if (!p) return null;
+  delete A[nombre]; const r = await p; return r?.ok ? r : null;
+}
 /** Trae un libro de su archivo, o de dentro de la página si va empaquetado. */
 export async function traer(nombre) {
   const dentro = globalThis.__LIBROS__?.[nombre];
   if (dentro) return Uint8Array.from(atob(dentro), c => c.charCodeAt(0)).buffer;
-  const r = await pide(new URL('./' + nombre + '.bin', import.meta.url));
+  const r = await adelanto(nombre) || await pide(donde(nombre));
   if (!r.ok) throw new Error('No llega ' + nombre + ': ' + r.status);
   return r.arrayBuffer();
 }

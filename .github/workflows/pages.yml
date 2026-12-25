@@ -21,18 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm ci --omit=dev
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
       - name: Assemble site
-        run: |
-          mkdir -p _site/node_modules/three/examples
-          cp index.html _site/
-          cp -r src _site/src
-          cp -r fonts _site/fonts
-          cp -r snd _site/snd
-          cp escucha.html _site/
-          cp -r node_modules/three/build _site/node_modules/three/build
-          cp -r node_modules/three/examples/jsm _site/node_modules/three/examples/jsm
-          touch _site/.nojekyll
+        run: node tools/web.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

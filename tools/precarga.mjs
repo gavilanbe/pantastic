@@ -17,12 +17,13 @@ while(fila.length){const f=fila.shift(),t=sin(fs.readFileSync(path.join(raiz,f),
   // Los libros que se abren al cargar el módulo, no los que esperan a que se llegue a su zona.
   for(const m of t.matchAll(/^(?!.*=>.*(?:libro|traer)\().*await (?:libro|traer)\('([\w]+)'\)/gm))libros.add(m[1]);
   for(const m of t.matchAll(/^(?:const|let)[^\n]*?= *await Promise\.all\(\[([^\]]*)\]\.map\(libro\)/gm))for(const q of m[1].matchAll(/'(\w+)'/g))libros.add(q[1]);
-  for(const m of t.matchAll(/new URL\('\.\/(\w+)\.bin',\s*import\.meta\.url\)/g))libros.add(m[1]);
+  for(const m of t.matchAll(/pide\(donde\('(\w+)'\)\)/g))libros.add(m[1]);
 }
 libros.add('lejos');
 const js=[...vistos].filter(f=>f!=='src/main.js'),orden=[...js.filter(f=>f.includes('three/build')),'src/main.js',...js.filter(f=>!f.includes('three/build'))];
 for(const l of libros)if(!fs.existsSync(path.join(raiz,'src',l+'.bin')))throw Error('No está el libro '+l);
-const lineas=[A,...[...libros].map(l=>`<link rel="preload" as="fetch" crossorigin href="src/${l}.bin">`),'<link rel="preload" as="fetch" crossorigin href="src/previews.json">',...orden.map(f=>`<link rel="modulepreload" href="${f}">`),Z];
+// Los libros se piden con fetch y los recoge `adelanto()` (src/prensa.js): con <link rel=preload as=fetch> Safari no los reconoce y los baja dos veces.
+const lineas=[A,`<script>__ADELANTO__=Object.fromEntries(${JSON.stringify([...[...libros].map(l=>`src/${l}.bin`),'src/previews.json'])}.map(u=>[u.match(/(\\w+)\\.(bin|json)/)[1],fetch(u,{priority:'low'}).catch(()=>null)]))</script>`,...orden.map(f=>`<link rel="modulepreload" href="${f}">`),Z];
 const era=fs.readFileSync(pag,'utf8'),i=era.indexOf(A),j=era.indexOf(Z),sale=i<0?era.replace('</head>',lineas.join('\n')+'\n</head>'):era.slice(0,i)+lineas.join('\n')+era.slice(j+Z.length);
 if(process.argv.includes('--mira')){if(sale!==era){console.error('La precarga de index.html no está al día: node tools/precarga.mjs');process.exit(1);}console.log('Precarga al día');}
 else{fs.writeFileSync(pag,sale);console.log(`${orden.length} módulos y ${libros.size} libros: ${[...libros].join(' ')}`);}

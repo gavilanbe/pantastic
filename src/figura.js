@@ -1,7 +1,7 @@
 // Figuras de mazapán: una malla por cuerpo, con esqueleto, colores por capa
 // y la cara dibujada en el sombreador. Se esculpen en tools/mazapan.
 import { THREE, patch } from './gfx.js';
-import { hincha, pide } from './prensa.js';
+import { adelanto, donde, hincha, pide } from './prensa.js';
 
 export const RANURAS = ['piel', 'pelo', 'camiseta', 'peto', 'delantal', 'acento', 'zapato', 'suela', 'metal', 'oscuro', 'pan', 'oreja', 'extra', 'extra2', 'cuero', 'blanco'];
 const NUM = Object.fromEntries(RANURAS.map((r, i) => [r, i]));
@@ -10,7 +10,7 @@ export const TEJIDO = { liso: 0, raya: 1, punto: 2, cuadros: 3, rombos: 4, vaque
 
 async function traer() {
   if (globalThis.__FIGURAS__) return Uint8Array.from(atob(globalThis.__FIGURAS__), c => c.charCodeAt(0)).buffer;
-  const r = await pide(new URL('./figuras.bin', import.meta.url));
+  const r = await adelanto('figuras') || await pide(donde('figuras'));
   if (!r.ok) throw new Error('No llegan las figuras: ' + r.status);
   return r.arrayBuffer();
 }

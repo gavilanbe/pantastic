@@ -49,7 +49,9 @@ export async function masasChecks(o){
     if(n<20)return id+' no vuelca';if(toca>.07)return id+' '+ya+' se mete en la cara '+toca.toFixed(3);if(sale>.012)return id+' '+ya+' se sale '+sale.toFixed(3);k.cierra();document.body.classList.remove('kneading');await A.corre(()=>false,8);}return true;});
   await check('Cerrarla a la fuerza lo devuelve todo a su sitio',async()=>{const g=game;A.vacia();g.amasa('barra');await A.corre(()=>g.K?.chef?.fase==='lista',300);A.tecla('keydown');g.step(.3);A.tecla('keyup');g.K.chef.cierra();document.body.classList.remove('kneading');const P=g.pan;return !P.manosA&&!P.guion&&!g.cam.libre&&!P.peana&&!document.querySelector('#hands')&&g.W.trasera.visible;});
   await abre(o);const mem=()=>p.evaluate(async()=>{const {renderer:r}=await import('./src/gfx.js');game.step(.1);return [r.info.memory.geometries,r.info.memory.textures];});
-  for(let i=0;i<2;i++)for(const id of ['trenza','coca','margarita'])await juega(p,id);const m0=await mem();for(let i=0;i<2;i++)for(const id of ['trenza','coca','margarita'])await juega(p,id);const m1=await mem();assert.ok(m1[0]-m0[0]<=4&&m1[1]-m0[1]<=4,'Amasar no deja rastro en la memoria: '+m0+' → '+m1);
+  const seis=async()=>{for(let i=0;i<2;i++)for(const id of ['trenza','coca','margarita'])await juega(p,id);return mem();};
+  // El pueblo también estrena cosas mientras tanto (los lotes de la calle llegan a los pocos segundos): si es un rastro de amasar, crece en todas las rondas.
+  let m0=await seis(),m1;for(let v=0;v<4;v++){m1=await seis();if(m1[0]-m0[0]<=4&&m1[1]-m0[1]<=4)break;if(v<3)m0=m1;}assert.ok(m1[0]-m0[0]<=4&&m1[1]-m0[1]<=4,'Amasar no deja rastro en la memoria: '+m0+' → '+m1);
 }
 
 /** La masa tiene días: lo que le pasa, las manías de Pan mientras espera, el pan que vuela y el filo. */

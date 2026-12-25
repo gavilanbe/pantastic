@@ -148,6 +148,7 @@ Con Node.js 20:
 npm ci
 npm start          # http://127.0.0.1:5183
 npm run build      # dist/Pantastic.html, todo en un archivo y sin conexión
+npm run web        # _site/, lo mismo que se publica: los módulos en un archivo y los estilos dentro de la página
 npx playwright install chromium
 npm test           # todos los recorridos; «npm test -- horno fiesta» para unos pocos
 npm test -- tirones firmadedo trigal tarros continuidad
@@ -172,6 +173,6 @@ Al tocar una escultura: `node tools/mazapan/hornear-pueblo.mjs --solo=pieza` par
 
 Al añadir o quitar un módulo o un libro `.bin`: `node tools/precarga.mjs`, que apunta en `index.html` todo lo que hay que pedir de una vez para arrancar.
 
-`main` se publica solo en GitHub Pages.
+`main` se publica solo en GitHub Pages, y lo que se publica es `npm run web`: en vez de cuatrocientos archivos al arrancar, menos de treinta. Cada uno lleva su huella en la dirección, así que quien vuelve no mezcla una edición con otra. Si alguno no llega, la página lo vuelve a pedir sola antes de decir que el horno no enciende.
 
 Hecho con Claude Code.

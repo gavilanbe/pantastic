@@ -24,21 +24,7 @@
 <link rel="stylesheet" href="src/viste.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <!-- precarga: node tools/precarga.mjs -->
-<link rel="preload" as="fetch" crossorigin href="src/cosas.bin">
-<link rel="preload" as="fetch" crossorigin href="src/pueblo.bin">
-<link rel="preload" as="fetch" crossorigin href="src/obras.bin">
-<link rel="preload" as="fetch" crossorigin href="src/cosecha.bin">
-<link rel="preload" as="fetch" crossorigin href="src/masas.bin">
-<link rel="preload" as="fetch" crossorigin href="src/gentio.bin">
-<link rel="preload" as="fetch" crossorigin href="src/letras.bin">
-<link rel="preload" as="fetch" crossorigin href="src/papeleria.bin">
-<link rel="preload" as="fetch" crossorigin href="src/calle3.bin">
-<link rel="preload" as="fetch" crossorigin href="src/lejos.bin">
-<link rel="preload" as="fetch" crossorigin href="src/trastos.bin">
-<link rel="preload" as="fetch" crossorigin href="src/nave.bin">
-<link rel="preload" as="fetch" crossorigin href="src/siluetas.bin">
-<link rel="preload" as="fetch" crossorigin href="src/figuras.bin">
-<link rel="preload" as="fetch" crossorigin href="src/previews.json">
+<script>__ADELANTO__=Object.fromEntries(["src/cosas.bin","src/pueblo.bin","src/obras.bin","src/cosecha.bin","src/masas.bin","src/gentio.bin","src/letras.bin","src/papeleria.bin","src/calle3.bin","src/lejos.bin","src/trastos.bin","src/nave.bin","src/siluetas.bin","src/figuras.bin","src/previews.json"].map(u=>[u.match(/(\w+)\.(bin|json)/)[1],fetch(u,{priority:'low'}).catch(()=>null)]))</script>
 <link rel="modulepreload" href="node_modules/three/build/three.module.js">
 <link rel="modulepreload" href="node_modules/three/build/three.core.js">
 <link rel="modulepreload" href="src/main.js">

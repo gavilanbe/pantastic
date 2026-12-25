@@ -5,6 +5,7 @@
   "main": "src/main.js",
   "scripts": {
     "build": "node tools/build.mjs",
+    "web": "node tools/web.mjs",
     "start": "node tools/serve.mjs",
     "test": "node tools/workshop.mjs",
     "perf": "node tools/perf.mjs",
