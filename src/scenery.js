@@ -415,6 +415,8 @@ export function batchVillage(scene, renderer, zones) {
   };
   return add;
 }
+/** Cómo guarda sus números un molde. Los del libro y los hechos a mano no los guardan igual, y en un lote solo caben iguales. */
+const cuno = g => ['position', 'normal', 'aCol', 'aDat'].map(n => { const a = g.attributes[n]; return a ? a.itemSize + (a.normalized ? 'n' : '') : ''; }).join();
 // Cada pieza móvil conserva su sitio en el árbol, sus controles y sus
 // materiales. En la pasada de dibujo se agrupan solo las hojas compatibles.
 function collectMobile(o, grupos, taken) {
@@ -430,7 +432,7 @@ function collectMobile(o, grupos, taken) {
   const pieza = !!m.userData.pieza;
   if (pieza ? !g.attributes.aDat || !g.attributes.aCol || !m.customProgramCacheKey().startsWith('pz')
             : !m.customProgramCacheKey().startsWith('ps')) return;
-  const k = [pieza ? m.id : 'liso', +o.castShadow, +o.receiveShadow,
+  const k = [pieza ? m.id : 'liso', cuno(g), +o.castShadow, +o.receiveShadow,
     !!m.userData.crudo, !!m.userData.finish.post].join('/');
   if (!grupos.has(k)) grupos.set(k, []);
   grupos.get(k).push(o);

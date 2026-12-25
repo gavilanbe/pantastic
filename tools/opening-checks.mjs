@@ -16,7 +16,7 @@ export async function openingChecks(browser,url){
       await route.continue();
     });
     await page.goto(url,{waitUntil:'commit'});
-    await page.waitForSelector('#boot .boveda');
+    await page.waitForSelector('#boot[data-horno] .boveda');
     await check('El horno se ve antes de que llegue el motor, y sin partidas está frío',()=>
       !window.game&&document.querySelector('#boot').dataset.horno==='vela'&&getComputedStyle(document.querySelector('.boveda')).backgroundImage.includes('vela-h')&&
       document.querySelectorAll('#boot [id]').length===new Set([...document.querySelectorAll('#boot [id]')].map(e=>e.id)).size);
@@ -45,6 +45,17 @@ export async function openingChecks(browser,url){
       return game.ready&&game.mode==='title'&&window.milestones.join()==='0,1,2,3,4,5,6,7'&&
         stages.length===7&&stages.at(-1).name==='opening-ready';
     });
+    // Un archivo que el servidor niega una vez no apaga el horno; si lo niega siempre, se dice y se ofrece volver.
+    let negadas=0,cuantas=3;
+    await page.route('**/src/brazada.js',route=>negadas++<cuantas?route.fulfill({status:503,body:''}):route.continue());
+    await page.reload();
+    await page.waitForFunction(()=>window.game?.PORTADA,null,{timeout:40000});
+    await check('Si un archivo tropieza al cargar, el horno se enciende igual',()=>game.ready&&!sessionStorage.getItem('pantastic-arranque'));
+    cuantas=Infinity;await page.reload();
+    await page.waitForSelector('#boot[data-state=failed] button',{timeout:20000});
+    await check('Si no llega nunca, lo dice y deja volver a intentarlo',()=>document.querySelector('#kiln-label').innerText==='El horno no enciende');
+    cuantas=0;await page.click('#boot button');
+    await page.waitForFunction(()=>window.game?.PORTADA,null,{timeout:40000});
     // Forzar una sola pérdida del contexto en un perfil desechable.
     await page.addInitScript(()=>{
       if(sessionStorage.getItem('tried'))return;

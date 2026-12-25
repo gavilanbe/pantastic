@@ -72,11 +72,19 @@ export async function hincha(buf) {
   }
   return out;
 }
+/** Pide un archivo y, si el servidor tropieza (un 503 suelto entre tantos, la red que se va un momento), lo vuelve a pedir. */
+export async function pide(url, veces = 4) {
+  for (let i = 1; ; i++) {
+    const r = await fetch(url).catch(e => { if (i >= veces) throw e; });
+    if (r && (r.ok || i >= veces || r.status === 404)) return r;
+    await new Promise(s => setTimeout(s, 250 * i * i));
+  }
+}
 /** Trae un libro de su archivo, o de dentro de la página si va empaquetado. */
 export async function traer(nombre) {
   const dentro = globalThis.__LIBROS__?.[nombre];
   if (dentro) return Uint8Array.from(atob(dentro), c => c.charCodeAt(0)).buffer;
-  const r = await fetch(new URL('./' + nombre + '.bin', import.meta.url));
+  const r = await pide(new URL('./' + nombre + '.bin', import.meta.url));
   if (!r.ok) throw new Error('No llega ' + nombre + ': ' + r.status);
   return r.arrayBuffer();
 }

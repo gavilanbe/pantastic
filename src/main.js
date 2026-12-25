@@ -1,3 +1,4 @@
+import { pide } from './prensa.js';
 import { capa } from './capa.js';
 import { montarCelebra, sinCelebrar, nivel, renombre, propinazo, sacada, entregado, detalle, granFiesta } from './celebra.js';
 import { caja as abreCaja, granDia, hojaDelDia } from './cierre.js';
@@ -3601,7 +3602,7 @@ function connectGame(){
   window.game.limpio = limpio;
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:
-  TEST&&Q.has('generate')?null:fetch('./src/previews.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  TEST&&Q.has('generate')?null:pide('./src/previews.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const typeReady=Promise.allSettled([document.fonts.load('800 20px "Baloo 2"'),document.fonts.load('20px "Patrick Hand"')]);
 Promise.all([previews,TEST&&Q.has('generate')?portraitReady:null,Promise.race([typeReady,new Promise(r=>setTimeout(r,2500))])])
   .then(([art])=>boot(art))
