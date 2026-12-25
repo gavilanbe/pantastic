@@ -76,7 +76,7 @@ try{
         F.pasea({x:-1});game.step(1.5);
       }
       if(name==='masa'){
-        game.tp(0,-4);game.startKnead('barra');game.step(1.2);
+        game.tp(0,-4);game.startKnead('barra');for(let i=0;i<50&&game.K?.chef.fase!=='lista';i++)game.step(.1);
         // El gesto empieza en el lienzo. #hands solo recibe los botones superpuestos.
         const area=r.domElement;
         area.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:640,clientY:360,pointerId:1}));

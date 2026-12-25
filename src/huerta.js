@@ -1,6 +1,6 @@
 // La huerta de la abuela: tres bancales en ladera, el agua que baja del botijo y
 // quien vive allí. Aquí se levanta y se mueve; sembrar, regar y cosechar va en vida.js.
-import { THREE, G, mat, mesh, group, canvasTex, rnd, Spring, clamp, lerp, burst, light } from './gfx.js';
+import { THREE, G, mat, pisado, mesh, group, canvasTex, rnd, Spring, clamp, lerp, burst, light } from './gfx.js';
 import { pieza, siembra, materia } from './pueblo.js';
 import { rotuloFijo } from './masa.js';
 import { makeItem } from './items.js';
@@ -23,6 +23,8 @@ export function mustia(h, k, i, o = {}) { const s = i % 2 ? -1 : 1; h.rotation.s
 /** Una losa de prado: la cara de arriba en `y`, de z0 (el frente) a z1. */
 function prado(H, M, y, z0, z1) {
   const d = z0 - z1, g = G.zbox(80, .9, d, 1, ceil(d)).clone(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, u.getY(i) * d / 56);
+  // El frente mira un poco arriba: es un labio de hierba, coge luz por el canto y la nieve lo dobla.
+  const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getZ(i) > .5) N.setXYZ(i, 0, .8, .6);
   mesh(g, M, { parent: H, p: [0, y - .45, (z0 + z1) / 2], cast: false });
 }
 /** Un tramo de camino que no va recto: de a hasta b, con el ancho y el pulso de quien lo ha pisado. */
@@ -38,7 +40,7 @@ function senda(H, y, [x0, x1, z0, z1], tramos, sem) {
     // Matitas en la orilla: tres hojas cada una, hacia arriba y un poco abiertas.
     g.globalCompositeOperation = 'source-over'; const dentro = (x, z, m) => T.some(t => t.some(([a, b, w]) => hypot(x - a, z - b) < w / 2 - m)); for (const t of T) for (let i = 1; i < t.length; i++) for (const s of [-1, 1]) { if (r() > .62) continue; const [a, b] = [t[i - 1], t[i]], L = hypot(b[0] - a[0], b[1] - a[1]) || 1, w = b[2] / 2 - .015 + (r() - .5) * .05, x = b[0] - (b[1] - a[1]) / L * s * w, z = b[1] + (b[0] - a[0]) / L * s * w; if (dentro(x, z, .06)) continue; const h = 7 + r() * 8; for (let q = 0; q < 3; q++) { const o = (q - 1) * (.42 + r() * .2), lx = sin(o) * h, lz = -cos(o) * h * (q === 1 ? 1.15 : .85); g.fillStyle = ['#78b452', '#95cf66', '#86c25b'][(i + q) % 3]; g.beginPath(); g.moveTo(X(x) - 1.7, Z(z)); g.quadraticCurveTo(X(x) + lx * .3 - 1.6, Z(z) + lz * .6, X(x) + lx, Z(z) + lz); g.quadraticCurveTo(X(x) + lx * .5 + 2, Z(z) + lz * .4, X(x) + 1.7, Z(z)); g.fill(); } }
   });
-  tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; const m = mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0, 1, max(2, ceil((z1 - z0) * 2))), mat('#ffffff', { map: tx, rough: 1, rim: 0, transparent: true, nocache: true }), { parent: H, p: [(x0 + x1) / 2, y + .010, (z0 + z1) / 2], r: [-PI / 2, 0, 0], cast: false }); m.material.depthWrite = false; m.renderOrder = 1; return m;
+  tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; const m = mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0, 1, max(2, ceil((z1 - z0) * 2))), pisado(mat('#ffffff', { map: tx, rough: 1, rim: 0, transparent: true, nocache: true })), { parent: H, p: [(x0 + x1) / 2, y + .010, (z0 + z1) / 2], r: [-PI / 2, 0, 0], cast: false }); m.material.depthWrite = false; m.renderOrder = 1; return m;
 }
 
 // ---------- sobres ----------
@@ -145,7 +147,7 @@ export function hazHuerta(W, o) {
   // El espantapájaros y sus amigos los pájaros.
   { const s = U.espanta = group({ parent: H, p: [5.35, NIVEL[0], -3.42], r: [0, -.42, 0], s: 1.24 }); pieza('espantapan', { parent: s }); W.scarfMat = materia('bufanda'); pieza('bufanda', { parent: s, rol: 'bufanda' }); ob(5.05, -3.72, 5.65, -3.12); }
   const E = U.espanta, posa = (x, y, z) => { const p = new V3(x, y, z).multiplyScalar(1.24).applyAxisAngle(new V3(0, 1, 0), -.42); return [p.x + 5.35, p.y + NIVEL[0], p.z - 3.42]; }; U.perchas = [posa(-.47, 1.10, .03), posa(.50, 1.11, .03), posa(.0, 1.76, .02), [-3.6, ALBARDA, -4.80], [2.7, ALBARDA, -4.80], [3.9, ALBARDA, -4.82], [-6.95, .86, 3.4], [6.95, .86, 3.4]];
-  U.pajaros = bandada(H, U.perchas, 3);
+  U.pajaros = bandada(U.aves = group({ parent: H }), U.perchas, 3); // el grupo cuelga de W: si no, packScenery los suelda al espantapájaros
   // La colmena, y sus tarros al pie.
   W.hive = group({ parent: H, p: [5.38, 0, .92], r: [0, -.18, 0] }); pieza('colmenah', { parent: W.hive, s: 1.08 }); W.hiveJars = []; for (let i = 0; i < 6; i++) { const j = pieza('mielita', { rol: 'fresco', s: .62 }); j.position.set(-.92 + (i % 3) * .27, 0, .62 + Math.floor(i / 3) * .27); j.visible = false; W.hive.add(j); W.hiveJars.push(j); } W.bees = [0, 1, 2, 3, 4, 5].map(() => abeja(H)); W.bees.forEach((b, i) => { b.f = i * 1.7; b.va = 0; b.g.position.set(5.4, 1, .9); }); U.colmena = [4.8, .40, 5.95, 1.50]; ob(...U.colmena);
   // La carretilla con los sacos de abono que queden.
@@ -212,7 +214,7 @@ export function pasoHuerta(W, dt, t, o) {
   // Campanas: se levantan solas cuando te arrimas a su molde.
   if (W.greenhouse.visible) U.campanas.forEach((c, i) => { const ab = o.ocupa === W.plots[i] || hypot(px - c.x, pz - c.z) < 1.30; if (ab !== c.ab) { c.ab = ab; if (o.sfx) o.sfx('glass', { v: .16, pitch: ab ? 1.3 : 1 }); } c.s.t = ab ? 1 : 0; c.s.step(d); c.g.rotation.x = -1.28 * c.s.v; });
   // Abejas: de la colmena a lo que esté en flor y vuelta.
-  const hay = W.hive.visible && !o.noche && !o.lluvia, flor = W.plots.filter((p, i) => o.plots?.[i]?.r && p.g.parent.visible); W.bees.forEach((b, i) => { b.g.visible = hay; if (!hay) return; b.va -= dt; if (b.va < 0) { b.va = 4 + random() * 5; const f = random() < .55 && flor.length ? flor[(random() * flor.length) | 0] : null; b.a = f ? [f.x - HX, f.y + .85, f.z - HZ + .1] : [5.38, .95 + random() * .5, 1.45]; } const q = b.g.position, f = b.f + t * (2 + i * .2), X = b.a[0] + sin(f) * .34, Y = b.a[1] + sin(f * 2.1) * .13, Z = b.a[2] + cos(f * .9) * .28, dx = X - q.x, dy = Y - q.y, dz = Z - q.z, l = hypot(dx, dy, dz) || 1, s = min(l, dt * (1.0 + min(1.6, l))); q.x += dx / l * s; q.y += dy / l * s; q.z += dz / l * s; b.g.rotation.y = atan2(dx, dz); b.al.rotation.z = sin(t * 60 + i) * .5; });
+  const hay = W.hive.visible && !o.noche && !o.lluvia, flor = W.plots.filter((p, i) => o.plots?.[i]?.r && p.g.parent.visible); W.bees.forEach((b, i) => { if (b.manda) return; b.g.visible = hay; if (!hay) return; b.va -= dt; if (b.va < 0) { b.va = 4 + random() * 5; const f = random() < .55 && flor.length ? flor[(random() * flor.length) | 0] : null; b.a = f ? [f.x - HX, f.y + .85, f.z - HZ + .1] : [5.38, .95 + random() * .5, 1.45]; } const q = b.g.position, f = b.f + t * (2 + i * .2), X = b.a[0] + sin(f) * .34, Y = b.a[1] + sin(f * 2.1) * .13, Z = b.a[2] + cos(f * .9) * .28, dx = X - q.x, dy = Y - q.y, dz = Z - q.z, l = hypot(dx, dy, dz) || 1, s = min(l, dt * (1.0 + min(1.6, l))); q.x += dx / l * s; q.y += dy / l * s; q.z += dz / l * s; b.g.rotation.y = atan2(dx, dz); b.al.rotation.z = sin(t * 60 + i) * .5; });
   // Los gorriones no le tienen ningún miedo al espantapájaros.
   U.pajaros(dt, t, { px, pz, fuera: o.noche || o.lluvia, sfx: o.sfx });
   pasoCaracola(U, d, t, o, px, pz);

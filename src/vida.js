@@ -1,7 +1,9 @@
 import { pesca } from './pesca.js';
 // La vida en Migas fuera del obrador: huerta, monte, río, zurrón, regalos, calendario, feria y almanaque.
 import { sangra } from './miel.js';
-import { riega, arranca, hunde } from './bancal.js';
+import { arranca } from './cosechar.js';
+import { riega } from './regar.js';
+import { hunde } from './sembrar.js';
 import { SECO, MOJADO, muestra, carteles, abono, monton, zarcillos, cargaCaracola, enCaracola } from './huerta.js';
 import { saludo } from './caracola.js';
 import { regalo } from './regalo.js';
@@ -12,16 +14,21 @@ import { temaDe, rival } from './temas.js';
 import { GUISOS, GUISO_ORDER } from './guisos.js';
 import { ocupada } from './faena.js';
 import { craftMark, craftLine } from './stars.js';
+import { fg } from './libreta.js';
+import { marca, estampa } from './notas.js';
 import { scene, burst, toScreen, rnd } from './gfx.js';
 import { W, collide } from './world.js';
 import { makeChar, updateChar } from './chars.js';
 import { makePlant, makeForage } from './items.js';
-import { ui, coin, ICON, XI, $ } from './ui.js';
-import { sfx, note, blip } from './audio.js';
+import { ui, coin, XI } from './ui.js';
+import { sfx } from './audio.js';
+import { capa } from './capa.js';
+import { detalle } from './celebra.js';
 import { ITEMS, ITEM_ORDER, CROPS, CROP_ORDER, seLlevan, FORAGE, FISH, TASTE, BDAY, WEEK_EV, TRASTO_LOOK, ALM, ALM_ORDER, ALM_ORO, CARTA_ALM, OFICIOS, OFI_AT, RIBBON, NEIGH, NEIGH_ORDER, BREADS, SEASONS, DIAS, ING } from './data.js';
+import { enlaza } from './comarca.js';
 
 let c = null, trasto = null;
-const SE_N = ['primavera', 'verano', 'otoño', 'invierno'], SE_C = ['#f29ab0', '#f2b84b', '#d9714e', '#8fc3ea'];
+const SE_N = ['primavera', 'verano', 'otoño', 'invierno'];
 export const ii = (id) => `<img src="${XI.item[id]}" alt="">`;
 const seIdx = (day = c.S.day) => Math.floor(((day - 1) % 28) / 7);
 const yday = (day = c.S.day) => ((day - 1) % 28) + 1;
@@ -30,7 +37,7 @@ export const bagIds = () => ITEM_ORDER.filter(id => bagN(id) > 0);
 export function give(id, n = 1) { const first = !Object.keys(c.S.seen).length; c.S.bag[id] = bagN(id) + n; c.S.seen[id] = true; if (first && c.R) setTimeout(() => ui.toast(`${ii(id)} Al zurrón (libreta, L): se regala a los vecinos, se vende en la fonda, se enseña en la feria o va a la masa`, 'good'), 1700); }
 export function take(id, n = 1) { c.S.bag[id] = bagN(id) - n; if (c.S.bag[id] <= 0) delete c.S.bag[id]; }
 export const ofLvl = (k) => { const x = c.S.xp[k] || 0; let l = 0; OFI_AT.forEach((a, i) => { if (x >= a) l = i; }); return l + 1; };
-export function xp(k, n) { const l0 = ofLvl(k); c.S.xp[k] = (c.S.xp[k] || 0) + n; if (ofLvl(k) > l0) setTimeout(() => { sfx('fanfare'); ui.toast(`★ ${OFICIOS[k].n}, nivel ${ofLvl(k)}: ${OFICIOS[k].perks[ofLvl(k) - 1]}`, 'gold'); }, 1300); }
+export function xp(k, n) { const l0 = ofLvl(k); c.S.xp[k] = (c.S.xp[k] || 0) + n; if (ofLvl(k) > l0) setTimeout(() => { detalle(); ui.toast(`${OFICIOS[k].n}, nivel ${ofLvl(k)}: ${OFICIOS[k].perks[ofLvl(k) - 1]}`, 'gold'); }, 1300); }
 export const sellPrice = (id, k = 1) => Math.max(1, Math.round(ITEMS[id].sell * k * (ofLvl('monte') >= 5 ? 1.2 : 1)));
 const inSeasonItem = (id, se = seIdx()) => id === 'miel' || id==='naranja' || !!(CROPS[id]?.se.includes(se) || FORAGE[id]?.se.includes(se) || FISH[id]?.se.includes(se));
 const plotOpen = (i) => i < 8 || !!c.S.rw.bancales;
@@ -47,8 +54,11 @@ export const toqueList = () => ITEM_ORDER.filter(id => ITEMS[id].toque && bagN(i
 export const useToque = (tq) => take(tq, 1);
 
 export function vidaDefaults(S) {
-  S.bag ||= {}; S.seen ||= {}; S.plots ||= []; while (S.plots.length < 12) S.plots.push(null); S.xp ||= {}; S.alm ||= {}; S.rw ||= {}; S.taste ||= {}; S.gifted ||= {}; S.ribbon ||= {}; S.fishRec ||= {}; S.hive ??= 0;
+  // El molino: por dónde va la amistad con el ratón, la partida a medias y el día que Tejo reconoció su harina.
+  S.raton ||= { c: 0, dia: 0, ficha: 0 }; S.domino ||= { j: [], fase: '', dia: 0 }; S.harinaDia ??= 0;
+  S.bag ||= {}; S.seen ||= {}; S.plots ||= []; while (S.plots.length < 12) S.plots.push(null); S.xp ||= {}; S.alm ||= {}; S.rw ||= {}; S.taste ||= {}; S.gifted ||= {}; S.ribbon ||= {}; S.fishRec ||= {}; S.saltos ??= 0; S.hive ??= 0;
   if (S.fish) { S.bag.trucha = (S.bag.trucha || 0) + S.fish; S.seen.trucha = true; S.fish = 0; }
+  enlaza(S);
 }
 export function initVida(ctx) { c = ctx; }
 /** Don Trasto, si hoy hay mercadillo. */
@@ -79,11 +89,11 @@ const callan = () => { for (const p of W.plots) p.star.visible = false; };
 function water(i) {
   const { S } = c, falta = j => S.plots[j] && !S.plots[j].w && !S.plots[j].r;
   callan();
-  riega({ acaba: applyVida, uno: i, sitio: j => W.plots[j], sigue: j => vecino(j, falta), regado(j, bien) { if (bien) { xp('huerta', 1); craftMark(S, 'huerta'); } wetPlot(j); } });
+  riega({ acaba: applyVida, uno: i, sitio: j => W.plots[j], falta: j => plotOpen(j) && falta(j), sigue: j => vecino(j, falta), regado(j, bien) { if (bien) { xp('huerta', 1); craftMark(S, 'huerta'); } wetPlot(j, true); } });
 }
-function wetPlot(i) {
+function wetPlot(i, callado) {
   const S = c.S, row = W.plots[i].row, ids = [i]; if (ofLvl('huerta') >= 2) for (const d of (ofLvl('huerta')>=3?[-3,-2,-1,1,2,3]:[-1,1])) { const j = i + d; if (j >= 0 && j < 12 && W.plots[j].row === row) ids.push(j); }
-  let n = 0; for (const j of ids) { const s = S.plots[j]; if (!s || s.w || s.r) continue; s.w = true; n++; drawPlot(j); const p = W.plots[j]; burst('rain', p.x, p.y + 1.1, p.z, 10); setTimeout(() => burst('steam', p.x, p.y + .3, p.z, 4), 260); }
+  let n = 0; for (const j of ids) { const s = S.plots[j]; if (!s || s.w || s.r) continue; s.w = true; n++; drawPlot(j); const p = W.plots[j]; if (j !== i || !callado) burst('rain', p.x, p.y + 1.1, p.z, 10); setTimeout(() => burst('steam', p.x, p.y + .3, p.z, 4), 260); }
   if (n > 1) ui.float(`regados ${n}`, W.plots[i].x, W.plots[i].y + 1.5, W.plots[i].z, 'star'); c.cnt('water', n); c.save();
 }
 function harvest(i) {
@@ -96,7 +106,7 @@ function harvested(i,extra) {
   give(s.c, n); if (C.ing) S.ing[C.ing[0]] = (S.ing[C.ing[0]] || 0) + C.ing[1]; xp('huerta', 3 + (C.days > 3 ? 2 : 0)); c.cnt('harvest');
   if (s.f) s.f--; if (C.re) { s.r = false; s.d = 0; s.again = true; s.w = c.R.weather === 'lluvia' || !!S.rw.aspersor; s.a = parejas().some(q => q.includes(i)) ? 1 : 0; } else S.plots[i] = null; drawPlot(i); detalles();
   ui.float(`+${n} ${ITEMS[s.c].n.toLowerCase()}${bonus ? ' <small>¡de más!</small>' : ''}`, p.x, p.y + 1.6, p.z, 'star'); if (C.ing) setTimeout(() => ui.float(`+${C.ing[1]} ${ING[C.ing[0]].n.toLowerCase()}`, p.x, p.y + 1.3, p.z, 'star'), 350);
-  const a = toScreen(p.x, p.y + 1, p.z), b = $('#btn-lib').getBoundingClientRect(); ui.fly(XI.item[s.c], a, { x: b.left + 20, y: b.top + 20 }, 620);
+  const a = toScreen(p.x, p.y + 1, p.z); capa.alBolsillo?.(s.c, a.x, a.y, n);
   c.checkLogros(); c.save();
 }
 function fertilize(i) { const S = c.S, s = S.plots[i]; S.compost--; s.f = ofLvl('huerta') >= 5 ? 2 : 1; const p = W.plots[i]; drawPlot(i); detalles(); c.pan.act('give'); sfx('place'); sfx('good'); burst('dust', p.x, p.y + .4, p.z, 8, { color: 0x5a3a26 }); ui.float('abonado: una pieza más', p.x, p.y + 1.5, p.z, 'star'); c.save(); }
@@ -117,7 +127,7 @@ export function openSeeds(i) {
     elige(id) {
       S.sobre = id; if (i == null) return c.save(); const price = seedPrice(id), wet = c.R.weather === 'lluvia' || !!S.rw.aspersor; let dado = false; callan();
       hunde({
-        sitio: W.plots[i], item: id, sembrado(manual) {
+        sitio: W.plots[i], item: id, papel: { ...lista.find(w => w.id === id), precio: price }, sembrado(manual) {
           if (S.plots[i] || S.money < price) return; dado = true; S.money -= price; c.R.today.spent += price; ui.setMoney(S.money, true); S.plots[i] = { c: id, d: 0, w: wet, f: 0 }; const amiga = parejas().filter(q => q.includes(i)); for (const j of amiga.flat()) S.plots[j].a = 1;
           if (manual) { xp('huerta', 1); craftMark(S, 'huerta'); } if (manual && !wet) wetPlot(i); else drawPlot(i); detalles();
           const p = W.plots[i]; burst('dust', p.x, p.y + .4, p.z, 8, { color: 0x9a6f4a }); ui.float(ITEMS[id].n + (S.plots[i].w ? ' · regado' : ' · falta regar'), p.x, p.y + 1.4, p.z, 'star'); if (amiga.length) hacenMigas(id, amiga[0]); c.save();
@@ -155,7 +165,7 @@ export function picked(f,extra) {
   if(extra)craftMark(c.S,'monte');
   const R = c.R, n = (Number(extra)+(ofLvl('monte') >= 3 && Math.random() < 0.34 ? 2 : 1)) * (c.R.rato === 'planta' ? 2 : 1); R.forage.splice(R.forage.indexOf(f), 1); scene.remove(f.m); give(f.id, n); xp('monte', 4); c.cnt('forage');
   ui.float(`+${n} ${ITEMS[f.id].n.toLowerCase()}`, f.x, 1.4, f.z, 'star');
-  const a = toScreen(f.x, 0.6, f.z), b = $('#btn-lib').getBoundingClientRect(); ui.fly(XI.item[f.id], a, { x: b.left + 20, y: b.top + 20 }, 620); c.checkLogros(); c.save();
+  const a = toScreen(f.x, 0.6, f.z); capa.alBolsillo?.(f.id, a.x, a.y, n); c.checkLogros(); c.save();
 }
 
 // ---------- pesca ----------
@@ -166,10 +176,11 @@ function pickFish() {
 }
 export function startFish() {
   const R=c.R,S=c.S,Z=W.zones.rio,pan=c.pan;
-  pesca({x:Z.st.muelle[0],z:Z.st.muelle[1],nivel:ofLvl('rio'),cana:!!S.rw.cana,
+  pesca({x:Z.st.muelle[0],z:Z.st.muelle[1],nivel:ofLvl('rio'),cana:!!S.rw.cana,cebo:R.cebo||0,
     // Cada sombra ya trae su especie y su talla: se ve antes de lanzar.
-    banco(){const sp=pickFish(),D=FISH[sp],k=Math.pow(Math.random(),1.6-ofLvl('rio')*.15);return {sp,k,dif:D.dif,cm:Math.round(D.cm[0]+(D.cm[1]-D.cm[0])*k)};},
+    banco(){const sp=pickFish(),D=FISH[sp],k=Math.pow(Math.random(),(1.6-ofLvl('rio')*.15)*(R.cebo?.72:1));return {sp,k,dif:D.dif,cm:Math.round(D.cm[0]+(D.cm[1]-D.cm[0])*k)};},
     coge({sp,cm}){
+      if(R.cebo)R.cebo--;
       const D=FISH[sp],n=ofLvl('rio')>=5&&Math.random()<.25?2:1,rec=cm>(S.fishRec[sp]||0),first=!S.seen[sp];
       give(sp,n);if(rec){S.fishRec[sp]=cm;R.today.catch={sp,cm};}
       xp('rio',Math.round(5*D.dif));c.cnt('fish');R.time+=8;craftMark(S,'rio');
@@ -203,7 +214,7 @@ export function openGift(st) {
   });
 }
 export function tasteHTML(nb) {
-  const k = c.S.taste[nb] || {}, row = (tier, lbl) => `<div class="lbl">${lbl}</div><div class="likes">${TASTE[nb][tier].map(id => `<span class="lk ${k[id] ? '' : 'unk'}" title="${k[id] ? ITEMS[id].n : '???'}">${ii(id)}</span>`).join('')}</div>`;
+  const k = c.S.taste[nb] || {}, row = (tier, lbl) => `<div class="lbl">${lbl}</div><div class="likes cosas">${TASTE[nb][tier].map(id => `<span class="lk ${k[id] ? '' : 'unk'}" title="${k[id] ? ITEMS[id].n : '???'}">${fg(id, k[id] ? 1 : 0)}</span>`).join('')}</div>`;
   return `${row('love', 'Regalos que le encantan')}${BDAY[nb] ? `<div class="bday">Cumple el ${((BDAY[nb] - 1) % 7) + 1} de ${SE_N[Math.floor((BDAY[nb] - 1) / 7)]}${c.S.gifted[nb] === c.S.day ? ' · hoy ya tiene regalo' : ''}</div>` : ''}`;
 }
 
@@ -240,77 +251,79 @@ function almDeliver(pg, k) {
   if (need === 'oro') { if (S.money < ALM_ORO) return false; S.money -= ALM_ORO; c.R.today.spent += ALM_ORO; ui.setMoney(S.money, true); S.alm[pg][k] = true; }
   else if (need === 'pan3') { const used = S.alm[pg].filter(x => typeof x === 'string'), id = Object.keys(c.R.shelf).find(b => !used.includes(b) && c.R.shelf[b].some(l => l.q === 3 && !l.old && !l.burnt)); if (!id) return false; const a = c.R.shelf[id]; a.splice(a.findIndex(l => l.q === 3 && !l.old && !l.burnt), 1); c.refreshBaskets(); S.alm[pg][k] = id; }
   else { if (!bagN(need)) return false; take(need, 1); S.alm[pg][k] = true; }
-  sfx('stamp'); if (A.need.every((_, j) => almSlot(pg, j))) { S.rw[A.rw] = true; applyVida(); setTimeout(() => { sfx('fanfare'); burst('confetti', c.pan.x, 2, c.pan.z, 60); ui.toast(`${ii('miel')} Página «${A.n}» completa: ${A.rn}. ${A.rd}`, 'gold'); }, 500); if (almDone()) setTimeout(() => { if (!ui.modalOpen) c.letter(CARTA_ALM, 'Entre las últimas páginas del almanaque', () => { sfx('fanfare'); ui.toast('El espantapájaros luce la bufanda dorada de la abuela. +500 <span class="coin sm"></span>', 'gold'); }); S.money += 500; ui.setMoney(S.money, true); c.save(); }, 3600); }
+  sfx('stamp'); if (A.need.every((_, j) => almSlot(pg, j))) { S.rw[A.rw] = true; applyVida(); setTimeout(() => { detalle({ f: 1.1, notas: [0, 2, 4, 7, 9] }); ui.toast(`${ii('miel')} Página «${A.n}» completa: ${A.rn}. ${A.rd}`, 'gold'); }, 500); if (almDone()) setTimeout(() => { if (!ui.modalOpen) c.letter(CARTA_ALM, 'Entre las últimas páginas del almanaque', () => { detalle({ f: 1.1, notas: [0, 2, 4, 7, 9] }); ui.toast('El espantapájaros luce la bufanda dorada de la abuela. +500 <span class="coin sm"></span>', 'gold'); }); S.money += 500; ui.setMoney(S.money, true); c.save(); }, 3600); }
   c.checkLogros(); c.save(); return true;
 }
 const canDeliver = (pg, k) => { const S = c.S, need = ALM[pg].need[k]; if (almSlot(pg, k)) return false; if (need === 'oro') return S.money >= ALM_ORO; if (need === 'pan3') { const used = (S.alm[pg] || []).filter(x => typeof x === 'string'); return Object.keys(c.R.shelf).some(b => !used.includes(b) && c.R.shelf[b].some(l => l.q === 3 && !l.old && !l.burnt)); } return bagN(need) > 0; };
 export const almReady = () => ALM_ORDER.some(pg => !c.S.rw[ALM[pg].rw] && ALM[pg].need.some((_, k) => canDeliver(pg, k)));
 
 // ---------- pestañas de la libreta ----------
-const whenHTML = (id) => { const se = CROPS[id]?.se || FORAGE[id]?.se || FISH[id]?.se; return se ? se.map(s => `<span class="sechip" style="background:${SE_C[s]}">${SE_N[s]}</span>`).join('') : '<span class="sechip" style="background:#c9a06a">todo el año</span>'; };
+const whenHTML = (id) => { const se = CROPS[id]?.se || FORAGE[id]?.se || FISH[id]?.se; return se ? se.map(s => `<span class="sechip" data-se="${s}">${SE_N[s]}</span>`).join('') : '<span class="sechip">todo el año</span>'; };
 const whereTxt = (id) => id==='naranja'?'Cada día madura un naranjo de Migas. Busca el lazo y sacude las ramas.':CROPS[id] ? `Del huerto: ${CROPS[id].days} noches regadas${CROPS[id].re ? `, y vuelve a dar cada ${CROPS[id].re}` : ''}.` : FORAGE[id] ? `Silvestre: ${FORAGE[id].at.map(a => ({ pueblo: 'por las afueras del pueblo', rio: 'a la orilla del río', molino: 'junto al molino' })[a]).join(', ')}.` : FISH[id] ? `Del río${FISH[id].late ? ', de tarde o con lluvia' : ''}.${c.S.fishRec[id] ? ` Tu récord: ${c.S.fishRec[id]} cm.` : ''}` : 'De la colmena del huerto: un tarro al día.';
 export const VIDA_TABS = [['zurron', 'Zurrón'], ['almanaque', 'Almanaque'], ['calendario', 'Calendario']];
 export function vidaTab(tab, redraw) {
   const S = c.S, R = c.R;
   if (tab === 'zurron') {
     const guides={
-      lena:[XI.up.t_lena,'Leña','Consigue un corte limpio en el tocón. Cada tronco que partes consume dos minutos del día.'],
-      monte:[XI.item.seta,'Monte','Busca plantas junto a los caminos, el molino y el río. Toca solo las tres marcadas con estrellas.'],
-      huerta:[XI.up.huerto,'Huerto','Siembra, riega a mano o cosecha sin tocar las piezas verdes. Las tres tareas comparten una marca.'],
-      rio:[XI.item.trucha,'Río','Toca una sombra en el muelle. Pulsa cuando pique y mantén la aguja en verde. Cada captura consume ocho minutos.']
+      lena:['Leña','Consigue un corte limpio en el tocón. Cada tronco que partes consume dos minutos del día.'],
+      monte:['Monte','Busca plantas junto a los caminos, el molino y el río. Toca solo las tres marcadas.'],
+      huerta:['Huerto','Siembra, riega a mano o cosecha sin tocar las piezas verdes. Las tres tareas comparten una marca.'],
+      rio:['Río','Toca una sombra en el muelle. Pulsa cuando pique y mantén la aguja en verde. Cada captura consume ocho minutos.']
     };
     const jobs=Object.keys(OFICIOS);
-    const ofi=jobs.map(k=>{
+    const ofi=jobs.map((k,i)=>{
       const level=ofLvl(k),a=OFI_AT[level-1],b=OFI_AT[level],xp=S.xp[k]||0;
       const progress=b?Math.round((xp-a)/(b-a)*100):100;
-      return `<button class="ofi" data-id="@${k}" title="Ver las ventajas de ${guides[k][1]}"><b>${guides[k][1]}</b><span>${S.fairground.work?.includes(k)?'✓ ':''}Nivel ${level}</span><div class="minibar"><i style="width:${progress}%"></i></div></button>`;
+      return `<button class="ofi" data-id="@${k}" title="Ver las ventajas de ${guides[k][0]}">${fg('j.'+k)}<b>${guides[k][0]}</b><span>Nivel ${level}</span><div class="minibar"><i style="width:${progress}%"></i></div>${S.fairground.work?.includes(k)?marca('espiga','verde',i):''}</button>`;
     }).join('');
-    return { list: [...jobs.map(k=>'@'+k),...ITEM_ORDER], cols:5, hint:'mirar', sel:bagIds()[0]||ITEM_ORDER.find(id=>S.seen[id])||'@lena',
-      left: `<h2>Zurrón</h2>${craftLine(S)}<div class="ofis">${ofi}</div><div class="thumbs c5 scroll">${ITEM_ORDER.map(id => `<button class="th ${S.seen[id] ? '' : 'unk'}" data-id="${id}"><span class="stk">${ii(id)}</span>${bagN(id) ? `<span class="mini">${bagN(id)}</span>` : ''}</button>`).join('')}</div>`,
+    return { list: [...jobs.map(k=>'@'+k),...ITEM_ORDER], hint:'mirar', sel:bagIds()[0]||ITEM_ORDER.find(id=>S.seen[id])||'@lena',
+      left: `<h2>Zurrón</h2>${craftLine(S)}<div class="ofis">${ofi}</div><div class="thumbs pano scroll">${ITEM_ORDER.map(id => `<button class="th ${S.seen[id] ? '' : 'unk'}" data-id="${id}" aria-label="${S.seen[id] ? ITEMS[id].n + (bagN(id) ? ', llevas ' + bagN(id) : '') : 'Aún no lo has visto'}">${fg(id, S.seen[id] ? 1 : 0)}${bagN(id) ? `<span class="mini">${bagN(id)}</span>` : ''}</button>`).join('')}</div>`,
       detail(id) {
         if(id.startsWith('@')){
-          const k=id.slice(1),[image,name,guide]=guides[k],l=ofLvl(k),next=OFI_AT[l];
-          return `<div class="det craft-detail scroll"><div class="big"><div class="doily"><img src="${image}" alt=""></div>
+          const k=id.slice(1),[name,guide]=guides[k],l=ofLvl(k),next=OFI_AT[l];
+          return `<div class="det craft-detail"><div class="big"><div class="doily">${fg('j.'+k,1,'','data-gira="1"')}</div>
           <div><h3>${name} · Nivel ${l}</h3><div class="ds">${next?`${S.xp[k]||0} de ${next} puntos para subir`:'Nivel máximo'}</div></div></div>
-          <div class="lbl">Para la estrella de hoy</div><div>${guide}</div>
+          <div class="lbl">Para la papeleta de hoy</div><div class="ds">${guide}</div>
           <div class="lbl">Ventajas</div>
-          ${OFICIOS[k].perks.slice(1).map((text,i)=>`<div class="job-perk ${l>=i+2?'got':''}"><b>${l>=i+2?'✓':i+2}</b>${text}</div>`).join('')}
-          <div class="job-extra">También cuentan la molienda, la limpieza completa, la greña precisa, la miel en su punto y el coro de patos sin errores.</div></div>`;
+          ${OFICIOS[k].perks.slice(1).map((text,i)=>`<div class="job-perk ${l>=i+2?'got':''}"><b>${i+2}</b>${text}</div>`).join('')}
+          <div class="job-extra ds">También cuentan la molienda, la limpieza completa, la greña precisa, la miel en su punto y el coro de patos sin errores.</div></div>`;
         }
-        const I = ITEMS[id]; if (!S.seen[id]) return `<div class="det"><div class="big"><div class="doily"><img src="${XI.item[id]}" style="filter:brightness(0) opacity(.16)" alt=""></div><div><h3>¿¿¿???</h3><div class="ds">${id==='naranja'?'Busca el naranjo con lazo.':CROPS[id] ? 'Algo que se siembra.' : FORAGE[id] ? 'Algo que crece solo por ahí.' : FISH[id] ? 'Algo que nada.' : 'Algo dulce y lento.'}</div></div></div><div class="lbl">Cuándo</div><div>${whenHTML(id)}</div></div>`;
+        const I = ITEMS[id]; if (!S.seen[id]) return `<div class="det"><div class="big"><div class="doily">${fg(id, 0)}</div><div><h3>¿¿¿???</h3><div class="ds">${id==='naranja'?'Busca el naranjo con lazo.':CROPS[id] ? 'Algo que se siembra.' : FORAGE[id] ? 'Algo que crece solo por ahí.' : FISH[id] ? 'Algo que nada.' : 'Algo dulce y lento.'}</div></div></div><div class="lbl">Cuándo</div><div>${whenHTML(id)}</div></div>`;
         const fans = NEIGH_ORDER.filter(nb => (S.taste[nb] || {})[id] === 'love' || (S.taste[nb] || {})[id] === 'like');
-        return `<div class="det"><div class="big"><div class="doily">${ii(id)}</div><div><h3>${I.n}</h3><div class="ds">${I.d}</div></div></div>
-          <div class="lbl">Cuándo y dónde</div><div>${whenHTML(id)}</div><div class="ds" style="font:700 16px var(--hand);color:var(--soft);margin-top:6px">${whereTxt(id)}</div>
-          ${I.toque ? `<div class="lbl">Como toque en la masa</div><div class="ds" style="font:700 16px var(--hand);color:var(--soft)">Pan «${I.toque.n}»: vale un ${Math.round((toqueK(id) - 1) * 100)} % más. ${I.toque.sweet === 1 ? 'Solo en panes dulces.' : I.toque.sweet === 0 ? 'Solo en panes salados.' : 'Pega con todo.'}</div>` : ''}
-          ${enOlla(id) ? `<div class="lbl">En la olla · ${sabidos()} de ${GUISO_ORDER.length}</div><div class="ds" style="font:700 16px var(--hand);color:var(--soft)">${enOlla(id)}</div>` : ''}
-          <div class="lbl">A quién le hace ilusión</div><div class="likes">${fans.length ? fans.map(nb => `<span class="lk" title="${NEIGH[nb].n}"><img src="${XI.face[nb].happy}" alt=""></span>`).join('') : '<span class="ds" style="font:700 16px var(--hand);color:var(--soft)">Aún no lo sabes. Regálalo y verás.</span>'}</div>
-          <div class="from"><span>En el zurrón: <b>${bagN(id)}</b></span><span style="margin-left:auto">La fonda lo paga a <b>${sellPrice(id)}</b> ${coin}</span></div></div>`;
+        return `<div class="det"><div class="big"><div class="doily">${fg(id, 1, '', 'data-gira="1"')}</div><div><h3>${I.n}</h3><div class="ds">${I.d}</div></div></div>
+          <div class="lbl">Cuándo y dónde</div><div>${whenHTML(id)}</div><div class="ds">${whereTxt(id)}</div>
+          ${I.toque ? `<div class="lbl">Como toque en la masa</div><div class="ds">Pan «${I.toque.n}»: vale un ${Math.round((toqueK(id) - 1) * 100)} % más. ${I.toque.sweet === 1 ? 'Solo en panes dulces.' : I.toque.sweet === 0 ? 'Solo en panes salados.' : 'Pega con todo.'}</div>` : ''}
+          ${enOlla(id) ? `<div class="lbl">En la olla · ${sabidos()} de ${GUISO_ORDER.length}</div><div class="ds">${enOlla(id)}</div>` : ''}
+          <div class="lbl">A quién le hace ilusión</div>${fans.length ? `<div class="likes">${fans.map(nb => `<span class="lk cara" title="${NEIGH[nb].n}"><img src="${XI.face[nb].happy}" alt=""></span>`).join('')}</div>` : '<div class="ds">Aún no lo sabes. Regálalo y verás.</div>'}
+          <div class="from pie"><span>En el zurrón: <b>${bagN(id)}</b></span><span>La fonda lo paga a <b>${sellPrice(id)}</b> ${coin}</span></div></div>`;
       } };
   }
   if (tab === 'almanaque') {
-    const icon = (pg) => pg === 'horno' ? ICON.hogaza : XI.item[ALM[pg].need[0]];
-    return { list: ALM_ORDER, cols: 4, hint: 'entregar', sel: ALM_ORDER.find(pg => !S.rw[ALM[pg].rw] && ALM[pg].need.some((_, k) => canDeliver(pg, k))) || ALM_ORDER.find(pg => !S.rw[ALM[pg].rw]) || ALM_ORDER[0],
-      left: `<h2>El almanaque</h2><div class="sub">La abuela apuntaba lo que daba Migas cada estación. ${pagesDone()} de ${ALM_ORDER.length} páginas. Cada una devuelve algo al huerto, al río o al horno.</div><div class="thumbs scroll">${ALM_ORDER.map(pg => { const A = ALM[pg], n = A.need.filter((_, k) => almSlot(pg, k)).length, ok = !!S.rw[A.rw], can = !ok && A.need.some((_, k) => canDeliver(pg, k)); return `<button class="th photo" data-id="${pg}"><span class="stk"><img src="${icon(pg)}" alt=""></span><span class="cap">${A.n}</span><span class="mini ${ok ? '' : can ? 'red' : 'grey'}">${ok ? '✓' : n + '/' + A.need.length}</span></button>`; }).join('')}</div>`,
+    const icon = (pg) => pg === 'horno' ? 'l.hornada' : ALM[pg].need[0], cuanto = (pg) => ALM[pg].need.filter((_, k) => almSlot(pg, k)).length / ALM[pg].need.length;
+    return { list: ALM_ORDER, hint: 'entregar', sel: ALM_ORDER.find(pg => !S.rw[ALM[pg].rw] && ALM[pg].need.some((_, k) => canDeliver(pg, k))) || ALM_ORDER.find(pg => !S.rw[ALM[pg].rw]) || ALM_ORDER[0],
+      left: `<h2>El almanaque <small>${pagesDone()} de ${ALM_ORDER.length}</small></h2><div class="sub">La abuela apuntaba lo que daba Migas cada estación. Cada página devuelve algo.</div><div class="thumbs laminas scroll">${ALM_ORDER.map(pg => { const A = ALM[pg], n = A.need.filter((_, k) => almSlot(pg, k)).length, ok = !!S.rw[A.rw], can = !ok && A.need.some((_, k) => canDeliver(pg, k)); return `<button class="th photo ${can ? 'can' : ''}" data-id="${pg}" aria-label="${A.n}, ${n} de ${A.need.length}">${fg(icon(pg), ok ? 1 : cuanto(pg) * .96)}<span class="cap">${A.n}</span><span class="van" data-n="${A.need.length}" data-hay="${n}"></span>${can ? '<i class="dot"></i>' : ''}${ok ? marca('espiga', 'verde', n) : ''}</button>`; }).join('')}</div>`,
       detail(pg) {
         const A = ALM[pg], ok = !!S.rw[A.rw];
-        return `<div class="det"><div class="big"><div class="blue"><img src="${icon(pg)}" alt=""></div><div><h3>Página: ${A.n}</h3><div class="ds">${pg === 'horno' ? 'Tres panes distintos, cada uno con una pieza de ★★★ en el mostrador.' : pg === 'despensa' ? 'Lo que nunca faltaba en su alacena, y un pellizco para el bote del pueblo.' : pg === 'rio' ? 'Los cinco que nadan frente al muelle. Alguno solo sale de tarde.' : `Lo que da Migas en ${A.n.toLowerCase()}. Si se te pasa la estación, Don Trasto lo trae los miércoles.`}</div></div></div>
-          <div class="lbl">Hay que traer</div><div class="slots">${A.need.map((nd, k) => { const got = almSlot(pg, k), can = canDeliver(pg, k), given = (S.alm[pg] || [])[k], pic = nd === 'oro' ? '<span class="coin"></span>' : nd === 'pan3' ? `<img src="${typeof given === 'string' ? ICON[given] : ICON.barra}" ${got ? '' : 'style="filter:brightness(0) opacity(.2)"'} alt="">` : `<img src="${XI.item[nd]}" ${got || S.seen[nd] ? '' : 'style="filter:brightness(0) opacity(.2)"'} alt="">`, nm = nd === 'oro' ? `${ALM_ORO} monedas` : nd === 'pan3' ? (typeof given === 'string' ? BREADS[given].n : 'Un pan de ★★★') : S.seen[nd] || got ? ITEMS[nd].n : '???'; return `<button class="slot ${got ? 'got' : can ? 'can' : ''}" data-k="${k}" ${can ? '' : 'disabled'}>${pic}<b>${nm}</b><small>${got ? 'entregado' : can ? 'entregar' : nd === 'oro' ? 'te faltan ' + (ALM_ORO - S.money) : nd === 'pan3' ? 'ninguno a la vista' : 'no llevas'}</small></button>`; }).join('')}</div>
-          <div class="lbl">Lo que devuelve</div><div style="display:flex;align-items:center;gap:14px;min-height:60px">${ok ? '<span class="sealed">CONSEGUIDO</span>' : ''}<div><b style="font-size:18px">${A.rn}</b><div class="ds" style="font:700 16px var(--hand);color:var(--soft)">${A.rd}</div></div></div>
-          <div class="from"><span>Almanaque: <b>${pagesDone()} de ${ALM_ORDER.length}</b></span><span style="margin-left:auto">${almDone() ? 'Completo. La bufanda es tuya.' : 'Al completarlo, la abuela dejó algo escrito.'}</span></div></div>`;
+        return `<div class="det"><div class="big"><div class="doily">${fg(icon(pg), ok ? 1 : cuanto(pg) * .96, '', 'data-gira="1"')}</div><div><h3>Página: ${A.n}</h3><div class="ds">${pg === 'horno' ? 'Tres panes distintos, cada uno con una pieza redonda en el mostrador.' : pg === 'despensa' ? 'Lo que nunca faltaba en su alacena, y un pellizco para el bote del pueblo.' : pg === 'rio' ? 'Los cinco que nadan frente al muelle. Alguno solo sale de tarde.' : `Lo que da Migas en ${A.n.toLowerCase()}. Si se te pasa la estación, Don Trasto lo trae los miércoles.`}</div></div></div>
+          <div class="lbl">Hay que traer</div><div class="slots">${A.need.map((nd, k) => { const got = almSlot(pg, k), can = canDeliver(pg, k), given = (S.alm[pg] || [])[k], sabe = nd === 'oro' || S.seen[nd] || got, t = got ? 1 : can ? .6 : 0, pic = nd === 'oro' ? fg('c:moneda', t) : nd === 'pan3' ? `<i class="pz" data-pan="${typeof given === 'string' ? given : 'barra'}" ${got ? '' : 'data-crudo="1"'}></i>` : fg(nd, t), nm = nd === 'oro' ? `${ALM_ORO} monedas` : nd === 'pan3' ? (typeof given === 'string' ? BREADS[given].n : 'Un pan redondo') : sabe ? ITEMS[nd].n : '???'; return `<button class="slot ${got ? 'got' : can ? 'can' : ''}" data-k="${k}" ${can ? '' : 'disabled'}>${pic}<b>${nm}</b><small>${got ? 'entregado' : can ? 'entregar' : nd === 'oro' ? 'te faltan ' + (ALM_ORO - S.money) : nd === 'pan3' ? 'ninguno a la vista' : 'no llevas'}</small></button>`; }).join('')}</div>
+          <div class="lbl">Lo que devuelve</div><div class="devuelve">${ok ? estampa('CONSEGUIDO', 'verde', A.n.length) : ''}<div><b>${A.rn}</b><div class="ds">${A.rd}</div></div></div>
+          <div class="from pie"><span>${almDone() ? 'Completo. La bufanda es tuya.' : 'Al completarlo, la abuela dejó algo escrito.'}</span></div></div>`;
       },
       bind(right, pg) { right.querySelectorAll('.slot.can').forEach(b => b.onclick = () => { if (almDeliver(pg, Number(b.dataset.k))) redraw(); }); },
       act(right) { right.querySelector('.slot.can')?.click(); } };
   }
-  // calendario
-  const days = Array.from({ length: 28 }, (_, i) => 'd' + (i + 1)), today = yday(), bdOf = (d) => NEIGH_ORDER.find(nb => BDAY[nb] === d), y0 = S.day - today;
-  return { list: days, cols: 7, hint: 'mirar', sel: 'd' + today,
-    left: `<h2>Calendario</h2><div class="sub">Año ${Math.floor((S.day - 1) / 28) + 1} en Migas. Cuatro estaciones de una semana.</div><div class="calhead">${DIAS.map(d => `<span>${d.slice(0, 2)}</span>`).join('')}</div><div class="thumbs cal scroll">${days.map((id, i) => { const d = i + 1, wd = i % 7, se = Math.floor(i / 7), nb = bdOf(d), ev = WEEK_EV[wd]; return `<button class="th day ${d === today ? 'today' : d < today ? 'past' : ''}" data-id="${id}" style="--sc:${SE_C[se]}"><em>${wd + 1}</em>${nb ? `<img class="bd ${S.met[nb] ? '' : 'unk'}" src="${XI.face[nb].happy}" alt="">` : ''}${ev ? `<i class="ev e${wd}" title="${ev.n}"></i>` : ''}</button>`; }).join('')}</div><div class="calkey"><span><i class="ev e2"></i>mercadillo</span><span><i class="ev e4"></i>lonja</span><span><i class="ev e6"></i>feria</span>${[0, 1, 2, 3].map(s => `<span><i class="sed" style="background:${SE_C[s]}"></i>${SE_N[s]}${S.ribbon[s] ? ' ' + ['', '🥉', '🥈', '🥇'][S.ribbon[s]] : ''}</span>`).join('')}</div>`,
+  // El calendario: cada semana es una estación, y cada día un papelito de su color.
+  const days = Array.from({ length: 28 }, (_, i) => 'd' + (i + 1)), today = yday(), bdOf = (d) => NEIGH_ORDER.find(nb => BDAY[nb] === d);
+  const dia = (id, i) => { const d = i + 1, wd = i % 7, nb = bdOf(d), ev = WEEK_EV[wd], sabe = nb && S.met[nb]; return `<button class="th day ${d === today ? 'today' : d < today ? 'past' : ''}" data-id="${id}" data-se="${Math.floor(i / 7)}" aria-label="${DIAS[wd]} de ${SE_N[Math.floor(i / 7)]}${ev ? ', ' + ev.n.toLowerCase() : ''}${sabe ? ', cumple ' + NEIGH[nb].n : ''}"><em>${wd + 1}</em>${nb ? `<img class="bd ${sabe ? '' : 'unk'}" src="${XI.face[nb].happy}" alt="">` : ''}${ev ? fg('e.' + wd, 1, 'ev') : ''}</button>`; };
+  return { list: days, hint: 'mirar', sel: 'd' + today,
+    left: `<h2>Calendario <small>Año ${Math.floor((S.day - 1) / 28) + 1}</small></h2><div class="thumbs cal scroll"><div class="calhead"><b></b>${DIAS.map(d => `<span>${d.slice(0, 2)}</span>`).join('')}</div>${SE_N.map((n, se) => `<div class="semana" data-se="${se}"><b><span>${n}</span>${S.ribbon[se] ? `<i class="cinta" title="${RIBBON[S.ribbon[se]].n}">${fg('l.cinta')}</i>` : ''}</b>${days.slice(se * 7, se * 7 + 7).map((id, i) => dia(id, se * 7 + i)).join('')}</div>`).join('')}</div>
+      <div class="calkey">${[2, 4, 6].map(d => `<span>${fg('e.' + d)}${WEEK_EV[d].n.toLowerCase()}</span>`).join('')}</div>`,
     detail(id) {
       const d = Number(id.slice(1)), wd = (d - 1) % 7, se = Math.floor((d - 1) / 7), nb = bdOf(d), ev = WEEK_EV[wd], rel = d - today, when = rel === 0 ? 'Hoy' : rel === 1 ? 'Mañana' : rel > 0 ? `Dentro de ${rel} días` : `Hace ${-rel} días · vuelve en ${28 + rel}`;
-      const grp = (title, ids) => ids.length ? `<div class="lbl">${title}</div><div class="likes">${ids.map(x => `<span class="lk ${S.seen[x] ? '' : 'unk'}" title="${S.seen[x] ? ITEMS[x].n : '???'}">${ii(x)}</span>`).join('')}</div>` : '';
-      return `<div class="det"><div class="big"><div class="calbig" style="--sc:${SE_C[se]}"><small>${DIAS[wd]}</small><b>${wd + 1}</b><em>${SE_N[se]}</em></div><div><h3>${when}</h3><div class="ds">${ev ? `<b>${ev.n}.</b> ${ev.d}` : 'Un día de diario: horno, mostrador y lo que apetezca.'}${nb ? `<br>${S.met[nb] ? `<b>Cumpleaños de ${NEIGH[nb].n}.</b> Un regalo ese día cuenta el triple.` : 'Alguien que aún no conoces cumple años.'}` : ''}${wd === 6 ? '<br>Al día siguiente cambia la estación: lo sembrado que no sea de la nueva, se pierde.' : ''}</div></div></div>
-        ${grp(`Se siembra en ${SE_N[se]}`, CROP_ORDER.filter(x => CROPS[x].se.includes(se)))}${grp('Sale por el monte', Object.keys(FORAGE).filter(x => FORAGE[x].se.includes(se)))}${grp('Pica en el río', Object.keys(FISH).filter(x => FISH[x].se.includes(se)))}
-        <div class="from"><span>Se llevan: <b>${SEASONS[se].up.filter(x => S.recipes.includes(x)).map(x => BREADS[x].n.toLowerCase()).join(', ') || 'los panes de siempre'}</b></span></div></div>`;
+      const grp = (title, ids) => ids.length ? `<div class="grupo"><div class="lbl">${title}</div><div class="likes cosas">${ids.map(x => `<span class="lk ${S.seen[x] ? '' : 'unk'}" title="${S.seen[x] ? ITEMS[x].n : '???'}">${fg(x, S.seen[x] ? 1 : 0)}</span>`).join('')}</div></div>` : '';
+      return `<div class="det"><div class="big"><div class="calbig" data-se="${se}"><small>${DIAS[wd]}</small><b>${wd + 1}</b><em>${SE_N[se]}</em></div><div><h3>${when}</h3><div class="ds">${ev ? `<b>${ev.n}.</b> ${ev.d}` : 'Un día de diario: horno, mostrador y lo que apetezca.'}${nb ? `<br>${S.met[nb] ? `<b>Cumpleaños de ${NEIGH[nb].n}.</b> Un regalo ese día cuenta el triple.` : 'Alguien que aún no conoces cumple años.'}` : ''}${wd === 6 ? `${S.ribbon[se] ? `<br>Tienes la <b>${RIBBON[S.ribbon[se]].n.toLowerCase()}</b> de esta feria.` : ''}<br>Al día siguiente cambia la estación: lo sembrado que no sea de la nueva, se pierde.` : ''}</div></div></div>
+        <div class="grupos">${grp(`Se siembra en ${SE_N[se]}`, CROP_ORDER.filter(x => CROPS[x].se.includes(se)))}${grp('Sale por el monte', Object.keys(FORAGE).filter(x => FORAGE[x].se.includes(se)))}${grp('Pica en el río', Object.keys(FISH).filter(x => FISH[x].se.includes(se)))}</div>
+        <div class="from pie"><span>Se llevan: <b>${SEASONS[se].up.filter(x => S.recipes.includes(x)).map(x => BREADS[x].n.toLowerCase()).join(', ') || 'los panes de siempre'}</b></span></div></div>`;
     } };
 }
 
@@ -381,7 +394,7 @@ export function vidaAction(px, pz, carry, wantedPlot) {
 /** Lo que espera mañana: se enseña en el cierre de caja. */
 export function vidaTomorrow() {
   const S = c.S, R = c.R, d = S.day + 1, wd = (d - 1) % 7, out = [], nb = NEIGH_ORDER.find(n => BDAY[n] === yday(d) && S.met[n]);
-  if (WEEK_EV[wd] && (wd !== 6 || d >= 7) && (wd !== 2 || d >= 3)) out.push(WEEK_EV[wd].n.toLowerCase() + (wd === 2 ? ' en la plaza' : wd === 6 ? ` y concurso de cestas: «${temaDe(d).n.toLowerCase()}»` : ': el pescado se paga más'));
+  if (WEEK_EV[wd] && (wd !== 6 || d >= 7) && (wd !== 2 || d >= 3)) out.push(WEEK_EV[wd].n.toLowerCase() + (wd === 2 ? ' en la plaza' : wd === 6 ? ` y concurso de cestas: «${temaDe(d).n.toLowerCase()}»` : ': el pescado se paga más y Pipa subasta'));
   if (nb) out.push(`cumpleaños de ${NEIGH[nb].n}`);
   const se2 = seIdx(d), ready = S.plots.filter((p, i) => p && plotSeason(p.c, i, se2) && (p.r || (p.w && p.d + 1 >= needOf(p)))).length, lost = S.plots.filter((p, i) => p && !plotSeason(p.c, i, se2)).length, dry = S.plots.filter((p, i) => p && !p.r && !p.w && plotSeason(p.c, i, se2)).length;
   if (ready) out.push(`${ready} ${ready === 1 ? 'bancal listo' : 'bancales listos'} en el huerto`); if (lost) out.push(`cambia la estación y se ${lost === 1 ? 'pierde 1 bancal' : `pierden ${lost} bancales`}`); else if (se2 !== seIdx()) out.push(`empieza ${se2 === 0 ? 'la' : 'el'} ${SE_N[se2]}`); if (dry) out.push(`${dry} sin regar no ${dry === 1 ? 'crecerá' : 'crecerán'}`);

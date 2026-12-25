@@ -15,6 +15,7 @@ import { XI } from './ui.js';
 import { sfx, note, blip, nivelRadio } from './audio.js';
 import { reduced } from './feel.js';
 import { COMPAS } from './anima.js';
+import { baila, chocan } from './cuerpo.js';
 
 const { sin, cos, PI, abs, min, max, random, exp, sign, hypot } = Math;
 export const F0 = 87.5, F1 = 108;
@@ -120,9 +121,16 @@ function papelito(sabe) {
 /**
  * Se pone delante de la radio. o: { S, R, clima(dia), aplica(): suena lo que diga el dial, encontrada(st), dedicado(nb, bien), clave(), acaba }
  */
+/** Cuánto gira, cada cuánto y cuánto se desplaza de lado al bailar cada una. */
+const PASOS = { migas: [.22, .5, .06], abuela: [.42, .25, .10], molino: [.12, .5, .03], swing: [.40, .5, .09], fonda: [.26, .375, .08], nocturno: [.14, .165, .04], charanga: [.55, .25, .12] };
 export function abreRadio(o) {
-  const S = o.S, r = S.radio, P = G.pan, al = alta(), giraMano = v3(), nota = { v: null, l: [], i: 0, giro: new Spring(0, 130, 12), cambia: 0 }, viejos = []; let fase = 'dial', vel = 0, meta = null, oye = null, dicha = null, firme = 0, t = 0, tick = Math.round(r.f * 5), saluda = null, coc = null, lento = 0, fantasma = {}, ovillo = null, lleva = 0, gesto = 0, puls = null, gar = 0; const Es = ASIENTO + RA.y;
-  const lado = .86, PX = BX + DE[0] * lado + FR[0] * .10, PZ = BZ + DE[2] * lado + FR[2] * .10, YAW = GIRO - .42, cu = ocupa({ guion: (p) => { p.kz -= (nota.v || nota.libre ? .04 : .17) + .05 * lento; p.lz -= .07 - .04 * sin(t * 3.45) * RA.sig * (r.off ? 0 : 1); p.y += .012 * abs(sin(t * 3.45)) * RA.sig; } }), H = cu.H;
+  const S = o.S, r = S.radio, P = G.pan, al = alta(), giraMano = v3(), nota = { v: null, l: [], i: 0, giro: new Spring(0, 130, 12), cambia: 0 }, viejos = []; let fase = 'dial', vel = 0, meta = null, oye = null, dicha = null, firme = 0, t = 0, tick = Math.round(r.f * 5), saluda = null, coc = null, lento = 0, fantasma = {}, ovillo = null, cogido = 0, lleva = 0, bk = 0, busca = 0, quieto = 0, vuelta = 6, gesto = 0, puls = null, gar = 0; const Es = ASIENTO + RA.y;
+  const lado = .86, PX = BX + DE[0] * lado + FR[0] * .10, PZ = BZ + DE[2] * lado + FR[2] * .10, YAW = GIRO - .42, cu = ocupa({ guion: (p, ch) => {
+    const q = 1 - bk; p.kz -= ((nota.v || nota.libre ? .04 : .17) + .05 * lento) * q; p.lz -= (.07 - .04 * sin(t * 3.45) * RA.sig * (r.off ? 0 : 1)) * q; p.y += .012 * abs(sin(t * 3.45)) * RA.sig * q;
+    // Girando el dial se arrima y afina el oído; con estática, encoge un hombro.
+    const g = fase === 'dial' && !r.off ? busca : 0; p.lx += .13 * g; p.lz += .09 * g; p.kz += .12 * g; p.kx += .06 * g; p.o1 += .10 * g + .18 * g * (1 - RA.sig); p.v1 -= .20 * g * max(0, sin(t * 9));
+    if (bk > .01) baila(p, ch, dicha, bk);
+  } }), H = cu.H;
   const med = al ? .34 : .20, di = al ? 3.35 : 3.05, V = { x: BX + FR[0] * di + DE[0] * (med + .10), y: Es + 1.12, z: BZ + FR[2] * di + DE[2] * (med + .10), mx: BX + DE[0] * med, my: Es + (al ? .52 : .60), mz: BZ + DE[2] * med, ancho: al ? 1.00 : 1.62, alto: al ? 1.72 : .91, curva: .0092, cerca: .4, luz: [BX + FR[0] * 2.6 - DE[0] * 1.1, 3.3, BZ + FR[2] * 2.6 - DE[2] * 1.1], luzA: [BX, Es + .6, BZ], luzK: .66 };
   const va = anda([[BX + FR[0] * .92 + DE[0] * .72, BZ + FR[2] * .92 + DE[2] * .72], [PX, PZ]], .62, YAW);
   const calla1 = () => { if (oye) { oye.fuera(); viejos.push(oye); oye = null; } }, di1 = (html, quien, tit) => { calla1(); oye = voz(html, quien, tit); return oye; };
@@ -154,7 +162,7 @@ export function abreRadio(o) {
   const rueda = (e) => { if (fase !== 'dial') return; meta = null; vel = clamp(vel + sign(e.deltaY || e.deltaX) * .55, -4, 4); };
   const F = ponte({
     nombre: 'radio', vista: V, limpio: true, entra: .6,
-    empieza(F) { cu.coge(); P.goma = .62; botones(); addEventListener('wheel', rueda, { passive: true }); sfx('page', { v: .4 }); if (novato('radio', 2)) consejo('<kbd>←</kbd> <kbd>→</kbd> Gira hasta que el huevo <b>abra la yema.</b>', 6, 'happy'); F.estado = () => ({ fase, f: r.f, st: senal().st?.id || null, dicha, quien: nota.l[nota.i] || null, oyentes: nota.l }); },
+    empieza(F) { P.goma = .62; botones(); addEventListener('wheel', rueda, { passive: true }); sfx('page', { v: .4 }); if (novato('radio', 2)) consejo('<kbd>←</kbd> <kbd>→</kbd> Gira hasta que el huevo <b>abra la yema.</b>', 6, 'happy'); F.estado = () => ({ fase, f: r.f, st: senal().st?.id || null, dicha, quien: nota.l[nota.i] || null, oyentes: nota.l }); },
     pulsa(F) {
       if (F.dedo == null) return fase === 'nota' ? echa() : escribe(); puls = { x: F.px, f: r.f, m: 0 }; if (fase === 'nota') return;
       // ¿Una tecla? La más cercana al dedo, si está a tiro.
@@ -168,7 +176,7 @@ export function abreRadio(o) {
       if (k === 'x') { power(); return true; } if (k === 'r') { F.deja(); return true; } if (k >= '1' && k <= '7') { ir(+k - 1); return true; } return ['a', 'd', 'arrowleft', 'arrowright'].includes(k);
     },
     paso(F, dt) {
-      const d = min(dt, .033); t += dt; va(dt); ovillo?.(dt); lento *= exp(-dt * 1.2); const T = F.teclas, dir = fase !== 'dial' ? 0 : (T.has('d') || T.has('arrowright') ? 1 : 0) - (T.has('a') || T.has('arrowleft') ? 1 : 0);
+      const d = min(dt, .033); t += dt; if (va(dt) && !cogido) { cogido = 1; cu.coge(); } ovillo?.(dt); lento *= exp(-dt * 1.2); const T = F.teclas, dir = fase !== 'dial' ? 0 : (T.has('d') || T.has('arrowright') ? 1 : 0) - (T.has('a') || T.has('arrowleft') ? 1 : 0);
       if (dir) { meta = null; vel += (dir * 5.5 - vel) * min(1, dt * 2.2); if (sign(vel) !== dir) vel = dir * .4; } else vel *= .0005 ** dt;
       if (meta != null) { const q = meta - r.f; if (abs(q) < .02) { r.f = meta; meta = null; vel = 0; } else vel = sign(q) * min(11, max(.6, abs(q) * 5)); }
       else if (!dir && !puls && abs(vel) < .5) { const n = RADIO.filter(o.abierta).find(s => abs(s.f - r.f) < .20); if (n) { r.f += (n.f - r.f) * min(1, dt * 7); vel = 0; } } // Al soltar cerca de una, el dial termina de encajar.
@@ -186,12 +194,17 @@ export function abreRadio(o) {
       gesto *= exp(-dt * 7); const gi = -(r.f - F0) * 1.5; if (nota.v && !nota.libre) {
         nota.k.step(d); nota.giro.step(d); const k = nota.k.v, m = nota.v.m; giraMano.set(PX + FR[0] * .50 - DE[0] * .06, RA.y + lerp(.52, .74, k), PZ + FR[2] * .50 - DE[2] * .06); m.position.copy(giraMano); m.rotation.set(-.12, GIRO + nota.giro.v, .03 * sin(t * 2.2)); m.scale.setScalar(max(.01, k)); for (const i of [0, 1]) { const s = i ? 1 : -1; H[i].set(giraMano.x + DE[0] * s * .268, giraMano.y - .125, giraMano.z + DE[2] * s * .268); } P.mirada = [-.30, .30, 0, -.7];
       } else if (nota.libre) { const m = nota.v?.m; if (m) for (const i of [0, 1]) { const s = i ? 1 : -1; H[i].set(m.position.x + DE[0] * s * .16, m.position.y - .10, m.position.z + DE[2] * s * .16); } P.mirada = [-.20, m ? -.25 : 0, -.3, 0]; }
-      else { const m = enRadio(MANDO[0] + .080 + .020 * cos(gi), ASIENTO + MANDO[1] + .022 * sin(gi) - .01, .300); H[0].set(...m); H[1].set(...enRadio(lado + .26, .66 + .012 * sin(t * 3.45), .32)); P.mirada = [-.46, .10, -.5, -.22 + .1 * gesto]; if (a.on && !oye && RA.sig > .9 && t > lleva) { lleva = t + 3.6 + random() * 2; P.di?.(['canta', 'sonrie', 'duerme'][Math.floor(random() * 3)], 1.6); } else if (a.on && RA.sig < .3 && !P.expr && t > lleva) { lleva = t + 1.6; P.di?.('duda', 1.2); } }
+      else { const m = enRadio(MANDO[0] + .080 + .020 * cos(gi), ASIENTO + MANDO[1] + .022 * sin(gi) - .01, .300); H[0].set(...m); H[1].set(...enRadio(lado + .26, .66 + .012 * sin(t * 3.45), .32));
+        // Con la emisora clavada y las manos libres, se aparta un paso y la baila.
+        quieto = limpia && dicha && !puls ? quieto + dt : 0; const suena = quieto > .55 && cogido ? 1 : 0; bk += (suena - bk) * (1 - exp(-dt * (suena ? 5 : 16))); busca += ((dir || abs(vel) > .5 || meta != null || puls ? 1 : 0) - busca) * (1 - exp(-dt * 9)); const s = PASOS[dicha] || PASOS.migas;
+        if (cogido) { P.manosA = bk > .30 ? null : H; P.yawTo = YAW + bk * (s[0] * sin(COMPAS.f * s[1]) + .16); const l = bk * s[2] * sin(COMPAS.f * s[1]), px = PX + DE[0] * (.16 * bk + l) + FR[0] * .10 * bk, pz = PZ + DE[2] * (.16 * bk + l) + FR[2] * .10 * bk, a = 1 - exp(-dt * 9); P.x += (px - P.x) * a; P.z += (pz - P.z) * a; if (bk > .9 && (vuelta -= dt) < 0) { vuelta = 7 + random() * 4; P.act(dicha === 'nocturno' ? 'bosteza' : dicha === 'abuela' ? 'corazon' : 'gira'); } }
+        { const V0 = F.vista, e = suave(bk); V0.my = Es + lerp(al ? .52 : .60, al ? .44 : .36, e); V0.alto = lerp(al ? 1.72 : .91, al ? 1.86 : 1.13, e); V0.ancho = lerp(al ? 1.0 : 1.62, al ? 1.08 : 2.0, e); }
+        P.mirada = bk > .4 ? null : [-.46, .10, -.5, -.22 + .1 * gesto]; if (a.on && !oye && RA.sig > .9 && t > lleva) { lleva = t + 3.6 + random() * 2; P.di?.(['canta', 'sonrie', 'duerme'][Math.floor(random() * 3)], 1.6); } else if (a.on && RA.sig < .3 && !P.expr && t > lleva) { lleva = t + 1.6; P.di?.('duda', 1.2); } }
     },
     acaba() {
-      removeEventListener('wheel', rueda); sinAsas(); calla(); calla1(); if (nota.v) { nota.v.tira(); nota.v = null; } for (const q of viejos) q.tira(); viejos.length = 0; if (coc) { coc.k.m.material = materia('fresco'); coc.k.on = true; coc = null; } cu.deja(); P.yaw = P.yawTo = YAW;
+      removeEventListener('wheel', rueda); sinAsas(); calla(); calla1(); if (nota.v) { nota.v.tira(); nota.v = null; } for (const q of viejos) q.tira(); viejos.length = 0; if (coc) { coc.k.m.material = materia('fresco'); coc.k.on = true; coc = null; } if (['gira', 'bosteza', 'corazon'].includes(P.action)) P.action = null; cu.deja();
       // Si se deja entre dos emisoras, el dial vuelve a la última que sonaba bien.
-      const a = senal(); if (!r.off && (!a.st || a.sig < .9)) { const s = RADIO.find(x => x.id === r.last && o.abierta(x)) || RADIO[0]; r.f = s.f; } else if (a.st) r.f = a.st.f; o.aplica(); const [x, , z] = enRadio(.55, 0, 1.0); P.x = x; P.z = z; P.teleporta = true; o.acaba?.();
+      const a = senal(); if (!r.off && (!a.st || a.sig < .9)) { const s = RADIO.find(x => x.id === r.last && o.abierta(x)) || RADIO[0]; r.f = s.f; } else if (a.st) r.f = a.st.f; o.aplica(); const [x, , z] = enRadio(.55, 0, 1.0); if (reduced()) { P.x = x; P.z = z; } else P.goto = { x, z, yaw: GIRO, v: 1.4 }; o.acaba?.();
     },
   });
   return F;

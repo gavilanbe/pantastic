@@ -66,51 +66,11 @@ body:has(#dialog:not(.hide)) #tools { visibility:hidden }
 }
 /* Tarjeta del club */
 #btn-club:not([data-stamps="0"]):before { content:attr(data-stamps) "/3"; position:absolute; left:-9px; top:-7px; color:white; background:#387859; border:2px solid #fff3d4; font:800 13px/18px var(--font); padding:0 6px; border-radius:12px }
-.paper.club { width:min(940px,calc(93 * var(--vw))); background:var(--grain),linear-gradient(100deg,#fff1ce,#fffbef); padding:23px 30px 21px; text-align:center }
-.club-title { font-weight:700; font-size:17px }
-.club-title small { font:800 14px var(--font); color:#a94731; letter-spacing:2px }
-.club-title h2 { font:700 45px/1.1 var(--hand); color:#70442b; margin:4px 0 7px }
-.club-body { display:grid; grid-template-columns:1.28fr 1fr; gap:20px; margin:17px 0; align-items:stretch; text-align:left }
-.club-body section { display:flex; flex-direction:column; gap:10px }
-.challenge,.special { display:flex; align-items:center; gap:12px; font-size:16px; text-align:left }
-.challenge { padding:9px 16px 9px 9px; border-radius:15px; background:#fffefa; color:#77533c; box-shadow:0 3px 0 #e7c992; line-height:1.22; flex:1 }
-.challenge img,.special img { width:62px; height:62px; object-fit:contain; filter:drop-shadow(0 3px 2px #7036113b) }
-.challenge h3,.club-body h3 { margin:0; color:#6b4026; font:700 24px/1.1 var(--hand) }
-.challenge b { margin-left:auto; background:#f6e8cd; font-weight:800; border-radius:12px; padding:6px 11px; white-space:nowrap }
-.challenge.done { background:#e2f5cf }
-.challenge.done b { background:#46825c; color:white; transform:rotate(8deg) }
-.club-body p { font:600 16px/1.32 var(--font); margin:4px 0 0; text-align:center }
-.rewards { background:var(--grain),#345848; color:#fff9dd; padding:18px 20px; border:6px solid #d29251; border-radius:17px; box-shadow:inset 0 3px 13px #12281b77,0 4px 0 #98542d }
-.rewards h3 { font-size:24px; color:#ffdf91; text-align:center }
-.special { flex:1; gap:8px; line-height:1.15; border-bottom:2px dashed #fff8cc4a }
-.special img { width:72px; height:72px }
-.special b { font-size:17px }
-.special small { margin-left:auto; font-size:15px; white-space:nowrap; color:#ffe495 }
-.special.got small { color:#b9faaf }
-.club-seals { display:flex; gap:4px; justify-content:space-between; margin-top:3px }
-.club-seals i { display:grid; place-items:center; width:10%; aspect-ratio:1; border-radius:50%; font:700 15px var(--font); color:#f1ddaf; border:2px dashed #c3bb91 }
-.club-seals .ink { background:#ffdf7b; color:#93402c; border:2px solid #fff0c1 }
-.paper .troph { grid-template-columns:repeat(8,1fr) }
 
-@media (max-width:740px) {
-  .club-body { grid-template-columns:1fr }
-  .club-body section { gap:8px }
-  .club-body img { width:52px; height:52px }
-  .club-seals { justify-content:center }
-  .club-seals i { width:32px }
-}
 /* Tapas de tela */
-
-@keyframes stamp-logo { from { opacity:0; transform:translateY(-46px) scale(.8) } }
-
-.serial { font:800 14px var(--font); letter-spacing:2px; color:#fff3bf }
-.serial:before,.serial:after { content:"✦"; font-size:12px; margin:0 10px }
-.exlibris { width:164px; height:164px; border-radius:50%; border:6px solid #fff3ca; box-shadow:0 4px 0 #57221858,0 0 0 2px #60371d44; margin-bottom:9px; overflow:hidden }
 
 .sails { transform-origin:90px 61px; animation:turn-mill 20s linear infinite }
 @keyframes turn-mill { to { transform:rotate(360deg) } }
-.duckling { animation:float-duck 2.8s ease-in-out infinite alternate }
-@keyframes float-duck { to { transform:translate(6px,3px) } }
 
 #ui:has(#batches:not(:empty)) #toasts { top:auto; bottom:122px }
 #toasts .toast { max-width:min(660px,85vw); white-space:normal; line-height:1.28 }
@@ -119,76 +79,24 @@ body:has(#dialog:not(.hide)) #tools { visibility:hidden }
 /* Un mismo tamaño útil para el papel en todos los niveles de zoom. */
 .paper { width:min(900px,calc(93 * var(--vw))) }
 
-.shop { width:min(1080px,calc(94 * var(--vw))) }
-.paper.pause { width:min(760px,calc(92 * var(--vw))); max-height:none }
-#modal:has(.pause) { overflow:auto; align-items:safe center; padding:24px 0 }
-.pause .ease { display:flex; align-items:center; gap:13px; padding:10px 15px; border-radius:15px; background:#e4eed0; color:#486238; cursor:pointer; font:700 16px/1.26 var(--font); box-shadow:inset 0 0 0 2px #71954a44 }
-.ease input { width:27px; height:27px; accent-color:#56845b; flex:none }
-.ease b { display:block; font-size:19px }
-.pause .extra { display:flex; gap:12px; margin:15px 0; justify-content:center }
-.pause summary { cursor:pointer; font-weight:800; color:var(--red2); padding:3px 0 }
-.pause .ctl { margin:7px 0 }
-.pause .bfoot { border-top:2px dashed var(--line); margin-top:10px }
-.pause .psave .pb { flex-wrap:wrap }
-
-.shop #pay:disabled { filter:grayscale(.45); cursor:default; opacity:.72 }
-
 @media (max-width:650px) and (orientation:portrait) {
-  body.small .sheet.pause, body.small .book{ zoom:.72; width:126vw }
-  body.small .sheet.pause { padding:21px 18px }
-  .pause .bfoot .grow,.pause .psave .ph,.book .rings,.book .hint-keys,.shop .hint-keys { display:none }
-  .pause .ctl { grid-template-columns:auto 1fr }
-  .pause .btn.sm { padding:9px 13px; margin-bottom:4px }
-  .pause .bfoot button { flex:1; font-size:18px; padding-inline:10px }
-  .pause .set .seg { display:flex; flex-wrap:wrap; gap:5px }
-  body.small .book { height:calc(129dvh - 106px); max-height:1070px; margin-top:105px; flex-direction:column; gap:2px }
-  body.small .book .bpage { border-radius:12px; padding:18px; flex:1; min-height:0; overflow-y:auto; box-shadow:none }
-  body.small .book .bpage.l { flex:.87 }
-  .book .btabs { display:grid; top:-104px; grid-template-columns:repeat(4,1fr); left:0; width:100%; gap:6px; z-index:1 }
-  .book .btab { border-radius:11px; padding:11px 0; transform:none; font-size:16px; height:42px; white-space:nowrap; box-shadow:0 3px 0 #49200e45 }
-  .book .btab.on { background:#b7432e; color:white; box-shadow:0 3px 0 #79321c }
-  .book .btab .dot { width:6px; height:6px; margin-left:2px }
-  .book .th { scroll-margin-block:5px }
-  body.small .shop .shop-in { flex-direction:column-reverse; gap:10px; padding:47px 12px 15px }
-  .shop .keeper { width:100%; display:grid; grid-template-columns:1fr 1fr; align-items:center }
-  .shop .tk-lines { max-height:150px; overflow:auto }
-  .shop .ticket { font-size:18px }
-  .shop .shelves { flex:auto }
-  .shop .prod .pi { width:107px; height:107px }
-  .shop .prod .pn,.shop .ksay { font-size:19px }
-  .shop .prod .minus { width:36px; height:36px; font-size:28px; line-height:36px }
 
   #ui:has(#batches:not(:empty)) #toasts { bottom:auto; top:190px }
 }
 @media (prefers-reduced-motion:reduce) {
-  .duckling,.sails,#next-stop,.bpage.r.turn,.sheet { animation:none!important }
+  .sails,#next-stop,.sheet { animation:none!important }
   #tools button { transition:none }
 }
 
-@media(min-width:651px) {
-  .pause.paper { padding:15px 26px 18px }
-  .pause.paper .sub { margin:0 0 7px }
-  .pause .set { gap:8px 18px; margin-bottom:10px }
-  .pause .extra { margin:12px 0 9px }
-}
-.pause .extra { flex-wrap:wrap }
 #ui:has(#dialog:not(.hide)) #toasts { opacity:0 }
 
-.sc-keys { align-items:center }
-.skip-cut { background:#76503e; color:white; border:2px solid #fff9e2; padding:6px 12px; font:inherit; border-radius:17px; cursor:pointer }
 @media (pointer:coarse) {
-  body:has(#score:not(.hide)) #tapE, .sc-keys kbd { display:none }
-  .sc-keys,.k-hold span { font-size:19px }
-  .k-hand small { font-size:14px }
+  body:has(#score:not(.hide)) #tapE{ display:none }
+
 }
 @media (max-width:650px) and (orientation:portrait) {
   #score { zoom:.64; bottom:7% }
-  #score .k-title { white-space:normal; width:136vw; text-wrap:balance; line-height:1.16 }
-  body.small .paper.club { width:128vw; zoom:.70; padding:19px }
-  .club-title,.challenge,.special,.club-body p { font-size:18px }
-  .challenge b { padding:5px 8px }
-  .special b,.special small { font-size:17px }
-  .club-body { gap:14px; margin:14px 0 }
+
   .village { aspect-ratio:1.12 }
   .pin b { padding:2px 6px; font-size:18px }
   .pin img { width:57px; height:57px }

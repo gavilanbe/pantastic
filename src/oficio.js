@@ -8,6 +8,7 @@ import { globo, parrafo } from './bocadillos.js';
 import { tacto } from './enseres.js';
 import { sfx, blip, note } from './audio.js';
 import { reduced } from './feel.js';
+import { pasoJugo } from './jugo.js';
 
 const { sin, cos, abs, min, max, PI, random, hypot, exp } = Math;
 export const tactil = matchMedia('(pointer:coarse)').matches;
@@ -32,6 +33,7 @@ export function golpe(txt, p, o = {}) {
   if (p.length === 2) { const L = cam.libre, d = L ? hypot(L.x - L.mx, L.y - L.my, L.z - L.mz) : 9; _a.set(p[0], p[1], .5).unproject(camera).sub(camera.position).normalize(); const f = _b.set(0, 0, -1).applyQuaternion(camera.quaternion); _a.multiplyScalar(d / _a.dot(f)).add(camera.position); p = [_a.x, _a.y, _a.z]; }
   _a.set(...p); _b.copy(camera.position); r.position.copy(_b).lerp(_a, cerca); const s = r.scale.x * cerca; r.scale.setScalar(s); r.quaternion.copy(camera.quaternion); r.rotateZ(o.giro ?? (random() - .5) * .22); scene.add(moja(r)); r.traverse(q => { q.castShadow = q.receiveShadow = false; }); cabe(r);
   for (const l of r.letras) { l.s.v = .01; l.s.t = 1; l.g = (random() - .5) * 5; l.vy = 0; l.dy = 0; l.gz = (random() - .5) * .16; if (l.v) { l.v.tueste = o.tueste ?? 1; l.v.luz = .1; } }
+  for (const l of r.letras) l.piv.scale.setScalar(.001); // que no asome entera antes de su primer paso
   golpes.push({ r, t: 0, dura: o.dura ?? .62, s, p }); return r;
 }
 /** Que la palabra entre entera, también en vertical y pegada al borde. */
@@ -47,6 +49,8 @@ function grito(txt, p, o) {
   for (const l of r.letras) { l.s.v = .01; l.s.t = 1; l.g = (random() - .5) * 5; l.vy = 0; l.dy = 0; l.gz = (random() - .5) * .16; if (l.v) { l.v.tueste = o.tueste ?? 1; l.v.luz = .08; } if (l.ch === '★') { l.menor = .82; l.tarda = .30 + es++ * .13; } }
   golpes.push({ r, t: 0, dura: o.dura ?? .8, s, p, capa: 1 }); return r;
 }
+/** Un corte de cámara: las palabras del plano de antes no se ven del revés. */
+export function quitaGolpes() { for (const q of golpes) if (!q.capa) { q.r.visible = false; q.migas = 1; q.t = q.dura + 9; } }
 function pasoGolpes(dt) {
   for (let i = golpes.length - 1; i >= 0; i--) {
     const q = golpes[i]; q.t += dt; let vivas = 0; if (q.capa && q.p.length === 3) { const [x, y] = sitioGrito(q.p, q.r.userData.ancho * q.s / 2 + 14, q.s), k = q.t < .12 ? 1 : 1 - exp(-dt * 12); q.r.position.x += (x - q.r.position.x) * k; q.r.position.y += (y - q.r.position.y) * k; }
@@ -103,16 +107,21 @@ export function ocupa(o = {}) {
   const P = G.pan, H = [v3(), v3()], antes = { sin: P.sinManias, quieta: P.quieta }; Object.assign(P, { goto: null, action: null, lookAt: null, sinManias: true, quieta: true, speed: 0 }); if (o.guion) P.guion = o.guion;
   return { H, coge() { P.manosA = H; }, suelta() { P.manosA = null; }, deja() { Object.assign(P, { sinManias: antes.sin, quieta: antes.quieta, manosA: null, guion: null, mirada: null, peana: 0, goma: 0, speed: 0, yawTo: P.yaw }); } };
 }
-/** Lleva a Pan andando por esos puntos en `seg`; devuelve una función que avanza y dice si ha llegado. */
-export function anda(pts, seg, yaw) {
-  const P = G.pan, l = [[P.x, P.z], ...pts], d = [0]; for (let i = 1; i < l.length; i++) d.push(d[i - 1] + hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1])); const L = d.at(-1) || .001; let t = 0;
-  return (dt) => {
-    if (t >= seg) return true; t += dt; const s = suave(t / seg) * L; let i = 1; while (i < l.length - 1 && d[i] < s) i++; const k = clamp((s - d[i - 1]) / max(.001, d[i] - d[i - 1]), 0, 1), x = lerp(l[i - 1][0], l[i][0], k), z = lerp(l[i - 1][1], l[i][1], k);
-    P.speed = t >= seg || L < .1 ? 0 : 2.2; P.yawTo = L - s > .25 ? Math.atan2(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) : yaw; P.x = x; P.z = z; return t >= seg;
+/** Lleva a Pan andando por esos puntos en `seg` (sin pasar de `tope` m/s); devuelve una función que avanza y dice si ha llegado.
+ *  Sigue con el paso que ya traía, redondea las esquinas y solo se vuelve hacia `yaw` al llegar. `va.falta`: metros que quedan. */
+export function anda(pts, seg, yaw, tope = 3.4) {
+  const P = G.pan, l = [[P.x, P.z], ...pts], d = [0]; for (let i = 1; i < l.length; i++) d.push(d[i - 1] + hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1])); const L = d.at(-1) || .001; seg = max(seg, L / tope + .10); let t = 0, s = 0;
+  const en = (q) => { let i = 1; while (i < l.length - 1 && d[i] < q) i++; const k = clamp((q - d[i - 1]) / max(.001, d[i] - d[i - 1]), 0, 1); return [lerp(l[i - 1][0], l[i][0], k), lerp(l[i - 1][1], l[i][1], k)]; };
+  const u = en(min(L, .3)), n = hypot(u[0] - P.x, u[1] - P.z) || 1, v0 = L < .1 ? 0 : clamp(((P.vx || 0) * (u[0] - P.x) + (P.vz || 0) * (u[1] - P.z)) / n, 0, 2.6 * L / seg);
+  const va = (dt) => {
+    if (t >= seg) return true; t += dt; const k = min(1, t / seg), a = s; s = k >= 1 ? L : max(a, v0 * seg * k * (1 - k) * (1 - k) + L * k * k * (3 - 2 * k)); va.falta = L - s;
+    const r = l.length > 2 ? min(.32, s, L - s) : 0; let x = 0, z = 0; if (r > .01) { for (let i = -2; i < 3; i++) { const q = en(s + r * i / 2); x += q[0] / 5; z += q[1] / 5; } } else [x, z] = en(s);
+    const dx = x - P.x, dz = z - P.z, v = dt > 0 ? (s - a) / dt : 0; P.speed = t >= seg || L < .1 || v < .3 ? 0 : v; P.yawTo = L - s > .30 && v > .7 && hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : yaw; P.x = x; P.z = z; return t >= seg;
   };
+  va.falta = L; return va;
 }
 /** Un guion escrito de corrido: cada `yield` espera unos segundos, o a que algo se cumpla. Devuelve quién lo hace avanzar. */
 export function hilo(g) {
   let w = 0, fin = false; return (dt) => { for (let i = 0; i < 24 && !fin; i++) { if (typeof w === 'function') { if (!w(dt)) return false; } else if ((w -= dt) > 0) return false; const r = g.next(); if (r.done) { fin = true; break; } w = r.value ?? 0; dt = 0; if (typeof w === 'number' && w > 0) return false; } return fin; };
 }
-export function pasoOficio(dt) { pasoGolpes(dt); }
+export function pasoOficio(dt) { pasoGolpes(dt); pasoJugo(dt); }

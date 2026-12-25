@@ -18,7 +18,7 @@ export async function neighborChecks({p,load,check}){
       const geometry=x=>{const ids=[];x.root.traverse(o=>{if(o.isMesh)ids.push(o.geometry.id)});return ids;};
       if(geometry(ch).join()!==geometry(other).join()||geometry(ch).length>14)return false;
       for(const action of ['wave','give','dance','joy','cross','expect','knead']){
-        ch.act(action);ch.speed=action==='give'?2.8:0;ch.yawTo+=2;
+        ch.cinta=true;ch.act(action);ch.speed=action==='give'?2.8:0;ch.yawTo+=2;
         for(let i=0;i<13;i++)updateChar(ch,1/30);
         ch.root.updateMatrixWorld(true);
         let ok=true;ch.root.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))ok=false;});
@@ -37,7 +37,7 @@ export async function neighborChecks({p,load,check}){
       for(let i=0;i<60;i++)updateChar(ch,.02);
       const orejas=ch.muelles.filter(m=>m.oreja),quietas=orejas.map(m=>m.b.quaternion.clone());
       const giro=()=>Math.max(...orejas.map((m,i)=>m.b.quaternion.angleTo(quietas[i])));
-      ch.phase=0;ch.speed=1.6;ch.yawTo=2.6;let mas=0;
+      ch.phase=0;ch.cinta=true;ch.speed=1.6;ch.yawTo=2.6;let mas=0;
       for(let i=0;i<25;i++){updateChar(ch,.02);if(orejas.length)mas=Math.max(mas,giro());}
       phases.add(ch.phase.toFixed(2)+(ch.H.cola1?'c':'')+orejas.length);
       if(look.sp==='liebre'){
@@ -79,7 +79,7 @@ export async function neighborChecks({p,load,check}){
     const ch=makeChar(NEIGH.zarza.look);
     updateChar(ch,.02);
     const saved=ch.muelles.map(m=>m.b.quaternion.clone());
-    ch.speed=3;ch.yawTo=2;
+    ch.cinta=true;ch.speed=3;ch.yawTo=2;
     for(let i=0;i<20;i++)updateChar(ch,.02);
     return saved.length>2&&ch.muelles.every((m,i)=>m.v.lengthSq()<1e-9||m.b.quaternion.angleTo(saved[i])<.35)&&ch.muelles.filter(m=>m.oreja).every((m)=>m.v.lengthSq()<1);
   });

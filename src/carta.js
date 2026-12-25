@@ -68,6 +68,8 @@ const PAPEL = {
   } },
 };
 const papelDe = (id) => PAPEL[id] || (PAPELES[id] ? { ...PAPELES[id], f: FONDO[id] } : PAPEL.estraza);
+/** De qué color es ese papel, por las dos caras, y su tinta. */
+export const colorDe = (id) => { const { a, b, tinta } = papelDe(id); return { a, b, tinta }; };
 
 /** Reparte las palabras en renglones y dice cuánto ocupa todo. */
 function maqueta(g, P, W, s, G) {

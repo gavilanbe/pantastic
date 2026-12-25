@@ -4,6 +4,7 @@ import { THREE, scene, clamp, lerp, Spring, burst, toScreen, mat } from './gfx.j
 import { ITEMS, SOBRES as TINTA } from './data.js';
 import { ponte } from './faena.js';
 import { G, v3, suave, alta, novato, consejo, calla, asas, sinAsas, ocupa, anda, hilo, tactil } from './oficio.js';
+import { rodea } from './bancal.js';
 import { genero, DIBUJA } from './zurron.js';
 import { letra } from './colgadero.js';
 import { sfx, note } from './audio.js';
@@ -34,13 +35,19 @@ function hoja(v0, v1) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; ix.push(a, b, d, a, d, c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
 let GEO = null;
+/** Un sobre ya rasgado, para llevar en la mano. `boca(v)`: por dónde salen las semillas. */
+export function sobre(id, w) {
+  GEO ||= [hoja(0, .86), hoja(.86, 1)]; w ||= { id, se: [0], d: 1, y: 1 }; const cv = document.createElement('canvas'); cv.width = CV; cv.height = CH; pinta(cv.getContext('2d'), w, w.precio ?? '', false); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  const m = mat('#f3ede2', { map: tx, rough: .82, nocache: true }), re = mat('#cfa876', { rough: .9, nocache: true, side: THREE.DoubleSide }), g = new THREE.Group(), a = new THREE.Mesh(GEO[0], m), b = new THREE.Mesh(GEO[0], re), f = genero(id, .225), r = new THREE.Group(); b.scale.z = -.6; f.position.y = .064 - (f.userData.alto || .2) / 2; r.position.z = .030; r.scale.z = .30; r.add(f); a.castShadow = true; g.add(a, b, r);
+  return { g, boca: (o) => { g.updateMatrixWorld(); return o.set(0, AL * .36, 0).applyMatrix4(g.matrixWorld); }, quita() { g.removeFromParent(); tx.dispose(); m.dispose(); re.dispose(); } };
+}
 
 /**
  * o: { sitio:{x,z} o nada (en la caseta), lista:[{ id, se, d, y, re, ing, fuera }], precio(id), dinero(), sel, elige(id), acaba }
  */
 export function semillas(o) {
   GEO ||= [hoja(0, .86), hoja(.86, 1)]; const P = G.pan, al = alta(), p = o.sitio || { x: P.x, z: P.z + .84 }, g = new THREE.Group(), B = p.y || 0; g.position.set(p.x, B, p.z); scene.add(g); const Y0 = .545, Z0 = -.44;
-  const V = { x: p.x + (o.sitio ? .22 : .62), y: B + (o.sitio ? 1.72 : 1.34), z: p.z + (o.sitio ? 3.0 : 1.55), mx: p.x + .01, my: B + .74, mz: p.z + Z0, ancho: al ? .66 : 1.20, alto: al ? 1.18 : .68, curva: 0, luz: [p.x - 1.4, 2.8, p.z + 3.2], luzK: .30, ver: [p.x, B + .75, p.z + Z0, .95] };
+  const V = { x: p.x + (o.sitio ? .22 : .62), y: B + (o.sitio ? 1.72 : 1.34), z: p.z + (o.sitio ? 3.0 : 1.55), mx: p.x + .01, my: B + .74, mz: p.z + Z0, ancho: al ? .66 : 1.20, alto: al ? 1.18 : .68, curva: 0, luz: [p.x - 1.4, 2.8, p.z + 3.2], luzA: [p.x, B + .74, p.z + Z0], luzK: .24, ver: [p.x, B + .75, p.z + Z0, .95] };
   let F, t = 0, fase = 'elige', tf = 0, it = null, ov = null, sel = max(0, o.lista.findIndex(w => w.id === o.sel)), firma = '', mano = 0; const reves = mat('#cfa876', { rough: .9, nocache: true, side: THREE.DoubleSide }), cu = ocupa({ guion: (q) => { q.cr += .10; q.kx += .10; q.kz += .04 * sin(t * 1.4); } }), H = cu.H, dedo = v3(), q = v3();
   const C = o.lista.map((w, i) => { const cv = document.createElement('canvas'); cv.width = CV; cv.height = CH; const c2 = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = mat('#f3ede2', { map: tx, rough: .82, nocache: true }), k = new THREE.Group(), cu2 = new THREE.Mesh(GEO[0], m), ti = new THREE.Mesh(GEO[1], m), d1 = new THREE.Mesh(GEO[0], reves), d2 = new THREE.Mesh(GEO[1], reves); d1.scale.z = d2.scale.z = -.6; ti.add(d2); k.add(cu2, d1, ti); for (const x of [cu2, ti, d1]) x.castShadow = x.receiveShadow = true; const r = new THREE.Group(), f = genero(w.id, .225); r.position.set(0, .064 - (f.userData.alto || .2) / 2, .040); r.add(f); k.add(r); g.add(k); k.scale.setScalar(.001); return { w, k, ti, m, tx, c2, r, u: i, e: new Spring(0, 210, 13), y: new Spring(0, 200, 12), z: new Spring(.1, 150, 9), caro: null }; });
   const tinta = () => { for (const s of C) { const pr = o.precio(s.w.id), caro = pr > o.dinero(); if (s.caro !== caro) { s.caro = caro; pinta(s.c2, s.w, pr, caro && !!o.sitio); s.tx.needsUpdate = true; } } };
@@ -56,7 +63,7 @@ export function semillas(o) {
   function* guarda(s) { let u = 0; const M = P.morral, a = s.k.position.clone(); s.lib = true; M?.abre(1); sfx('whoosh', { pitch: 1.3, v: .25 }); yield (dt) => { u = min(1, u + dt / .34); g.worldToLocal(q.copy(M ? M.boca(v3()) : v3(P.x + .3, .6, P.z + .1))); s.k.position.lerpVectors(a, q, suave(u)); s.k.position.y += .35 * sin(PI * u); s.k.scale.setScalar(1.2 * (1 - .82 * u)); s.k.rotation.z = -3 * u; return u >= 1; }; s.k.visible = false; M?.traga(); sfx('place'); yield .16; M?.abre(0); const id = s.w.id; o.dado = true; F.deja(); o.elige(id); }
   F = ponte({
     nombre: 'semillas', vista: V, limpio: true, entra: .5,
-    empieza(f) { F = f; G.ui.prompt?.(null); P.morral?.abre(0); ov = anda([[p.x, p.z - .84]], .36, 0); tinta(); if (novato('sobres', 2)) consejo(`${tactil ? '' : '<kbd>←</kbd> <kbd>→</kbd> '}Cada luna, <b>una noche de espera.</b>`, 5.5); F.estado = () => ({ fase, id: C[sel]?.w.id, n: C.length, caro: C[sel]?.caro }); },
+    empieza(f) { F = f; G.ui.prompt?.(null); P.morral?.abre(0); ov = o.sitio ? rodea(p.x, p.z - .84, 0) : anda([[p.x, p.z - .84]], .36, 0); tinta(); if (novato('sobres', 2)) consejo(`${tactil ? '' : '<kbd>←</kbd> <kbd>→</kbd> '}Cada luna, <b>una noche de espera.</b>`, 5.5); F.estado = () => ({ fase, id: C[sel]?.w.id, n: C.length, caro: C[sel]?.caro }); },
     tecla(f, k) { if (fase !== 'elige') return k !== 'escape'; const d = { a: -1, arrowleft: -1, d: 1, arrowright: 1 }[k]; if (d) { mueve(d); return true; } return false; },
     pulsa(f) { if (fase !== 'elige') return; if (f.dedo == null) return rasga(); let m = -1, d = 1e9; C.forEach((s, i) => { s.k.getWorldPosition(q); const a = toScreen(q.x, q.y, q.z), D = hypot(a.x - f.px, (a.y - f.py) * .6); if (D < d) { d = D; m = i; } }); if (m < 0 || d > innerHeight * .24) return; if (m === sel) return rasga(); mueve(m - sel); },
     paso(f, dt) {

@@ -7,6 +7,7 @@ import { parrafo, migas } from './bocadillos.js';
 import { foto } from './enseres.js';
 import { cordel, pinta, pon, grupo, BOLA, clavo } from './adornos.js';
 import { BREADS, ING } from './data.js';
+import { pideMasa } from './abasto.js';
 import { XI } from './ui.js';
 import { sfx } from './audio.js';
 import { reduced } from './feel.js';
@@ -65,7 +66,7 @@ function dibuja(g, w, h, de, pan, hasta = 1, otra) {
   g.save(); g.clip(); FONDO[de]?.(g, w, h); g.restore(); granos(g, w, h, .05);
   const t = parrafo(B.d, w * (de === 'pua' ? .80 : .82), 21 * k, { mano: 1, c: P.tinta }), y = h * .625, N = t.n + 3, ya = hasta * N;
   g.fillStyle = P.tinta; t.pinta(g, w / 2 - t.w / 2 + (de === 'ulular' ? 10 : 0), y, 'center', otra, hasta >= 1 ? 1e9 : floor(clamp(ya / t.n, 0, 1) * B.d.split(' ').length));
-  const I = Object.entries(B.ing), s = 42 * k, sep = min(74 * k, w * .84 / I.length), x0 = w / 2 - sep * (I.length - 1) / 2 + (de === 'ulular' ? 10 : 0), yi = y + t.h + 34 * k;
+  const I = Object.entries(pideMasa(pan)), s = 42 * k, sep = min(74 * k, w * .84 / I.length), x0 = w / 2 - sep * (I.length - 1) / 2 + (de === 'ulular' ? 10 : 0), yi = y + t.h + 34 * k;
   I.forEach(([id, n], i) => { if (hasta < 1 && ya < t.n + (i + 1) / I.length * 2) return; const f = foto(XI.ing[id], otra); if (f) g.drawImage(f, x0 + i * sep - s * .72, yi - s / 2, s, s); letra(g, '×' + n, x0 + i * sep + s * .46, yi + 6 * k, 20 * k, { mano: 1, p: 400, c: P.tinta }); });
   if (ya >= N - .4 || hasta >= 1) letra(g, P.firma, w / 2, h - (de === 'charca' ? 52 : 26) * k, 16 * k, { mano: 1, p: 400, c: P.tinta + 'cc' });
   if (de === 'ulular' && hasta >= 1) { g.save(); g.translate(w * .86, h * .10); g.rotate(.18); g.strokeStyle = '#d23f34'; g.lineWidth = 3.4; g.beginPath(); g.ellipse(0, 0, 32 * k, 24 * k, .1, 0, 6.6); g.stroke(); letra(g, '10', 0, 2, 31 * k, { mano: 1, p: 400, c: '#d23f34' }); g.restore(); }

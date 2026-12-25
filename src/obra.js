@@ -64,16 +64,24 @@ const PINTA = {
   corcho: `float n=vn(q*.35+uS)*.5+vn(q*.9)*.5; c=mix(uA,uB,smoothstep(.25,.75,n)); c*=mix(1.,.66,smoothstep(.72,.80,vn(q*.23+9.))); c*=mix(1.,1.16,smoothstep(.74,.84,vn(q*.31+4.))); alto=n*.9;`,
   cuero: `float n=vn(q*.55)*.6+vn(q*1.3)*.4; c=mix(uA,uB,fb(q*.01+uS)); c*=.94+.10*n; alto=n*.5; vec2 e=uM-abs(q)-9.; float pu=min(e.x,e.y); float ho=step(.42,fract((abs(e.x)<abs(e.y)?q.y:q.x)/9.)); c=mix(c,vec3(.98,.84,.58),smoothstep(1.2,.5,abs(pu))*ho*.85);`,
 };
-/** o: { c1, c2 colores, t tamaño de tabla o cuadro, s semilla, rug }. */
+// El papel que se dobla en tres. uDo: a cuánto del centro van los dobleces y el ángulo de cada solapa (PI, cerrada).
+const DOBLA = {
+  v: 'uniform vec3 uDo;\nvoid dobla(inout vec3 p,inout vec3 n){float s=p.y<0.?-1.:1.,d=abs(p.y)-uDo.x;if(uDo.x>0.&&d>0.){float a=s<0.?uDo.y:uDo.z,C=cos(a),N=sin(a),z=p.z;p.y=s*uDo.x+s*d*C-s*z*N;p.z=d*N+z*C+(1.-C)*(s<0.?2.5:5.);n=vec3(n.x,n.y*C-s*n.z*N,s*n.y*N+n.z*C);}}\n',
+  // Las marcas que dejan los dobleces, y la harina de los dedos: las yemas en los cantos y un poco por encima.
+  f: `if(uPl.y>0.){float e=abs(abs(q.y)-uPl.x),r=vn(q*.09+uS),k=smoothstep(2.8,0.,e+r*1.1); alto-=k*1.3*uPl.y; c*=1.-.085*uPl.y*smoothstep(11.,1.5,e); c=mix(c,vec3(1.,.985,.94),k*.42*uPl.y);}
+    if(uHa>.02){float pol=0.,ha=0.;for(int i=0;i<6;i++){float g=float(i);if(g/6.>=uHa)break;vec2 ce=vec2((hh(vec2(g*1.7,uS))>.5?1.:-1.)*(uM.x-22.-20.*hh(vec2(g+3.,uS))),mix(-.86,.30,hh(vec2(g+7.,uS+1.)))*uM.y);float an=hh(vec2(g,uS+2.))*1.4-.7;vec2 r=q-ce;r=mat2(cos(an),-sin(an),sin(an),cos(an))*r;float d=length(r/vec2(13.,18.))+.16*(vn(r*.3+g)-.5);float ra=.5+.5*sin(length(r*vec2(1.,.75)+vec2(1.5,13.))*1.5);pol=max(pol,smoothstep(1.04,.66,d+(vn(r*1.7+g)-.5)*.5)*(.66+.34*ra));ha=max(ha,smoothstep(1.9,.7,d));}
+      float de=smoothstep(.46,.86,fb(q*.013+uS*4.))*uHa, gr=vn(q*1.1+uS)*.45+vn(q*.42+uS*2.)*.55, m=smoothstep(1.02-de*.9,1.62-de*.9,gr)*.72+smoothstep(1.25-de*.8,1.30-de*.8,vn(q*.9+uS*5.))*.25*de; pol=clamp(max(pol,m),0.,1.); c*=1.-.11*ha*(1.-pol)-.05*uHa; c=mix(c,vec3(1.,.995,.985),pol*.92); alto+=pol*1.1;}`,
+};
+/** o: { c1, c2 colores, t tamaño de tabla o cuadro, s semilla, rug, dobla }. */
 export function obra(tipo, o = {}) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: o.rug ?? ({ papel: .95, pizarra: .88, cuero: .6, madera: .72, esmalte: .26, plano: .9 }[tipo] ?? .92), side: o.doble ? THREE.DoubleSide : THREE.FrontSide });
-  const u = m.userData.u = { uA: { value: new THREE.Color(o.c1) }, uB: { value: new THREE.Color(o.c2) }, uT: { value: o.t || 90 }, uS: { value: o.s || 1 }, uM: { value: new THREE.Vector2(100, 100) } };
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: o.rug ?? ({ papel: .95, pizarra: .88, cuero: .6, madera: .72, esmalte: .26, plano: .9 }[tipo] ?? .92), side: o.doble || o.dobla ? THREE.DoubleSide : THREE.FrontSide });
+  const u = m.userData.u = { uA: { value: new THREE.Color(o.c1) }, uB: { value: new THREE.Color(o.c2) }, uT: { value: o.t || 90 }, uS: { value: o.s || 1 }, uM: { value: new THREE.Vector2(100, 100) } }; if (o.dobla) Object.assign(u, { uDo: { value: new THREE.Vector3() }, uPl: { value: new THREE.Vector2() }, uHa: { value: 0 } });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'varying vec3 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vP=position;');
-    sh.fragmentShader = `varying vec3 vP; uniform vec3 uA,uB; uniform float uT,uS; uniform vec2 uM;\n${RUIDO}\n` + sh.fragmentShader
-      .replace('#include <color_fragment>', `vec2 q=vP.xy; vec3 c; ${PINTA[tipo]} ${o.comba == null ? 'c*=mix(.60,1.,smoothstep(-9.,-.5,vP.z));' : ''} diffuseColor.rgb*=c;`)
+    sh.vertexShader = 'varying vec3 vP;\n' + (o.dobla ? DOBLA.v : '') + sh.vertexShader.replace('#include <begin_vertex>', o.dobla ? '#include <begin_vertex>\n vP=position; {vec3 nn=vec3(0.,0.,1.);dobla(transformed,nn);}' : '#include <begin_vertex>\n vP=position;'); if (o.dobla) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n {vec3 pp=position;dobla(pp,objectNormal);}');
+    sh.fragmentShader = `varying vec3 vP; uniform vec3 uA,uB; uniform float uT,uS; uniform vec2 uM;\n${o.dobla ? 'uniform vec2 uPl; uniform float uHa;\n' : ''}${RUIDO}\n` + sh.fragmentShader
+      .replace('#include <color_fragment>', `vec2 q=vP.xy; vec3 c; ${PINTA[tipo]} ${o.dobla ? DOBLA.f : ''} ${o.comba == null ? 'c*=mix(.60,1.,smoothstep(-9.,-.5,vP.z));' : ''} diffuseColor.rgb*=c;`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal-vec3(dFdx(alto),dFdy(alto),0.)*.55);');
   };
-  m.customProgramCacheKey = () => 'obra' + TIPOS[tipo] + (o.doble ? 'd' : '') + (o.comba == null ? '' : 'c'); return m;
+  m.customProgramCacheKey = () => 'obra' + TIPOS[tipo] + (o.doble ? 'd' : '') + (o.dobla ? 'p' : '') + (o.comba == null ? '' : 'c'); return m;
 }

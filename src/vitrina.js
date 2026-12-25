@@ -3,6 +3,7 @@
 // de masa madre vieja, que es la que se lleva una cuando traspasa el obrador.
 import { THREE, scene, clamp, lerp, Spring, burst, group, canvasTex, toScreen } from './gfx.js';
 import { ponte } from './faena.js';
+import { trasLaMano } from './cuerpo.js';
 import { G, ocupa, asas, sinAsas, consejo, calla, v3, suave, alta, novato, hilo, anda, tactil } from './oficio.js';
 import { pieza, geometria, materia } from './pueblo.js';
 import { dicho } from './repisa.js';
@@ -73,10 +74,11 @@ function hazLibro(o) {
 export function abreVitrina(o) {
   const { W, S } = o, P = G.pan, h = W.home, al = alta(), panes = [], e = Array(19).fill(0), caj = h.cajones, cz = caj.map(c => c.position.z), ab = caj.map(() => new Spring(0, 120, 14)); for (const b of h.trophies.children) if (b.userData.i != null) { panes[b.userData.i] = b; b.userData.p0 = b.position.clone(); b.userData.r0 = b.rotation.y; b.userData.toc = new Spring(1, 280, 11); }
   let F, t = 0, modo = 'llega', it = null, sel = max(0, panes.findIndex(Boolean)), vista = 'panes', va = null, voz = null, B = null, L = null, J = null, gal = null, pulso = 0, fijo = false, luego = null, dicho1 = -1;
-  const vivos = [], dentro = [], LUG = [61.15, -4.96], CEN = [X0, -4.86], sale = v3(), pos = v3(), a = v3();
-  const VIS = al ? { panes: [59.4, 2.2, -.9, 59.42, 1.42, -5.7, 1.47, 2.6], cajon: [59.4, 3.5, -1.6, 59.42, .70, -5.5, 1.36, 2.4], bandeja: [59.4, 2.35, -.9, 59.4, .98, -4.4, .80, 1.55], libro: [59.4, 1.9, -.6, 59.4, 1.04, -4.2, .62, 1.20], tarro: [59.9, 1.8, -1.0, 59.4, 1.05, -4.5, .74, 1.35] }
+  const vivos = [], dentro = [], LUG = [al ? 61.02 : 61.15, -4.96], CEN = [X0, -4.86], sale = v3(), pos = v3(), a = v3();
+  // En vertical también se la ve: el mueble se encoge un poco para que quepan los dos.
+  const VIS = al ? { panes: [59.6, 2.2, -.9, 59.92, 1.36, -5.7, 1.80, 3.12], cajon: [59.4, 3.5, -1.6, 59.42, .70, -5.5, 1.36, 2.4], bandeja: [59.4, 2.35, -.9, 59.4, .98, -4.4, .80, 1.55], libro: [59.4, 1.9, -.6, 59.4, 1.04, -4.2, .62, 1.20], tarro: [59.9, 1.8, -1.0, 59.4, 1.05, -4.5, .74, 1.35] }
     : { panes: [59.0, 2.35, -.9, 59.66, 1.47, -5.7, 2.52, 1.42], cajon: [59.1, 3.7, -1.7, 59.75, .66, -5.5, 2.06, 1.16], bandeja: [59.4, 2.45, -.9, 59.4, .92, -4.4, 1.50, .845], libro: [59.4, 1.9, -.6, 59.4, 1.06, -4.2, 1.24, .70], tarro: [59.9, 1.8, -1.0, 59.4, 1.10, -4.5, 1.32, .745] }, CL = ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto'], VER = [X0, 1.4, -5.6, 1.3];
-  const cu = ocupa({ guion: (p) => { if (modo === 'bandeja') { p.kx += .10; p.sq += .008 * sin(t * 2.2); } if (modo === 'tarro') p.kz += .06 * sin(t * 24) * pulso; } }), H = cu.H;
+  let agacha = 0, ronda0 = 0; const toc = new Spring(0, 260, 12), cu = ocupa({ guion: (p, ch, dt) => { p.cr += .17 * agacha; p.lx += .50 * agacha; p.kx += .10 * agacha; if (modo === 'panes' && P.manosA) { trasLaMano(p, ch, H[0], dt, .7); p.kz += .05 * sin(t * 1.3); p.hz += .05 * sin(t * .9); p.sq += .04 * toc.v; } if (modo === 'bandeja' || modo === 'libro') { p.hz += .06 * sin(t * 1.2); p.px += .015 * sin(t * 1.2); } if (modo === 'bandeja') { p.kx += .10; p.sq += .008 * sin(t * 2.2); } if (modo === 'tarro') p.kz += .06 * sin(t * 24) * pulso; } }), H = cu.H;
   const di = (html, punta, l = 1) => { if (voz) voz.fuera(); voz = html ? dicho(html, punta, { lado: l, pitch: .9, mudo: 1 }) : null; if (voz) vivos.push(voz); };
 
   // ---- los panes ----
@@ -92,7 +94,7 @@ export function abreVitrina(o) {
   function toca() {
     if (sel >= 16) return abre(sel - 16); const b = panes[sel], id = BREAD_ORDER[sel]; if (!b) { sfx('no', { v: .5 }); return; }
     // Un pan bien hecho suena a hueco.
-    const m = o.maestria(id), q = deSel(); b.userData.toc.kick(-4); [0, .13].forEach((s, i) => setTimeout(() => { sfx('knock', { v: .5, pitch: .8 + m * .16 + i * .05 }); }, s * 1000)); burst('crumb', q.x, q.y + .12, q.z + .16, 2 + m * 2, { tam: .35, spread: .12 }); if (m > 2) note(7, .10); P.di(m > 1 ? 'happy' : 'wink', .8);
+    const m = o.maestria(id), q = deSel(); b.userData.toc.kick(-4); toc.kick(5); setTimeout(() => toc.kick(5), 130); [0, .13].forEach((s, i) => setTimeout(() => { sfx('knock', { v: .5, pitch: .8 + m * .16 + i * .05 }); }, s * 1000)); burst('crumb', q.x, q.y + .12, q.z + .16, 2 + m * 2, { tam: .35, spread: .12 }); if (m > 2) note(7, .10); P.di(m > 1 ? 'happy' : 'wink', .8);
   }
 
   // ---- los cajones ----
@@ -102,8 +104,8 @@ export function abreVitrina(o) {
   function abre(i) {
     if (modo !== 'panes') return; modo = 'saca'; cual0 = i; di(''); sinAsas(); calla(); ab[i].t = 1; sfx('sweep', { v: .6, pitch: .8 }); cu.suelta();
     it = hilo((function* () {
-      const w = anda([CEN], .5, 0); vista = MODO[i]; yield (dt) => w(dt); C = COSA[i](); C.k = 0; caj[i].getWorldPosition(sale); dentro.forEach((d, j) => { if (d.i === i) d.g.visible = false; }); sfx('whoosh', { v: .35 }); cu.coge();
-      yield (dt) => (C.k = min(1, C.k + dt / (reduced() ? .15 : .48))) >= 1; sfx('place', { v: .5 }); ab[i].t = 0; modo = MODO[i]; P.di('happy', 1.2);
+      caj[i].getWorldPosition(sale); const w = anda([CEN], .45, PI + (sale.x - X0) * -.5); vista = MODO[i]; yield (dt) => w(dt); caj[i].getWorldPosition(sale); ronda0 = Math.atan2(sale.x - P.x, sale.z - P.z); H[0].set(sale.x - .16, sale.y + .06, sale.z + .10); H[1].set(sale.x + .16, sale.y + .06, sale.z + .10); if (Math.cos(P.yaw) < 0) [H[0], H[1]] = [H[1], H[0]]; P.goma = .4; cu.coge(); const q0 = t; if (!reduced()) yield () => (agacha = suave((t - q0) / .18)) >= 1; C = COSA[i](); C.k = 0; dentro.forEach((d, j) => { if (d.i === i) d.g.visible = false; }); sfx('whoosh', { v: .35 }); cu.coge();
+      yield (dt) => (C.k = min(1, C.k + dt / (reduced() ? .15 : .56)), agacha = max(0, agacha - dt / .22), C.k) >= 1; agacha = 0; sfx('place', { v: .5 }); ab[i].t = 0; modo = MODO[i]; P.di('happy', 1.2);
       asas([{ tx: 'Guardar', te: 'Q', claro: 1, fn: guarda }], ['Bandeja de logros.', 'El diario.', 'El tarro de masa madre vieja.'][i]);
       if (i === 0) { const n = B.nuevas; if (n.length) { P.di('wow', 1.6); for (const [k, q] of n.entries()) { q.hornea = 1; S.galletas[q.id] = 1; if (k < 12) note([0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][k], .10); yield F.mano ? .02 : max(.04, .22 - n.length * .02); } gal = n[0]; } cuentaGal(); if (novato('galletas', 1)) consejo(tactil ? 'Toca una y te digo cuál es.' : 'Con las flechas, de una en una.', 4); }
       if (i === 1 && novato('diario', 1)) consejo(tactil ? 'Desliza para pasar la hoja.' : 'Con <b>←</b> <b>→</b> se pasa la hoja.', 4);
@@ -112,7 +114,7 @@ export function abreVitrina(o) {
   }
   function guarda() {
     if (!MODO.includes(modo)) return; const i = cual0; modo = 'mete'; di(''); sinAsas(); calla(); ab[i].t = 1; fijo = false; pulso = 0; sfx('whoosh', { v: .3, pitch: .8 });
-    it = hilo((function* () { yield (dt) => (C.k = max(0, C.k - dt / (reduced() ? .12 : .34))) <= 0; tiraCosa(); cu.suelta(); ab[i].t = 0; vista = 'panes'; sfx('thud', { v: .35, pitch: 1.3 }); const w = anda([LUG], .5, -PI / 2 + .8); yield (dt) => w(dt); cu.coge(); vuelve(); })());
+    it = hilo((function* () { yield (dt) => (C.k = max(0, C.k - dt / (reduced() ? .12 : .44)), agacha = suave((.45 - C.k) / .45), C.k) <= 0; tiraCosa(); cu.suelta(); agacha = 0; P.act('sacude'); ab[i].t = 0; vista = 'panes'; sfx('thud', { v: .35, pitch: 1.3 }); const w = anda([LUG], .5, -PI / 2 + .8); yield (dt) => w(dt); cu.coge(); vuelve(); })());
   }
   const tiraCosa = () => { B?.tira(); L?.tira(); J?.removeFromParent(); B = L = J = C = null; for (const d of dentro) d.g.visible = true; };
   function vuelve() { modo = 'panes'; dicho1 = -1; cuenta(); asas([{ tx: 'Cerrar', te: 'Q', claro: 1, fn: () => F.deja() }], 'La vitrina de casa.'); }
@@ -124,7 +126,7 @@ export function abreVitrina(o) {
   }
 
   return ponte({
-    nombre: 'vitrina', vista: Object.fromEntries([...CL.map((c, i) => [c, VIS.panes[i]]), ['luz', [59.1, 2.7, -3.5]], ['luzK', .85], ['ver', VER]]), entra: .6, limpio: true,
+    nombre: 'vitrina', vista: Object.fromEntries([...CL.map((c, i) => [c, VIS.panes[i]]), ['luz', [59.1, 2.7, -3.5]], ['luzA', VIS.panes.slice(3, 6)], ['luzK', -.26], ['ver', VER]]), entra: .6, limpio: true,
     empieza(f) {
       F = f; F.estado = () => ({ modo, sel, hoja: L?.s, gal: gal?.id, hechas: B?.hechas, pulso: +pulso.toFixed(2) }); va = anda([LUG], .55, -PI / 2 + .8);
       // Lo que asoma al entreabrir cada cajón.
@@ -140,11 +142,11 @@ export function abreVitrina(o) {
       panes.forEach((b, i) => { if (!b) return; const u = b.userData, si = modo === 'panes' && sel === i ? 1 : 0; e[i] += (si - e[i]) * (1 - exp(-dt * 12)); u.toc.step(min(dt, .033)); const k = e[i], s = .90 * (1 + .16 * k); b.position.set(u.p0.x, u.p0.y + .035 * k + .010 * k * sin(t * 3), u.p0.z + .14 * k); b.rotation.y = u.r0 + .28 * k * sin(t * 1.4); b.scale.set(s * (2 - u.toc.v), s * u.toc.v, s * (2 - u.toc.v)); });
       caj.forEach((c, i) => { const s = ab[i], si = modo === 'panes' && sel === 16 + i; if (modo === 'panes') s.t = si ? .80 : 0; s.step(min(dt, .033)); c.position.z = cz[i] + .40 * clamp(s.v, 0, 1.05); });
       // Lo que Pan tiene en las manos.
-      if (C) { const k = suave(C.k); pos.set(...C.p); C.g.position.lerpVectors(sale, pos, k); C.g.position.y += .30 * sin(PI * k) + (modo === 'bandeja' ? .006 * sin(t * 2.2) : 0); C.g.rotation.x = C.rx * k; C.g.rotation.z = 0; C.g.scale.setScalar(max(.05, lerp(.18, C.s, k))); C.g.updateMatrixWorld(true); }
+      if (C) { const k = suave(C.k), an = lerp(ronda0, 0, k), r = lerp(Math.hypot(sale.x - P.x, sale.z - P.z), C.p[2] - P.z, k); pos.set(...C.p); /* gira con ella, del cajón al frente */ C.g.position.set(P.x + sin(an) * r + (C.p[0] - P.x) * k, lerp(sale.y, C.p[1], k) + .22 * sin(PI * k) + (modo === 'bandeja' ? .006 * sin(t * 2.2) : 0), P.z + Math.cos(an) * r); if (k < 1) P.yaw = P.yawTo = an; C.g.rotation.set(C.rx * k, an, 0, 'YXZ'); C.g.scale.setScalar(max(.05, lerp(.18, C.s, k))); C.g.updateMatrixWorld(true); }
       if (B) { B.paso(dt, modo === 'bandeja' ? gal : null); B.g.localToWorld(H[0].set(-1.05, .02, -.16)); B.g.localToWorld(H[1].set(1.05, .02, -.16)); P.goma = .6; P.mirada = [clamp((gal.x) * .25, -.2, .2), .22, gal.x * .5, .8]; }
       else if (L) { L.paso(dt); L.g.localToWorld(H[0].set(-.585, -.20, -.05)); L.g.localToWorld(H[1].set(.585, -.20, -.05)); P.goma = .4; P.mirada = [0, .16, 0, .7]; }
       else if (J) { const man = modo === 'tarro' && (F.mano || fijo) && o.traspaso.puede; pulso = clamp(pulso + (man ? dt / 1.5 : -dt * 1.6), 0, 1); J.position.x += sin(t * 46) * .010 * pulso; J.position.y += abs(sin(t * 23)) * .016 * pulso; J.scale.set(1 + .05 * pulso, 1 + .10 * pulso, 1 + .05 * pulso); if (man && random() < dt * 14) { sfx('squish', { v: .25, pitch: .7 + pulso * .8 }); burst('flour', X0, 1.42, -4.34, 1, { tam: .4 }); } J.localToWorld(H[0].set(-.31, .20, .05)); J.localToWorld(H[1].set(.31, .20, .05)); P.goma = .3; P.mirada = [0, .30, 0, .8]; if (pulso >= 1 && modo === 'tarro') { modo = 'fin'; luego = 'traspaso'; sfx('perfect'); F.deja(); } }
-      else { const q = deSel(); P.goma = 0; const dx = q.x - P.x, dy = q.y + .1 - 1.0, dz = q.z - P.z, l = hypot(dx, dy, dz) || 1; H[0].set(P.x - .22 + dx / l * .40, .92 + dy / l * .40, P.z - .14 + dz / l * .40); H[1].set(P.x + .27, .60, P.z + .26); if (modo === 'panes') P.mirada = [clamp(Math.atan2(dx, dz) - P.yaw + (Math.atan2(dx, dz) - P.yaw > PI ? -2 * PI : Math.atan2(dx, dz) - P.yaw < -PI ? 2 * PI : 0), -.55, .55), clamp(-dy * .35, -.3, .4), -.4, clamp(-dy * .5, -.6, .7)]; else P.mirada = null; }
+      else if (modo === 'saca') P.mirada = null; else { toc.step(min(dt, .033)); const q = deSel(); P.goma = .1; const dx = q.x - P.x, dy = q.y + .1 - 1.0, dz = q.z - P.z, l = hypot(dx, dy, dz) || 1; H[0].set(P.x - .22 + dx / l * (.40 + .05 * toc.v), .92 + dy / l * (.40 + .05 * toc.v), P.z - .14 + dz / l * (.40 + .05 * toc.v)); H[1].set(P.x + .27, .60, P.z + .26); const an = Math.atan2(dx, dz) - P.yaw; if (modo === 'panes') P.mirada = [clamp(Math.atan2(sin(an), cos(an)), -.55, .55), clamp(-dy * .35, -.3, .4), -.4, clamp(-dy * .5, -.6, .7)]; else P.mirada = null; }
     },
     pulsa() {
       calla(); if (modo === 'panes') { if (F.dedo != null) { const n = cual(); if (n < 0) return; if (n !== sel) { elige(n); if (n < 16) toca(); return; } } return toca(); }
@@ -163,7 +165,7 @@ export function abreVitrina(o) {
     mueve() { if (F.dedo != null) return; if (modo === 'panes') { const n = cual(); if (n >= 0) elige(n); } if (modo === 'bandeja') eligeGal(B.cerca(F.px, F.py)); },
     acaba() {
       sinAsas(); calla(); for (const d of vivos) d.tira(); vivos.length = 0; tiraCosa(); for (const d of dentro) d.g.removeFromParent(); caj.forEach((c, i) => { c.position.z = cz[i]; }); for (const b of panes) if (b) { b.position.copy(b.userData.p0); b.rotation.y = b.userData.r0; b.scale.setScalar(.90); }
-      cu.deja(); P.x = LUG[0]; P.z = LUG[1] + .1; o.fin?.(luego);
+      cu.deja(); P.apea = true; P.x = LUG[0]; P.z = LUG[1] + .1; o.fin?.(luego);
     },
   });
   function album() { if (!o.datos.recuerdos) { sfx('no', { v: .5 }); return; } luego = 'album'; F.deja(); }

@@ -1,4 +1,5 @@
-// La caja, el recetario y la cesta comparten el mismo inventario.
+import assert from 'node:assert/strict';
+// La caja, el recetario y la mesa comparten el mismo inventario.
 export async function paperChecks({p,load,step,press,check}){
   await p.setViewportSize({width:1280,height:720});
   await load();
@@ -18,60 +19,20 @@ export async function paperChecks({p,load,step,press,check}){
   await press('Escape');
   await p.evaluate(()=>{game.S.ing.harina=1;game.S.ing.levadura=1;game.openBook('recetas');});
   await p.click('[data-id=barra]');
+  const pide=await p.evaluate(()=>({t:game.sim.ingPrice('harina'),n:document.querySelector('.book-buy').textContent}));
+  assert.equal(Number(pide.n.match(/\d+/)?.[0]),pide.t,'La libreta descuenta lo que hay en casa: '+pide.n);
   await p.click('.book-buy');
-  await check('La lista de Pipa descuenta la despensa',()=>document.querySelector('.prod.has .qty').textContent==='×1'&&document.querySelectorAll('.prod.has').length===1);
-  await p.evaluate(()=>Promise.all([...document.querySelectorAll('.prod .pi')].map(img=>img.decode())));
-  await check('Los diez envases del colmado se cargan',()=>[...document.querySelectorAll('.prod .pi')].filter(o=>o.naturalWidth>0).length===10);
-  await p.click('[data-lots="1"]');
-  await p.click('.write-list');
-  await check('Dos hornadas sin duplicar la lista',()=>document.querySelector('[data-id=harina] .qty').textContent==='×3' && document.querySelector('[data-id=levadura] .qty').textContent==='×1' && document.querySelector('.write-list').disabled);
-  await p.click('[data-line=harina] [data-units="-1"]');
-  await check('El tique y los estantes se sincronizan',()=>document.querySelector('[data-id=harina] .qty').textContent==='×2'&&!document.querySelector('.write-list').disabled);
-  await p.click('[data-line=harina] [data-units="1"]');
-  await p.click('#pay');
-  await p.waitForSelector('.recipes-grid');
-  await check('Pagar vuelve a la ficha con los ingredientes',()=>game.S.ing.harina===4 && game.S.ing.levadura===2 && !document.querySelector('.book-buy'));
+  for(let i=0;i<30&&!await p.evaluate(()=>game.S.ing.harina===2);i++)await step(.2);
+  await check('De la libreta a la mesa: Pipa lo suelta en la tabla y se cobra una vez',()=>game.faena.a?.nombre==='muestras'&&document.querySelector('.rcard.sel')?.dataset.id==='barra'&&game.S.ing.harina===2&&game.S.ing.levadura===1&&game.S.money===30-game.sim.ingPrice('harina'));
+  await step(3);await press('Escape');await step(1);
+  await p.evaluate(()=>{game.S.money=1;game.S.debe=0;game.S.ing.harina=0;game.openBook('recetas');});
+  await p.click('[data-id=barra]');
+  await check('Sin saldo, lo básico va a cuenta y lo dice',()=>document.querySelector('.book-buy').textContent.includes('a cuenta')&&!document.querySelector('.book-buy').disabled);
   await press('Escape');
-  await p.evaluate(()=>{game.S.money=1;game.S.ing.harina=0;game.openShop();});
-  await p.click('[data-method=recipe]');
-  await p.selectOption('#market-recipe','hogaza');
-  await p.click('.write-list');
-  await check('La lista se puede revisar pero nunca deja un saldo negativo',()=>document.querySelector('#pay').disabled && game.S.money===1);
-  await p.click('#reset-cart');
-  await check('Vaciar no gasta monedas ni cambia la despensa',()=>game.S.money===1&&!game.S.ing.harina&&!document.querySelector('.prod.has'));
+  await p.evaluate(()=>{game.S.debe=20;game.openBook('recetas');});
+  await p.click('[data-id=barra]');
+  await check('Y con la cuenta llena dice cuánto falta y no se puede',()=>{const b=document.querySelector('.book-buy');return b.disabled&&/Faltan \d+/.test(b.textContent)&&game.S.money===1;});
   await press('Escape');
-  await p.evaluate(()=>{game.S.money=30;game.S.ing.harina=2;game.S.ing.levadura=1;game.openShop();});
-  await check('El colmado abre por producto',()=>!document.querySelector('#by-item').hidden&&document.querySelector('#by-recipe').hidden);
-  await p.click('.prod[data-id=harina] .plus');
-  await p.click('[data-adjust="5"]');
-  await check('Se suman una y cinco unidades sin cobrar',()=>document.querySelector('[data-id=harina] .qty').textContent==='×6' && game.S.ing.harina===2 && game.S.money===30);
-  await p.click('[data-id=harina] .qty');
-  await p.keyboard.type('3');
-  await p.keyboard.press('Enter');
-  await check('Escribir la cantidad sustituye el número sin pagar',()=>document.querySelector('[data-line=harina] b').textContent==='3' && game.S.money===30);
-  await p.selectOption('#market-item','levadura');
-  await p.click('[data-adjust="max"]');
-  await check('Máx. descuenta los demás productos y aplica el precio del día',()=>{
-    const price=id=>Number(document.querySelector('[data-id='+id+'] .ptag').textContent);
-    return Number(document.querySelector('#item-count').value)===Math.floor((30-3*price('harina'))/price('levadura')) && document.querySelector('[data-adjust="1"]').disabled && !document.querySelector('#pay').disabled;
-  });
-  await p.click('[data-method=recipe]');
-  await p.click('[data-method=item]');
-  await check('Cambiar de modo conserva la cesta',()=>document.querySelectorAll('.prod.has').length===2 && document.querySelector('[data-line=harina] b').textContent==='3');
-  await p.fill('#item-count','0');await p.keyboard.press('Enter');
-  await check('El cero quita solo ese producto',()=>!document.querySelector('[data-line=levadura]')&&document.querySelector('[data-line=harina] b').textContent==='3');
-  await p.evaluate(()=>{window.expectedBalance=30-Number(document.querySelector('.tk-tot .t').textContent);});
-  await p.click('#pay');
-  await check('El pedido por producto se cobra y entrega una vez',()=>game.S.money===expectedBalance && game.S.ing.harina===5 && game.S.ing.levadura===1);
-  await p.waitForTimeout(1250);
-  await p.evaluate(()=>game.openShop());
-  for(const [width,height] of [[390,844],[568,320],[844,390]]){
-    await p.setViewportSize({width,height});await step(.2);
-    await check('Producto, estante y pago accesibles a '+width,()=>{
-      const rect=s=>document.querySelector(s).getBoundingClientRect();
-      return rect('#market-item').width>80 && rect('.shelves').height>100 && rect('#pay').bottom<=innerHeight && rect('.tk-lines').height>=25;
-    });
-  }
   await p.setViewportSize({width:1280,height:720});
   await load('?test&rich&up&day=2');
   await p.evaluate(()=>{game.tp(4.35,-3.3,2.55);game.step(1);game.carry('barra','proofed');});

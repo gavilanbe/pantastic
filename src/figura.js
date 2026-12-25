@@ -27,12 +27,20 @@ export const hayFigura = (id) => !!LIB[id];
 
 const geos = new Map();
 /** Lo que se puede perder: con `grupo*` va solo eso y con `grupo-`, todo menos eso. La correa se pierde con la cartera, pero suelta no se tiene. */
-const SUELTO = { oveja: ['gafas'], tejon: ['gorrilla'], liebre: ['cintapelo'], rana: ['gorro'], erizo: ['lazopua'], zorro: ['bandolera', 'cartera', 'solapa', 'cartas'], buho: ['pajarita'] };
+const SUELTO = { pan: ['delantal', 'cinta', 'emblema'], isart: ['delantal', 'cinta', 'emblema'], oveja: ['gafas'], tejon: ['gorrilla'], liebre: ['cintapelo'], rana: ['gorro'], erizo: ['lazopua'], zorro: ['bandolera', 'cartera', 'solapa', 'cartas'], buho: ['pajarita'] };
 const entra = (id, c, grupo) => { const f = grupo.at(-1); if (f !== '*' && f !== '-') return c.g === grupo; if (c.g !== grupo.slice(0, -1)) return false; const suya = !!SUELTO[id]?.includes(c.id); return f === '*' ? suya && c.id !== 'bandolera' : !suya; };
+/** El pan bordado va con la tela que tiene debajo: con los pesos del punto del delantal que le toca más cerca, no se despega al volar. */
+function pegado(f, l) {
+  const e = l.find(c => c.id === 'emblema'), d = l.find(c => c.id === 'delantal'); if (!e || !d) return null;
+  const E = new Int16Array(f.buf, f.o + e.p, e.n * 4), D = new Int16Array(f.buf, f.o + d.p, d.n * 4), c = [0, 0, 0]; for (let i = 0; i < e.n; i++) for (let k = 0; k < 3; k++) c[k] += E[i * 4 + k] / e.n;
+  let m = 1e12, j = 0; for (let i = 0; i < d.n; i++) { const q = (D[i * 4] - c[0]) ** 2 + (D[i * 4 + 1] - c[1]) ** 2 + (D[i * 4 + 2] - c[2]) ** 2; if (q < m) { m = q; j = i; } }
+  return { si: new Uint8Array(f.buf, f.o + d.si + j * 4, 4), sw: new Uint8Array(f.buf, f.o + d.sw + j * 4, 4) };
+}
 /** Junta varias capas de una figura en una geometría con dos niveles de detalle. */
 function geometria(id, grupo) {
   const key = id + '|' + grupo; if (geos.has(key)) return geos.get(key);
   const f = LIB[id], l = f.capas.filter(c => entra(id, c, grupo)); if (!l.length) { geos.set(key, null); return null; }
+  const pega = pegado(f, l);
   const nv = l.reduce((a, c) => a + c.n, 0), nt = l.reduce((a, c) => a + c.t, 0), nt2 = l.reduce((a, c) => a + c.t2, 0);
   const pos = new Int16Array(nv * 4), nor = new Int8Array(nv * 4), dat = new Uint8Array(nv * 8), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4);
   const idx = nv < 65536 ? new Uint16Array(nt + nt2) : new Uint32Array(nt + nt2);
@@ -43,6 +51,7 @@ function geometria(id, grupo) {
     dat.set(new Uint8Array(f.buf, f.o + c.d, c.n * 8), v * 8); si.set(new Uint8Array(f.buf, f.o + c.si, c.n * 4), v * 4); sw.set(new Uint8Array(f.buf, f.o + c.sw, c.n * 4), v * 4);
     const i1 = new I(f.buf, f.o + c.i, c.t), i2 = new I(f.buf, f.o + c.i2, c.t2);
     for (let k = 0; k < c.t; k++) idx[a++] = i1[k] + v; for (let k = 0; k < c.t2; k++) idx[b++] = i2[k] + v;
+    if (c.id === 'emblema' && pega) for (let k = 0; k < c.n; k++) { si.set(pega.si, (v + k) * 4); sw.set(pega.sw, (v + k) * 4); if (id !== 'hogaza') pos[(v + k) * 4 + 2] -= .024 / f.escala * 32767; }
     v += c.n;
   }
   const g = new THREE.BufferGeometry(), dd = new THREE.InterleavedBuffer(dat, 8);
@@ -223,7 +232,7 @@ function material() {
     uBoca: v4(0, 1, .6, 0), uBoca2: v4(-.29, .15, 0, 0), uMej: v4(.6, .62, -.17, .2), uColMej: col('#ee8d6c'), uExt: v4(0, 0, 0, 0), uHarina: { value: 0 }, uColLab: col('#8a3b30'), uSombra: { value: 0 }, uOjos: { value: 0 }, uSombraC: col('#2a1530'), uSombraL: col('#ffe6b8'),
   };
   const m = new THREE.MeshStandardMaterial({ color: '#fff', roughness: .8 });
-  patch(m, { rim: .26 });
+  patch(m, { rim: .26 }); m.userData.alumbra = 'figura';
   const base = m.onBeforeCompile;
   m.onBeforeCompile = function (sh, r) {
     base.call(this, sh, r); Object.assign(sh.uniforms, u);
@@ -277,4 +286,26 @@ export function figura(id, grupos = []) {
   };
   pon(''); for (const g of grupos) pon(g);
   return F;
+}
+/** Un trozo suelto de una figura, sin esqueleto y con los colores que lleva ahora: el zapato que se quita, el delantal en su gancho.
+ *  `lado` (-1 o 1) deja solo esa mitad. Vuelve centrado en su base, y `suelta()` lo tira. */
+export function trozo(F, ids, lado = 0) {
+  const f = F.f, pos = [], nor = [], d1 = [], d2 = [], idx = [], lo = [9, 9, 9], hi = [-9, -9, -9]; let v = 0;
+  for (const c of f.capas) {
+    if (!ids.includes(c.id)) continue; const P = new Int16Array(f.buf, f.o + c.p, c.n * 4), N = new Int8Array(f.buf, f.o + c.m, c.n * 4), D = new Uint8Array(f.buf, f.o + c.d, c.n * 8), I = new (c.n < 65536 ? Uint16Array : Uint32Array)(f.buf, f.o + c.i, c.t), k = f.escala / 32767, vale = (i) => !lado || P[i * 4] * lado > 0;
+    for (let i = 0; i < c.n; i++) { for (let j = 0; j < 3; j++) { const q = P[i * 4 + j] * k; pos.push(q); nor.push(N[i * 4 + j] / 127); if (vale(i)) { lo[j] = Math.min(lo[j], q); hi[j] = Math.max(hi[j], q); } } d1.push(...D.subarray(i * 8, i * 8 + 4)); d2.push(...D.subarray(i * 8 + 4, i * 8 + 8)); }
+    for (let i = 0; i < c.t; i += 3) if (vale(I[i]) && vale(I[i + 1]) && vale(I[i + 2])) idx.push(I[i] + v, I[i + 1] + v, I[i + 2] + v); v += c.n;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('aDat', new THREE.BufferAttribute(new Uint8Array(d1), 4, true)); g.setAttribute('aDat2', new THREE.BufferAttribute(new Uint8Array(d2), 4, true)); g.setIndex(idx); return teñida(F, g, lo, hi);
+}
+/** Una pieza esculpida aparte que se tiñe como esa capa de la figura: mismo color y mismo tejido. */
+export function deTela(F, geo, id) {
+  const f = F.f, c = f.capas.find(q => q.id === id), D = new Uint8Array(f.buf, f.o + c.d, c.n * 8), g = geo.clone(), n = g.attributes.position.count, d = [0, 1, 2, 3, 4, 5, 6, 7].map(j => { let s = 0; for (let i = 0; i < c.n; i++) s += D[i * 8 + j]; return Math.round(s / c.n); });
+  for (const [k, a] of [['aDat', 0], ['aDat2', 4]]) { const v = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i++) v[i] = d[a + i % 4]; g.setAttribute(k, new THREE.BufferAttribute(v, 4, true)); } g.computeBoundingBox(); return teñida(F, g, g.boundingBox.min.toArray(), g.boundingBox.max.toArray());
+}
+function teñida(F, g, lo, hi) {
+  const m = material(), u = m.userData.u, w = F.u; g.computeBoundingSphere();
+  RANURAS.forEach((_, i) => { u.uPal.value[i].copy(w.uPal.value[i]); u.uPal2.value[i].copy(w.uPal2.value[i]); u.uMat.value[i].copy(w.uMat.value[i]); u.uSuave.value[i] = w.uSuave.value[i]; }); u.uCara.value.set(0, -9, 0, .01);
+  const o = new THREE.Group(), e = new THREE.Mesh(g, m); e.position.set(-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2); e.castShadow = true; e.receiveShadow = false; o.add(e); o.userData = { talla: hi.map((q, j) => q - lo[j]), medio: lo.map((q, j) => (q + hi[j]) / 2), malla: e, u, suelta() { o.removeFromParent(); g.dispose(); m.dispose(); } }; return o;
 }

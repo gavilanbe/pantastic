@@ -20,8 +20,8 @@ const out = await page.evaluate(async (DAYS) => {
     // compras de la mañana: mejoras baratas primero, dejando caja para ingredientes
     const shop = () => { for (let k = 0; k < 30; k++) { const opts = [...sm.tracks.map(id => ['track', id]), ...sm.staffs.map(id => ['staff', id]), ...sm.works.map(id => ['work', id])].map(([kind, id]) => [kind, id, sm.cost(kind, id)]).filter(o => isFinite(o[2])).sort((a, b) => a[2] - b[2]); const o = opts[0]; if (!o || sm.info().money - o[2] < 70) break; if (!sm[o[0]](o[1])) break; bought.push(o[1]); } };
     shop();
-    const best = () => { const I = sm.info(); return I.recipes.filter(r => r !== 'rosca').map(r => ({ r, profit: sm.price(r) * I.n - Object.entries(sm.breads[r].ing).reduce((a, [k, n]) => a + sm.ingPrice(k) * n, 0) })).sort((a, b) => b.profit - a.profit); };
-    const ensure = (r) => { for (const [k, n] of Object.entries(sm.breads[r].ing)) { const have = sm.info().ing[k] || 0; if (have < n && !sm.buy(k, n - have)) return false; } return true; };
+    const best = () => { const I = sm.info(); return I.recipes.filter(r => r !== 'rosca').map(r => ({ r, profit: sm.price(r) * I.n - Object.entries(sm.pide(r)).reduce((a, [k, n]) => a + sm.ingPrice(k) * n, 0) })).sort((a, b) => b.profit - a.profit); };
+    const ensure = (r) => { for (const [k, n] of Object.entries(sm.pide(r))) { const have = sm.info().ing[k] || 0; if (have < n && !sm.buy(k, n - have)) return false; } return true; };
     let wait = 0, mk = 0, guard = 0;
     while (g.mode !== 'summary' && guard++ < 1200) {
       g.step(1); if (g.faena.a?.nombre === 'mostrador') { const F = g.faena.a, s = F.estado?.(); if (s?.ids) { if (s.fase === 'elige') { const i = s.ok.indexOf(true); if (i < 0) document.querySelector('#hands [data-q]')?.click(); else if (i !== s.sel) F.tecla(String(i + 1), true); else { F.pulsa(); F.suelta(); } } } else document.querySelector('#hands [data-q]')?.click(); continue; } if (g.ui.modalOpen) { g.ui.closeModal(); continue; } let q = 0; while (g.ui.dialogOpen && q++ < 30) { key('e'); g.step(0.15); }

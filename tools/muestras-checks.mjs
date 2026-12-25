@@ -45,8 +45,10 @@ export async function muestrasChecks(o){
   await p.evaluate(()=>{game.S.staff.amasadora=1;game.W.mixer.visible=true;game.S.baked.barra=60;Z.mesa();game.recetas('barra');});await step(.4);const h=await p.evaluate(()=>game.S.ing.harina);
   await press('r');await step(1);await check('La amasadora se queda la masa',()=>game.R.mix?.id==='barra'&&game.mode==='play');assert.equal(await p.evaluate(()=>game.S.ing.harina),h-2);await step(1.2);await check('Nada por medio',()=>Z.limpio());
   // ---- lo que falta ----
-  await p.evaluate(()=>{game.R.mix=null;game.S.ing.chocolate=0;game.S.money=200;Z.mesa();game.recetas('caracola',{style:'fast'});});await step(.4);await press('e');await step(.3);
-  await check('Lo que falta se pide a Pipa',()=>!!document.querySelector('.sheet.shop')&&!game.faena.a?.viva);await press('Escape');await step(.5);await check('Y se vuelve a donde estabas',()=>Z.E().id==='caracola'&&Z.E().estilo==='fast');await press('q');await step(1);await check('Nada por medio',()=>Z.limpio());
+  await p.evaluate(()=>{game.R.mix=null;game.S.ing.chocolate=0;game.S.money=200;Z.mesa();game.recetas('caracola',{style:'fast'});});await step(.4);const cu=await p.evaluate(()=>2*game.sim.ingPrice('chocolate'));await press('e');await step(.3);
+  await check('Lo que falta lo sube Pipa por la ventana, sin salir del tablero',()=>game.faena.a?.nombre==='muestras'&&!game.ui.modalOpen&&game.vida.equipo().pipa.posa===true&&!Z.E().puede===false&&game.S.ing.chocolate===2||JSON.stringify(Z.E()));assert.equal(await p.evaluate(()=>game.S.money),200-cu,'Se cobra lo que pone y una vez');
+  await press('e');await press('ArrowLeft');await step(.05);await check('Con ello por el aire, ni se paga otra vez ni se cambia de muestra',()=>game.S.ing.chocolate===2&&Z.E().id==='caracola'&&Z.E().fase==='elige');
+  await step(1.3);await check('Cae en su hueco y sigue igual lo elegido',()=>Z.E().id==='caracola'&&Z.E().estilo==='fast'&&Z.E().puede&&Z.E().fuera===8||JSON.stringify(Z.E()));await press('q');await step(1);await check('Nada por medio, y Pipa en su sitio',()=>Z.limpio()&&!game.vida.equipo().pipa.posa);
   // ---- una receta nueva ----
   await p.evaluate(()=>{game.S.recipes=game.S.recipes.filter(x=>x!=='margarita');game.W.muestras.userData.pinta(game.S.recipes);window.n0=game.W.muestras.userData.panes.children.reduce((a,m)=>a+m.count,0);game.unlock('margarita');});await p.waitForTimeout(80);
   await check('Al aprender una receta, su muestra vuelve al tablero',()=>game.W.muestras.userData.panes.children.reduce((a,m)=>a+m.count,0)>n0);

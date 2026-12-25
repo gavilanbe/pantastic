@@ -23,7 +23,7 @@ const letters=[
  ['tejo','Las setas de cristal','Si la miga es suave, las setas del claro suenan como campanas. ¿Lo probamos?','Ha sonado el primer acorde. Tu abuela lo llamaba la canción del desayuno.','light',{soft:1,sale:2}],
  ['brinco','El tren de las hojas','Llega el tren de excursión. Los tres primeros pasajeros tienen un hambre de lobo.','A alguien se le ha caído una partitura debajo del asiento.','party',{party:2,quick:2}],
  ['pua','El concierto perdido','Busca las tres notas del bosque. Esta tarde ensayo con la banda de cucharas.','¡Tin, tan, ton! La última nota la tenía pegada en la suela.','speed',{find:3,sale:2}],
- ['ulular','El crítico del eco','Mi profesor viene de incógnito. Pregunta en el pueblo qué pan le gusta. O sorpréndelo con tres estrellas.','Era el del bigote postizo. Se lo ha comido sin querer con la primera rebanada.','gold',{best:1}],
+ ['ulular','El crítico del eco','Mi profesor viene de incógnito. Pregunta en el pueblo qué pan le gusta. O sorpréndelo con un pan redondo.','Era el del bigote postizo. Se lo ha comido sin querer con la primera rebanada.','gold',{best:1}],
  ['lana','Pan de ida y vuelta','Toca mandar pan a los músicos. Las barras para las flautas, las hogazas para los tambores.','Hay migas dentro de la tuba. Dice el director que ahora suena mejor.','light',{duo:2,sale:2}],
  ['pua','Baile de las linternas','Encenderé una luz por cada receta que hornees. ¿Hacemos bailar a todo el bosque?','¡El cielo entero baila! Al norte veo una luz que todavía está apagada.','tide',{variety:2,sale:4}],
  ['charca','Sopa bajo cero','La primera nevada ha tapado el camino. Necesitamos hogazas y sopa para entrar en calor.','El cristal empañado tiene un dibujo. Es el faro que buscábamos.','loaf',{cargoLoaf:2}],
@@ -49,7 +49,7 @@ export const rules={
 };
 export const tasks={
  sale:'Vende pan en el mostrador',steam:'Pulsa «¡Vapor ya!»',gold:'Saca una bandeja dorada',
- best:'Hornea una bandeja de 3 estrellas',crisp:'Acierta el vapor y saca esa bandeja dorada',
+ best:'Saca una hornada redonda',crisp:'Acierta el vapor y saca esa bandeja dorada',
  soft:'Amasa a mano al 80 % o más',quick:'Vende en menos de 26 s de espera',
  find:'Recupera los sobres de Migas',party:'Vende a visitantes del grupo',
  tips:'Reúne monedas de propina',mix:'Vende variedades distintas',variety:'Hornea variedades sin quemarlas',
@@ -62,7 +62,7 @@ export const plans={
  charm:['Flor en la solapa','Dos monedas más por venta perfecta.','girasol'],
  speed:['Botas de siete leguas','Te mueves un 30 % más rápido.','t_fama'],
  fuel:['Brasas eternas','El fuego nunca baja del 80 %.','t_lena'],
- pride:['Suerte de pato','Dos monedas de propina extra por pan de 3 estrellas.','farolillos'],
+ pride:['Suerte de pato','Dos monedas de propina extra por cada pan redondo.','farolillos'],
  friends:['Puertas abiertas','Cuatro clientes más y un 50 % más de paciencia.','terraza'],
 };
 export const upgrades=[

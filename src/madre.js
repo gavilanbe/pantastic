@@ -9,7 +9,7 @@ import { reduced } from './feel.js';
 const { sin, cos, abs, min, max, PI, exp, hypot, atan2, random, floor } = Math;
 const v3 = (x = 0, y = 0, z = 0) => ({ x: new Spring(x, 170, 13), y: new Spring(y, 170, 13), z: new Spring(z, 170, 13), paso(d) { this.x.step(d); this.y.step(d); this.z.step(d); }, a(p) { this.x.t = p[0]; this.y.t = p[1]; this.z.t = p[2]; } });
 // Dónde descansa cada mano: en el borde del tarro.
-const REPOSO = [[-.40, .70, .43], [.40, .70, .43]];
+const REPOSO = [[-.40, .70, .43], [.40, .70, .43]], NADA = { a: 0, l: 0, m: 0, b: 0 };
 
 export function hazMadre(o = {}) {
   const F = figura('madre'), { H, u } = F, g = new THREE.Group(), cuerpo = new THREE.Group(); F.C = { sonrisa: .75 };
@@ -54,7 +54,7 @@ export function hazMadre(o = {}) {
     if (M.talking) { kx += .05 * sin(t * 6.1); ky += .05 * sin(t * 3.3); }
     // La burbuja que sube y revienta: está viva.
     if (M.glup < 0 && random() < dt * .10 && !q) M.glup = 0; let gl = 0; if (M.glup >= 0) { M.glup += dt * .9; gl = sin(PI * clamp(M.glup, 0, 1)); if (M.glup > 1) M.glup = -1; }
-    M.asoma.t = M.fuera; M.asoma.step(dt); M.ap.t = (A.ap ?? 1) * (1 + .014 * sin(t * 1.9)) * (1 - .12 * M.hambre); M.ap.step(dt); M.ky.t = ky + (A.ky || 0); M.kx.t = kx + (A.kx || 0); M.kz.t = .05 * sin(t * .71) + (M.apunta ? -clamp(M.apunta[0], -1, 1) * .12 : 0); M.lx.t = M.apunta ? clamp(M.apunta[0], -1, 1) * .16 : .02 * sin(t * .8); for (const s of [M.ky, M.kx, M.kz, M.lx]) s.step(dt);
+    const I = M.imita || NADA; M.asoma.t = M.fuera; M.asoma.step(dt); M.ap.t = (A.ap ?? 1) * (1 + .014 * sin(t * 1.9) + I.a) * (1 - .12 * M.hambre); M.ap.step(dt); M.ky.t = ky + (A.ky || 0); M.kx.t = kx + (A.kx || 0); M.kz.t = .05 * sin(t * .71) + (M.apunta ? -clamp(M.apunta[0], -1, 1) * .12 : 0); M.lx.t = M.apunta ? clamp(M.apunta[0], -1, 1) * .16 : .02 * sin(t * .8) + I.l; for (const s of [M.ky, M.kx, M.kz, M.lx]) s.step(dt);
     const as = M.asoma.v, ap = clamp(M.ap.v, .5, 1.5), an = 1 / Math.sqrt(ap);
     g.position.y = (M.y0 || 0) + (A.y || 0); cuerpo.position.y = 0;
     H.tripa.scale.set(1 + gl * .035, 1 + gl * .02, 1 + gl * .035); H.cuello.position.copy(H.cuello.userData.p0); H.cuello.position.y += (as - 1) * .62 + (ap - 1) * .30; H.cuello.scale.set(an, 1, an); H.cuello.rotation.set(0, 0, -M.lx.v);
@@ -64,6 +64,7 @@ export function hazMadre(o = {}) {
     // Las manos.
     for (const i of [0, 1]) {
       const s = i ? 1 : -1; let p = [REPOSO[i][0] + .015 * sin(t * 1.3 + i), REPOSO[i][1] + .012 * sin(t * 1.9 + i * 2), REPOSO[i][2]];
+      if (I.m) p = [s * (.40 + I.b), lerp(p[1], 1.10, I.m), p[2]];
       if (M.talking) { p = [s * (.46 + .05 * sin(t * 5.2 + i * 2)), .84 + .10 * sin(t * 4.3 + i * 2.4), .46]; }
       if (A.m) p = [lerp(p[0], s * .74, A.m), lerp(p[1], 1.42, A.m), lerp(p[2], .16, A.m)]; if (A.palmas) { const c = .5 + .5 * sin(M.at * 22); p = [s * (.06 + .16 * c), .94, .60]; }
       if (M.apunta && i === (M.apunta[0] >= 0 ? 1 : 0)) { const [x, y, k = 1] = M.apunta; p = [x * k * (1 + .06 * sin(t * 5)), .78 + y * k * (1 + .06 * sin(t * 5)), .40]; }

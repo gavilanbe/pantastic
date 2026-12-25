@@ -16,7 +16,7 @@ vec2 celda(vec2 p){vec2 i=floor(p),f=fract(p);vec2 r=vec2(9.);for(int y=-1;y<=1;
 let molde;
 function preparaMolde() {
   const uv = new Float32Array(NV * 2), gru = new Float32Array(NV), idx = [];
-  const radio = new Float64Array(NV), alto = new Float64Array(NV), fino = new Float64Array(NV);
+  const radio = new Float64Array(NV), alto = new Float64Array(NV), fino = new Float64Array(NV), esfera = new Float64Array(NV);
   const borde = new Float64Array(NV), poro = new Float64Array(NV);
   // sin(a ± t) se descompone en una parte fija del molde y una fase
   // común. Así las ondas cuestan cuatro funciones trigonométricas en total.
@@ -30,7 +30,7 @@ function preparaMolde() {
   for (let c = 0; c < 2; c++) for (let j = 0; j < AN; j++) for (let i = 0; i < SE; i++) { const a = id(c, j, i), b = id(c, j, i + 1), d = id(c, j + 1, i), e = id(c, j + 1, i + 1); if (c) idx.push(a, d, b, b, d, e); else idx.push(a, b, d, b, e, d); }
   for (let n = 0; n < NV; n++) {
     const u = uv[2*n], v = uv[2*n+1], r = sqrt(u*u + v*v), dome = sqrt(max(0, 1 - r*r));
-    radio[n] = r;
+    radio[n] = r; esfera[n] = n >= (AN + 1) * SE ? -dome : dome;
     ondas[4*n] = sin(r*8) * (1 - .4*r);
     ondas[4*n+1] = cos(r*8) * (1 - .4*r);
     ondas[4*n+2] = sin(u*21) * (1 - r*r);
@@ -40,12 +40,12 @@ function preparaMolde() {
     borde[n] = exp(-(((r - .86) / .13) ** 2));
     poro[n] = 1 - suave(.50, .82, r + .05 * sin((n % SE) * .7));
   }
-  return { uv, gru, idx: new Uint16Array(idx), radio, alto, fino, borde, poro, ondas };
+  return { uv, gru, idx: new Uint16Array(idx), radio, alto, fino, borde, poro, ondas, esfera };
 }
 
 // La malla siempre es indexada y contigua. Sumar directamente el producto
 // vectorial conserva la ponderación por área de computeVertexNormals.
-function normales(pos, idx, normal) {
+export function normales(pos, idx, normal) {
   const a = normal.array;
   a.fill(0);
   for (let i = 0; i < idx.length; i += 3) {
@@ -64,19 +64,18 @@ function normales(pos, idx, normal) {
   normal.needsUpdate = true;
 }
 
-export function lamina(color, o = {}) {
-  const { uv, gru, idx, radio, alto, fino, borde, poro, ondas } = molde ||= preparaMolde();
-  const pos = new Float32Array(NV * 3), fin = new Float32Array(NV);
-  const g = new THREE.BufferGeometry(), aP = new THREE.BufferAttribute(pos, 3), aF = new THREE.BufferAttribute(fin, 1); aP.usage = aF.usage = THREE.DynamicDrawUsage;
-  g.setAttribute('position', aP); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aF', aF); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.attributes.normal.usage = THREE.DynamicDrawUsage; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
-  const U = { uTen: { value: 0 }, uRot: { value: 0 }, uSeda: { value: 0 }, uMota: { value: o.mota || 0 }, uCen: { value: new THREE.Vector2() }, uContra: { value: new THREE.Color() }, uMotaC: { value: new THREE.Color(o.motaC || '#7a4a22') } };
+/** La piel de la masa: grumos de harina que se van, motas, hebras a contraluz y el labio de una rotura. */
+export function piel(color, o = {}) {
+  const U = { uTen: { value: 0 }, uRot: { value: 0 }, uSeda: { value: 0 }, uMota: { value: o.mota || 0 }, uCen: { value: new THREE.Vector2() }, uContra: { value: new THREE.Color() }, uMotaC: { value: new THREE.Color(o.motaC || '#7a4a22') }, uSom: { value: null }, uVe: { value: 0 }, uEst: { value: 1 }, uSomC: { value: new THREE.Vector4(0, 0, 1, 1) } };
   const m = patch(new THREE.MeshStandardMaterial({ color, roughness: .85, transparent: true }), { rim: .34 }), antes = m.onBeforeCompile; m.userData.noPack = m.userData.cocido = true;
   m.onBeforeCompile = function (sh, r) {
     antes.call(this, sh, r); Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'attribute vec2 aUV; attribute float aF; varying vec2 vUV2; varying float vFina;\n' + sh.vertexShader.replace('void main() {', 'void main() { vUV2=aUV; vFina=aF;');
-    sh.fragmentShader = 'varying vec2 vUV2; varying float vFina; uniform float uTen,uRot,uSeda,uMota; uniform vec2 uCen; uniform vec3 uContra,uMotaC;\n' + FN + '\n' + sh.fragmentShader
+    sh.vertexShader = 'attribute vec2 aUV; attribute float aF; varying vec2 vUV2; varying float vFina; varying vec4 vCl;\n' + sh.vertexShader.replace('void main() {', 'void main() { vUV2=aUV; vFina=aF;').replace('#include <logdepthbuf_vertex>', 'vCl=gl_Position;\n#include <logdepthbuf_vertex>');
+    sh.fragmentShader = 'varying vec2 vUV2; varying float vFina; varying vec4 vCl; uniform sampler2D uSom; uniform vec4 uSomC; uniform float uTen,uRot,uSeda,uMota,uVe,uEst; uniform vec2 uCen; uniform vec3 uContra,uMotaC;\n' + FN + '\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float nz=vz(vUV2*6.+3.), nf=vz(vUV2*27.+9.);
+        // En una bola, el dibujo se reparte por la piel; extendida, por el plano. Si no, se escurre en vertical por los lados.
+        float lr=length(vUV2); vec2 pl=vUV2*mix(asin(min(lr,.999))/max(lr,.001)*.80,1.,uEst);
+        float nz=vz(pl*6.+3.), nf=vz(pl*27.+9.);
         float dr=length((vUV2-uCen)*vec2(1.,.62))+(nz-.5)*.16+(nf-.5)*.05;
         if(uRot>0.&&dr<uRot)discard;
         float labio=uRot>0.?1.-smoothstep(uRot,uRot+.10,dr):0.;
@@ -87,48 +86,85 @@ export function lamina(color, o = {}) {
         // A punto de romperse se abren poros por donde ya entra la luz.
         poro=smoothstep(.80,1.,uTen)*smoothstep(.17,.05,ce.x)*step(.55,vFina)*step(.35,nf);
         }
-        diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.,.95,.84)*(.92+.14*nz),vec3(1.,.975,.92),smoothstep(.50,.78,nz*.62+nf*.38)*(1.-uSeda)*.75);
+        diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.02,.985,.95)*(.93+.14*nz),vec3(1.,.975,.92),smoothstep(.50,.78,nz*.62+nf*.38)*(1.-uSeda)*.75);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,1.,.92),labio);
-        if(uMota>0.){vec2 cm=vUV2*vec2(11.,9.);vec2 q=floor(cm);float hh=hz(q+3.1);vec2 of=vec2(hz(q+1.7),hz(q+5.9))*.5+.25;vec2 dl=(fract(cm)-of);float an=hh*6.28;dl=mat2(cos(an),-sin(an),sin(an),cos(an))*dl;float mo=smoothstep(.20,.14,length(dl*vec2(1.,2.1)))*step(1.-uMota*.55,hz(q+9.7));diffuseColor.rgb=mix(diffuseColor.rgb,uMotaC*(.7+.6*hh),mo);fina*=1.-mo;}
-        diffuseColor.a=1.-fina*.70-poro*.25;`)
+        if(uMota>0.){vec2 cm=pl*vec2(11.,9.);vec2 q=floor(cm);float hh=hz(q+3.1);vec2 of=vec2(hz(q+1.7),hz(q+5.9))*.5+.25;vec2 dl=(fract(cm)-of);float an=hh*6.28;dl=mat2(cos(an),-sin(an),sin(an),cos(an))*dl;float mo=smoothstep(.20,.14,length(dl*vec2(1.,2.1)))*step(1.-uMota*.55,hz(q+9.7));diffuseColor.rgb=mix(diffuseColor.rgb,uMotaC*(.7+.6*hh),mo);fina*=1.-mo;}
+        diffuseColor.a=1.-fina*.70-poro*.25;
+        // La sombra de quien está al otro lado, derecha en pantalla se ponga como se ponga la masa.
+        if(uVe>0.){vec2 sp=(vCl.xy/vCl.w-uSomC.xy)/uSomC.zw;if(abs(sp.x)<1.&&abs(sp.y)<1.){float so=texture2D(uSom,sp*.5+.5).a*uVe*smoothstep(.02,.32,vFina);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.10,.04),so*.86);diffuseColor.a=mix(diffuseColor.a,max(diffuseColor.a,.94),so);fina*=1.-so*.9;}}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.96,.52,uSeda)+.12*nf;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=uContra*(fina*(.34+.30*nz)+poro*1.5)+diffuseColor.rgb*(labio*.12+.10);');
   };
   const cl = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'lamina' + cl.call(this); };
+  return { m, U };
+}
+
+export function lamina(color, o = {}) {
+  const { uv, gru, idx, radio, alto, fino, borde, poro, ondas, esfera } = molde ||= preparaMolde();
+  const pos = new Float32Array(NV * 3), fin = new Float32Array(NV), pre = new Float32Array(NV * 3), o3 = [0, 0, 0];
+  const g = new THREE.BufferGeometry(), aP = new THREE.BufferAttribute(pos, 3), aF = new THREE.BufferAttribute(fin, 1); aP.usage = aF.usage = THREE.DynamicDrawUsage;
+  g.setAttribute('position', aP); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aF', aF); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.attributes.normal.usage = THREE.DynamicDrawUsage; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+  const { m, U } = piel(color, o);
   const me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; me.frustumCulled = false;
   const M = {
     m: me, U, a: .24, b: .2,
-    /** k estirada 0..1, r tensión 0..1, q chafado, gr grumos, on ola, t reloj, parte 0..1 rota en dos, hu huella de las manos */
-    forma(k, r, q, gr, on, t, parte, hu) {
+    /**
+     * k estirada 0..1, r tensión 0..1, q chafado, gr grumos, on ola, t reloj, parte 0..1 rota en dos,
+     * hu huellas de las manos [x, z, fuerza, ancho] (con fuerza negativa, un bulto).
+     * x: { molde(x,y,z,o), mk, rueda, dobla: [ángulo, x0, R, lado], ola: [z, alto, sentido, fuerza], bajo, ma, km }. `bajo` es la panza que echa por debajo cuando no se apoya. El molde lleva cada punto de una bola a la forma de un pan;
+     * `ma` es la postura (una matriz) y `km` cuánto queda de la forma que tenía al llamar a `captura`.
+     */
+    forma(k, r, q, gr, on, t, parte, hu, x) {
       const ks = suave(.02, .42, k), A = lerp(.235, .56, min(1, k)) * (1 + (1 - q) * .55 * (1 - ks)), B = lerp(.205, .235, ks) * (1 + (1 - q) * .55 * (1 - ks)), Hh = lerp(.205, .10, ks) * q, fi = lerp(.05, .006, r); M.a = A; M.b = B;
       const temblor = ks * pow(r, 5) * .010, tension = suave(.18, .95, r);
       const oa = on*.030*cos(t*25), ob = on*.030*sin(t*25);
       const ta = temblor*cos(t*71), tb = temblor*sin(t*71);
-      const fondo = lerp(.10, 1, ks), centro = ks*.045*(.6 + .4*r);
-      const grosor = (1 - ks)*Hh, piel = .052 - .022*r;
+      const fondo = lerp(.10 + .72 * (x?.bajo || 0), 1, ks), centro = ks*.045*(.6 + .4*r);
+      const grosor = (1 - ks)*Hh, canto = .052 - .022*r;
+      const fm = x?.molde, mk = fm ? x.mk ?? 1 : 0, rl = x?.rueda || 0, cr = cos(rl), sr = sin(rl), db = x?.dobla, ol = x?.ola, e = x?.ma?.elements, km = x?.km || 0;
+      const arcoT = db ? db[0] * db[2] : 0;
       for (let n = 0; n < NV; n++) {
-        const c = n >= (AN + 1) * SE, u = uv[n * 2], v = uv[n * 2 + 1], ro = radio[n];
-        const al = grosor * alto[n] + ks * (fi * .5 + piel * borde[n]) * fino[n];
-        const cint = 1 - .34 * ks * (1 - u * u) * (1 - u * u);
-        let X = u * A, Z = v * B * cint, Y = c ? -al * fondo : al;
-        const g0 = gru[n] * gr * (1 - ks * .55) * (c ? .2 : 1) * (1 - .6 * ro * ro); Y += g0 * .021 * (c ? -1 : 1); X += g0 * .012 * u; Z += g0 * .012 * v;
+        const c = n >= (AN + 1) * SE, u = uv[n * 2], v = uv[n * 2 + 1], ro = radio[n]; let X = 0, Y = 0, Z = 0, arriba = !c;
+        if (mk < 1) {
+          const al = grosor * alto[n] + ks * (fi * .5 + canto * borde[n]) * fino[n];
+          const cint = 1 - .34 * ks * (1 - u * u) * (1 - u * u);
+          X = u * A; Z = v * B * cint; Y = c ? -al * fondo : al;
+        }
+        if (mk > 0) {
+          let y = esfera[n], z = v; if (rl) { const w = y * cr - z * sr; z = y * sr + z * cr; y = w; arriba = y > 0; }
+          fm(u, y, z, o3); X += (o3[0] - X) * mk; Y += (o3[1] - Y) * mk; Z += (o3[2] - Z) * mk;
+        }
+        const g0 = gru[n] * gr * (1 - ks * .55) * (arriba ? 1 : .2) * (1 - .6 * ro * ro); Y += g0 * .021 * (arriba ? 1 : -1); X += g0 * .012 * u; Z += g0 * .012 * v;
         // Las manos se hunden cuando descansa en la mesa.
-        if (!c && hu) for (let j = 0; j < hu.length; j++) {
+        if (arriba && hu) for (let j = 0; j < hu.length; j++) {
           const h = hu[j];
           if (!h[2]) continue;
-          const dx = X - h[0], dz = Z - h[1];
-          Y -= exp(-(dx * dx + dz * dz) / .0052) * h[2] * .085;
+          const dx = X - h[0], dz = Z - h[1], d2 = (dx * dx + dz * dz) / (h[3] || .0052);
+          if (d2 < 9) Y -= exp(-d2) * h[2] * .085;
         }
         // Cuelga por el centro y tiembla cada vez más.
         Z -= centro * (1 - u * u);
         Y += oa*ondas[4*n] - ob*ondas[4*n+1] + ta*ondas[4*n+2] + tb*ondas[4*n+3];
         if (parte > 0) { const s = u >= M.cu ? 1 : -1; X = lerp(X, s * A * (.90 + .10 * abs(u)), parte); Z = lerp(Z, v * B * .55 - .10 * (1 - abs(u)) * parte, parte); Y *= 1 + parte * .8; }
-        pos[n * 3] = X; pos[n * 3 + 1] = Y; pos[n * 3 + 2] = Z; fin[n] = ks * poro[n] * tension;
+        // Bajo el rodillo se hunde, y delante empuja una ola.
+        if (ol && Y > 0) { const d = Z - ol[0], w = d * ol[2] - .075; Y = lerp(Y, min(Y, ol[1]), exp(-d * d / .0022)) + ol[3] * exp(-w * w / .0020) * (1 - u * u); }
+        // Un borde se levanta y se cierra sobre el resto, con su panza al doblar.
+        if (db) {
+          const d = db[3] * X - db[1];
+          if (d > 0) { const arco = min(d, arcoT), th = arco / db[2], resto = d - arco, s = sin(th), co = cos(th), w = db[2] - Y; X = db[3] * (db[1] + s * w + co * resto); Y = db[2] - co * w + s * resto; }
+        }
+        if (e) { const a = X, b = Y; X = e[0] * a + e[4] * b + e[8] * Z + e[12]; Y = e[1] * a + e[5] * b + e[9] * Z + e[13]; Z = e[2] * a + e[6] * b + e[10] * Z + e[14]; }
+        const p = n * 3; if (km > 0) { X += (pre[p] - X) * km; Y += (pre[p + 1] - Y) * km; Z += (pre[p + 2] - Z) * km; }
+        pos[p] = X; pos[p + 1] = Y; pos[p + 2] = Z; fin[n] = ks * poro[n] * tension * (1 - mk);
       }
       aP.needsUpdate = aF.needsUpdate = true; normales(pos, idx, g.attributes.normal);
-      U.uTen.value = r; U.uContra.value.setRGB(1, .74 - .10 * light.night, .36 - .06 * light.night).multiplyScalar(lerp(.95, .60, light.night));
+      U.uTen.value = r; U.uEst.value = max(ks, mk * .35); U.uContra.value.setRGB(1, .74 - .10 * light.night, .36 - .06 * light.night).multiplyScalar(lerp(.95, .60, light.night));
     },
+    /** Se queda con la forma de ahora: la siguiente sale de ella y no de un salto. */
+    captura() { pre.set(pos); },
     cu: 0,
+    /** El punto de la malla donde va prendido el trozo i de K, repartidos por toda la bola o solo hasta donde diga `baja`. */
+    prende(i, K, baja = 2) { const h = 1 - baja * (i + .5) / K, j = min(AN, Math.round(pow(sqrt(1 - h * h), 1 / .86) * AN)), a = Math.round((i * 2.39996 % (2 * PI)) / 2 / PI * SE) % SE; return (h < 0 && j < AN ? AN + 1 + j : j) * SE + a; },
     centro(u, v) { M.cu = u; U.uCen.value.set(u, v); },
     suelta() { me.removeFromParent(); g.dispose(); m.dispose(); },
   };

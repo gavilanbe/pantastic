@@ -33,7 +33,7 @@ export function prueba(c, g) {
     if (b.primera) b.guarda = true; else templa(S);
     note(b.f > .8 ? 4 : 2, .12);
   } else if (b.paso === 2 && ch.at > (ch.action === 'muerde' ? 1.42 : 0) && c.t > 1.5) {
-    b.paso = 3; if (b.recuerdo) { ch.act('huele'); ch.say('huele', 4); g.R.porAcordar = { id: c.nb, c }; return; } if (b.mal) { ch.act('doubt'); ch.say('duda', 1.4); } else { ch.act('gozo'); ch.say('happy', 2); }
+    b.paso = 3; if (b.recuerdo) { ch.act('huele'); ch.say('huele', 4); g.R.porAcordar = { id: c.nb, c }; return; } if (b.mal) { ch.act('doubt'); ch.say('duda', 1.4); } else { ch.act(b.suya ? 'huele' : 'gozo'); ch.say(b.suya ? 'huele' : 'happy', 2); }
     if (b.frase) g.say(c, b.frase, b.largo ? 4300 : 2300);
     if (b.primera) setTimeout(() => enciende(c, g), 0);
   }
@@ -67,7 +67,7 @@ export function acordarse(id, c, g) {
   recuerda(id, Object.assign(o, {
     vista: () => planoRepisa(1), fin: hecho,
     *antes(T) {
-      if (!ch) return; T.vivos.add(ch); const h = 1.06 * ch.scale, an = innerWidth > innerHeight, L = { x: ch.x + .95, y: h + .75, z: ch.z + 3.4, mx: ch.x + (an ? .25 : .05), my: h + .06, mz: ch.z, ancho: an ? 1.5 : .72, alto: an ? .84 : 1.0, curva: .0092, luz: [ch.x + 1.6, 3.2, ch.z + 2.4], luzK: .45, sube: 0, mezcla: 0 }; let bien = false; cam.libre = L; ch.yawTo = .55; ch.act('huele'); ch.say('huele', 4); sfx('whoosh', { pitch: .55, v: .5 }); note(0, .12);
+      if (!ch) return; T.vivos.add(ch); const h = 1.06 * ch.scale, an = innerWidth > innerHeight, L = { x: ch.x + .95, y: h + .75, z: ch.z + 3.4, mx: ch.x + (an ? .25 : .05), my: h + .06, mz: ch.z, ancho: an ? 1.5 : .72, alto: an ? .84 : 1.0, curva: .0092, luz: [ch.x + 1.6, 3.2, ch.z + 2.4], luzA: [ch.x, h, ch.z], luzK: .32, sube: 0, mezcla: 0 }; let bien = false; cam.libre = L; ch.yawTo = .55; ch.act('huele'); ch.say('huele', 4); sfx('whoosh', { pitch: .55, v: .5 }); note(0, .12);
       let a = 0, m = 0; try { T.paso = (dt) => { m = min(1, m + dt / .5); L.mezcla = m * m * (3 - 2 * m); if ((a -= dt) < 0) { a = .07; burst('steam', ch.x + sin(ch.yaw) * .3, 1.15 * ch.scale, ch.z + .25, 2, { spread: .5, tam: .8 }); } }; yield .55; note(2, .12); yield .55; const p = toScreen(ch.x + sin(ch.yaw) * .3, 1.2 * ch.scale, ch.z + .2); o.x = p.x; o.y = p.y; T.paso = null; T.vivos.delete(ch); bien = true; } finally { if (!bien && cam.libre === L) cam.libre = null; }
     },
     luego: (T) => devuelve(T, ch ? c : null, id),

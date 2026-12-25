@@ -11,6 +11,7 @@ import { trazosDe } from './tiza.js';
 import { NEIGH } from './data.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { trasLaMano } from './cuerpo.js';
 
 const { sin, cos, abs, min, max, PI, exp, random, round, hypot } = Math, T3 = PI * 2 / 3;
 export const ABIERTO = 0, VUELVO = 1, CERRADO = 2, SITIO = [-2.18, 1.80, 1.12];
@@ -73,19 +74,21 @@ function cuelgaPapeles(C, l) {
 
 /**
  * o: { W, cara, abierta, hora (min), encargos: [], masas, va: cara a la que se llega ya puesta,
- *      pon(cara), cierra(), fin() }
+ *      pedido: lo que se pide al cerrar (pedido.js) o nada, pon(cara), cierra(), fin() }
  */
 export function abreCartel(o) {
   const { W } = o, C = W.cartel, P = G.pan, al = alta(), era = o.cara, X = SITIO[0], Z = SITIO[2] + .612, LUG = al ? [X - .72, Z + .40] : [X - 1.02, Z + .16];
   const tapan = (W.macetas || []).filter(m => m.visible && m.position.x > X - 3.2 && m.position.x < X + 1.6);
-  let F, t = 0, modo = 'llega', it = null, vista = -1, x0 = 0, a0 = 0, px = 0, vp = 0, empuja = 0, papeles = null, saliendo = -1;
-  const cu = ocupa({ guion: (p) => { if (empuja > 0) { p.ry += .22 * sin(empuja * PI); p.kz -= .05 * sin(empuja * PI); } } }), va = anda([LUG], .5, .62), H = cu.H, tmp = v3(), l = [...o.encargos.map(deEncargo), ...(o.masas ? [deMasa(o.masas)] : [])];
+  let F, t = 0, modo = 'llega', it = null, vista = -1, x0 = 0, a0 = 0, px = 0, vp = 0, empuja = 0, papeles = null, saliendo = -1, baja = 0; const pe = o.pedido;
+  const cu = ocupa({ guion: (p, ch, dt) => { pe?.guion(p); if (!P.manosA) return; const u = 1 - empuja, e = empuja > 0 ? sin(empuja * PI) : 0, a = empuja > 0 ? max(0, 1 - u * 4) : 0, k = reduced() ? .3 : 1; trasLaMano(p, ch, H[1], dt, .8); p.ry += (.34 * e - .20 * a) * k; p.px += (.07 * e - .03 * a) * k; p.lz -= .14 * e * k; p.cr += .05 * a; p.hz += .16 * e * k; p.y += .03 * e * k; p.v0 -= .5 * e * k; p.kz += .05 * sin(t * 1.6) - .06 * e; p.o0 += .30 * e * k; } }), va = anda([LUG], .5, .62), H = cu.H, tmp = v3(), l = [...o.encargos.map(deEncargo), ...(o.masas ? [deMasa(o.masas)] : [])];
   const VISTA = al ? { x: X - .10, y: 1.75, z: Z + 4.6, mx: X - .16, my: 1.16, mz: Z, ancho: .98, alto: 1.75 } : { x: X - .35, y: 1.72, z: Z + 4.6, mx: X - .46, my: 1.18, mz: Z, ancho: 1.72, alto: .97 };
+  // Con la caja del pedido a la vista, la cámara baja hasta el suelo.
+  const VE = { my: al ? .92 : .86, alto: al ? 1.75 : 1.07, ancho: al ? .98 : 1.90, y: al ? 1.75 : 1.86 };
   const TX = [[o.abierta ? 'Seguir abierto' : 'Abrir ya', o.abierta ? '' : 'Vendrá quien madruga. <b>Deja más propina.</b>', 'happy'], ['Dejarlo así', 'Nadie entra y <b>nadie se enfada.</b>', 'pillo'], [o.abierta ? 'Cerrar por hoy' : 'Aún no se abre', o.abierta ? falta() : '', o.encargos.length || o.masas ? 'duda' : 'idle']];
   function falta() { const e = o.encargos.length, q = [e ? `${e === 1 ? 'Falta <b>un encargo</b>' : `Faltan <b>${e} encargos</b>`}` : '', o.masas ? `${e ? 'y hay' : 'Hay'} <b>masa a medias</b>` : ''].filter(Boolean).join(' '); return q ? q + '.' : '¿Echamos el cierre?'; }
   function asienta(k) {
-    if (vista === k) return; vista = k; sfx('place', { v: .5, pitch: [1.15, 1, .85][k] }); C.bx.kick(.8); const [b, m, c] = TX[k]; if (m && (k === CERRADO || novato('cartel' + k, 3))) consejo(m, 5, c); else calla(); P.di(k === ABIERTO ? 'happy' : k === VUELVO ? 'wink' : 'blink', 1);
-    asas([{ tx: b, te: 'E', fn: vale }, ...(k !== era ? [{ tx: 'Como estaba', te: 'Q', claro: 1, fn: vuelve }] : [{ tx: 'Dejarlo', te: 'Q', claro: 1, fn: () => F.deja() }])], `El cartel dice ${CARA[k].n}. ${m.replace(/<[^>]*>/g, '')}`);
+    if (vista === k) return; vista = k; sfx('place', { v: .5, pitch: [1.15, 1, .85][k] }); C.bx.kick(.8); let [b, m, c] = TX[k]; if (k === CERRADO && pe?.hay) { if (pe.pide) b = 'Cerrar y pedir'; if (novato('pedido', 2)) [m, c] = ['Lo que falta lo trae Pipa de madrugada. <b>Toca un casco</b> y pide otro.', 'happy']; } if (m && (k === CERRADO || novato('cartel' + k, 3))) consejo(m, 5, c); else calla(); P.di(k === ABIERTO ? 'happy' : k === VUELVO ? 'wink' : 'blink', 1);
+    asas([{ tx: b, te: 'E', fn: vale }, ...(k !== era ? [{ tx: 'Como estaba', te: 'Q', claro: 1, fn: vuelve }] : [{ tx: 'Dejarlo', te: 'Q', claro: 1, fn: () => F.deja() }])], `El cartel dice ${CARA[k].n}. ${m.replace(/<[^>]*>/g, '')} ${k === CERRADO && pe?.hay ? pe.dice() : ''}`);
   }
   /** Un empujón: una cara más, hacia ese lado. */
   function empujon(d) { if (modo !== 'mano') return; calla(); const k = deA(C.meta - d * T3); C.meta = cerca(C.meta - d * T3, k); C.cara = k; C.v += -d * 4.6; empuja = 1; sfx('whoosh', { v: .35, pitch: 1.2 }); sfx('creak', { v: .14, pitch: 1.8 }); vista = -1; }
@@ -93,28 +96,28 @@ export function abreCartel(o) {
   function vale() {
     if (modo !== 'mano' || vista < 0) return; modo = 'sale'; sinAsas(); calla(); const k = saliendo = vista;
     it = hilo((function* () {
-      if (k === ABIERTO && !o.abierta) { sfx('bell'); C.bx.kick(2.4); C.bz.kick(1.6); P.act('joy'); [0, 4, 7].forEach((n, i) => setTimeout(() => note(n, .12), i * 90)); yield .75; }
-      else if (k === CERRADO && o.abierta) { P.act('nod'); sfx('bell'); C.bz.kick(1.4); yield .40; P.di('sueno', 1.4); sfx('thud', { v: .6 }); yield .55; }
-      else { P.act('nod'); yield .3; }
+      if (k === ABIERTO && !o.abierta) { sfx('bell'); C.bx.kick(2.4); C.bz.kick(1.6); cu.suelta(); P.act('toma'); P.di('risa', 1.6); [0, 4, 7].forEach((n, i) => setTimeout(() => note(n, .12), i * 90)); yield .75; }
+      else if (k === CERRADO && o.abierta) { pe?.cierra(); sfx('bell'); C.bz.kick(1.4); yield .22; cu.suelta(); P.act('estira'); yield .30; P.di('sueno', 1.4); sfx('thud', { v: .6 }); yield .55; }
+      else { cu.suelta(); P.act('sacude'); yield .4; }
       F.deja();
     })());
   }
   return ponte({
-    nombre: 'cartel', vista: { ...VISTA, luz: [X - .5, 2.5, Z + 1.5], luzK: .7, ver: [X, 1.3, Z, 1.0], cerrado: true }, entra: .55, limpio: true,
-    empieza(f) { F = f; F.estado = () => ({ modo, cara: vista, meta: deA(C.meta), asentado: asentado(W), papeles: papeles?.si ? papeles.ps.length : 0 }); if (l.length) papeles = cuelgaPapeles(C, l); for (const m of tapan) m.visible = false; },
+    nombre: 'cartel', vista: { ...VISTA, luz: [X - .5, 2.5, Z + 1.5], luzA: [VISTA.mx, VISTA.my, VISTA.mz], luzK: .6, ver: [X, 1.3, Z, 1.0], cerrado: true }, entra: .55, limpio: true,
+    empieza(f) { F = f; F.pedido = pe; F.estado = () => ({ modo, cara: vista, meta: deA(C.meta), asentado: asentado(W), papeles: papeles?.si ? papeles.ps.length : 0 }); if (l.length) papeles = cuelgaPapeles(C, l); for (const m of tapan) m.visible = false; },
     paso(f, dt) {
       t += dt; if (it?.(dt)) it = null; empuja = max(0, empuja - dt / .34);
       if (modo === 'llega' && va(dt)) { P.speed = 0; modo = 'mano'; cu.coge(); if (o.va != null && o.va !== C.cara) { gira(W, o.va); vista = -1; } if (novato('cartel', 1)) consejo(tactil ? 'Empújalo con el dedo.' : 'Con <b>←</b> <b>→</b> lo giras.', 4); }
       if (C.mano) { C.meta = C.a = a0 + (F.px - x0) / (al ? 88 : 116); vp += ((F.px - px) / max(dt, .001) / 116 - vp) * (1 - exp(-dt * 18)); px = F.px; C.v = vp; }
       else if (modo === 'mano' && vista < 0 && asentado(W)) asienta(C.cara);
-      papeles?.paso(dt, vista === CERRADO && modo !== 'llega', t);
-      if (P.manosA) { const s = sin(empuja * PI), lado = .30 - .16 * s; H[1].set(X - lado, 1.36 + .10 * s, Z + .24 + .12 * s); if (C.mano) H[1].set(X - .30 * cos((F.px - x0) * .008), 1.38, Z + .30); H[0].set(P.x - .30, .62, P.z + .16); P.goma = .35; P.mirada = [.12, -.02, .5, -.05 + (papeles?.si ? .35 : 0)]; }
+      papeles?.paso(dt, vista === CERRADO && modo !== 'llega', t); if (pe) { const si = vista === CERRADO && pe.hay; pe.paso(dt, t, si); baja += ((si ? 1 : 0) - baja) * (1 - exp(-dt * 4.5)); for (const q in VE) f.vista[q] = lerp(VISTA[q], VE[q], baja); }
+      if (P.manosA) { const s = sin(empuja * PI), lado = .30 - .16 * s; H[1].set(X - lado, 1.36 + .10 * s, Z + .24 + .12 * s); if (C.mano) H[1].set(X - .30 * cos((F.px - x0) * .008), 1.38, Z + .30); H[0].set(P.x - .30, .62, P.z + .16); P.goma = .35; P.mirada = pe?.mira ? [.22, .20, .5, .75] : [.12, -.02, .5, -.05 + (papeles?.si ? .35 : 0)]; }
     },
-    pulsa() { if (modo !== 'mano') return; if (F.dedo == null) return vale(); const q = toScreen(X, 1.34, Z); if (hypot(F.px - q.x, (F.py - q.y) * .9) > (al ? 150 : 190)) return; C.mano = true; x0 = px = F.px; a0 = C.a; vp = 0; calla(); },
+    pulsa() { if (modo !== 'mano') return; if (F.dedo == null) return vale(); if (pe?.toca(F.px, F.py)) return calla(); const q = toScreen(X, 1.34, Z); if (hypot(F.px - q.x, (F.py - q.y) * .9) > (al ? 150 : 190)) return; C.mano = true; x0 = px = F.px; a0 = C.a; vp = 0; calla(); },
     suelta() { if (!C.mano) return; C.mano = false; const v = clamp(vp, -11, 11), k = deA(C.a + v * .30); C.meta = cerca(C.a + v * .30, k); C.cara = k; C.v = v; vista = -1; if (abs(v) > 2) { sfx('whoosh', { v: .3 }); empuja = 1; } },
-    tecla(f, k) { const d = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }[k]; if (!d) return /^(arrow|[ws]$)/.test(k); empujon(d); return true; },
+    tecla(f, k) { const d = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }[k]; if (!d && modo === 'mano' && vista === CERRADO && pe?.hay) { if (k === 'arrowdown' || k === 's') return pe.elige(1) || true; if (k === 'arrowup' || k === 'w') return pe.mas() || true; } if (!d) return /^(arrow|[ws]$)/.test(k); empujon(d); return true; },
     acaba() {
-      sinAsas(); calla(); C.mano = false; papeles?.tira(); for (const m of tapan) m.visible = true; cu.deja(); o.suelta?.(); P.x = LUG[0]; P.z = LUG[1] + .25;
+      sinAsas(); calla(); C.mano = false; papeles?.tira(); pe?.tira(saliendo === CERRADO && o.abierta); for (const m of tapan) m.visible = true; cu.deja(); o.suelta?.(); P.apea = true; P.x = LUG[0]; P.z = LUG[1] + .25;
       if (saliendo < 0) { if (C.cara !== era) gira(W, era); } else if (saliendo !== era) o.pon(saliendo); if (saliendo === CERRADO && o.abierta) o.cierra(); else o.fin?.(saliendo);
     },
   });

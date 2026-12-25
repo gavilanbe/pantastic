@@ -82,6 +82,7 @@ const FX = {
   squish: () => { tone({ f: 170 + Math.random() * 40, to: 90, d: 0.16, g: 0.3 }); noise({ f: 400, fTo: 180, d: 0.14, g: 0.12, type: 'lowpass' }); },
   perfect: () => [0, 4, 7, 12].forEach((s, i) => tone({ f: M(81 + s), t: ac.currentTime + i * 0.045, d: 0.3, g: 0.13, type: 'triangle' })),
   good: () => [0, 4].forEach((s, i) => tone({ f: M(76 + s), t: ac.currentTime + i * 0.05, d: 0.2, g: 0.12, type: 'triangle' })),
+  silbido: () => { tone({ f: 1450, to: 2300, d: .17, g: .11, a: .02 }); tone({ f: 1700, to: 2950, t: ac.currentTime + .20, d: .32, slide: .17, g: .12, a: .02 }); noise({ f: 4300, d: .42, g: .010 }); },
   meh: () => tone({ f: 300, to: 230, d: 0.18, g: 0.12, type: 'triangle' }),
   coin: () => { tone({ f: M(88), d: 0.09, g: 0.13, type: 'square', lp: 5000 }); tone({ f: M(93), t: ac.currentTime + 0.07, d: 0.4, g: 0.14, type: 'square', lp: 5000 }); },
   ding: () => { for (const [f, g] of [[M(84), 0.25], [M(84) * 2.76, 0.1], [M(84) * 5.4, 0.05]]) tone({ f, d: 1.6, g }); },

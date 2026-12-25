@@ -323,7 +323,7 @@ export function updatePond(W,dt,o){
   if(s.coro)return s.coro(dt,t,swim);
   const feeding=W.duckFeedT>0,visit=feeding||s.wave>0;
   for(let i=0;i<3;i++){
-    const d=W.ducks[i];
+    const d=W.ducks[i];if(d.fuera)continue;
     // Tres carriles en un anillo común. Se conserva la separación al
     // dirigirse hacia la orilla, en lugar de cruzar el refugio.
     d.a+=dt*(o.gentle?.113:.281);
@@ -351,7 +351,7 @@ export function updatePond(W,dt,o){
   // Distancia real entre polluelos, independiente de la frecuencia de dibujo.
   let prev=W.ducks[1];
   for(let i=0;i<W.ducklings.length;i++){
-    const d=W.ducklings[i];if(!d.g.visible)break;
+    const d=W.ducklings[i];if(!d.g.visible)break;if(d.fuera)continue;
     const dx=prev.x-d.x,dz=prev.z-d.z,r=Math.hypot(dx,dz),gap=i?.388:.557;
     const step=Math.min(1,dt*6)*Math.max(-.11,r-gap)/Math.max(.01,r);
     d.x+=step*dx;d.z+=step*dz;

@@ -1,8 +1,8 @@
-// Los cinco parches del paseo. La misma ilustración se cose al álbum y a la vitrina.
+// Los cinco rincones del paseo. El parche bordado de cada uno cuelga en casa.
 export const places={
   home:{title:'Mi casa',short:'Casa',color:'#b55039',tip:'Cambia de ropa, abre la lata o decora la casa.',actions:{catalogo:'Catálogo',vitrina:'Diario',armario:'Armario',lata:'La lata',cama:'Cama'}},
-  molino:{title:'Molino de Tejo',short:'Molino',color:'#ab662c',tip:'Muele un puñado de trigo gratis cada día y habla con Tejo.',actions:{muela:'Moler trigo',tejo:'Hablar con Tejo'}},
-  rio:{title:'Orilla del río',short:'Río',color:'#276987',tip:'En el extremo del muelle puedes echar la caña.',actions:{muelle:'Ir a pescar'}},
+  molino:{title:'Molino de Tejo',short:'Molino',color:'#ab662c',tip:'Cada día hay un puñado de trigo para moler. Y ve de puntillas: en el trigal vive alguien.',actions:{muela:'Moler trigo',tejo:'Hablar con Tejo',domino:'La mesa de dominó'}},
+  rio:{title:'Orilla del río',short:'Río',color:'#276987',tip:'Pesca en el muelle, siéntate en la punta o tira una piedra desde la calita.',actions:{muelle:'Ir a pescar',punta:'Sentarse en la punta',playa:'Tirar piedras'}},
   fonda:{title:'Casa Charca',short:'Fonda',color:'#347261',tip:'Llévale una bandeja a Charca o pide algo para comer.',actions:{charca:'Hablar con Charca'}},
   huerta:{title:'La huerta',short:'Huerta',color:'#637c39',tip:'Toca la tierra para sembrar, regar o recoger la cosecha.',actions:{caseta:'Semillero',colmena:'Colmena'}}
 };
@@ -51,13 +51,3 @@ export function patchCanvas(key){
   g.restore();g.strokeStyle=ivory;g.lineWidth=1.6;g.setLineDash([4,3]);g.beginPath();g.arc(64,63,57,0,Math.PI*2);g.stroke();
   return embroidery[key]=canvas;
 }
-const pngs={};
-export const patchURL=k=>pngs[k]||=patchCanvas(k).toDataURL();
-
-export function scrapbook(S){
-  const n=countPatches(S);
-  return `<section class="trail-strip"><b>Parches de Migas · ${n}/5</b>
-  <div>${tours.map(k=>`<figure class="${S.paseos?.[k]?'stitched':''}"><img alt="" src="${patchURL(k)}"><figcaption>${places[k].short}</figcaption></figure>`).join('')}</div>
-  <small>${n<5?'Visita los cinco rincones para colgar un sol de latón junto a la ventana.':'¡Colección completa! El sol de latón ya cuelga en casa.'}</small></section>`;
-}
-

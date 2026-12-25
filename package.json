@@ -1,7 +1,8 @@
 {
   "name": "pantastic",
   "version": "1.0.0",
-  "main": "index.js",
+  "type": "module",
+  "main": "src/main.js",
   "scripts": {
     "build": "node tools/build.mjs",
     "start": "node tools/serve.mjs",

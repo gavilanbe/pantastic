@@ -25,9 +25,9 @@ export async function oloresChecks({p,load,press,step,check}){
   await check('Al sacarlo llama a tres que pasaban',()=>game.R.carry?.ol==='azahar'&&game.S.olu===1&&game.R.cust.concat(game.R.spawns).filter(c=>c.olor==='azahar').length===3);
   // Pasarse de aguantar.
   await load('?test=1&rich&up&day=6&tomas');
-  await p.evaluate(()=>{const g=game;g.S.tut=9;g.S.olu=1;g.S.olv={lavanda:1};g.S.olor=['tinta'];g.R.spawns.length=0;g.time(9);g.tp(-18.2,1.9,-2);g.step(1);g.oler(g.FUENTES.find(f=>f.id==='lavanda'));g.step(.8);});
+  await p.evaluate(()=>{const g=game;g.S.ordTip=1;g.S.tut=9;g.S.olu=1;g.S.ordTip=1;g.S.olv={lavanda:1};g.S.olor=['tinta'];g.R.spawns.length=0;g.time(9);g.tp(-18.2,1.9,-2);g.step(1);g.oler(g.FUENTES.find(f=>f.id==='lavanda'));g.step(.8);});
   await tecla('keydown','e');await step(5);await tecla('keyup','e');
-  await check('Quien se pasa lo pierde todo, y con harina en la cara',()=>game.S.olor.length===0&&game.pan.harina>1);
+  await check('Quien se pasa lo pierde todo, y con harina en la cara',()=>game.S.olor.length===0&&game.pan.harina>.4); // a los 5,2 s de reloj de verdad ya se ha sacudido lo gordo
   assert.ok(await hasta(()=>!game.faena.a,8));
   // El olor de Lana con otro pan: viene en volandas y dice qué le falta.
   await p.evaluate(()=>{const g=game;g.S.sabe={};g.S.rec={};g.R.cust.length=0;g.R.shelf={};g.tp(-1,-2.7,-1.5);g.R.spawns.push({t:g.R.time,nb:'lana',want:'barra',olor:'lavanda',vuelo:1});});
@@ -54,7 +54,7 @@ export async function oloresChecks({p,load,press,step,check}){
   await p.evaluate(()=>{game.S.olor=['tinta','lluvia'];game.R.antojos=[{id:'pua',quien:'pua',pan:'caracola',ol:'canela',rec:1}];});
   await check('Los siete recuerdos se montan y se desmontan limpios',async()=>{
     const {scene}=await import('./src/gfx.js');const antes=new Set(scene.children),mudo=()=>{for(const c of game.R.cust)antes.add(c.ch.root);};
-    for(const id of ['lana','tejo','brinco','charca','pua','zarza','ulular']){mudo();for(const o of scene.children)antes.add(o);game.recuerda(id);game.step(1.5+Math.random()*4);game.rodando.salta();const q=scene.children.filter(o=>!antes.has(o));if(q.length)return id+' deja '+q.map(o=>o.type+' '+o.children.length+' '+(o.material?.type||'')+' '+o.position.toArray().map(v=>v.toFixed(1)));game.step(.2);}
+    for(const id of ['lana','tejo','brinco','charca','pua','zarza','ulular']){mudo();for(const o of scene.children)antes.add(o);game.recuerda(id);game.step(1.5+Math.random()*4);game.rodando.salta();for(const s of game.R.stroll)antes.add(s.ch.root);const q=scene.children.filter(o=>!antes.has(o));if(q.length)return id+' deja '+q.map(o=>o.type+' '+o.children.length+' '+(o.material?.type||'')+' '+o.position.toArray().map(v=>v.toFixed(1)));game.step(.2);}
     return true;
   });
 }

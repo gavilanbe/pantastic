@@ -34,8 +34,9 @@ function campoLocal(c){
 function miembro(porId,c,x,y,z){
   const T=c.T,q=T?[(x-T.d[0]-T.c[0])/T.k+T.c[0],(y-T.d[1]-T.c[1])/T.k+T.c[1],(z-T.d[2]-T.c[2])/T.k+T.c[2]]:[x,y,z];
   let dm=1e9,b=null;for(const p of porId[c.pesos]?.partes||c.partes){const d=p.s.f(...q);if(d<dm){dm=d;b=p.b;}}
-  const n=typeof b==='function'?b(...q).reduce((a,e)=>e[1]>a[1]?e:a)[0]:b,m=/^(brazo|mano|palma|pierna|pie)([01])/.exec(n);
-  return m?(m[1][0]==='p'&&m[1]!=='palma'?'p':'b')+m[2]:'t';
+  const n=typeof b==='function'?b(...q).reduce((a,e)=>e[1]>a[1]?e:a)[0]:b,m=/^(brazo|mano|palma|muneca|dedos|pulgar|pierna|rodilla|pie|puntera)([01])/.exec(n);
+  // El pie va aparte de la pierna: al doblar el tobillo se ve lo que tapaba el zapato.
+  return m?(/^(pie|puntera)$/.test(m[1])?'q':/^(pierna|rodilla)$/.test(m[1])?'p':'b')+m[2]:'t';
 }
 /** Trabajos independientes: una capa de una figura. */
 export const trabajos=fig=>fig.capas.map((c,i)=>({i,peso:c.partes.reduce((a,p)=>a+p.s.r**2,0)/(c.h||.028)**2*(c.grupo?2:1)}));

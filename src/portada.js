@@ -20,6 +20,8 @@ import { v3, suave, alta, asas, sinAsas } from './oficio.js';
 import { saves, SLOTS } from './saves.js';
 import { sfx, note, blip } from './audio.js';
 import { reduced } from './feel.js';
+import { K as clave } from './anima.js';
+import { makeBread } from './breads.js';
 import { abreEtiqueta, traeTarro, TELAS } from './etiqueta.js';
 
 const { sin, cos, abs, min, max, PI, exp, random, hypot, floor, round } = Math;
@@ -95,8 +97,28 @@ function hazTarro(i, parent) {
   q.suelta = () => { M?.suelta(); if (vid) { vid.geometry.dispose(); vid.material.dispose(); } g.removeFromParent(); }; return q;
 }
 
+// ---------- lo que se hace apoyado en la boca ----------
+// Cada una dura lo suyo. `m` pone las manos: m(mano, x, y, z, cuánto) va respecto a la cara (x a la derecha de quien
+// mira, z hacia quien mira); `r` las deja en la repisa. `p` es la pose, y `c` quien se asoma.
+const abre = (t, d, a = .16, b = .22) => clave(t, 0, 0, a, 1, d - b, 1, d, 0);
+const MIMOS = {
+  hola: { d: 1.7, m(c, t, m) { const k = abre(t, 1.7); m(1, .50 + .10 * sin(t * 13), .20, .10, k); }, p(p, c, t) { const k = abre(t, 1.7); p.kz += .14 * k; p.y += .02 * abs(sin(t * 6.5)) * k; }, e: ['happy', 1.8] },
+  // Se ha guardado un mollete para la espera.
+  bocado: { d: 3.6, pan: 1, m(c, t, m) { const a = clave(t, 0, 0, .22, 1, .42, 0), k = clave(t, .30, 0, .55, 1, 3.0, 1, 3.3, 0), b = [1.05, 1.75, 2.45].reduce((s, q) => s + max(0, 1 - abs(t - q) / .17), 0); m(1, .24, -.95, .10, a); m(1, .20 - .10 * b, -.30 + .13 * b, .42, k); },
+    p(p, c, t) { const b = [1.05, 1.75, 2.45].reduce((s, q) => s + max(0, 1 - abs(t - q) / .17), 0); p.kx += .16 * b; p.mof += .5 * clave(t, 1.1, 0, 1.25, 1, 2.9, 1, 3.3, 0); p.kz += .06 * sin(t * 9) * clave(t, 1.1, 0, 1.25, 1, 3.0, 0); }, a(c, t, da) { for (const [i, q] of [1.05, 1.75, 2.45].entries()) if (da('b' + i, t > q)) { c.ch.di?.('muerde', .25); sfx('bocado', { v: .4, pitch: 1.1 + i * .08 }); c.cara(.10, -.14, .40); burst('crumb', _q.x, _q.y, _q.z, 5, { tam: .15, spread: .3 }); c.queda = [.62, .34, 0][i]; } if (da('m', t > 2.75)) c.ch.di?.('masca', 1.0); if (da('n', t > .5)) c.ch.di?.('huele', .5); } },
+  // Aquí hace un calor de mil demonios.
+  calor: { d: 2.4, m(c, t, m) { const a = clave(t, 0, 0, .16, 1, .85, 1, 1.02, 0), u = clave(t, .16, 0, .8, 1), b = clave(t, .95, 0, 1.12, 1, 2.1, 1, 2.35, 0); m(0, lerp(-.26, .22, u), .26, .30, a); m(0, -.40 + .09 * sin(t * 26), -.10, .34, b); }, p(p, c, t) { const b = clave(t, .95, 0, 1.12, 1, 2.1, 1, 2.35, 0); p.kx -= .10 * b; p.puf += .4 * b; p.kz += .10 * clave(t, 0, 0, .2, 1, .85, 1, 1.0, 0); }, a(c, t, da) { if (da('u', t > .1)) c.ch.di?.('cierra', .7); if (da('s', t > 1.0)) c.ch.di?.('sopla', 1.1); } },
+  barbilla: { d: 4.2, m(c, t, m) { const k = abre(t, 4.2, .3, .3); for (const i of [0, 1]) m(i, (i ? 1 : -1) * .17, -.31, .24, k); }, p(p, c, t) { const k = abre(t, 4.2, .3, .3); p.kz += .15 * sin(t * 1.9) * k; p.cx += .06 * k; p.px += .02 * sin(t * 1.9) * k; }, e: ['sonrie', 3.8] },
+  tambor: { d: 2.6, r(c, t, i) { return .055 * max(0, sin(t * 15 + i * PI)) * abre(t, 2.6); }, p(p, c, t) { const k = abre(t, 2.6); p.kx += .07 * max(0, sin(t * 7.5)) * k; p.kz += .09 * sin(t * 3.75) * k; p.y += .012 * abs(sin(t * 7.5)) * k; }, a(c, t, da) { for (let i = 0; i < 8; i++) if (da('k' + i, t > .24 + i * .21)) sfx('tick', { v: .10, pitch: .7 + (i % 3) * .1 }); }, e: ['pillo', 2.4] },
+  lazo: { d: 1.5, m(c, t, m) { const k = abre(t, 1.5), q = max(0, sin(t * 17)) * clave(t, .3, 0, .4, 1, 1.1, 1, 1.2, 0); m(0, -.38, .38 + .05 * q, .12, k); m(1, -.02, .44 + .05 * q, .16, k); }, p(p, c, t) { p.kz -= .10 * abre(t, 1.5); p.kx += .05 * abre(t, 1.5); }, e: ['cierra', .8] },
+  bosteza: { d: 2.3, m(c, t, m) { m(0, -.03, -.13, .42, clave(t, .25, 0, .5, 1, 1.6, 1, 1.9, 0)); }, p(p, c, t) { const k = clave(t, 0, 0, .5, 1, 1.4, 1, 1.9, 0); p.kx -= .24 * k; p.y += .02 * k; p.puf += .5 * k; }, a(c, t, da) { if (da('a', t > .15)) c.ch.di?.('ronca', 1.5); if (da('b', t > 1.8)) c.ch.di?.('blink', .3); } },
+  // Con el horno apagado, el aliento se ve.
+  frio: { d: 2.2, m(c, t, m) { const k = abre(t, 2.2, .2, .3); for (const i of [0, 1]) m(i, (i ? 1 : -1) * (.05 + .015 * sin(t * 19)), -.27 + (i ? 1 : -1) * .03 * sin(t * 19), .40, k); }, p(p, c, t) { const k = abre(t, 2.2, .2, .3); p.px += .008 * sin(t * 47) * k * (reduced() ? 0 : 1); p.cx += .06 * k; p.kh += .02 * k; }, a(c, t, da) { for (const q of [.5, 1.15, 1.7]) if (da('v' + q, t > q)) { c.ch.di?.('sopla', .3); c.cara(0, -.24, .58); for (let i = 0; i < 3; i++) burst('steam', _q.x + (random() - .5) * .05, _q.y, _q.z, 1, { tam: .30 + random() * .14, v: [(random() - .5) * .22, -.12, -.80 - random() * .4] }); } } },
+  senala: { d: 1.8, m(c, t, m) { const k = abre(t, 1.8); m(c.lado > 0 ? 0 : 1, c.lado * .20, -.34 + .03 * sin(t * 11), .66, k); }, p(p, c, t) { const k = abre(t, 1.8); p.lx += .10 * k; p.kz += c.lado * .10 * k; }, e: ['wow', 1.2] },
+  yo: { d: 1.5, m(c, t, m) { const k = abre(t, 1.5, .14, .25); m(c.lado > 0 ? 0 : 1, c.lado * .40, .34 + .07 * abs(sin(t * 9)), .10, k); }, p(p, c, t) { const k = abre(t, 1.5, .14, .25); p.y += .035 * abs(sin(t * 9)) * k; p.kz -= c.lado * .08 * k; } },
+};
 // ---------- la escena ----------
-export let PORTADA = null;
+export let PORTADA = null; const _q = v3();
 const DICE = { pan: ['Frío. Frío del todo.', '¿Hay alguien?', 'Huele a ceniza vieja.'], isart: ['¿Eso son letras? ¿Se comen?', 'Yo soplo muy bien, eh.', 'Aquí dentro cabe un colchón.'] };
 /**
  * o: { ui, pan, caras, viste(S), otro(hero) → aspecto, juega(i, S), carta(hero, listo), nuevo(i, hero), calla(), tarros }
@@ -104,18 +126,25 @@ const DICE = { pan: ['Frío. Frío del todo.', '¿Hay alguien?', 'Huele a ceniza
 export function abrePortada(o) {
   PORTADA?.fuera(); const P = o.pan, X = W.hornoH.position.x, Y = W.hornoH.position.y;
   const hay = [0, 1, 2].slice(0, SLOTS).filter(i => saves.read(i)); let sel = hay.includes(saves.cur()) ? saves.cur() : hay[0] ?? 0, fase = '', t = 0, V = null, T = null, fu = null, ban = null, tar = [], G = null, w = 0, frio = hay.length ? 0 : 1, frioTo = frio, lumbre = hay.length ? .7 : 0, lumTo = lumbre;
-  let mirX = 0, mirY = 0, raton = 0, qx = 0, qy = 0, B = null, vela = null, fv = null, hojas = null, otro = null, soplo = 0, aire = 1.7, hecho = 0, ido = false, baz = 0, bazTo = 0, tz = 1.9, tzTo = 1.9, dicho = null, nd = 0, ideas = 3, hero = 'pan', velaTo = 0, F = null, br = [], de = false, ojo = null, sobre = null, ele = 0, slot = 0, hoyViste = hay.length ? sel : -1; const gente = [], DOS = [], _c = new THREE.Color();
+  let ultima = 'hola', charla = 2.6, mirX = 0, mirY = 0, raton = 0, qx = 0, qy = 0, B = null, vela = null, fv = null, hojas = null, otro = null, soplo = 0, aire = 1.7, hecho = 0, ido = false, baz = 0, bazTo = 0, tz = 1.9, tzTo = 1.9, dicho = null, nd = 0, ideas = 3, hero = 'pan', velaTo = 0, F = null, br = [], de = false, ojo = null, sobre = null, ele = 0, slot = 0, hoyViste = hay.length ? sel : -1; const gente = [], DOS = [], _c = new THREE.Color();
   const rueda = (g) => { G = g; w = 0; };
   const pasoGuion = (dt) => { for (let i = 0; G && i < 30; i++) { if (typeof w === 'function') { if (!w(dt)) return; } else { w -= dt; if (w > 0) return; } const g = G, r = g.next(); dt = 0; if (G !== g) continue; if (r.done) { G = null; return; } w = r.value ?? 0; } };
   // ---- quien se asoma ----
   /** Alguien apoyado en la boca: x, lado y cuánto se agacha. */
   function asoma(ch, x) {
-    const c = { ch, x, xv: x, baja: new Spring(1, 120, 13), H: [v3(), v3()], rie: 0, sopla: 0 }; Object.assign(ch, { x: X + x, z: ZW(1.84), yaw: PI, yawTo: PI, sinManias: true, quieta: true, speed: 0, action: null, lookAt: null, manosA: c.H });
-    ch.guion = (p, q, dt) => { p.cx += .34 + .06 * c.sopla; p.lz += .10 + .04 * c.sopla; p.kx -= .20 - .04 * c.sopla; if (c.sopla) { p.mof += .6 * clamp(aire / 1.7, 0, 1) + .1; p.kx += .012 * sin(t * 40); } if (c.rie > 0) p.y += .016 * abs(sin(t * 15)); p.kz += (c.ladea || 0) + .02 * sin(t * 1.3 + x * 5); };
-    c.paso = (dt) => { c.baja.step(min(dt, .03)); c.xv += (c.x - c.xv) * (1 - exp(-dt * 7)); c.rie = max(0, c.rie - dt); const b = c.baja.v; ch.x = X + c.xv; ch.z = ZW(1.84); ch.peana = .33 - .95 * b; c.H[0].set(X + c.xv + .27, Y + 1.165 - b * .55, ZW(1.24)); c.H[1].set(X + c.xv - .27, Y + 1.165 - b * .55, ZW(1.24)); if (c.coge) c.H[c.coge.m].lerp(c.coge.p, c.coge.k); ch.mirada = [clamp(qx * .5 - c.xv * -.0, -.6, .6), .10 + qy * .22, clamp(qx * .9, -1, 1), clamp(-qy * .7, -.8, .8)]; if (ch !== P) { ch.root.position.y = ch.peana; updateChar(ch, dt); ch.root.position.y = ch.peana; } };
+    const c = { ch, x, xv: x, baja: new Spring(1, 120, 13), H: [v3(), v3()], rie: 0, sopla: 0, lado: 1, mimo: null, bulto: null, queda: 1, tira: 0, va: 0 }; Object.assign(ch, { x: X + x, z: ZW(1.84), yaw: PI, yawTo: PI, sinManias: true, quieta: true, speed: 0, action: null, lookAt: null, manosA: c.H });
+    ch.guion = (p, q, dt) => { p.cx += .34 + .06 * c.sopla; p.lz += .10 + .04 * c.sopla; p.kx -= .20 - .04 * c.sopla; if (c.sopla) { p.mof += .6 * clamp(aire / 1.7, 0, 1) + .1; p.kx += .012 * sin(t * 40); } if (c.rie > 0) p.y += .016 * abs(sin(t * 15)); p.kz += (c.ladea || 0) + .02 * sin(t * 1.3 + x * 5); p.lx += .16 * c.tira; p.kz += .05 * c.va; if (c.mimo) MIMOS[c.mimo.n].p?.(p, c, c.mimo.t); };
+    c.cara = (x, y, z) => { ch.head.getWorldPosition(_q); return _q.set(_q.x - x, _q.y + y + .30, _q.z - z - .06); }; // el hueso de la cabeza está en el cuello
+    c.haz = (n) => { if (c.mimo || reduced() && n !== 'hola') return; c.mimo = { n, t: 0, y: new Set() }; const m = MIMOS[n]; if (m.e) ch.di?.(...m.e); if (m.pan) { c.bulto = makeBread('mollete', 0); c.queda = 1; scene.add(c.bulto); } };
+    c.quita = () => { c.bulto?.removeFromParent(); c.bulto = c.mimo = null; };
+    c.paso = (dt) => { c.baja.step(min(dt, .03)); c.xv += (c.x - c.xv) * (1 - exp(-dt * 7)); c.rie = max(0, c.rie - dt); const b = c.baja.v; ch.x = X + c.xv; ch.z = ZW(1.84); ch.peana = .33 - .95 * b; c.H[0].set(X + c.xv + .27, Y + 1.165 - b * .55, ZW(1.24)); c.H[1].set(X + c.xv - .27, Y + 1.165 - b * .55, ZW(1.24)); c.va += ((c.x - c.xv) * 6 - c.va) * (1 - exp(-dt * 10));
+      // Mientras la bandeja está a mano, la lleva ella: la empuja al entrar y tira de ella al salir.
+      const bz = tz + .22, ag = c === yo && T && (T.g.visible || tar.length) && b < .3 && !G0() ? suave(clamp((bz - .78) / .26, 0, 1)) : 0; c.tira += (ag * (tzTo > 1 ? -.9 : 1) - c.tira) * (1 - exp(-dt * 14)); if (ag > 0) for (const i of [0, 1]) c.H[i].lerp(_q.set(X + (i ? -1 : 1) * .36, Y + 1.175, ZW(clamp(bz, .86, 1.36))), ag);
+      if (c.mimo) { const q = c.mimo, m = MIMOS[q.n]; q.t += dt; if (m.r) for (const i of [0, 1]) c.H[i].y += m.r(c, q.t, i); m.m?.(c, q.t, (i, x, y, z, k) => { if (k > 0) { c.cara(x, y, z); c.H[i].lerp(_q, k); } }); m.a?.(c, q.t, (k, si) => si && !q.y.has(k) && q.y.add(k)); if (c.bulto) { const s = .62 * c.queda; c.bulto.visible = q.t > .28 && c.queda > .02; c.bulto.scale.setScalar(max(.01, s)); c.bulto.position.copy(c.H[1]); c.bulto.position.y += .02; c.bulto.position.z -= .05; c.bulto.position.x += .03; c.bulto.rotation.set(.5, 0, .3); } if (q.t >= m.d) c.quita(); }
+      if (c.coge) c.H[c.coge.m].lerp(c.coge.p, c.coge.k); ch.mirada = c.ojeo > 0 ? [-c.lado * .52, .06, -c.lado * .9, .05] : [clamp(qx * .5 - c.xv * -.0, -.6, .6), .10 + qy * .22, clamp(qx * .9, -1, 1), clamp(-qy * .7, -.8, .8)]; c.ojeo = max(0, (c.ojeo || 0) - dt); if (ch !== P) { ch.root.position.y = ch.peana; updateChar(ch, dt); ch.root.position.y = ch.peana; } };
     gente.push(c); return c;
   }
-  const yo = asoma(P, 0); yo.baja.v = yo.baja.t = hay.length ? 0 : 1;
+  const G0 = () => fase === 'elige' || fase === 'sopla'; const yo = asoma(P, 0); yo.baja.v = yo.baja.t = hay.length ? 0 : 1;
   // ---- luces: del fuego a la vela ----
   function luces(dt) {
     const k = 1 - exp(-dt * 3); frio += (frioTo - frio) * k; lumbre += (lumTo - lumbre) * k; const f = frio, l = W.ovenLight, rb = dressBakery.rebote, ti = 1 + .05 * sin(t * 11) + .04 * sin(t * 23);
@@ -141,7 +170,7 @@ export function abrePortada(o) {
       // Los ojos van a lo que se mueve: el dedo, la letra que sube o el tarro elegido.
       raton -= dt; let ox = mirX, oy = mirY; if (raton <= 0) { ox = .35 * sin(t * .6); oy = .45 + .2 * sin(t * .43); } if (ojo) { ox = ojo[0]; oy = ojo[1]; } const k = 1 - exp(-dt * 8); qx += (ox - qx) * k; qy += (oy - qy) * k;
       if (lumbre > .1 && random() < dt * 5 * lumbre) burst('spark', X + (random() < .5 ? -1 : 1) * (.62 + random() * .4), Y + 1.3, ZW(-.1 + random() * .5), 1, { color: 0xffa040, tam: .22 });
-      if (fase === 'lista' && (ideas -= dt) < 0) idea(); if (fase === 'sopla') pasoSopla(dt); tarros(dt); if (dicho) pasoDicho(dt);
+      if (fase === 'lista' && (ideas -= dt) < 0) idea(); if (fase === 'elige' && (charla -= dt) < 0) entreDos(); if (fase === 'sopla') pasoSopla(dt); tarros(dt); if (dicho) pasoDicho(dt);
     },
     acaba() {},
   });
@@ -159,19 +188,19 @@ export function abrePortada(o) {
     di('sube'); tz = 1.9; tzTo = 0; T.g.visible = true; botonesRotulo(); sfx('whoosh', { v: .5 }); yield reduced() ? .01 : .55; T.L.forEach(l => l.s.kick(-1.6)); sfx('place');
     if (reduced()) { T.ya(true); return di('lista'); } yield .18;
     for (let i = 0; i < 10; i++) { const c = T.sitio(T.L[i]), s = toScreen(c.x, c.y, c.z); ojo = [s.x / innerWidth * 2 - 1, .55]; T.sube(i); yield i === 8 ? .30 : .115; }
-    yield .7; ojo = null; di('lista'); P.di?.('happy', 1.5);
+    yield .5; ojo = null; di('lista'); yo.haz('hola');
   }
   function botonesRotulo() {
     const r = saves.read(sel); asas([{ tx: 'Seguir', te: 'E', fn: () => sigue() }, { tx: 'Los tarros', te: 'Q', fn: () => rueda(aTarros()), claro: true }], r ? `Seguir con ${saves.nameOf(r.S, sel)}, día ${r.S.day}` : '');
   }
   /** Ratos muertos: una corteza que cruje, un bostezo, alguien que huele. */
   function idea() {
-    ideas = 2.2 + random() * 3; const n = random(); if (n < .55) { const l = T.L[floor(random() * 10)]; l.s.kick(1.6); sfx('cut', { v: .14, pitch: 1.5 + random() * .4 }); const p = T.sitio(l, 1); burst('crumb', p.x, p.y, p.z, 3, { tam: .16, spread: .4 }); }
-    else if (n < .75) P.di?.('huele', 1.4); else if (n < .9) { P.di?.('cierra', .9); yo.rie = .5; } else { P.di?.('wow', .5); }
+    ideas = 2.0 + random() * 2.4; if (yo.mimo) return; const n = random(); if (n > .42) { const l = ['barbilla', 'bocado', 'calor', 'tambor', 'lazo', 'bosteza', 'hola'].filter(k => k !== ultima); ultima = l[floor(random() * l.length)]; ideas += MIMOS[ultima].d; return yo.haz(ultima); } if (n < .30) { const l = T.L[floor(random() * 10)]; l.s.kick(1.6); sfx('cut', { v: .14, pitch: 1.5 + random() * .4 }); const p = T.sitio(l, 1); burst('crumb', p.x, p.y, p.z, 3, { tam: .16, spread: .4 }); }
+    else if (n < .36) P.di?.('huele', 1.4); else if (n < .40) { P.di?.('cierra', .9); yo.rie = .5; } else { P.di?.('wow', .5); }
   }
   function sigue() { const r = saves.read(sel); if (ido || !r) return; vete(() => o.juega(sel, r.S)); }
   /** La bandeja sale, sube el fuego y se abre el obrador. */
-  function vete(fn) { if (ido) return; ido = true; di('sale'); sinAsas(); P.di?.('happy', 1); yo.rie = .6; tzTo = 1.9; sfx('whoosh'); rueda((function* () { yield .16; fogata(() => { fuera(); fn(); }); })()); }
+  function vete(fn) { if (ido) return; ido = true; di('sale'); sinAsas(); yo.quita(); P.di?.('happy', 1); yo.rie = .6; tzTo = 1.9; sfx('whoosh'); rueda((function* () { yield reduced() ? .05 : .26; fogata(() => { fuera(); fn(); }); })()); }
 
   // ---- los tarros ----
   function* aTarros() {
@@ -192,7 +221,7 @@ export function abrePortada(o) {
     asas(q.S ? [{ tx: 'Abrir', te: 'E', fn: abre }, { tx: 'Etiqueta', te: 'Q', fn: etiqueta, claro: true }] : [{ tx: 'Empezar', te: 'E', fn: abre }, { tx: 'Traer un tarro', te: 'Q', fn: trae, claro: true }, ...(saves.tirado() === i ? [{ tx: 'Recuperarlo', te: 'Z', fn: recupera, claro: true }] : [])]); lee(q.S ? `${saves.nameOf(q.S, i)}, día ${q.S.day}, ${q.S.money} monedas` : 'Tarro nuevo');
   }
   /** Se agacha, cambia de ropa y vuelve a asomar. */
-  function agacha(fn) { yo.baja.t = 1; yo.cambia = fn; }
+  function agacha(fn) { yo.quita(); yo.baja.t = 1; yo.cambia = fn; }
   function abre() { const q = tar[sel]; if (ido || fase !== 'tarros') return; if (q.S) { q.M.act('salta'); q.M.di('risa', 1); sfx('pop'); return vete(() => o.juega(sel, q.S)); } rueda(aElige(sel)); }
   function etiqueta() { if (fase !== 'tarros' || !tar[sel].S) return; sinAsas(); sfx('page'); tar[sel].k.kick(1.6); abreEtiqueta(sel, { ui: o.ui, cara: o.caras, listo: (j = sel) => { ponTarros(); elige(j); }, juega: (S) => vete(() => o.juega(sel, S)) }); }
   function recupera() { const j = saves.undo(); if (j < 0) return sfx('no'); sfx('good'); ponTarros(); elige(j); tar[j].k.kick(3); }
@@ -207,18 +236,22 @@ export function abrePortada(o) {
   function* aElige(i) {
     slot = i; di('cambia'); sinAsas(); if (tar.length) { tzTo = 1.9; sfx('whoosh'); yield .34; quitaTarros(); } else tz = tzTo = 0; frioTo = 1; lumTo = 0; T.ya(false); T.g.visible = true; for (const l of T.L) { l.a.v = l.a.t = -.42; l.h.v = l.h.t = .42; }
     if (!vela) { vela = new THREE.Group(); V.g.add(vela); pieza('palmatoria', { parent: vela, s: 1.15 }); fv = llamas([[0, .235, 0, .34, .15]], vela); vela.position.set(0, 1.12, 1.02); hojasSobre(); } sobre.visible = true;
-    if (hay.length) { sfx('meh'); yield .8; } else yield .5; tzTo = 0; yo.baja.t = 1; yield .3; if (hero !== 'pan' || hoyViste >= 0) { o.viste({ hero: 'pan', look: {} }); hoyViste = -1; } if (!otro) { const c = makeChar(o.otro('isart')); scene.add(c.root); otro = asoma(c, 0); } yo.x = yo.xv = .33; otro.x = otro.xv = -.33; DOS[0] = yo; DOS[1] = otro;
+    if (hay.length) { sfx('meh'); yield .8; } else yield .5; tzTo = 0; yo.baja.t = 1; yield .3; if (hero !== 'pan' || hoyViste >= 0) { o.viste({ hero: 'pan', look: {} }); hoyViste = -1; } if (!otro) { const c = makeChar(o.otro('isart')); scene.add(c.root); otro = asoma(c, 0); } yo.quita(); yo.x = yo.xv = .33; otro.x = otro.xv = -.33; yo.lado = -1; otro.lado = 1; DOS[0] = yo; DOS[1] = otro;
     for (let k = 0; k < 4; k++) { sfx('step_wood', { v: .5, pitch: .8 + k * .06 }); yield .24; } sfx('creak'); yo.baja.t = 0; yo.ladea = .10; yield .35; otro.baja.t = 0; otro.ladea = -.10; ojo = [0, .7]; yield .5; P.di?.('wow', .8); otro.ch.di?.('duda', 1.2); ojo = null; botonesCara(); di('elige'); escoge(0, true);
   }
   function hojasSobre() { sobre = cosa('carta', .15, { propia: 1 }); sobre.position.set(-.34, .03, -.02); sobre.rotation.set(-PI / 2 + .25, 0, .3); ban.add(sobre); }
   function botonesCara() { hojas.querySelectorAll('.cara').forEach(b => b.remove());['Pan', 'Isart'].forEach((n, k) => { const b = document.createElement('button'); b.className = 'cara c' + k; b.setAttribute('aria-label', n); b.onclick = () => { if (fase !== 'elige') return; if (ele === k) confirma(); else escoge(k); }; hojas.append(b); }); }
   function escoge(k, ya) {
-    ele = k; hero = k ? 'isart' : 'pan'; const a = DOS[k], b = DOS[1 - k]; if (!ya) { sfx('pop', { pitch: k ? .8 : 1.1 }); a.rie = .4; } a.ch.di?.('happy', 1.4); a.ch.pop?.(2); a.x = k ? -.26 : .26; b.x = k ? .40 : -.40; b.ch.di?.('look', .6); const D = DICE[hero]; habla(D[(nd = floor(random() * D.length))], () => cabeza(a, k), 2.4, k ? .84 : 1.12); hojas.querySelectorAll('.cara').forEach((e, i) => e.setAttribute('aria-pressed', i === k));
+    ele = k; hero = k ? 'isart' : 'pan'; const a = DOS[k], b = DOS[1 - k]; if (!ya) { sfx('pop', { pitch: k ? .8 : 1.1 }); a.rie = .4; } a.ch.di?.('happy', 1.4); a.ch.pop?.(2); if (!ya) { a.quita(); a.haz('yo'); b.ojeo = 1.1; } charla = 2.8; a.x = k ? -.26 : .26; b.x = k ? .40 : -.40; b.ch.di?.('look', .6); const D = DICE[hero]; habla(D[(nd = floor(random() * D.length))], () => cabeza(a, k), 2.4, k ? .84 : 1.12); hojas.querySelectorAll('.cara').forEach((e, i) => e.setAttribute('aria-pressed', i === k));
     asas([{ tx: `Que lo encienda ${k ? 'Isart' : 'Pan'}`, te: 'E', fn: confirma }, ...(hay.length ? [{ tx: 'Los tarros', te: 'Q', fn: () => otraVez(), claro: true }] : [{ tx: 'Ya tengo un tarro', te: 'Q', fn: trae, claro: true }])], `¿Quién enciende el horno? ${k ? 'Isart' : 'Pan'}`);
+  }
+  /** Los dos, a oscuras y con frío: se miran, se soplan las manos, señalan las letras. */
+  function entreDos() {
+    charla = 1.9 + random() * 1.6; const i = random() < .5 ? 0 : 1, a = DOS[i], b = DOS[1 - i], n = random(); if (a.mimo) return; if (n < .40) a.haz('frio'); else if (n < .62) { a.haz('senala'); b.ojeo = 1.2; } else if (n < .84) { a.ojeo = b.ojeo = 1.3; a.ch.di?.('pillo', 1.2); setTimeout(() => { if (F.viva && fase === 'elige') b.ch.di?.('risa', .9), b.rie = .7; }, 420); } else { a.x += a.lado * -.05; b.rie = .5; b.ch.di?.('wow', .5); sfx('squish', { v: .15, pitch: 1.4 }); setTimeout(() => { if (F.viva && fase === 'elige') a.x += a.lado * .05; }, 260); }
   }
   const cabeza = (c, k) => { const s = toScreen(X + c.xv, Y + 1.95, ZW(1.5)); return [s.x + (k ? 1 : -1) * 20 * K, s.y]; };
   /** Quien no enciende se despide; quien sí, coge la carta. */
-  function confirma() { if (fase !== 'elige') return; di('cambia'); sinAsas(); hojas.querySelectorAll('.cara').forEach(b => b.remove()); rueda(aCarta()); }
+  function confirma() { if (fase !== 'elige') return; for (const c of DOS) { c.quita(); c.ojeo = 0; } di('cambia'); sinAsas(); hojas.querySelectorAll('.cara').forEach(b => b.remove()); rueda(aCarta()); }
   function* aCarta() {
     const a = DOS[ele], b = DOS[1 - ele]; b.ch.di?.('happy', 1); b.rie = .5; yield .25; b.baja.t = 1; sfx('step_wood', { v: .4 }); a.x = .04; velaTo = -.36; a.ladea = 0; ojo = [-.45, .8]; yield .45;
     if (ele) { gente.splice(gente.indexOf(otro), 1); const x = otro.xv; o.viste({ hero: 'isart', look: {} }); Object.assign(yo, { x: 0, xv: x, ladea: 0 }); yo.baja.v = yo.baja.t = 0; P.di?.('look', .5); } if (otro) { scene.remove(otro.ch.root); releaseCharacter(otro.ch); const i = gente.indexOf(otro); if (i >= 0) gente.splice(i, 1); otro = null; }
@@ -249,10 +282,10 @@ export function abrePortada(o) {
   function pasoDicho(dt) { const d = dicho; d.t += dt; if (d.n < 5 && d.t > .06 + d.n * .1) { d.n++; blip(d.voz + random() * .12); } if (d.t > d.seg && !d.e.muere) d.e.muere = .001; const [x, y] = d.donde(); d.e.en(clamp(x, d.e.w / 2 * K + 10, ancho - d.e.w / 2 * K - 10), max(d.e.h * K, y - (d.e.h / 2 + 20) * K), 80); if (d.e.paso(dt, t)) { muere(d.ser); dicho = null; } }
   /** Deja el horno como estaba. */
   function fuera() {
-    if (!F.viva) return; removeEventListener('resize', mide); sinAsas(); if (dicho) { muere(dicho.ser); dicho = null; } quitaTarros(); T.suelta(); fu.quita(); for (const b of br) b.removeFromParent(); fv?.quita(); vela?.removeFromParent(); ban.removeFromParent(); sobre?.removeFromParent(); if (otro) { scene.remove(otro.ch.root); releaseCharacter(otro.ch); }
+    if (!F.viva) return; for (const c of gente) c.quita(); removeEventListener('resize', mide); sinAsas(); if (dicho) { muere(dicho.ser); dicho = null; } quitaTarros(); T.suelta(); fu.quita(); for (const b of br) b.removeFromParent(); fv?.quita(); vela?.removeFromParent(); ban.removeFromParent(); sobre?.removeFromParent(); if (otro) { scene.remove(otro.ch.root); releaseCharacter(otro.ch); }
     Object.assign(P, { guion: null, manosA: null, mirada: null, sinManias: false, quieta: false, peana: 0 }); hojas.remove(); document.body.classList.remove('en-portada'); afuera(); F.deja(true); PORTADA = null;
   }
   // El cambio de ropa se hace cuando no se le ve.
   const paso0 = yo.paso; yo.paso = (dt) => { paso0(dt); if (yo.cambia && yo.baja.v > .85) { const f = yo.cambia; yo.cambia = null; f(); yo.baja.t = 0; } };
-  PORTADA = { F, fuera, get fase() { return fase; }, get T() { return T; }, get tarros() { return tar; }, get sel() { return sel; }, get hecho() { return hecho; }, set hecho(v) { hecho = v; }, get lumbre() { return lumbre - .087 * frio; }, get hora() { return lerp(9.5, 20.6, suave(frio)); }, elige: (i) => elige(i), get ele() { return ele; } }; return PORTADA;
+  PORTADA = { F, fuera, get fase() { return fase; }, get T() { return T; }, get tarros() { return tar; }, get sel() { return sel; }, get hecho() { return hecho; }, set hecho(v) { hecho = v; }, get lumbre() { return lumbre - .087 * frio; }, get hora() { return lerp(9.5, 20.6, suave(frio)); }, elige: (i) => elige(i), get ele() { return ele; }, haz(n, i = 0) { gente[i]?.quita(); gente[i]?.haz(n); ideas = charla = 9; } }; return PORTADA;
 }

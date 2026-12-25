@@ -1,15 +1,20 @@
 // El pueblo de pan: piezas esculpidas en tools/mazapan/pueblo.mjs, el calor que
 // las va cociendo y el cielo que tienen encima.
 import { libro } from './libro.js';
-import { rotuloFijo } from './masa.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { alRaso } from './noche.js';
 import { CORTE, TEX } from './corte.js';
-import { THREE, scene, camera, cam, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex, mat, mesh, G } from './gfx.js';
+import { THREE, clamp, scene, camera, cam, patch, calorU, calorDatos, calorTex, CAL, light, bend, burst, windU, canvasTex, mat, mesh, G } from './gfx.js';
 
 const [LIBRO, OBRAS, COSECHA] = await Promise.all(['pueblo', 'obras', 'cosecha'].map(libro));
 const OTROS = [OBRAS, COSECHA];
 /** Abre otro libro de piezas (la feria, por ejemplo) para que `pieza` también las encuentre. */
 export const abreLibro = (l) => { if (!OTROS.includes(l)) OTROS.push(l); };
 export const PIEZAS = LIBRO.ids, geometria = (id) => (LIBRO.hay(id) ? LIBRO : OTROS.find(l => l.hay(id)) || LIBRO).geometria(id);
+const AQUI = { value: new THREE.Vector4() };
+// Copas, setos y matas salieron tiesos del horno: se les dice aquí cuánto ceden, de donde nacen a la punta.
+const CEDE = { naranjo: [.9, 2.9, .62], hogazo: [.9, 3.1, .62], hogazo2: [.9, 2.8, .62], cerezo: [1, 3, .70], magdalena: [.8, 2.8, .55], fresal: [.8, 2.8, .55], alamo: [.7, 3.7, .95], alamo2: [.7, 4.4, 1], merengue: [.4, 3.5, .85], merengue2: [.4, 2.9, .80], seto: [.05, .70, .34], seto2: [.05, .70, .34], mata: [.03, .55, .42] };
+for (const [id, [a, b, k]] of Object.entries(CEDE)) { const g = LIBRO.geometria(id), p = g.attributes.position, d = g.attributes.aDat; for (let i = 0; i < p.count; i++) d.setZ(i, k * THREE.MathUtils.smoothstep(p.getY(i), a, b)); }
 const mats = new Map();
 // La miga cortada: alvéolos chicos en el propio material, con su borde iluminado. Solo donde es miga; la corteza no tiene.
 const POROS = `float hp(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -28,20 +33,33 @@ export const hornoU = { value: .7 }, dentroU = { value: 1 };
 export const hornadaU = { value: 0 };
 /** Hasta dónde llega el olor de la llamada: x, z, radio y cuánto manda. Dentro, ventanas encendidas; fuera, a oscuras. */
 export const alcance = new THREE.Vector4(0, 0, 0, 0);
-const LISO = { value: 0 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
-/** Un material por papel (casa, copa, lejos, cielo…): comparten programa y solo cambia el tinte. */
+const LISO = { value: 0 }, SALTO = { value: 1 }, BRUMA = { value: new THREE.Color(0xdff3ff) };
+/** Los pueblos de fuera no leen el plano de Migas: cada cual lleva su calor. `k`: x lo que tenía, y lo que tiene, z hasta
+ *  dónde ha llegado la onda que lo separa, w lo que el centro va por delante. `c`: el centro, en el suelo. */
+export const aldeas = {};
+export const aldea = (id) => aldeas[id] ||= { k: { value: new THREE.Vector4(.3, .3, 99, 0) }, c: { value: new THREE.Vector2() } };
+const SUYO = 'uniform vec4 uAldea; uniform vec2 uAldeaC;\nfloat calorEn(vec2 p){float d=distance(p,uAldeaC);return mix(uAldea.y,uAldea.x,smoothstep(-1.4,1.4,d-uAldea.z))+uAldea.w*(1.-smoothstep(2.,11.,d));}';
+/** Cualquier material puede ser de un pueblo de fuera: se cuece con él. */
+export function aldeano(m, id) {
+  const u = aldea(id), antes = m.onBeforeCompile, clave = m.customProgramCacheKey; m.userData.crudo = true; m.userData.cocido = false;
+  // Lo de los pueblos está para leerse de cerca (las flechas del poste): solo se aparta si Pan pasa por detrás. Y las letras, que son de
+  // chocolate, se leen también en crudo.
+  m.onBeforeCompile = function (sh) { antes.call(this, sh); sh.uniforms.uAldea = u.k; sh.uniforms.uAldeaC = u.c; for (const k of ['vertexShader', 'fragmentShader']) sh[k] = sh[k].replace(/float calorEn\(vec2 p\)\{[\s\S]*?\n\}/, SUYO).replace('mix(1.25, uSeeM, smoothstep(1.25, 1.9, vSee.w))', '1.05').replace('diffuseColor.rgb=mix(masa,diffuseColor.rgb,cx);', `diffuseColor.rgb=mix(mix(diffuseColor.rgb,masa,${sh.fragmentShader.includes('varying vec4 vDat;') ? 'max(vDat.w,.10)' : '1.'}),diffuseColor.rgb,cx);`); };
+  m.customProgramCacheKey = function () { return 'al' + clave.call(this); }; return m;
+}
+/** Un material por papel (casa, copa, lejos, cielo…): comparten programa y solo cambia el tinte. Lo 'suelto' es lo que vuela hacia Pan: no se deshace en trama al pasarle por delante. */
 export function materia(rol = 'cosa') {
   if (mats.has(rol)) return mats.get(rol);
-  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno', farol = rol === 'farolillo', fresco = rol === 'fresco' || rol.startsWith('tierra'), casero = rol === 'casero', miga = rol === 'miga', tapa = rol === 'tapa';
+  const arriba = rol === 'cielo' || rol === 'nube', lejos = rol === 'lejos', tejado = rol === 'tejado', hornal = rol === 'horno', farol = rol === 'farolillo', bombilla = rol === 'farola', fresco = rol === 'fresco' || rol === 'suelto' || rol.startsWith('tierra'), casero = rol === 'casero', miga = rol === 'miga', tapa = rol === 'tapa';
   const m = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 }), { rim: arriba ? 0 : .16 });
-  m.userData.pieza = true; if (fresco || casero) m.userData.cocido = true; else if (!arriba) m.userData.crudo = true;
+  m.userData.pieza = true; if (fresco) m.userData.alumbra = true; if (fresco || casero) m.userData.cocido = true; else if (!arriba) m.userData.crudo = true; if (rol === 'pisado') m.userData.pisado = 1; if (rol === 'nevado') m.userData.nevable = 1;
   const antes = m.onBeforeCompile;
   m.onBeforeCompile = function (sh) {
-    antes.call(this, sh); sh.uniforms.uNoche = hornal ? hornoU : calorU.noche; sh.uniforms.uBruma = BRUMA; sh.uniforms.uAlcance = { value: alcance }; if (arriba) sh.uniforms.uBendK = LISO; if (rol === 'cruda' || rol === 'hornada') { sh.uniforms.uCalorF = rol === 'cruda' ? LISO : hornadaU; sh.uniforms.uNieve = LISO; }
-    if (tejado) { sh.uniforms.uFirma = TEX; sh.uniforms.uFirmaK = FIRMAK; } if (miga || tapa) { if (miga) sh.uniforms.uNieve = LISO; /* las paredes no se hunden: de ellas cuelgan cosas */ sh.vertexShader = 'varying vec3 vObj;\n' + sh.vertexShader.replace('mix(.62,1.,caV)', '1.').replace('void main() {', 'void main() { vObj=position;'); sh.fragmentShader = 'varying vec3 vObj;\n' + POROS + sh.fragmentShader; }
+    antes.call(this, sh); sh.uniforms.uNoche = hornal ? hornoU : calorU.noche; sh.uniforms.uBruma = BRUMA; sh.uniforms.uAlcance = { value: alcance }; if (arriba) sh.uniforms.uBendK = LISO; if (rol === 'suelto') sh.uniforms.uSee = AQUI; if (rol === 'cruda' || rol === 'hornada') { sh.uniforms.uCalorF = rol === 'cruda' ? LISO : hornadaU; sh.uniforms.uNieve = LISO; }
+    if (tejado) { sh.uniforms.uFirma = TEX; sh.uniforms.uFirmaK = FIRMAK; } if (miga || tapa) { if (miga) sh.uniforms.uNieve = LISO; /* las paredes no se hunden: de ellas cuelgan cosas. Con la tapa abierta tampoco saltan con la onda. */ sh.uniforms.uSalto = SALTO; sh.vertexShader = 'varying vec3 vObj; uniform float uSalto;\n' + sh.vertexShader.replace('mix(.62,1.,caV)', '1.').replace('.26*exp(', '.26*uSalto*exp(').replace('void main() {', 'void main() { vObj=position;'); sh.fragmentShader = 'varying vec3 vObj; uniform float uSalto;\n' + POROS + sh.fragmentShader.replace('uOnda.w*.38', 'uOnda.w*mix(2.4,.38,uSalto)'); }
     sh.vertexShader = `attribute vec4 aCol; attribute vec4 aDat; varying vec4 vCol; varying vec4 vDat;${tejado ? 'varying vec3 vObj;' : ''}\n` + sh.vertexShader
       .replace('void main() {', `void main() { vCol=vec4(pow(aCol.rgb,vec3(2.2)),aCol.a); vDat=aDat;${tejado ? 'vObj=position;' : ''}`)
-      .replace('float bd = bw.z - uBendZ;', `if(aDat.z>.01){float sv=aDat.z*.11;bw.x+=sin(uWind*1.7+bw.x*.8+bw.z*.6)*sv;bw.z+=cos(uWind*1.3+bw.x*.5)*sv*.6;}
+      .replace('float bd = bw.z - uBendZ;', `if(aDat.z>.01){float sv=aDat.z*.11;bw.x+=sin(uWind*1.7+bw.x*.8+bw.z*.6)*sv+racha(bw.xyz)*aDat.z*.44*min(1.,bw.y*.42);bw.z+=cos(uWind*1.3+bw.x*.5)*sv*.6;bw.xz+=rozado(bw.xyz)*aDat.z*.62;}
       float bd = bw.z - uBendZ;`);
     sh.fragmentShader = `varying vec4 vCol; varying vec4 vDat; uniform float uNoche; uniform vec3 uBruma; uniform vec4 uAlcance;${tejado ? 'varying vec3 vObj; uniform sampler2D uFirma; uniform float uFirmaK; float hzt(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float vzt(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hzt(i),hzt(i+vec2(1,0)),f.x),mix(hzt(i+vec2(0,1)),hzt(i+vec2(1,1)),f.x),f.y);}' : ''}\n` + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vCol.rgb;' + (tejado ? TAJO : miga ? ALVEOLO : tapa ? ANILLOS : ''))
@@ -52,11 +70,15 @@ export function materia(rol = 'cosa') {
       #include <lights_physical_fragment>`);
     // Un farolillo se enciende por su cuenta: el bollo brilla y el papel se deja teñir.
     if (farol) { sh.vertexShader = 'attribute float aLuz; varying float vLuz;\n' + sh.vertexShader.replace('void main() {', 'void main() { vLuz=aLuz;'); sh.fragmentShader = 'varying float vLuz;\n' + sh.fragmentShader.replace(/totalEmissiveRadiance\+=vDat\.y\*mix\(uNoche[^;]*;/, 'totalEmissiveRadiance+=vLuz*uNoche*(vDat.y>.5?vec3(1.,.62,.24)*1.9:diffuseColor.rgb*vec3(1.,.74,.48)*.62);'); }
+    if (rol === 'aspas') sh.vertexShader = sh.vertexShader.replace('mix(.62,1.,caV)', '1.');
+    // La bombilla se enciende sola y su altura la lleva quien la cuelga: el hierro y ella van juntos.
+    if (bombilla) { sh.vertexShader = 'attribute float aLuz; varying float vLuz;\n' + sh.vertexShader.replace('mix(.62,1.,caV)', '1.').replace('void main() {', 'void main() { vLuz=aLuz;'); sh.fragmentShader = 'varying float vLuz;\n' + sh.fragmentShader.replace(/totalEmissiveRadiance\+=vDat\.y\*mix\(uNoche[^;]*;/, 'totalEmissiveRadiance+=vLuz*min(1.,uNoche*2.5)*vDat.y*vec3(1.,.66,.30)*2.0;'); }
     if (hornal) { sh.uniforms.uDentro = dentroU; sh.fragmentShader = 'uniform float uDentro;\n' + sh.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=uDentro;\n#include <aomap_fragment>'); }
     if (lejos) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight=mix(outgoingLight,uBruma,smoothstep(26.,96.,vSee.z)*.62);
       #include <opaque_fragment>`);
   };
-  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'pz' + clave.call(this) + (arriba ? 'a' : lejos ? 'l' : tejado ? 't' : hornal ? 'h' : farol ? 'f' : casero ? 'k' : miga ? 'm' : tapa ? 'p' : ''); };
+  const clave = m.customProgramCacheKey; m.customProgramCacheKey = function () { return 'pz' + clave.call(this) + (arriba ? 'a' : lejos ? 'l' : tejado ? 't' : hornal ? 'h' : farol ? 'f' : bombilla ? 'b' : rol === 'aspas' ? 'q' : casero ? 'k' : miga ? 'm' : tapa ? 'p' : ''); };
+  if (rol.startsWith('aldea:')) aldeano(m, rol.slice(6));
   mats.set(rol, m); return m;
 }
 /** Coloca una pieza. o: {p,r,s,rol,parent,sombra} */
@@ -71,6 +93,20 @@ export function siembra(id, sitios, rol) {
   const m = new THREE.InstancedMesh(geometria(id), materia(rol), sitios.length), mt = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), k = new THREE.Vector3();
   sitios.forEach(([x, y, z, r = 0, s = 1], i) => m.setMatrixAt(i, mt.compose(v.set(x, y, z), q.setFromEuler(e.set(0, r, 0)), k.setScalar(s))));
   m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
+}
+
+/** Varias piezas fundidas en una malla, para lo que se ve entero o no se ve: [id, x, y, z, giro, escala o [x,y,z]]. */
+export function conjunto(lista, rol, o = {}) {
+  const L = lista.map(([id, x, y, z, r = 0, s = 1]) => ({ g: geometria(id), m: x.isMatrix4 ? x : new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r, 0)), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s)) }));
+  let nv = 0, ni = 0; for (const { g } of L) { nv += g.attributes.position.count; ni += g.index.count; }
+  const p = new Float32Array(nv * 3), n = new Int8Array(nv * 4), c = new Uint8Array(nv * 4), d = new Uint8Array(nv * 4), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let b = 0, k = 0;
+  for (const { g, m } of L) {
+    const A = g.attributes, q = A.position.count, N = A.normal.array; nm.getNormalMatrix(m);
+    for (let i = 0; i < q; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(m); p[(b + i) * 3] = v.x; p[(b + i) * 3 + 1] = v.y; p[(b + i) * 3 + 2] = v.z; v.set(N[i * 4], N[i * 4 + 1], N[i * 4 + 2]).applyMatrix3(nm).normalize(); n[(b + i) * 4] = v.x * 127; n[(b + i) * 4 + 1] = v.y * 127; n[(b + i) * 4 + 2] = v.z * 127; }
+    c.set(A.aCol.array, b * 4); d.set(A.aDat.array, b * 4); const I = g.index.array; for (let i = 0; i < I.length; i++) idx[k++] = I[i] + b; b += q;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(c, 4, true)); g.setAttribute('aDat', new THREE.BufferAttribute(d, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingBox(); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, materia(rol)); if (o.p) m.position.set(...o.p); if (o.r) m.rotation.y = o.r; if (o.s) m.scale.setScalar(o.s); m.castShadow = o.sombra ?? true; m.receiveShadow = true; m.userData.suelta = () => { m.removeFromParent(); g.dispose(); }; (o.parent || scene).add(m); return m;
 }
 
 // ---------- casas ----------
@@ -143,13 +179,15 @@ const TAJO = `{
 export const firmarTejado = (k = 1) => { FIRMAK.value = CORTE.t ? k : 0; };
 export function tejado(W) {
   const eje = new THREE.Group(); eje.position.set(0, 2.9, -6.9); scene.add(eje);
-  const tapa = pieza('tapa', { parent: eje, p: [0, -2.9, 6.9], rol: 'tejado' }), cara = new THREE.Group(); scene.add(cara);
-  pieza('chimenea', { parent: eje, p: [6.72, .98, 1.7] });
-  // Las letras de la casa, horneadas aparte y puestas de pie sobre la corteza.
-  const r = rotuloFijo('Pantastic!', { alto: 1.55, arco: .022, baila: .05, aire: .02 }); r.position.set(0, 2.66, 2.75); r.rotation.x = -.10; eje.add(r);
+  const tapa = pieza('tapahueca', { parent: eje, p: [0, -2.9, 6.9], rol: 'tejado' }), cara = new THREE.Group(); scene.add(cara);
+  const chimenea = pieza('chimenea', { parent: eje, p: [6.72, .98, 1.7] });
+  // El nombre está abajo, en su tabla (frente.js): en el tejado, solo la firma y las bombillas.
   for (let i = 0; i < 11; i++) { const x = (i - 5) * .82, bm = mat('#fff3cf', { emissive: '#ffcc77', ei: .4, nocache: true }); W.lamps.push(bm); mesh(G.sph(.10, 8, 6), bm, { parent: eje, p: [x, 3.30 - x * x * .040, 3.42 - x * x * .012], cast: false }); }
+  // La guirnalda cuelga de tres palitos de pan clavados en la corteza.
+  { const y = x => 3.36 - x * x * .040, z = x => 3.42 - x * x * .012, p = [[-5.6, 1.84, 3.0]]; for (let i = 0; i <= 20; i++) { const x = (i - 10) * .41; p.push([x, y(x) + (i % 2 ? -.05 : .02), z(x)]); } p.push([5.6, 1.84, 3.0]);
+    const v = q => new THREE.Vector3(...q), partes = [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(v)), 84, .014, 5), ...[-2.46, 0, 2.46].map(x => new THREE.TubeGeometry(new THREE.LineCurve3(v([x, 2.3 - x * x * .03, z(x)]), v([x, y(x) + .09, z(x)])), 1, .040, 7))]; mesh(mergeGeometries(partes), mat('#a8683a', { rough: .9 }), { parent: eje, cast: false }); }
   pieza('fachada', { parent: cara }); const letrero = pieza('letrero', { parent: cara, p: [0, 3.02, 1.42], r: [-.10, 0, 0], s: .80 });
-  W.corteza = { eje, tapa, cara, letrero, a: 0, v: 0, b: 1, w: 0, abierta: false, seco: true };
+  W.corteza = { eje, tapa, cara, letrero, chimenea, a: 0, v: 0, b: 1, w: 0, abierta: false, seco: true };
   W.obstacles.push([-2.62, .82, -1.74, 1.24], [1.74, .82, 2.62, 1.24], [-7.2, .62, -6.05, 1.3], [6.05, .62, 7.2, 1.3]);
 }
 /** Dentro se levanta la tapa y la fachada se hunde como masa; fuera, al revés. */
@@ -163,6 +201,8 @@ export function moverTejado(W, dt, dentro, x = 0, z = 0) {
     c.w += ((dentro ? 0 : 1) - c.b) * 210 * h; c.w *= Math.exp(-h * 11); c.b += c.w * h; if (c.b < 0) { c.b = 0; c.w = 0; }
   }
   c.eje.rotation.x = -1.42 * c.a; c.eje.position.y = 2.9 + Math.sin(Math.min(1, Math.max(0, c.a)) * Math.PI) * .5;
+  // Con la tapa abierta la chimenea queda tumbada sobre la pared: se recoge.
+  { const k = clamp(1.6 - c.a * 2.4, 0, 1); c.chimenea.visible = k > .02; SALTO.value = c.a > .05 ? 0 : 1; c.chimenea.scale.set(.4 + .6 * k, k, .4 + .6 * k); }
   c.cara.visible = c.b > .03; c.cara.scale.set(1 + (1 - c.b) * .05, Math.max(.03, c.b), 1 + (1 - c.b) * .10);
 }
 
@@ -173,7 +213,7 @@ export function cielo(W) {
   const sol = pieza('sol', { ...arriba, s: 2.1 }), luna = pieza('luna', { ...arriba, s: 2.5 }); sol.frustumCulled = luna.frustumCulled = false;
   const nubes = []; for (let i = 0; i < 9; i++) { const m = pieza('nube' + (1 + i % 3), { parent: scene, rol: 'nube', sombra: false, recibe: false, s: 2.0 + (i * 7 % 5) * .42 }); m.frustumCulled = false; nubes.push({ m, u: -46 + i * 11.5 + (i * 5 % 4), h: 1.6 + (i * 13 % 7) * .95, v: .22 + (i % 4) * .08, d: 62 + (i * 11 % 6) * 4 }); }
   // Estrellas de azúcar: granos que titilan solo de noche.
-  const g = new THREE.OctahedronGeometry(.16, 0), n = 70, em = new THREE.MeshBasicMaterial({ color: 0xfff3d0, transparent: true, opacity: 0, depthWrite: false }), est = new THREE.InstancedMesh(g, em, n); est.frustumCulled = false; est.renderOrder = -1; scene.add(est);
+  const g = new THREE.OctahedronGeometry(.16, 0), n = 70, em = new THREE.MeshBasicMaterial({ color: 0xfff3d0, transparent: true, opacity: 0, depthWrite: false }), est = new THREE.InstancedMesh(g, em, n); est.frustumCulled = false; est.renderOrder = -1; est.layers.enable(31); scene.add(est);
   const sem = Array.from({ length: n }, (_, i) => [((i * .7549 + .13) % 1) * 1.5 - .75, .012 + ((i * .5698 + .41) % 1) * .30, i * 2.4, .6 + (i * 17 % 10) / 10]);
   W.cielo = { sol, luna, nubes, est, sem, m4: new THREE.Matrix4() };
 }
@@ -185,7 +225,7 @@ const rumbo = () => { const l = cam.libre; return l ? Math.atan2(l.mx - l.x, l.z
 export function horizonte() { const H = camera.position.y, u = (camera.position.z - bend.z.value) * cara(), k = bend.k.value; const q = -u + Math.sqrt(u * u + H / k); return -Math.atan(2 * k * q); }
 const pon = (o, az, el, d) => { el += SU; v1.set(Math.sin(az + RU) * Math.cos(el), Math.sin(el), -Math.cos(az + RU) * Math.cos(el)).multiplyScalar(d).add(camera.position); o.position.copy(v1); o.lookAt(camera.position); };
 export function moverCielo(W, dt, hour, o) {
-  const c = W.cielo, n = light.night; c.sol.visible = c.luna.visible = c.est.visible = !o.zone; for (const q of c.nubes) q.m.visible = !o.zone; if (o.zone) return;
+  const c = W.cielo, n = light.night, raso = alRaso(o.zone); c.sol.visible = c.luna.visible = c.est.visible = raso; for (const q of c.nubes) q.m.visible = raso; if (!raso) return;
   const h0 = horizonte(), t = W.t; RU = rumbo(); SU = cam.libre ? cam.libre.sube ?? .05 : 0;
   const a = (hour - 13) / 7.4; pon(c.sol, a * .52, h0 + .16 - a * a * .20 + (o.lluvia ? -.2 : 0), 92); c.sol.rotateZ(t * .02); c.sol.visible = hour < 20.6;
   const b = (hour - 21) / 3.6; pon(c.luna, .10 + b * .34, h0 + .135 - b * b * .16, 88); c.luna.rotateZ(.5); c.luna.visible = hour > 18.2;

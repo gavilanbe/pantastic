@@ -1,7 +1,7 @@
 // Herrajes del vestidor: pinzas, clavos, chinchetas, marcos, anillas y cordeles.
 import { THREE, Spring } from './gfx.js';
 import { cosa } from './colgadero.js';
-import { losa, obra } from './obra.js';
+import { losa, hojaFina, obra } from './obra.js';
 
 const { sin, cos, PI, max, min, abs } = Math;
 const BOLA = new THREE.SphereGeometry(1, 18, 12), ARO = new THREE.TorusGeometry(1, .16, 10, 30), PALO = new THREE.CylinderGeometry(1, 1, 1, 18);
@@ -25,6 +25,8 @@ export function cordel(p, r = 1.8, m = CORDEL) { const g = new THREE.TubeGeometr
 /** Se cuelga de un clavo por un cordel. */
 export const colgado = (w, h, sube = 22, sep = .32) => { const c = cordel([[-w * sep, h / 2 - 5, 3], [-w * .02, h / 2 + sube, 1], [w * sep, h / 2 - 5, 3]]); c.add(clavo(0, h / 2 + sube + 1, 2, 5), clavo(-w * sep, h / 2 - 6, 2, 3.4), clavo(w * sep, h / 2 - 6, 2, 3.4)); return c; };
 export const celo = (w, h, a = .1) => { const m = pinta(0xf0d58c, .5); m.transparent = true; m.opacity = .78; const g = losa(74, 22, { r: 1, g: 1.4, b: .5, onda: .8 }), o = grupo(new THREE.Mesh(g, m)); o.position.set(0, h / 2, 2); o.rotation.z = a; o.userData.fin = () => { g.dispose(); m.dispose(); }; return o; };
+/** Una servilleta a cuadros debajo de la nota: asoma por los bordes, algo torcida. */
+export const servilleta = (w, h, o = {}) => { const g = hojaFina(w + 26, h + 22, { r: 6, g: 4, onda: 2.4, sem: 4, comba: 5 }), m = obra('tela', { c1: '#fff6e6', c2: o.c || '#e2705c', t: 26 }), q = new THREE.Mesh(g, m); m.userData.u.uM.value.set(w / 2 + 13, h / 2 + 11); q.position.z = -9; q.rotation.z = o.a ?? -.022; q.castShadow = q.receiveShadow = true; const r = grupo(q); r.userData.fin = () => { g.dispose(); m.dispose(); }; return r; };
 /** Junta varios adornos en uno. */
 export const y = (...f) => (w, h, el) => { const l = f.map(q => q(w, h, el)).filter(Boolean), g = grupo(l); g.userData.fin = () => l.forEach(o => o.userData.fin?.()); g.userData.paso = (dt, e, p) => { let m = false; for (const o of l) if (o.userData.paso?.(dt, e, p)) m = true; return m; }; return g; };
 export { BOLA, ARO, PALO, LATON, HIERRO, CORDEL, COLORES, pinta };

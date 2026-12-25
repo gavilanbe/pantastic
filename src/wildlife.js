@@ -74,13 +74,14 @@ export function bandada(padre,perchas,n=3){
   });
   paso.lista=L;return paso;
 }
-/** Mariposas que van de flor en flor. sitios: [[x, y, z]…]. Devuelve su paso: (dt, t, { px, pz, fuera }). */
+/** Mariposas que van de flor en flor. sitios: [[x, y, z]…]. Devuelve su paso: (dt, t, { px, pz, fuera, raya }). `raya`: [x, z, x, z] de la cámara a lo que mira, que no se cruza. */
 export function mariposas(padre,sitios,n=3){
   const L=Array.from({length:n},(_,i)=>{const b=butterfly(i*2+1);padre.add(b.g);b.g.scale.setScalar(1.15);b.g.position.set(...sitios[i]);return {...b,en:i,a:sitios[i],t:2+i*2,posa:0,f:i*2.1};});
-  return (dt,t,{px,pz,fuera})=>L.forEach((b,i)=>{
+  return (dt,t,{px,pz,fuera,raya})=>L.forEach((b,i)=>{
     b.g.visible=!fuera;if(fuera)return;const q=b.g.position,cerca=hypot(px-q.x,pz-q.z)<1.1;b.t-=dt;if(b.t<0||cerca&&b.posa>.5){b.en=(b.en+1+((random()*(sitios.length-1))|0))%sitios.length;b.a=sitios[b.en];b.t=5+random()*6;}
     const [ax,ay,az]=b.a,dx=ax-q.x,dz=az-q.z,D=hypot(dx,dz),s=min(D,dt*1.15);b.posa+=((D<.12?1:0)-b.posa)*min(1,dt*3);
     if(D>.02){q.x+=dx/D*s+sin(t*2.3+b.f)*.006*(1-b.posa);q.z+=dz/D*s+cos(t*1.9+b.f)*.006*(1-b.posa);if(D>.1)b.g.rotation.y+=atan2(sin(atan2(dx,dz)-b.g.rotation.y),cos(atan2(dx,dz)-b.g.rotation.y))*min(1,dt*3);}
+    if(raya){const rx=raya[2]-raya[0],rz=raya[3]-raya[1],l=hypot(rx,rz)||1,x=q.x-raya[0],z=q.z-raya[1],a=(x*rx+z*rz)/l,s=(x*rz-z*rx)/l,k=(s<0?-1:1)*min(1.25-(s<0?-s:s),dt*2.6);if(k*s>0&&a>-.4&&a<l+.7){q.x+=rz/l*k;q.z-=rx/l*k;}}
     q.y+=(ay+(1-b.posa)*(.35+.16*sin(t*3+b.f))-q.y)*min(1,dt*2.4);const al=-.3+sin(t*(17-13*b.posa)+b.f)*(.85-.25*b.posa);b.wl.rotation.z=al;b.wr.rotation.z=-al;
   });
 }

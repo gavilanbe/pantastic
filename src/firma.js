@@ -26,7 +26,7 @@ export const FACIL = [[[-.62, -.28], [-.2, -.42], [.3, -.42], [.66, -.26]], [[-.
 export function firmar(o) {
   const P = o.pan, k = { fase: 'telon', stage: 'firma', montado: false, trazos: [] }, H = [new THREE.Vector3(), new THREE.Vector3()], _v = new THREE.Vector3(), rayo = new THREE.Ray();
   let t = 0, tf = 0, actual = null, modo = '', g = null, p = null, hoja = null, desmonta = null, bots = [], quieta = 0, cayo = false, chasca = 0, rapido = 0, sello = null;
-  const q = { x: .55, z: .1, X: .55, Z: .1 }, baja = new Spring(0, 340, 26), ab = new Spring(-.6, 130, 9), sq = new Spring(1, 210, 9), cab = new Spring(0, 60, 12), teclas = new Set(), chispa = { x: 0, z: 0 };
+  let sola = true, va = null; const q = { x: .55, z: .1, X: .55, Z: .1 }, baja = new Spring(0, 340, 26), ab = new Spring(-.6, 130, 9), sq = new Spring(1, 210, 9), cab = new Spring(0, 60, 12), teclas = new Set(), chispa = { x: 0, z: 0 };
   const es = () => ancho / alto < .8;
   const L = { x: MX + .30, y: 3.52, z: -7.62, mx: MX, my: 1.42, mz: -4.80, ancho: 1.10, alto: .74, curva: .0092, luz: [5, 5, -7], luzK: .34 };
 
@@ -58,22 +58,22 @@ export function firmar(o) {
   // ---------- cortar ----------
   function empieza(m) {
     if (k.fase !== 'dibuja' || actual) return; if (k.trazos.length >= MAXT) { sq.kick(2); sfx('no', { g: .5 }); return RIN?.dice('Con cuatro cortes ya va bien servida.', { cara: 'happy' }); }
-    modo = m; actual = [mete(q.x, q.z)]; baja.t = 1; sfx('cut', { pitch: .82 + random() * .1 }); sq.kick(-1.6); P.di?.('foco', .6);
+    modo = m; if (m === 'mano') sola = false; else if (sola) { const s = q.x > 0 ? -1 : 1; va = { s, x: q.x, z: q.z, u: 0, c: -.13 }; } actual = [mete(q.x, q.z)]; baja.t = 1; sfx('cut', { pitch: .82 + random() * .1 }); sq.kick(-1.6); P.di?.('foco', .6);
   }
   function sigue() {
     if (!actual) return; const [x, z] = mete(q.x, q.z), a = actual.at(-1), d = hypot(x - a[0], z - a[1]); if (d < .022) return; actual.push([x, z]); if (actual.length > 160) actual.splice(1, 1); pintaCorte([...k.trazos, actual]); chasca += d; if (chasca > .20) { chasca = 0; const v = lugar(x, z, .02); burst('flour', v.x, v.y, v.z, 2, { tam: .22 }); sfx('trazo', { g: .20, rate: 1.7 + random() * .3 }); }
   }
   function acaba() {
-    if (!actual) return; sigue(); const l = limpia(actual); actual = null; baja.t = 0; if (l) { k.trazos.push(l); ab.kick(2.4); sq.kick(2.2); sfx('cut', { g: .35, rate: 1.5 }); note(2 + k.trazos.length * 2, .10); const v = lugar(q.x, q.z, .03); burst('flour', v.x, v.y, v.z, 7, { tam: .34 }); P.pop?.(1.6); RIN?.M.pop(2); quieta = 0; } pintaCorte(k.trazos);
+    if (!actual) return; sigue(); const l = limpia(actual), s0 = va?.s; va = null; actual = null; baja.t = 0; if (sola && l) { const n = k.trazos.length; q.X = (s0 || 1) * .56; q.Z = [.42, .72, -.22][n] ?? 0; } if (l) { k.trazos.push(l); ab.kick(2.4); sq.kick(2.2); sfx('cut', { g: .35, rate: 1.5 }); note(2 + k.trazos.length * 2, .10); const v = lugar(q.x, q.z, .03); burst('flour', v.x, v.y, v.z, 7, { tam: .34 }); P.pop?.(1.6); RIN?.M.pop(2); quieta = 0; } pintaCorte(k.trazos);
   }
   function alisa() { if (k.fase !== 'dibuja' || !k.trazos.length) return; k.trazos = []; actual = null; baja.t = 0; pintaCorte([]); sq.v = .72; sq.kick(-2); sfx('forma'); sfx('base', { g: .5 }); burst('flour', MX, MY + .3, MZ, 16, { tam: .4 }); P.pop?.(-1); }
 
-  // ---------- los dos botones, de masa ----------
+  // ---------- los botones, de masa: primero el de cortar; con un corte hecho, los otros dos ----------
   function botones() {
-    const r = document.createElement('div'); r.id = 'hands'; r.className = 'firma'; r.innerHTML = '<p role="status" class="so-lee">Dibuja tu corte sobre la masa.</p><button class="vale" aria-label="Al horno"></button><button class="assist" aria-label="Alisar y volver a empezar"></button>'; document.body.append(r); r.querySelector('.vale').onclick = () => hornea(); r.querySelector('.assist').onclick = () => alisa();
-    for (const [i, [tx, sel, te, tu]] of [['Al horno', '#hands .vale', 'Enter', 1.0], ['Alisar', '#hands .assist', 'Q', .12]].entries()) {
+    const r = document.createElement('div'); r.id = 'hands'; r.className = 'firma'; r.innerHTML = '<p role="status" class="so-lee">Dibuja tu corte sobre la masa.</p><button class="vale" aria-label="Al horno"></button><button class="assist" aria-label="Alisar y volver a empezar"></button><button class="corta" aria-label="Mantén y corta"></button>'; document.body.append(r); { const c = r.querySelector('.corta'); c.onpointerdown = (e) => { e.preventDefault(); c.setPointerCapture?.(e.pointerId); empieza('tecla'); }; c.onpointerup = c.onpointercancel = () => modo === 'tecla' && acaba(); } r.querySelector('.vale').onclick = () => hornea(); r.querySelector('.assist').onclick = () => alisa();
+    for (const [i, [tx, sel, te, tu]] of [['Al horno', '#hands .vale', 'Enter', 1.0], ['Alisar', '#hands .assist', 'Q', .12], ['Mantén y corta', '#hands .corta', 'E', .55]].entries()) {
       const pa = parrafo(`<b>${tx}</b>` + (tactil ? '' : ` <kbd>${te}</kbd>`), 260, i ? 18 : 24), w = pa.w + (i ? 34 : 50), h = pa.h + (i ? 18 : 26), e = globo(w, h, { tueste: tu, grosor: i ? 12 : 17, k: 300, f: 13, dibuja: (g, w, h) => pa.pinta(g, (w - pa.w) / 2, (h - pa.h) / 2 + 1) }), b = { e, v: new Spring(1.5, 120, 12) };
-      const se = nace({ g: e.g, paso(dt, T) { b.v.t = k.fase === 'dibuja' && k.trazos.length && !actual ? 0 : 1.5; b.v.step(dt); const m = es(), X = m ? ancho / 2 + (i ? 0 : 0) : ancho / 2 + (i ? -1 : 1) * (i ? 96 : 66) * K, Y = alto - (m ? (i ? 60 : 124) : 62) * K + b.v.v * 190 * K; e.en(X, Y, 6); e.b.v += sin(T * 3.1 + i) * (i ? 0 : .0012); tacto(sel, X, Y, w * K, h * K); if (e.paso(dt, T)) queueMicrotask(() => muere(se)); } }); bots.push(b);
+      const se = nace({ g: e.g, paso(dt, T) { b.v.t = k.fase === 'dibuja' && (i > 1 ? !k.trazos.length : k.trazos.length && !actual) ? 0 : 1.5; b.v.step(dt); const m = es(), X = ancho / 2 + (i > 1 ? 0 : (i ? -96 : 66) * K), Y = alto - (m ? 205 : 62) * K + b.v.v * 190 * K; e.en(X, Y, 6); e.b.v += sin(T * 3.1 + i) * (i ? 0 : .0012); tacto(sel, X, Y, w * K, h * K); if (e.paso(dt, T)) queueMicrotask(() => muere(se)); } }); bots.push(b);
     }
   }
 
@@ -81,7 +81,8 @@ export function firmar(o) {
   function hornea() {
     if (k.fase !== 'dibuja') return; if (!k.trazos.length) return; acaba(); fase('va'); firma(k.trazos); firmarTejado(0); sfx('good'); P.di?.('happy', 1.4); P.pop?.(2.4); if (reduced()) return cierra();
     telon(() => {
-      if (k.fase === 'fuera') return; fase('horno'); W.trasera.visible = true; W.corteza.eje.visible = true; hoja.visible = false; for (const s of W.ovenSlots) s.holder.visible = false; g.position.set(5.1, 1.235, -3.98); g.scale.setScalar(1.12); g.rotation.y = -.12; ab.v = .12; ab.t = .12; RIN?.calla();
+      if (k.fase === 'fuera') return; o.aparta?.();
+      fase('horno'); W.trasera.visible = true; W.corteza.eje.visible = true; hoja.visible = false; for (const s of W.ovenSlots) s.holder.visible = false; g.position.set(5.1, 1.235, -3.98); g.scale.setScalar(1.12); g.rotation.y = -.12; ab.v = .12; ab.t = .12; RIN?.calla();
       Object.assign(L, { x: 5.62, y: 2.94, z: -1.20, mx: 4.80, my: 1.42, mz: -3.90, ancho: es() ? .66 : 1.24, alto: es() ? 1.1 : .74, luz: [5, 3, 0], luzK: .05 }); Object.assign(P, { x: 3.98, z: -3.16, yaw: 2.2, yawTo: 2.2, peana: 0, goma: 0, manosA: null, guion: null, mirada: null, teleporta: true }); P.act('aroma');
     }, { dir: 1, vel: 1.4 });
   }
@@ -100,7 +101,9 @@ export function firmar(o) {
     }
     if (k.fase === 'entra' || k.fase === 'dibuja') {
       // Sin ratón, la cuchilla va con las flechas y corta mientras se aprieta.
-      const dx = (teclas.has('d') || teclas.has('arrowright')) - (teclas.has('a') || teclas.has('arrowleft')), dz = (teclas.has('s') || teclas.has('arrowdown')) - (teclas.has('w') || teclas.has('arrowup')); if (dx || dz) { const l = hypot(dx, dz), v = dt * 1.15; const n = mete(q.X + dx / l * v, q.Z + dz / l * v); q.X = n[0]; q.Z = n[1]; modo ||= 'tecla'; }
+      const dx = (teclas.has('d') || teclas.has('arrowright')) - (teclas.has('a') || teclas.has('arrowleft')), dz = (teclas.has('s') || teclas.has('arrowdown')) - (teclas.has('w') || teclas.has('arrowup')); if (dx || dz) { sola = false; va = null; const l = hypot(dx, dz), v = dt * 1.15; const n = mete(q.X + dx / l * v, q.Z + dz / l * v); q.X = n[0]; q.Z = n[1]; modo ||= 'tecla'; }
+      // Con la E sola también sale: la cuchilla cruza la masa mientras se aprieta y se va al sitio del corte siguiente.
+      if (sola && va && actual) { va.u += dt * 1.25; const n = mete(va.x + va.s * va.u, va.z + va.c * sin(min(1, va.u / 1.15) * PI)); q.X = n[0]; q.Z = n[1]; if (va.u > 1.35) { va = null; acaba(); } }
       const s = min(1, dt * (modo === 'mano' ? 38 : 20)); q.x += (q.X - q.x) * s; q.z += (q.Z - q.z) * s; sigue(); quieta += dt;
       if (!k.trazos.length && !actual && quieta > 2.6 && modo !== 'mano') { const a = t * .9; q.X = .5 * sin(a); q.Z = .16 * sin(a * 2.1); }
       const v = lugar(q.x, q.z, lerp(.10 + .018 * sin(t * 2.4), -.026, clamp(baja.v, -.1, 1.1))); hoja.position.copy(v); const vx = q.X - q.x, vz = q.Z - q.z; hoja.quaternion.setFromUnitVectors(_y.set(0, 1, 0), _d.set(-.36 + vx * .6, -.80, -.42 - vz * .5).normalize());
@@ -131,13 +134,4 @@ export function firmar(o) {
   function mueve(x, y) { if (k.fase !== 'dibuja') return; const [a, b] = bajo(x, y); if (!actual && hypot(a, b) > 1.7) return; const m = mete(a, b); q.X = m[0]; q.Z = m[1]; quieta = 0; if (!actual) modo = 'mano'; }
   telon(monta, { dir: 1, vel: 1.5 });
   return Object.assign(k, { tick, press, lift, toca, mueve, interrumpe() { teclas.clear(); if (k.fase === 'dibuja') acaba(); }, suelta() { if (modo === 'mano') acaba(); }, hornea, alisa, cierra() { desmonta?.(); desmonta = null; k.fase = 'fuera'; } });
-}
-
-/** Los que no se cortan se pintan de huevo, se azucaran, se riegan de aceite o se llenan de pipas. */
-const REMATE = { huevo: ['crumb', 0xf6b73c, 'squish', 1.7], azucar: ['snow', 0xffffff, 'sweep', 1.8], aceite: ['crumb', 0xc9b23a, 'squish', 1.2], pipas: ['crumb', 0xf0e2b8, 'step_grass', 1.8] };
-export const remate = (id) => ({ brioche: 'huevo', trenza: 'huevo', lazo: 'huevo', coca: 'aceite', calabaza: 'pipas' })[id] || 'azucar';
-/** Las demás veces: la bandeja se corta de un tirón, pan a pan. Devuelve un reloj que avisa al acabar. */
-export function zas(tray, mano, o = {}) {
-  const R = REMATE[o.remate], pt = R ? null : tray?.userData?.punto, n = o.n || 6, dura = o.dura ?? .42; let t = 0, i = 0; const s = new Spring(-.5, 260, 13);
-  return (dt) => { t += dt; s.t = .30; if (t > .05) s.step(min(dt, .03)); if (pt) pt.abre = s.v; const j = min(n, 1 + Math.floor(t / dura * n)); while (i < j) { const v = mano(i, n); if (R) { sfx(R[2], { g: .4, pitch: R[3] + (i % 3) * .16 }); burst(R[0], v[0], v[1] + .16, v[2], 5, { tam: .3, spread: .5, color: R[1] }); } else { sfx('cut', { g: .5, pitch: 1.1 + (i % 3) * .12 }); burst('flour', v[0], v[1], v[2], 2, { tam: .26 }); } i++; } return t >= dura + .10; };
 }

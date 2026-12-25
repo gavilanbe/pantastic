@@ -11,12 +11,9 @@ import { cam, camera, toScreen, clamp, lerp } from './gfx.js';
 import { nace, muere } from './colgadero.js';
 import { despierta } from './viste.js';
 import { reduced } from './feel.js';
+import { cargaAlla, abreAlla, cierraAlla, vahoAlla, estilo } from './masalla.js';
+import { G } from './oficio.js';
 
-const duckPin='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
- <ellipse cx="32" cy="50" rx="29" ry="8" fill="#6acdc8"/><path d="M7 50Q28 58 54 49" stroke="#fff9cd" fill="none" stroke-width="2"/>
- <path d="M7 24Q17 33 31 28C11-1 67-4 53 29Q61 52 33 52Q6 54 7 24Z" fill="#ffce41" stroke="#9e4829" stroke-width="3"/>
- <ellipse cx="55" cy="24" rx="8" ry="4" fill="#f17430"/><circle cx="45" cy="18" r="4" fill="#4a2521"/><circle cx="44" cy="17" r="1.5" fill="#fff"/>
- <ellipse cx="39" cy="24" rx="4" ry="2" fill="#ff9051"/><path d="M15 33Q26 29 36 36Q31 54 15 33Z" fill="#fff6ad"/></svg>`);
 export function openMap(S,R,pan,go,muestra=()=>{}) {
   const spots = [];
   const pin = (label,point,px,py,image,tip) => spots.push({label,point,px,py,image,tip});
@@ -31,7 +28,7 @@ export function openMap(S,R,pan,go,muestra=()=>{}) {
   place('fonda','Fonda',94,54,portrait('charca','happy'),S.met.charca?'Reparte pan a Charca':'Conoce a Charca para entrar');
   place('rio','Río',55,86,XI.item.trucha || XI.up.fuente,'Baja a pescar');
   pin('La Percha',[-1.71,9.52],45,64,signs.hanger,'Ropa y peinados');
-  pin('Estanque',R.espino?[15.3,6.45]:[11.72,5.34],72,71,duckPin,R.espino?'Don Espino te espera con los patos':'Don Espino viene por la tarde si no llueve');
+  pin('Estanque',R.espino?[15.3,6.45]:[11.72,5.34],72,71,signs.duck,R.espino?'Don Espino te espera con los patos':'Don Espino viene por la tarde si no llueve');
   if(R.pipa) pin('Pipa',W.pipaSpot,62,55,XI.face.pipa.happy,'El carro se va a las dos');
   if(R.feria || R.trasto) pin(R.feria?'Feria':'Trasto',[1,11.3],39,85,XI.up.terraza,'Puesto de la plaza');
   if(R.mail) pin('Buzón',[7.9,1.5],71,41,signs.letter,'Tienes una carta');
@@ -47,7 +44,7 @@ export function openMap(S,R,pan,go,muestra=()=>{}) {
   }
   const [x,z]=R.zone ? W.zones[R.zone].back : [pan.x,pan.z];
   const el=ui.modal(`<button class="x" aria-label="Cerrar">✕</button><header class="folio-head"><div><small>Día ${S.day} · ${S.name||'Primavera'}</small><h2>Migas</h2></div>
-    <nav class="atlas-switch"><button data-mode="map">Plano</button><button data-mode="list">Lista</button></nav></header>
+    <nav class="atlas-switch"><button data-mode="map">Plano</button><button data-mode="list">Lista</button><button data-mode="lejos">Más allá</button></nav></header>
     <div class="atlas-body scroll"><div class="village"><i class="you" title="Estás aquí"></i>
     ${spots.map((s,i)=>`<button class="pin" data-place="${i}" title="${s.tip}"><img src="${s.image}" alt=""><b>${s.label}</b></button>`).join('')}</div>
     <div class="destinations">${spots.map((s,i)=>`<button data-way="${i}"><img src="${s.image}" alt=""><span><b>${s.label}</b><small>${s.tip}</small></span><i>›</i></button>`).join('')}</div></div>
@@ -70,7 +67,7 @@ export function openMap(S,R,pan,go,muestra=()=>{}) {
     if(!el.isConnected){ baja=true; muestra(null); return; }
     const p=spots[sel].point, a=ancha(), q=1-Math.exp(-dt*3.4); tx=a?clamp(p[0]*.07,-1.6,1.6):clamp(p[0]+arrastre.x,-19,19); tz=a?3.7+clamp(p[1]*.05,-.5,.6):clamp(p[1]+arrastre.z,-1,10);
     vista.mx+=(tx-vista.mx)*q; vista.mz+=(tz-vista.mz)*q; vista.ancho=a?27:Math.min(11.5,26*innerWidth/innerHeight); vista.alto=a?11.6:0; vista.x=vista.mx; vista.y=32; vista.z=vista.mz+24.2;
-    if(el.classList.contains('as-list'))return; coloca(); despierta(.12);
+    if(alla||el.classList.contains('as-list'))return; coloca(); despierta(.12);
   }});
   /** Cada palillo se clava en su sitio; las cabezas se apartan unas de otras. */
   function coloca(){
@@ -85,8 +82,19 @@ export function openMap(S,R,pan,go,muestra=()=>{}) {
   campo.addEventListener('pointerdown',e=>{if(e.target.closest('.pin'))return;dedo={id:e.pointerId,x:e.clientX,y:e.clientY};movio=0;campo.setPointerCapture(e.pointerId);});
   campo.addEventListener('pointermove',e=>{if(!dedo||e.pointerId!==dedo.id)return;const u=vista.ancho*2/innerWidth;arrastre.x-=(e.clientX-dedo.x)*u;arrastre.z-=(e.clientY-dedo.y)*u*1.2;const p=spots[sel].point;arrastre.x=clamp(arrastre.x,-19-p[0],19-p[0]);arrastre.z=clamp(arrastre.z,-1-p[1],10-p[1]);movio+=Math.abs(e.clientX-dedo.x)+Math.abs(e.clientY-dedo.y);dedo.x=e.clientX;dedo.y=e.clientY;});
   for(const n of ['pointerup','pointercancel'])campo.addEventListener(n,()=>{dedo=null;});
+  // ---- un paso más atrás: la comarca ----
+  let alla=null, yendo=false;
+  async function lejos(si,luego){
+    if(yendo)return; yendo=true;
+    if(si){const b=switches.at(-1);b.setAttribute('aria-busy','true');try{await cargaAlla(S);}catch{yendo=false;b.removeAttribute('aria-busy');ui.toast('Hoy hay niebla: no se ve más allá.');return;}b.removeAttribute('aria-busy');if(!el.isConnected)return cierraAlla();}
+    estilo(); el.classList.add('va');
+    vahoAlla(()=>{ yendo=false; setTimeout(()=>el.classList.remove('va'),reduced()?0:380); if(alla){cierraAlla();alla=null;} if(!el.isConnected)return; el.classList.toggle('as-lejos',si); if(si)alla=abreAlla({el,S,R,vuelve:()=>view('map'),guarda:()=>G?.guarda?.()}); else {cam.libre=vista;boton();mark(sel);luego?.();} });
+  }
+  const boton=()=>{const b=el.querySelector('.main');b.textContent='Ir andando';b.disabled=false;b.onclick=()=>walk(sel);};
   function walk(i) { ui.closeModal(); const [x,z]=spots[i].point; go({x,z}); }
   function view(mode){
+    if(mode==='lejos'!==!!alla)lejos(mode==='lejos',mode==='list'?()=>view('list'):null);
+    if(mode==='lejos'||alla){for(const b of switches)b.setAttribute('aria-pressed',String(b.classList.toggle('on',b.dataset.mode===mode)));if(mode==='lejos')el.classList.remove('as-list');return;}
     el.classList.toggle('as-list',mode==='list');
     for(const b of switches)b.setAttribute('aria-pressed',String(b.classList.toggle('on',b.dataset.mode===mode)));
     el.querySelector('.atlas-body').scrollTop=0;
@@ -99,10 +107,11 @@ export function openMap(S,R,pan,go,muestra=()=>{}) {
     b.onclick=e=>{if(list===buttons&&e.pointerType==='touch'&&sel!==i){mark(i);sfx('tick');return;}walk(i);};
     if(spots[i].tip.startsWith('Entrega'))b.classList.add('parcel');
   });
-  el.querySelector('.main').onclick=()=>walk(sel);
+  boton();
   el.querySelector('.x').onclick=()=>ui.closeModal();
   ui.onKey=k=>{
     if(k==='g')return ui.closeModal();
+    if(yendo)return; if(alla)return void alla.tecla(k);
     if(['e','enter',' '].includes(k))return walk(sel);
     const list=el.classList.contains('as-list');
     if(!list){

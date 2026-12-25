@@ -7,8 +7,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), port = 5190 + Math.floor(Math.random() * 300);
-const srv = spawn(process.execPath, [path.join(root, 'tools/serve.mjs'), String(port)]); await once(srv.stdout, 'data');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let port, srv; for (let i = 0; ; i++) { port = 5190 + Math.floor(Math.random() * 300); srv = spawn(process.execPath, [path.join(root, 'tools/serve.mjs'), String(port)]); if (await Promise.race([once(srv.stdout, 'data').then(() => true), once(srv, 'exit').then(() => false)])) break; if (i > 8) throw new Error('No hay puerto libre'); }
 const cache = process.env.HOME + '/Library/Caches/ms-playwright', exe = fs.existsSync(cache) ? fs.readdirSync(cache).filter(d => d.startsWith('chromium_headless_shell-')).sort().map(d => `${cache}/${d}/chrome-headless-shell-mac-arm64/chrome-headless-shell`).filter(f => fs.existsSync(f)).pop() : undefined;
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const pide = process.argv.slice(2), nombres = fs.readdirSync(path.join(root, 'tools/partidas')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).filter(n => !pide.length || pide.includes(n));

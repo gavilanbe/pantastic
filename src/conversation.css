@@ -192,31 +192,6 @@
 @media(prefers-reduced-motion:reduce){.bub *{animation:none!important}}
 
 /* El álbum comparte los colores de las conversaciones. */
-.met-count{display:inline-block;font:800 16px var(--font);color:var(--red2);margin-left:7px;rotate:-4deg}
-.thumbs.album{padding:18px 10px 12px;gap:19px 12px;flex-shrink:0}
-.album .th.photo .stk{border-radius:8px;padding:4px 4px 21px}
-.album .th.photo:not(.unk) .stk img{background:linear-gradient(155deg,var(--glow),var(--tint));border-radius:6px;object-fit:contain}
-.album .th.photo.sel{transform:scale(1.05) rotate(-3deg)}
-.album .photo.sel .stk{box-shadow:0 3px var(--voice),0 0 0 4px var(--voice)}
-.album .th.photo .cap{font:800 13px/1 var(--font);bottom:7px}
-.album .th.photo .mini{bottom:auto;top:-9px;right:-5px}
-.album-tip{margin:18px 9px 5px;padding:12px 19px;background:#ffe8a3 var(--grain);box-shadow:0 4px 0 #9c624323;font:700 18px/1.12 var(--hand);rotate:-1.6deg}
-.scrapbook .polaroid{width:39%;border-radius:6px}
-.scrapbook .polaroid[role=button]{cursor:pointer}
-.scrapbook .polaroid[role=button] img{background:linear-gradient(154deg,var(--glow),var(--tint));border-radius:4px}
-.scrapbook .polaroid[role=button]::before{background:repeating-linear-gradient(45deg,#fff3 1px 5px,transparent 5px 10px),var(--tint);opacity:.88}
-.scrapbook .polaroid[role=button]:hover{rotate:1deg}
-.scrapbook .lbl{color:var(--voice)}
-.scrapbook .quote{font:700 16px/1.18 var(--font);margin:10px 0 8px;padding:10px 12px;border-radius:20px 19px 25px 6px}
-.scrapbook .bpage.r{overflow-y:auto;scrollbar-width:thin}
-.scrapbook .det{min-height:min-content}
-.scrapbook .minibar{width:100%;max-width:215px}
-.scrapbook .memory{border:none;background:none;cursor:pointer;font:800 15px var(--font);color:var(--voice);padding:4px 10px;border-radius:14px}
-.scrapbook .memory:hover{background:var(--glow)}
-@media(max-height:630px),(max-width:650px){
-  .album-tip{display:none}
-  .thumbs.album{padding:12px 9px;gap:10px;flex-shrink:1}
-}
 
 /* Trazos de emoción, siempre por detrás del papel. */
 #ui>.reaction{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}

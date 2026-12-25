@@ -11,6 +11,7 @@ import { updateChar } from './chars.js';
 import { asas, sinAsas, consejo, calla, madre, ocupa, golpe, suave, alta, v3 } from './oficio.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { acude } from './porte.js';
 
 const { sin, cos, min, max, PI, exp, random, abs, hypot, atan2, floor } = Math;
 export const PUERTA = [0, 2.35]; const X = PUERTA[0], Z = PUERTA[1], HOMBRO = 1.0, LEJOS = 31;
@@ -73,7 +74,7 @@ export function convoca(o) {
     const ch = vecinos.get(id) || (llega(id), vecinos.get(id)); if (!ch) return; const [x, z] = W.homes[id].out, s = x < 0 ? 1 : -1, e = ch.scale || 1, a = clamp(s * .55, -1, 1); ch.yaw = ch.yawTo = a; ch.action = null; const y0 = walkingHeight(x, z);
     cinta?.suelta(); cinta = C.nueva('rosca', { ancho: .07, giros: 2.6, vel: 2.4, alfa: 1, afila: .5, n: 60 }); const hx = x + sin(a) * .42 * e, hz = z + cos(a) * .42 * e, hy = y0 + .84 * e;
     plano = { id, ch, t: 0, s, y0, traza(tt) { const cabo = clamp((tt - .95) / .55, 0, 1); cinta.punta = clamp(tt / .38, .01, 1); cinta.cabo = cabo; cinta.traza((u) => { const q = u * 2 - 1; return [hx + s * (-q) * 2.3 + .02 * sin(u * 20 + tt * 5), hy + .10 * sin(u * 9 + tt * 4) + .55 * q * q * (q < 0 ? .8 : 1.5) + (tt > .55 ? suave((tt - .55) / .6) * .42 : 0), hz + .16 * cos(u * 7 + tt * 3)]; }); } };
-    const d = al ? [.30, 1.5, 3.6, .66, 1.12] : [.62 * s, 1.42, 3.5, 1.62, .91]; Object.assign(L, { x: x + d[0] + sin(a) * .8, y: y0 + d[1], z: z + d[2], mx: x + (al ? .05 * s : .28 * s), my: y0 + .98, mz: z, ancho: d[3], alto: d[4], luz: [x + s * 2.0, 3.2, z + 3], luzK: .55 }); ch.di('huele', 1.2); sfx('whoosh', { g: .35, pitch: 1.2 }); L.mezcla = 1;
+    const d = al ? [.30, 1.5, 3.6, .66, 1.12] : [.62 * s, 1.42, 3.5, 1.62, .91]; Object.assign(L, { x: x + d[0] + sin(a) * .8, y: y0 + d[1], z: z + d[2], mx: x + (al ? .05 * s : .28 * s), my: y0 + .98, mz: z, ancho: d[3], alto: d[4], luz: [x + s * 2.0, 3.2, z + 3], luzA: [x, y0 + .98, z], luzK: 0, oscuro: .42 }); ch.di('huele', 1.2); sfx('whoosh', { g: .35, pitch: 1.2 }); L.mezcla = 1;
   }
   const primera = o.primera;
   const F = ponte({
@@ -90,7 +91,7 @@ export function convoca(o) {
     tecla(f, k) { if (fase !== 'gira' && fase !== 'llega' && ['escape', 'e', ' ', 'enter', 'q'].includes(k)) { if (k === 'escape') remata(); else salta(); return true; } return false; },
     paso(f, dt) {
       dt = min(dt, .04); t += dt; tf += dt; coge += (1 - coge) * (1 - exp(-dt * 9));
-      if (fase === 'llega') { P.speed = tf < .45 ? 2 : 0; const k = suave(tf / .5); P.x = lerp(P0.x, X, k); P.z = lerp(P0.z, Z, k); if (tf < .5) { ang = P.yaw = P.yawTo = lerp(P.yaw, 0, 1 - exp(-dt * 12)); } else { cu.coge(); di('gira'); P.pop(2.6); sfx('place'); } }
+      if (fase === 'llega') { const ya = acude(P, X, Z, 0, dt, 9, 5); ang = P.yaw; if (ya || tf > 1.1) { P.speed = 0; ang = P.yawTo = 0; P.yaw = Math.atan2(sin(P.yaw), cos(P.yaw)); ang = P.yaw; cu.coge(); di('gira'); P.pop(2.6); sfx('place'); } }
       if (fase === 'gira') {
         if (f.mano) w.v = min(11.5, w.v + dt * (4.6 + vueltas * .7)); else w.v = max(0, w.v - dt * (1.0 + w.v * .55)); w.v = min(w.v, 11.5); const d = w.v * dt; ang += d; const era = floor(vueltas); vueltas += d / (2 * PI);
         if (floor(vueltas) > era) { giro++; sfx('whoosh', { g: .22 + .2 * nivel, pitch: .85 + nivel * .6 }); note(min(12, 1 + floor(vueltas) * 1.6), .11); onda(X, Z, .35 + nivel * .5); burst('crumb', X, 1.0, Z, 4, { spread: 1.3 }); }
@@ -110,7 +111,7 @@ export function convoca(o) {
     },
     acaba(f) { sinAsas(); calla(); if (!cerrado) { limpia(); o.vuelve?.(); } },
   });
-  function vuelve() { cinta?.suelta(); cinta = null; for (const c of [...brazos, ...guiso]) if (c) c.alfa = 0; di('mareo'); w.v = 5.2; ang = -2.46; Object.assign(L, CERCA, al ? { ancho: 1.30, alto: 2.2, my: 1.12 } : { ancho: 1.95, alto: 1.1, my: 1.08 }, { luz: [2, 4.5, Z + 3.5], luzK: .55 }); sfx('squish', { g: .4 }); }
+  function vuelve() { cinta?.suelta(); cinta = null; for (const c of [...brazos, ...guiso]) if (c) c.alfa = 0; di('mareo'); w.v = 5.2; ang = -2.46; Object.assign(L, CERCA, al ? { ancho: 1.30, alto: 2.2, my: 1.12 } : { ancho: 1.95, alto: 1.1, my: 1.08 }, { luz: [2, 4.5, Z + 3.5], luzA: [X, 1, Z], luzK: .55, oscuro: 0 }); sfx('squish', { g: .4 }); }
   function salta() { if (fase === 'todo') { di('puerta'); visita(quien.shift()); } else if (fase === 'puerta') { plano.ch.mirada = null; if (quien.length) visita(quien.shift()); else vuelve(); } else if (fase === 'mareo' && tf > .3) remata(); }
   function limpia() { for (const c of [...brazos, ...guiso, cinta]) c?.suelta(); for (const c of vecinos.values()) { c.mirada = null; c.root.removeFromParent(); } vecinos.clear(); Y.removeFromParent(); R.quita(); alcance.set(0, 0, 0, 0); document.body.classList.remove('en-olor'); callaOlores(false); cu.deja(); }
   function remata() { if (cerrado) return; cerrado = true; sinAsas(); calla(); o.fin(() => { limpia(); F.deja(true); }); }

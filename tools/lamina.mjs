@@ -1,5 +1,5 @@
 // Todas las ventanas del juego en una lámina, con un solo arranque por tamaño.
-//   node tools/lamina.mjs [--solo=colmado,libro] [--tam=h|n|hn] [--salida=shots/j] [--esquema]
+//   node tools/lamina.mjs [--solo=recetas,libro] [--tam=h|n|hn] [--salida=shots/j] [--esquema]
 // h: 1280x720 · n: 390x844 con el dedo.
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v = '1'] = a.replace(/^--/, '').split('='); return [k, v]; }));
 /** Cómo se abre cada una: tecla, código y lo que se toca después. */
 export const VENTANAS = {
-  recetas: { c: `game.tp(.8,-2.95);game.step(.1);game.key('e');` }, colmado: { c: `game.openShop();` },
-  libro: { k: 'l' }, vecinos: { k: 'l', d: `document.querySelector('[data-tab=vecinos]')?.click();` }, obras: { k: 'l', d: `document.querySelectorAll('.btab')[2]?.click();` }, taller: { k: 'l', d: `document.querySelectorAll('.btab')[3]?.click();` },
+  recetas: { c: `game.tp(.8,-2.95);game.step(.1);game.key('e');` },
+  libro: { k: 'l' }, vecinos: { k: 'l', d: `document.querySelector('[data-tab=vecinos]')?.click();` }, obras: { k: 'l', d: `document.querySelectorAll('.btab')[2]?.click();` }, taller: { c: `game.openBook('taller');` },
   zurron: { k: 'l', d: `game.vida.give('mora',3);game.vida.give('trucha',2);game.vida.give('tomate',4);document.querySelectorAll('.btab')[4]?.click();` }, almanaque: { k: 'l', d: `document.querySelectorAll('.btab')[5]?.click();` }, calendario: { k: 'l', d: `document.querySelectorAll('.btab')[6]?.click();` }, logros: { k: 'l', d: `document.querySelectorAll('.btab')[7]?.click();` },
   agenda: { k: 'i' }, mapa: { k: 'g' }, lista: { k: 'g', d: `document.querySelectorAll('.atlas-switch button')[1]?.click();` }, correo: { k: 'h' }, club: { k: 'j' },
   radio: { c: `game.tp(-4.8,-2.8,2);game.step(.2);game.abre.radio();game.step(3);` }, pausa: { k: 'Escape' }, cesta: { c: `game.stock('barra',3,3);game.stock('barra',2,2);game.stock('hogaza',4,3);game.openBasket('barra',null);` }, mesa: { k: 'u' },

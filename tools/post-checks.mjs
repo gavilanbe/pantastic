@@ -49,10 +49,10 @@ export async function postChecks({p,load,press,step,check}){
   await p.evaluate(()=>{
     game.tp(4.35,-3.3);
     game.carry('barra','proofed');game.step(.1);game.key('e');game.step(17);
-    game.key('e');game.step(.7);
+    game.key('e');game.step(1.6);
   });
   await check('El trato con Don Ulular se resuelve en el horno',()=>game.R.carry?.q===3 && game.S.post.visit?.stage==='won');
-  await press('h');await p.click('.air-early');await p.click('.aim .main');
+  await press('h');await p.click('.air-early');await p.click('.cierra .main');
   await p.waitForSelector('[data-sleep]');
   await check('El cierre solo pide dormir: la ayuda ya no se elige de una lista',()=>!document.querySelector('[data-help]')&&document.querySelectorAll('[data-sleep]').length===1);
   await press('e');
@@ -77,6 +77,8 @@ export async function postChecks({p,load,press,step,check}){
   await check('Al día siguiente caducan los planes y permanece la mejora',()=>game.R.air.power===2&&!game.R.air.active.length);
   for(const day of [4,10,18,25]){
     if(day!==4)await load('?test&rich&day='+day);
+    // La carta del primer encargo sale a los 5,4 s de reloj de verdad: con la máquina cargada se abría a mitad de camino.
+    await p.evaluate(()=>{game.S.ordTip=1;});
     await check('Los tres sobres se alcanzan a pie el día '+day,()=>{
       game.R.spawns=[];
       for(let i=1;i<=3;i++){

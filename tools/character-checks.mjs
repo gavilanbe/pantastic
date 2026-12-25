@@ -84,7 +84,7 @@ export async function characterChecks({p,load,press,step,check}){
   await p.evaluate(()=>{game.S.metEspino=true;game.key('l');});
   await p.click('[data-tab=vecinos]');
   await p.waitForTimeout(380);
-  await check('El álbum carga los ocho dibujos de los vecinos',()=>[...document.querySelectorAll('.album img')].filter(el=>el.naturalWidth===240).length===8);
+  await check('El álbum lleva los ocho retratos de verdad, no dibujos',()=>[...document.querySelectorAll('.album img')].filter(el=>el.naturalWidth>=200&&el.src.startsWith('data:image/webp')).length===8);
   await p.click('.album [data-id=espino]');await press('e');
   await check('Espino recuerda la bolsa de pan, sin gastar ninguna ración',()=>document.querySelector('.scrapbook .quote').textContent.includes('bolsa') && !game.R.fedDucks);
   await p.click('.album [data-id=lana]');

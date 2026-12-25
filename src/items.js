@@ -31,12 +31,12 @@ export function makePlant(id, f, ripe) {
   if (id === 'col') { const c = makeItem('col'); c.scale.setScalar(lerp(.42, 1.35, clamp(f, 0, 1))); g.add(c); return g; }
   const k = lerp(.46, 1, clamp(f, 0, 1)), n = id === 'ajo' ? 4 : id === 'romero' ? 2 : 1;
   for (let i = 0; i < n; i++) fresca(MATA[id], { parent: g, p: n < 2 ? [0, ripe && id === 'ajo' ? .03 : 0, 0] : [(i - (n - 1) / 2) * (n > 2 ? .19 : .30), ripe && id === 'ajo' ? .035 : 0, i % 2 ? .07 : -.07], r: i * 2.1, s: k * (n > 1 ? .88 + .1 * (i % 2) : 1.06) });
-  if (ripe) for (const [x, y, z, s, r] of FRUTO[id] || []) { const it = makeItem(id); it.position.set(x, y, z); it.scale.setScalar(s); it.rotation.y = r; g.add(it); }
+  if (ripe) for (const [x, y, z, s, r] of FRUTO[id] || []) { const it = makeItem(id); it.position.set(x, y, z); it.scale.setScalar(s); it.rotation.y = r; it.userData.fruto = id; g.add(it); }
   return g;
 }
 /** Mata silvestre con su fruto a la vista, para recolectar. */
 export function makeForage(id) {
-  const g = group(), pon = (q, p, s, r = 0) => fresca(q, { parent: g, p, s, r }), fruto = (p, s, r) => { const it = makeItem(id); it.position.set(...p); it.scale.setScalar(s); it.rotation.y = r; g.add(it); };
+  const g = group(), pon = (q, p, s, r = 0) => fresca(q, { parent: g, p, s, r }), fruto = (p, s, r) => { const it = makeItem(id); it.position.set(...p); it.scale.setScalar(s); it.rotation.y = r; it.userData.fruto = id; g.add(it); };
   if (id === 'mora') { pon('zarzamora', [0, 0, 0], 1.25); [[.30, .30, .12, .74, .4], [-.24, .32, .22, .70, 2.0], [-.12, .30, -.32, .66, 3.6], [.20, .06, .30, .72, 5.0]].forEach(([x, y, z, s, r]) => fruto([x, y, z], s, r)); }
   else if (id === 'menta') { pon('matamenta', [0, 0, 0], 1.32); pon('matamenta', [.24, 0, -.14], .92, 2); }
   else if (id === 'esparrago') { pon('esparraguera', [-.10, 0, -.12], 1.18); pon('esparragos', [.05, 0, .06], 1.12, .6); }

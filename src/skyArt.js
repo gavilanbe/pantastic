@@ -1,6 +1,10 @@
-// Cuatro postales de papel recortado y el globo que espera junto a la plaza.
-import { scene, group, mesh, mat, G, THREE, canvasTex, basic } from './gfx.js';
-import { townView } from './bakery.js';
+// Lo que se ve por la ventana del obrador, y lo que el correo cuelga por el pueblo.
+import { scene, mat, canvasTex, THREE } from './gfx.js';
+import { ponGlobo } from './vista.js';
+import { pieza, geometria, materia } from './pueblo.js';
+import { cargoKey } from './airmail.js';
+import { ronda, TINTES, ORO } from './globo.js';
+import { mini } from './postales.js';
 const palettes=[
  ['#53b7cf','#ffecaa','#7fada0','#96c568','#498966','#fff2c5','#f67355'],
  ['#44bdce','#fff3b7','#5caaaa','#3aabb8','#226d86','#fff2c1','#f37357'],
@@ -8,7 +12,7 @@ const palettes=[
  ['#383d7e','#db9ec0','#776390','#aacfe0','#405679','#fff4ba','#e95959'],
 ];
 const copies=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-export const airIcon=(i=0,gold=false)=>`<svg viewBox="0 0 90 114" aria-hidden="true">
+const airIcon=(i=0,gold=false)=>`<svg viewBox="0 0 90 114" aria-hidden="true">
   <path d="M30 74l7 24h16l7-24M45 77v22" fill="none" stroke="#743e39" stroke-width="2.4"/>
   <rect x="34" y="94" width="22" height="15" rx="4" fill="#9c5233"/>
   <path d="M35 96h20v7H35" fill="#e69a4e"/><rect x="32" y="93" width="26" height="5" rx="2" fill="#ffca70"/>
@@ -16,7 +20,7 @@ export const airIcon=(i=0,gold=false)=>`<svg viewBox="0 0 90 114" aria-hidden="t
   <path d="M45 4C14 17 18 46 37 81H28C-2 38 14 6 45 4M45 4C76 17 72 46 53 81H62C92 38 76 6 45 4" fill="#fff2c5"/>
   <path d="M5 38Q13 56 24 46Q45 61 66 46Q78 55 85 38Q85 54 59 81H31Q6 55 5 38" fill="#752744" opacity=".18"/>
   <path d="M11 53Q22 65 29 55Q45 68 61 55Q69 65 79 53" fill="none" stroke="#ffe874" stroke-width="3"/>
-  <path fill="#fff3aa" d="M45 19l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z"/>
+  <g transform="rotate(-3 45 33)"><rect x="27" y="21" width="36" height="24" rx="3" fill="#fffaf0" stroke="#b98a55" stroke-width="1.6"/><path d="M28 23L45 36 62 23M28 44L40 33M62 44L50 33" fill="none" stroke="#c99a62" stroke-width="1.8"/><circle cx="45" cy="35" r="4.6" fill="#d2493a"/></g>
   <rect x="28" y="78" width="34" height="8" rx="4" fill="#9c5233"/><rect x="28" y="77" width="34" height="5" rx="3" fill="#fcb944"/>
   <path d="M15 27q3-10 13-14" stroke="white" opacity=".54" stroke-width="5" stroke-linecap="round" fill="none"/>
 </svg>`;
@@ -43,13 +47,10 @@ function landmark(i,p){
     <path d="M-18-11L0-25 18-11Z" fill="#cf5654"/><circle cy="-3" r="7" fill="#fffbbb"/>
     </g>`;
 }
-export function landscape(i,gold=false,aim=false){
-  return `<div class="air-scene">${sceneSvg(i,gold,aim)}</div>`;
-}
-function sceneSvg(i,gold,aim=false){
+function sceneSvg(i,gold){
   const p=palettes[i],night=i===3;
   const hill=i===1?'M0 106H800V184H0Z':'M0 104Q115 73 248 116T509 137Q681 69 800 117V184H0Z';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="180" viewBox="0 0 800 180" preserveAspectRatio="${aim?'xMidYMid slice':'xMaxYMid slice'}" aria-hidden="true">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="180" viewBox="0 0 800 180" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
     <defs><linearGradient id="sky-${i}" x2="0" y2="1"><stop stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient></defs>
     <rect width="800" height="180" fill="url(#sky-${i})"/>
     <circle cx="585" cy="48" r="40" fill="${p[5]}" opacity=".22"/><circle cx="585" cy="48" r="30" fill="${p[5]}"/>
@@ -62,98 +63,72 @@ function sceneSvg(i,gold,aim=false){
     <path fill="${p[4]}" d="M0 95Q102 61 242 132T550 162Q775 183 800 107V181H0Z"/>
     ${copies(9,k=>`<g transform="translate(${778-(k*13)%57} ${147+k%3*18})"><path d="M-19 4L0-41 19 4M-14-17L0-56 14-17" fill="${k%2?p[4]:p[2]}"/>${night?'<path d="M-10-28L0-56 10-28 0-33Z" fill="#eefaff"/>':''}</g>`)}
     <path d="M220 87Q331 4 365 86T483 62" fill="none" stroke="#fff9cd" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
-    ${aim?'':`<g transform="translate(466 31) scale(1.04)" class="air-float"><svg width="90" height="114">${airIcon(i,gold)}</svg></g>`}
+    <g transform="translate(466 31) scale(1.04)"><svg width="90" height="114">${airIcon(i,gold)}</svg></g>
   </svg>`;
 }
 
-// Sobres tridimensionales de la búsqueda. Se reutilizan al cambiar de ruta.
-let balloon,panels,mail,flags,route=-1;
-const part=(parent,g,c,p,r)=>mesh(g,mat(c),{parent,p,r,cast:false});
+// Lo que el correo deja en el pueblo: el globo, los sobres perdidos y el cordel de la ruta.
+let mail,flags,route=-1,luz='',antes=0;
 function build(){
-  balloon=group({parent:scene,p:[-13.2,5.6,-11.6],s:1.25});
-  const globe=group({parent:balloon,p:[0,1.66,0]});
-  panels=mat('#eb6553',{nocache:true});
-  for(let n=0;n<10;n++){
-    const g=new THREE.SphereGeometry(1,6,14,n*Math.PI/5,Math.PI/5+.002);
-    mesh(g,n%2?panels:mat('#fff2cd'),{parent:globe,cast:false,s:[1,1.14,1]});
-  }
-  part(globe,G.cyl(.48,.27,.25),'#fbb03f',[0,-1.11,0]);
-  for(let k of [-1,1])part(balloon,G.cyl(.022,.022,.57,6),'#824931',[k*.24,.25,0],[0,0,-k*.14]);
-  part(balloon,G.box(.64,.4,.51),'#b66235',[0,-.12,0]);
-  part(balloon,G.box(.7,.12,.58),'#efae52',[0,.05,0]);
-  part(balloon,G.sph(.11,10,7),'#fff2c1',[0,-.13,.24]);
-  const cloth=canvasTex(768,200,()=>{});
-  flags=mesh(G.plane(2.49,.65),basic('#fff9ec',{map:cloth,transparent:true,depthWrite:false}),{
-    parent:scene,p:[.68,3.54,-5.30],cast:false,recv:false});
-  mail=group({parent:scene});
-  part(mail,G.box(.82,.54,.11),'#fff3c9',[0,0,0]);
-  for(const k of [-1,1])part(mail,G.box(.45,.033,.03),'#ba7b46',[.18*k,.1,.057],[0,0,.53*k]);
-  part(mail,G.sph(.096,10,7),'#e85641',[0,0,.057]);
+  mail=pieza('carta',{rol:'fresco',s:.62});mail.visible=false;
+  flags=new THREE.Group();flags.position.set(.68,3.86,-5.30);scene.add(flags);
 }
 export const trails=[
- [[-2,6.5,'La plaza'],[-13,4.2,'El río'],[-6.5,8.8,'El paseo']],
+ [[-.6,4.8,'La plaza'],[-13,4.2,'El río'],[-6.5,8.8,'El paseo']],
  [[6.5,3.6,'El cruce'],[15.5,7.5,'El camino del este'],[9.5,10.5,'El mercado']],
  [[-6.5,8.8,'El paseo'],[-16,8,'La orilla'],[-13,4.2,'El río']],
- [[-2,6.5,'La plaza'],[6.5,3.6,'El cruce'],[1.5,9.5,'La avenida']],
+ [[-.6,4.8,'La plaza'],[6.5,3.6,'El cruce'],[1.5,9.5,'La avenida']],
 ];
 export function locationFor(S,R){
   if(R.air.target.find)return trails[R.air.season][S.post.progress.find||0];
 }
+/** El color de los gajos: uno por ruta, y dorado cuando ya se han visto todas. */
+export const colorRuta=(S,R)=>S.post.count>=28?ORO:TINTES[R.air.season];
+/** El día que espera un cajón, el globo baja y se ata junto al trigal. */
+const esperaPan=(S,R)=>{const k=cargoKey(R.air);return !!k&&!S.post.progress[k]&&S.day>1;};
 export function dressSky(S,R){
-  if(!balloon)build();
+  if(!mail)build();
   const i=R.air.season;
   const ray=rays[S.post.ray]?.[0]||'#ffeb9e';
-  if(route!==i||light!==ray){
-    light=ray;
+  if(route!==i||luz!==ray){
+    light=luz=ray;
     route=i;
-    townView(sceneSvg(i,S.post.count>=28));
+    ponGlobo(airIcon(i,S.post.count>=28));
   }
   garland(S.post,i);
-  panels.color.set(S.post.count>=28?'#ffb62e':palettes[R.air.season][6]);
-  balloon.visible=mail.visible=false;
 }
 export function floatSky(S,R,pan,t){
-  if(!balloon)return;
-  balloon.visible=!R.zone&&pan.z>-.2&&Math.abs(pan.x+8)<18;
-  const spot=locationFor(S,R);
+  if(!mail)return;
+  const dt=Math.max(0,Math.min(.1,t-antes)),spot=locationFor(S,R);antes=t;
+  ronda(dt,{zona:!!R.zone,espera:esperaPan(S,R),color:colorRuta(S,R)});
   mail.visible=!!spot&&!R.zone;
-  if(balloon.visible){
-    balloon.position.y=5.5+.14*Math.sin(t*1.72)+(S.post.won?.8:0);
-    balloon.rotation.z=.05*Math.sin(t*.9);
-    balloon.rotation.y=.23*t;
-  }
   if(mail.visible){
-    mail.position.set(spot[0],.93+.18*Math.sin(t*3),spot[1]);
-    mail.rotation.set(-.42,0,.13*Math.sin(t*3));
+    mail.position.set(spot[0],1.0+.14*Math.sin(t*3),spot[1]);
+    mail.rotation.set(-.35,.25*Math.sin(t*1.3),.13*Math.sin(t*3));
     return Math.hypot(pan.x-spot[0],pan.z-spot[1])<1.23;
   }
 }
 
-// El cordel de la ventana es también el álbum de esta ruta. Cada postal
-// obtenida deja una banderola de color, con una estrella bordada.
+// El cordel de la ventana es también el álbum de esta ruta: siete pinzas, y colgada
+// de cada una la postal que Zarza trajo a la vuelta.
+let puestas='';
+const PA=126,PB=84;
 function garland(p,season){
-  const texture=flags.material.map,g=texture.userData.g;
-  const styles=[['#f37750','#69b49c'],['#39acc4','#ee795d'],['#e79937','#b45236'],['#6984d9','#ba5481']];
-  g.clearRect(0,0,768,200);
-  g.strokeStyle='#753e2c';g.lineWidth=7;g.beginPath();g.moveTo(0,9);g.quadraticCurveTo(384,113,768,9);g.stroke();
-  for(let n=0;n<7;n++){
-    const f=(n+.5)/7,x=f*768,y=9+208*f*(1-f);
-    const earned=p.album[season*7+n];
-    g.save();g.translate(x,y);g.rotate(Math.atan((1-2*f)*208/768));
-    g.fillStyle=earned?styles[season][n%2]:'#ffeac9';
-    g.lineWidth=5;g.strokeStyle=earned?'#fff5cf':'#be8659';
-    g.beginPath();g.moveTo(-44,0);g.lineTo(44,0);g.lineTo(43,75);g.lineTo(0,108);g.lineTo(-43,75);g.closePath();g.fill();g.stroke();
-    if(earned){
-      g.fillStyle='#ffed84';g.beginPath();
-      for(let j=0;j<10;j++){
-        const a=j*Math.PI/5,r=j%2?13:30;
-        g.lineTo(r*Math.sin(a),45-r*Math.cos(a));
-      }
-      g.fill();
-    }else{
-      g.fillStyle='#db9c63';g.beginPath();g.arc(0,43,10,0,Math.PI*2);g.fill();
-    }
-    g.restore();
-  }
-  texture.needsUpdate=true;
+  const hay=Array.from({length:7},(_,n)=>p.album[season*7+n]?1:0),k=season+hay.join('');
+  if(k===puestas)return;puestas=k;
+  for(const m of [...flags.children]){m.removeFromParent();if(m.userData.suya)m.geometry.dispose();m.userData.lamina?.dispose();m.dispose?.();}
+  const y=f=>-.30*4*f*(1-f),cuerda=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0,.25,.5,.75,1].map(f=>new THREE.Vector3((f-.5)*2.6,y(f),0))),24,.013,5);
+  const m=new THREE.Mesh(cuerda,mat('#8a5230'));m.castShadow=false;m.userData.suya=true;flags.add(m);
+  const pz=new THREE.InstancedMesh(geometria('pinza'),materia('fresco'),7),o=new THREE.Object3D(),lienzo=canvasTex(PA*7,PB,g=>g.clearRect(0,0,PA*7,PB)),pos=[],uv=[],ix=[];
+  hay.forEach((si,n)=>{
+    const f=(n+.5)/7,x=(f-.5)*2.6,g=.10*Math.sin(n*2.7+season),a=.170,b=.227;
+    o.position.set(x,y(f)+.005,.035);o.rotation.z=g;o.scale.setScalar(.15);o.updateMatrix();pz.setMatrixAt(n,o.matrix);
+    if(!si)return;
+    // El cartón cuelga algo torcido y se comba por abajo.
+    for(let j=0;j<=3;j++)for(const l of [-1,1]){const v=j/3,X=l*a,Y=-.03-v*b;pos.push(x+X*Math.cos(g)-Y*Math.sin(g),y(f)+X*Math.sin(g)+Y*Math.cos(g),.02+.045*v*v);uv.push((n+(l+1)/2)/7,1-v);if(j<3&&l<0){const q=pos.length/3-1;ix.push(q,q+2,q+1,q+1,q+2,q+3);}}
+    const im=new Image();im.onload=()=>{lienzo.userData.g.drawImage(im,n*PA,0,PA,PB);lienzo.needsUpdate=true;};im.src=mini(season*7+n);
+  });
+  pz.castShadow=false;pz.frustumCulled=false;flags.add(pz);
+  if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+    const c=new THREE.Mesh(g,mat('#ffffff',{map:lienzo,nocache:true,side:THREE.DoubleSide,rough:.9}));c.castShadow=false;c.userData.suya=true;c.userData.lamina=lienzo;flags.add(c);}
 }

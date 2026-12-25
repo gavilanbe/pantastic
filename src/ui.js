@@ -1,4 +1,3 @@
-import { signs } from './signs.js';
 import { capa } from './capa.js';
 import { showLayer, dismissLayer } from './interface.js';
 import { bindBubble, releaseBubble, projectAnchors } from './bubbles.js';
@@ -20,7 +19,6 @@ const WX = {
 };
 const anchors = new Set();
 export const coin = '<span class="coin sm"></span>';
-export const stars = (q) => '★'.repeat(q) + '<span style="opacity:.3">' + '★'.repeat(3 - q) + '</span>';
 export const img = (id) => `<img src="${ICON[id]}" alt="">`;
 
 export const ui = {
@@ -30,7 +28,7 @@ export const ui = {
   init(icons, extra) {
     ICON=icons;
     for(const [k,v] of Object.entries(extra.cosa||{}))document.documentElement.style.setProperty('--i-'+k,`url(${v})`);
-    XI={...extra,up:{...extra.up,horno2:signs.oven,t_lena:signs.logs}};
+    XI=extra;
   },
   show(sel, on) { $(sel).classList.toggle('hide', !on); },
 
@@ -103,14 +101,15 @@ export const ui = {
     if(!ui.pending.length)return;
     const {html,cls}=ui.pending.shift(),t=el('div','toast '+cls,html);
     t.dataset.h=html;box.append(t);
-    const dura=capa.dice?capa.dice(html,cls):0;ui.toastTimer=setTimeout(ui.nextToast,dura||2200);
+    // Lo que uno se gana cuelga de la hucha; lo demás lo dice Madre.
+    const dura=cls==='gold'&&capa.premio?.(html)||(capa.dice?capa.dice(html,cls):0);ui.toastTimer=setTimeout(ui.nextToast,dura||2200);
   },
 
   // ---- anclados al mundo ----
   anchor(cls, html, pos) { const e = el('div', cls, `<div class="in">${html}</div>`); e.pos = pos; $('#world').append(e); anchors.add(e); bindBubble(e); return e; },
   unanchor(e) { if (!e) return; anchors.delete(e); releaseBubble(e); e.remove(); },
-  float(text, x, y, z, cls = '') { text = ui.t(text); const s = toScreen(x, y, z); if (capa.sube) return capa.sube(text, s.x, s.y, cls); const f = el('div', 'float ' + cls, text); f.style.left = s.x + 'px'; f.style.top = s.y + 'px'; $('#world').append(f); setTimeout(() => f.remove(), 1300); },
-  update(inShop) { if(!ui.dialogOpen)projectAnchors(anchors,inShop); },
+  float(text, x, y, z, cls = '') { text = ui.t(text); const s = toScreen(x, y, z); capa.sube?.(text, s.x, s.y, cls, [x, y, z]); },
+  update(inShop, cerrado) { if(!ui.dialogOpen)projectAnchors(anchors,inShop,cerrado); },
   anclas() { return anchors; },
   clearWorld() { for (const e of anchors) ui.unanchor(e); },
 
@@ -119,23 +118,18 @@ export const ui = {
   // ---- modal ----
   modal(html, cls = '') {
     // Solo se detiene el fondo en paneles que no muestran el personaje en vivo.
-    ui.holdWorld=/^(agenda|closing|air-panel$|fair |board$|shop$|book$|paper market |paper (club|pause|trails|cottage|savings|diary|basket-view)$|lettersheet$)/.test(cls);
+    ui.holdWorld=/^(agenda|closing|suelta|book$|paper club$|lettersheet$)/.test(cls);
     html = ui.t(html); const m = $('#modal'); clearTimeout(ui.outT); m.classList.remove('out'); m.innerHTML = `<div class="sheet ${cls}">${html}</div>`; m.classList.remove('hide'); ui.modalOpen = true; m.scrollTop = 0;
     ui.onBack=null;
     showLayer(m.firstChild);
     return m.firstChild; },
   closeModal() { const m = $('#modal'); if (!ui.modalOpen) return; ui.modalOpen = false; ui.onKey = ui.onBack = null; dismissLayer(); m.classList.add('out'); const cb = ui.onClose; ui.onClose = null; ui.outT = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out'); m.innerHTML = ''; }, 130); cb?.(); },
 
-  // ---- amasado ----
-  /** Un icono vuela en arco de un punto de pantalla a otro. */
-  fly(src, a, b, ms = 650, delay = 0) { const e = document.createElement('img'); e.className = 'fly'; e.src = src; $('#ui').append(e); const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 150; e.animate([{ transform: `translate(${a.x}px,${a.y}px) scale(.4) rotate(-30deg)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.2) rotate(10deg)`, opacity: 1, offset: 0.5 }, { transform: `translate(${b.x}px,${b.y}px) scale(.5) rotate(40deg)`, opacity: 1 }], { duration: ms, delay, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'both' }).onfinish = () => e.remove(); },
 
   // ---- pantallas ----
   fade(v) { $('#fade').style.opacity = v; },
-  card(html, ms = 6000) { html = ui.t(html); document.querySelectorAll('.fiesta-card').forEach(e => e.remove()); const d = el('div', 'fiesta-card', html); $('#ui').append(d); if (ms) setTimeout(() => d.remove(), ms); return d; },
-  /** Sello pequeño junto a la libreta: la partida acaba de guardarse. */
-  saved(text = 'Guardado') { let e = $('#saved'); if (!e) { e = el('div', '', ''); e.id = 'saved'; $('#ui').append(e); } e.innerHTML = `<i></i>${text}`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
-  rain(on) { const r = $('#rain'); if (!on) { r.innerHTML = ''; return; } if (r.children.length) return; let h = ''; for (let i = 0; i < 70; i++) h += `<i class="drop" style="left:${Math.random() * 110}vw;animation-duration:${0.5 + Math.random() * 0.4}s;animation-delay:${-Math.random()}s;opacity:${0.3 + Math.random() * 0.5}"></i>`; r.innerHTML = h; },
+  /** La partida acaba de guardarse: lo dice un sello, en la libreta o en la foto de la pausa. */
+  saved(text = 'Guardado') { capa.guarda?.(ui.t(text)); },
 };
 export const ingChip = (id, need, have, stock=false) => `<span class="ing ${have < need ? 'miss' : ''}"><img src="${XI.ing[id]}" alt="">${need} ${ING[id].n.replace('Harina de ', '').replace('Harina ', '').toLowerCase()}${stock?`<small>${have<need?(need-have===1?'Falta 1':'Faltan '+(need-have)):'En casa '+have}</small>`:have < 90 ? ` <small>(${have})</small>` : ''}</span>`;
 export { $, el };

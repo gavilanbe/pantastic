@@ -6,10 +6,13 @@ import { openMap } from './map.js';
 import { sfx } from './audio.js';
 import { FUENTES, junto } from './olores.js';
 import { caracolaX, HZ as HUERTAZ } from './huerta.js';
+import { PISA } from './campana.js';
+import { tocaMolino, trigoEn } from './molino.js';
+import { SITIOS } from './suciedad.js';
 
 const hitSize = {
   mesa:[1.15, .95, .63], ferm:[.74, 1.24, 1.04], horno:[1.14, 1.35, 1.25],
-  despensa:[.52,1.35,1.4], carro:[.69,.99,1], lena:[.92,.98,.85], tocon:[.66,.58,.64],
+  despensa:[.66,.80,1.15], carro:[.66,.35,.60], lena:[.92,.98,.85], tocon:[.66,.58,.64],
 };
 const counter = (z,cust) => ({x:-.92,z,cust,station:'mostrador'});
 const station = id => ({...W.st[id],station:id});
@@ -27,12 +30,17 @@ export function guidance(S,R) {
   if(R.orders.some(o=>!o.done && !o.out && (R.shelf[o.bread]?.length||0)+(o.bread===c?.id && !c.burnt ? c.n : 0)>=o.n))
     return {x:-4,z:-.55,ox:W.boardPos[0],oz:W.boardPos[1],label:'Encargo'};
   if(c?.stage==='baked')return {...counter(-2.8),ox:-1.9,oz:-2.8,label:'Dejar el pan'};
+  if(!c&&R.mix?.left<=0)return {...station('mesa'),ox:1.70,label:'Recoger la masa'};
   if(!c&&R.fire<.24&&R.spare===0)return S.wood>0?{...station('lena'),label:'Coger leña'}:{...station('tocon'),label:'Partir leña'};
   if(S.tut>=7) return R.senala&&R.senala.hasta>R.time&&!c?R.senala:undefined;
-  if(R.oven.some(Boolean)) return {...station('horno'),label:'Horno'};
-  if(R.ferm.some(Boolean)) return {...station('ferm'),label:'Fermentadora'};
-  if(S.tut===6)return {...station('despensa'),label:'Colmado'};
   const customer=R.slots.find(c=>c?.st==='wait');
+  // Si quien espera ya tiene su pan en la cesta, lo primero es dárselo.
+  if(S.tut===5&&customer&&R.shelf[customer.want]?.length)return {...counter(customer.ch.z,customer),ox:-1.9,oz:customer.ch.z,label:'Atender'};
+  if(R.oven.some(Boolean)) return {...station('horno'),label:'Horno'};
+  // La primera masa tarda un poco: mientras, la escoba.
+  if(S.tut===2&&R.dirt.length&&!R.ferm.some(b=>b&&b.t>=b.need)){const [x,z]=SITIOS[R.dirt[0]];return {x,z,label:'Barrer'};}
+  if(R.ferm.some(Boolean)) return {...station('ferm'),label:'Fermentadora'};
+  if(S.tut===6)return {...station('despensa'),label:'Despensa'};
   if(S.tut===5 && customer) return {...counter(customer.ch.z,customer),ox:-1.9,oz:customer.ch.z,label:'Atender'};
   if(S.tut===5 && Object.values(R.shelf).some(a=>a.length))return;
   return {...station('mesa'),label:'Amasar'};
@@ -70,10 +78,14 @@ export function pickTarget(R,x,y) {
       const [x,y]=z.st.muelle;
       check({x,z:y,activity:'muelle'},x,.36,y,.93,.8);
       check({x,z:y,activity:'muelle'},z.bob[0],.1,z.bob[1],.58,.59);
+      spot('punta',z.st.punta[0]-.15,.36,z.st.punta[1]-.05,.62,.6);
+      spot('playa',z.st.playa[0],.1,z.st.playa[1]-.25,.95,.62);
     }else if(R.zone==='molino'){
       spot('tejo',z.npc[0],.97,z.npc[1],.67,.88);
-      const [x,y]=z.st.muela;
-      check({x,z:y+1.06,activity:'muela'},x,.57,y,.68,.67);
+      const m=z.st.muela;
+      check({x:m[0],z:m[1]+1.06,activity:'muela'},m[0],.57,m[1],.68,.67);
+      tocaMolino(check,z);
+      if(!target&&!R.carry){const g=groundAt(x,y);if(trigoEn(W.trigal,g))return {x:g.x,z:g.z,activity:'segar'};}
     }else if(R.zone==='huerta'){
       spot('caseta',z.st.caseta[0]-.4,1.01,z.st.caseta[1]-1.13,.91,.98);
       for(const bed of W.plots){
@@ -100,7 +112,10 @@ export function pickTarget(R,x,y) {
   }
   // El naranjo cargado manda sobre la flor que le sale de encima.
   if(!R.carry&&target?.activity!=='naranja')for(const f of FUENTES)if(f.on&&f.k>.5)check({fuente:f,activity:'olor'},f.x,f.y+1.35,f.z,.62,.95);
+  // El carro entero lleva hasta delante de Pipa.
+  if(R.pipa){const [x,z]=W.pipaSpot,p={x:x-.1,z:z+1.08,activity:'pipa'};check(p,x,.8,z,.52,.82);check(p,7.95,1.25,6.95,1.3,1.3);}
   if(W.radio)check({x:W.radio.st[0],z:W.radio.st[1],activity:'radio'},W.radio.x,1.16,W.radio.z,.52,.72);
+  if(!R.carry)check({x:PISA.x,z:PISA.z,activity:'campana'},1.92,1.95,2.12,.40,.78);
   const home={x:W.homeSpot[0],z:W.homeSpot[1],activity:'visita'};
   check(home,14.57,1.71,-4.42,2.014,1.961);
   check(home,13.086,1.124,-2.937,.56,.45);
@@ -124,14 +139,14 @@ export function walker(pan,getR,travel) {
   dots.count=0; dots.frustumCulled=false; scene.add(dots);
   let path=[], dest=null;
   function cancel(){
-    pan.moveTo=null; dest=null; path.length=0; pan.stuck=0; dots.count=0;
+    pan.moveTo=null; dest=null; path.length=0; pan.stuck=0; dots.count=0; pan.rumbo=null;
   }
   function walk(point) {
     const R=getR();
     cancel();
     path=route(W,W.zones[R.zone],pan,point);
     if(!path.length) { ui.toast('No encuentro camino hasta allí'); sfx('no'); return; }
-    dest={...point, hands:R.carry};
+    dest={...point, hands:R.carry}; pan.rumbo=point.activity||null;
     pan.moveTo=path.shift();
     const end=path.at(-1)||pan.moveTo;
     burst('dust',end.x,.16,end.z,4);

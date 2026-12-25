@@ -2,7 +2,7 @@
 // vecina de otra va en grupos aparte que se ponen y se quitan.
 import {esfera,huevo,dedo,bloque,rosca,taco,churro,junta,quita,corta,crece,girada,movida,escalada,rugoso,ruido,smax,smin,paso,clamp,lerp} from './sdf.mjs';
 import {P,lleva} from './capa.mjs';
-import {esqueleto,lados,borde,lazo} from './personas.mjs';
+import {esqueleto,lados,borde,lazo,flexion} from './personas.mjs';
 const {hypot,abs,min,max,atan2,sin,cos,PI,sqrt}=Math;
 const L=[-1,1];
 const plano=(f)=>({f,c:[0,0,0],r:9});
@@ -20,8 +20,9 @@ function cuerpo(m){
     P(dedo([s*cx,cy,.01],[s*mx,my,.02],bb,bb*.92),'mano'+i,.03),
     P(huevo([s*(mx+.034),my-.036,.022],ma,[0,0,s*.75]),'mano'+i,.03),
     ...(m.pulgar===false?[]:[P(dedo([s*(mx+.004),my-.012,.045],[s*(mx+.018),my-.045,.045+ma[2]*.85],ma[2]*.5,ma[2]*.4),'mano'+i,.025)])]);
-  const [lx,ly,la1,lb]=m.pierna;
-  const piernas=lados((s,i)=>[P(dedo([s*lx*.88,ly,0],[s*lx,.10,0],la1,lb),'pierna'+i,.05)]);
+  // `eje` son las alturas de la cadera y del tobillo del esqueleto: la pierna se dobla entre las dos.
+  const [lx,ly,la1,lb]=m.pierna,[jc,jp]=m.eje||[ly-.03,.085];
+  const piernas=lados((s,i)=>[P(dedo([s*lx*.88,ly,0],[s*lx,.10,0],la1,lb),flexion(i,jc,jp),.05)]);
   const pie=m.pie||[.078,.052,.115,.045];
   const pies=lados((s,i)=>[P(corta(huevo([s*(lx+.004),pie[1]*.9,pie[3]],[pie[0],pie[1],pie[2]]),plano((x,y)=>.004-y),.012),'pie'+i,.035)]);
   const largo=hypot(cx-px,cy-py);
@@ -138,7 +139,7 @@ function gorra(grupo,T,e=0,ran='extra2'){
 
 // ============ LIEBRE ============
 export function liebre(){
-  const m={pecho:[.75,.130,.165,.112],cadera:[.55,.148,.115,.135],cuello:[.86,.98,.082],hombro:[.125,.86],codo:[.245,.735],antebrazo:.95,brazo:[.048,.043],mano:[.058,.068,.05],pierna:[.09,.52,.074,.052],pie:[.074,.052,.17,.085]};
+  const m={eje:[.48,.09],pecho:[.75,.130,.165,.112],cadera:[.55,.148,.115,.135],cuello:[.86,.98,.082],hombro:[.125,.86],codo:[.245,.735],antebrazo:.95,brazo:[.048,.043],mano:[.058,.068,.05],pierna:[.09,.52,.074,.052],pie:[.074,.052,.17,.085]};
   const q=cuerpo(m),T=cabeza(.93,.115),e=s=>enC(T,s),E=p=>lleva(T,p);
   const h=esqueleto({antebrazo:m.antebrazo,cadera:.51,pecho:.67,cuello:.955,hombro:[.125,.86,0],codo:[.245,.735,.01],pierna:.09,pie:.09});
   const or=[[.115,1.40,-.03],[.17,1.66,-.05],[.215,1.90,-.09]];
@@ -171,7 +172,7 @@ export function liebre(){
 
 // ============ RANA ============
 export function rana(){
-  const m={pecho:[.50,.235,.19,.205],cadera:[.345,.245,.14,.22],cuello:[.58,.74,.17],hombro:[.205,.60],codo:[.345,.485],antebrazo:.92,brazo:[.060,.054],mano:[.072,.082,.05],pierna:[.135,.29,.082,.058],pie:[.108,.040,.150,.055],kc:.12};
+  const m={eje:[.26,.07],pecho:[.50,.235,.19,.205],cadera:[.345,.245,.14,.22],cuello:[.58,.74,.17],hombro:[.205,.60],codo:[.345,.485],antebrazo:.92,brazo:[.060,.054],mano:[.072,.082,.05],pierna:[.135,.29,.082,.058],pie:[.108,.040,.150,.055],kc:.12};
   const q=cuerpo(m),T=cabeza(1,-.13),e=s=>enC(T,s),E=p=>lleva(T,p);
   const h=esqueleto({antebrazo:m.antebrazo,cadera:.29,pecho:.42,cuello:.70,hombro:[.205,.60,0],codo:[.345,.485,.01],pierna:.135,pie:.07});
   Object.assign(h,{tope:['cabeza',E([0,1.30,-.04]),{m:[80,6,.6]}],delantal:['cadera',[0,.42,.2],{m:[60,5,.5]}]});
@@ -226,7 +227,7 @@ export function erizo(){
   const cam=camisa(q,m,{bajo:.27,manga:.85,alto:.672,e:.022,vuelo:.055});
   const capas=[piel,morro,dentro,manto,lomo,cam];
   const bota=s=>junta(.045,dedo([s*.09,.17,-.004],[s*.09,.07,-.004],.073,.076),huevo([s*.092,.058,.046],[.082,.06,.105]));
-  capas.push({id:'botas',grupo:'pua',ranura:'zapato',h:.0165,partes:lados((s,i)=>[P(corta(bota(s),plano((x,y)=>max(.004-y,y-.215)),.018),(x,y)=>{const t=paso(.09,.13,y);return [['pie'+i,1-t],['pierna'+i,t]];})]),mezcla:(x,y)=>max(borde(.186-y,.014),borde(y-.026,.012))},
+  capas.push({id:'botas',grupo:'pua',ranura:'zapato',h:.0165,partes:lados((s,i)=>[P(corta(bota(s),plano((x,y)=>max(.004-y,y-.215)),.018),(x,y)=>{const t=paso(.09,.13,y);return [['pie'+i,1-t],['rodilla'+i,t]];})]),mezcla:(x,y)=>max(borde(.186-y,.014),borde(y-.026,.012))},
     lazo([-.235,1.475,.07],1.55,'tope',[-.35,-.35,.5],'acento','lazopua','pua'),
     {id:'cuellin',grupo:'pua',ranura:'blanco',h:.0135,partes:lados(s=>[P(huevo([s*.062,.665,.095],[.072,.022,.058],[.45,0,s*.35]),'pecho',.012)])});
   capas[capas.length-2].T=T;
@@ -252,7 +253,7 @@ export function zorro(){
     // Carrillos y morro blancos con el corte en pico de los zorros.
     mezcla:(x,y,z)=>{const Y=(y-T.d[1]-1.11)/T.k+1.11,Z=z/T.k,a=abs(x)/T.k;if(Y<.80||Y>1.25)return 0;const l=1.045-.02*paso(.05,.12,a)+.055*paso(.10,.25,a)-1.0*max(0,a-.26)-max(0,.09-Z)*.8;return borde(Y-l,.03);},
     infla2:(x,y,z)=>clamp(1.2-hypot((abs(x)-.19)/.13,(y-1.12)/.11,(z-.17)/.2),0,1)};
-  const guantes={id:'calcetin',ranura:'oscuro',h:.0165,pesos:'piel',partes:[...lados((s,i)=>[P(corta(crece(junta(.03,...q.piernas.filter(p=>p.b==='pierna'+i).map(p=>p.s),...q.pies.filter(p=>p.b==='pie'+i).map(p=>p.s)),.006),plano((x,y)=>y-.20-.02*sin(x*60)),.01),0)])]};
+  const guantes={id:'calcetin',ranura:'oscuro',h:.0165,pesos:'piel',partes:[...lados((s,i)=>[P(corta(crece(junta(.03,q.piernas[i].s,...q.pies.filter(p=>p.b==='pie'+i).map(p=>p.s)),.006),plano((x,y)=>y-.20-.02*sin(x*60)),.01),0)])]};
   const morro={id:'morro',ranura:'oscuro',h:.0105,T,partes:[P(huevo([0,1.025,.468],[.046,.038,.036]),'cabeza')]};
   const dentro=oreja('oido',lados((s,i)=>[P(movida(corta(pab(s,.68),plano((x,y,z)=>-.03-z),.01),[0,.0,.03]),'oreja'+i)]),{T});
   const cola={id:'cola',ranura:'pelo',h:.026,partes:[P(rugoso(churro([[0,.48,-.11,.045],[0,.44,-.26,.085],[0,.50,-.43,.128],[0,.69,-.55,.158],[0,.90,-.57,.135],[0,1.05,-.50,.075],[0,1.12,-.44,.016]],.03,6),(x,y,z)=>-.005*sin(x*42+y*7),.006),(x,y,z)=>{const a=paso(-.24,-.36,z),b=paso(.52,.68,y),c=paso(.80,.94,y);return [['cola1',1-a],['cola2',a*(1-b)],['cola3',a*b*(1-c)],['cola4',a*b*c]];})],
@@ -282,7 +283,7 @@ export function zorro(){
 
 // ============ BÚHO ============
 export function buho(){
-  const m={pecho:[.54,.245,.25,.215],cadera:[.36,.235,.17,.215],cuello:[.74,.86,.19],hombro:[.225,.70],codo:[.33,.55],antebrazo:.9,brazo:[.066,.074],mano:[.05,.10,.065],pulgar:false,pierna:[.10,.22,.05,.036],pie:[.05,.03,.06,.02]};
+  const m={eje:[.25,.06],pecho:[.54,.245,.25,.215],cadera:[.36,.235,.17,.215],cuello:[.74,.86,.19],hombro:[.225,.70],codo:[.33,.55],antebrazo:.9,brazo:[.066,.074],mano:[.05,.10,.065],pulgar:false,pierna:[.10,.22,.05,.036],pie:[.05,.03,.06,.02]};
   const q=cuerpo(m),T=cabeza(1,-.02),e=s=>enC(T,s),E=p=>lleva(T,p);
   const h=esqueleto({antebrazo:m.antebrazo,cadera:.28,pecho:.44,cuello:.80,hombro:[.225,.70,0],codo:[.33,.55,.01],pierna:.10,pie:.06});
   Object.assign(h,{tope:['cabeza',E([0,1.36,-.02]),{m:[90,7,.5]}],oreja0:['cabeza',E([-.21,1.32,.04]),{m:[120,7,.7]}],oreja1:['cabeza',E([.21,1.32,.04]),{m:[120,7,.7]}],cola1:['cadera',[0,.30,-.2],{m:[70,6,.6]}],pico:['cabeza',E([0,1.07,.30])]});

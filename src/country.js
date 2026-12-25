@@ -1,7 +1,7 @@
 // Migas, a pie de calle. Dibujamos tejas, mosaicos y guijarros una sola vez.
-import {THREE,mesh,mat,basic,G,canvasTex,rnd} from './gfx.js';
+import {rnd} from './gfx.js';
 import {pieza} from './pueblo.js';
-import {PI,cream,honey,dark,cedar,oak,red,sea,sage,ink,place,block,ball,pot,rim,rod,panel,paint,dot,label,petals,plant,lantern,pennants,wellBasket,paintCloth} from './still.js';
+import {PI,cream,honey,dark,oak,red,sea,sage,ink,place,block,ball,rim,rod,paint,dot,label,petals,lantern,wellBasket} from './still.js';
 
 export function pave(g,u,v,S){
   const r=rnd(304);
@@ -58,115 +58,10 @@ export function pave(g,u,v,S){
   g.restore();
 }
 
-let tileMap;
-function tiles(){
-  if(!tileMap)tileMap=canvasTex(512,512,g=>{
-    const r=rnd(92);
-    paint(g,'#a3988e',0,0,512,512);
-    for(let i=-1;i<=8;i++)for(let j=-1;j<12;j++){
-      const x=j*46.55+(i%2)*23,y=i*64;
-      paint(g,'#945e4d',x,y,46.6,82,13);
-      paint(g,['#efc5ad','#fff6e3','#e9d8bd','#ffdbc0','#ecc9b7'][Math.floor(r()*5)],x+1,y,43,76,13);
-      paint(g,'#fff8df75',x+5,y+17,5,50,3);
-      paint(g,'#fff0df54',x+8,y+65,26,4,2);
-    }
-  });
-  return tileMap;
-}
 export function tuft(p,x,z,s=1,y=0,c=sage){
   // Seis hojas de masa por mata. `c` queda para quien la quiera teñir.
   pieza('hierba',{parent:p,p:[x,y,z],r:x*5.3+z*2.9,s:[1.18*s,1.05*s,1.18*s],sombra:false});
 }
-function bayWindow(p,color,glow,home){
-  block(p,0,1.45,.025,1.54,1.446,.12,dark,.061);
-  block(p,0,1.471,.116,1.402,1.306,.128,cream,.055);
-  block(p,0,1.472,.19,1.24,1.129,.068,glow,0);
-  for(const d of [-1,1]){
-    block(p,.957*d,1.464,.088,.366,1.294,.096,color);
-    for(let i=0;i<6;i++)block(p,d*.959,1+i*.188,.149,.298,.137,.054,color,0,[-.3,0,0]);
-    block(p,d*.235,1.472,.232,.053,1.193,.046,cream,0);
-  }
-  block(p,0,1.66,.224,1.28,.052,.045,cream,0);
-  block(p,0,.827,.18,1.75,.121,.46,oak);
-  block(p,0,.798,.315,1.576,.292,.35,cedar,.035);
-  block(p,0,.897,.51,1.642,.066,.056,'#ffc075');
-  for(let i=0;i<7;i++){
-    const x=(i-3)*.214,y=1.025+(i%3)*.035;
-    ball(p,x,y,.338,.186,.137,.178,i%2?'#529148':'#86a340',null,false);
-    if(home||i%2===0)petals(p,x,y+.05,.491,.116,[cream,red,honey,'#ff998c'][i%4],.03);
-  }
-  if(home){
-    for(let i=-4;i<=4;i++){
-      const c=i%2?cream:red;
-      block(p,i*.264,2.186,.232,.267,.063,.713,c,.011,[.29,0,0]);
-      ball(p,i*.264,2.038,.585,.135,.113,.048,c);
-    }
-  }
-}
-
-export function dressHouse(W,g,w,h,d,o,x,z){
-  const home=x===14.6, half=w/2+.35, rise=1.55, run=Math.hypot(half,rise), angle=Math.atan2(rise,half);
-  const c=home?sea:o.door||['#447f87','#547653','#8a5656'][Math.abs(Math.floor(z))%3];
-  const roof=mat(home?'#e37351':o.roof||'#ca674a',{map:tiles(),rough:1});
-  const lit=mat('#80c1cd',{emissive:'#ffbc51',ei:0,nocache:true});W.windows.push(lit);
-  for(const dir of [-1,1]){
-    // Plano en la pendiente, con las tejas orientadas siempre hacia el alero.
-    const top=place(g,dir*(half*.5+.047),h+.875,0,dir>0?PI:0);
-    top.rotation.order='YXZ';top.rotation.z=angle;
-    const slope=panel(top,0,0,0,d+.86,run+.207,roof,true);
-    slope.rotation.order='YXZ';slope.rotation.y=-PI/2;
-    block(g,dir*(half+.068),h-.042,0,.176,.208,d+.97,cedar);
-    block(g,dir*(half+.07),h+.034,0,.184,.055,d+.976,'#efaa6c');
-    const side=place(g,dir*(w/2+.04),0,0,dir*PI/2);
-    block(side,0,.397,0,d+.09,.108,.122,oak,0);
-    block(side,0,2.336,0,d+.07,.142,.156,cedar,0);
-    for(const a of [-1,1]){
-      block(side,a*(d/2-.133),1.3,0,.151,2.3,.142,cedar,0);
-      block(side,a*(d/2-.133),.318,0,.224,.571,.214,'#ca9571',.026);
-      rod(side,[a*(d/2-.145),1.857,0],[a*(d/2-.561),2.33,0],.066,cedar);
-    }
-    if(!o.rot||Math.sin(o.rot)*dir<0)bayWindow(side,c,lit,home);
-    const front=place(g,0,0,dir*(d/2+.404),dir===1?0:PI);
-    for(const j of [-1,1])block(front,half*j/2,h+.798,0,run+.207,.196,.137,dark,.012,[0,0,-angle*j]);
-    pot(front,0,h+.576,.014,.366,.366,.117,cream,16,[PI/2,0,0]);
-    pot(front,0,h+.576,.089,.29,.29,.07,c,16,[PI/2,0,0]);
-    block(front,0,h+.576,.159,.048,.574,.039,cream,0);block(front,0,h+.576,.159,.591,.05,.039,cream,0);
-  }
-  for(let i=0;i<10;i++)pot(g,0,h+1.635,(i-4.5)*(d+.93)/10,.148,.165,(d+.94)/10,i%2?'#ca6543':'#e27c51',9,[PI/2,0,0]);
-  const chimney=place(g,w*.25,h+1.47,-.3);
-  block(chimney,0,.028,0,.535,.176,.526,cedar);pot(chimney,0,.21,0,.165,.173,.28,red);
-  rim(chimney,0,.339,0,.165,.045,cedar);
-  pot(chimney,0,.352,0,.133,.134,.016,ink);
-  const door=place(g,-w*.18,0,d/2+.053);
-  for(const j of [-1,1])block(door,j*.442,.736,0,.089,1.46,.125,cedar);
-  block(door,0,1.441,.012,1.07,.098,.175,cedar);
-  block(door,0,.071,.172,1.072,.125,.451,'#cd9273');
-  for(let i=0;i<5;i++)block(door,(i-2)*.156,.737,.027,.148,1.282,.041,c,.01);
-  ball(door,.268,.728,.106,.065,.065,.067,honey);
-  block(door,0,1.072,.078,.297,.291,.053,cream,.024,[0,0,PI/4]);
-  block(door,0,1.072,.114,.203,.208,.054,sea,.02,[0,0,PI/4]);
-  if(home){
-    lantern(door,.65,1.332,.189,.76);
-    const front=place(g,w/2+.039,0,0,PI/2);
-    for(const dir of [-1,1]){
-      plant(front,dir*1.364,.002,.276,1.22,dir===1?sea:cedar,dir===1?honey:red);
-      for(let j=0;j<9;j++){
-        const y=.43+.19*j,px=dir*(1.385+.12*Math.sin(j));
-        ball(front,px,y,.138,.142,.174,.095,j%2?'#3e8343':'#719f41',[0,0,dir*.87]);
-        if(!(j%3))petals(front,px,y,.213,.124,'#ff8585',.34);
-      }
-    }
-    // Buhardilla con óculo de latón y un sol tallado.
-    const dorm=place(g,1.52,h+.96,.37,PI/2);
-    block(dorm,0,.069,0,1.12,.87,.855,cream,.03);
-    pot(dorm,0,.11,.44,.342,.342,.112,sea,24,[PI/2,0,0]);
-    rim(dorm,0,.11,.506,.328,.04,honey,true);
-    petals(dorm,0,.122,.548,.238,cream,.68);
-    for(const j of [-1,1])block(dorm,j*.341,.543,0,.805,.138,1.297,sea,.032,[0,0,-j*.399]);
-  }
-}
-
-
 export function waterPattern(g,col){
   const r=rnd(53);paint(g,col,0,0,512,512);
   // Formas que se repiten al desplazar la corriente, incluso en los bordes.
@@ -186,64 +81,6 @@ export function waterPattern(g,col){
   }
 }
 
-export function dressSquare(F,Ca){
-  if(F)for(let j=0;j<32;j++){
-    const t=j*PI/16;
-    block(F,Math.sin(t)*1.547,.536,Math.cos(t)*1.547,.291,.097,.225,j%2?'#f6d8b2':'#528f91',.019,[0,t,0]);
-    block(F,Math.sin(t)*1.634,.308,Math.cos(t)*1.634,.131,.131,.05,j%4?honey:sea,0,[0,t,.785]);
-  }
-  if(F)rim(F,0,1.266,0,.601,.039,honey);
-  // Carro del colmado
-  for(let i=0;i<6;i++)ball(Ca,-.85+i*.34,2.284,.691,.172,.158,.054,i%2?cream:'#41aa91');
-  for(const dir of [-1,1]){
-    rim(Ca,dir*.7,.36,.617,.322,.036,ink,true);
-    for(let i=0;i<4;i++)block(Ca,dir*.7,.36,.627,.605,.057,.032,oak,0,[0,0,i*PI/4]);
-    ball(Ca,dir*.7,.36,.668,.089,.092,.04,honey);
-  }
-  block(Ca,0,.539,.529,1.846,.074,.071,dark);
-  label(Ca,0,.801,.546,1.279,.298,'Casa Pipa',sea);
-  wellBasket(Ca,.335,1.086,.334,.606,red);
-  lantern(Ca,-.859,1.647,-.27,.641);
-}
-
-
-export function waysign(g,title){
-  pot(g,0,.131,0,.158,.237,.247,'#a57b58',8);
-  pot(g,0,.983,0,.059,.089,1.88,mat(dark,{post:true}),8);
-  for(const y of [.336,1.391,1.957])pot(g,0,y,0,.094,.1,.066,honey,8);
-  const c=title.includes('río')?'#317d93':title.includes('Molino')?'#a75131':sea;
-  label(g,0,1.728,.123,1.46,.389,title,c);
-  ball(g,0,2.073,0,.094,.116,.099,c);
-  for(const d of [-1,1]){
-    tuft(g,d*.244,.031,1.313);
-    if(d===1)petals(g,.289,.215,.132,.093,honey);
-  }
-}
-export function lamppost(p){
-  for(const [h,w] of [[.33,.115],[.45,.082],[1.742,.074],[2.52,.083],[2.633,.204],[3.016,.226]]){
-    pot(p,0,h,0,w,w,.041,honey,9);
-  }
-  for(const d of [-1,1]){
-    rod(p,[.198*d,3.015,0],[.17*d,2.635,0],.024,ink);
-    rod(p,[d*.33,2.363,0],[0,2.16,0],.032,ink);
-    rod(p,[0,2.367,0],[.351*d,2.367,0],.032,ink);
-    rod(p,[.337*d,2.373,0],[.337*d,1.885,0],.012,ink);
-    pot(p,.335*d,1.83,0,.157,.082,.197,cedar,10);
-    ball(p,.335*d,1.963,0,.183,.095,.173,sage,null,false);
-    petals(p,.331*d,2.029,.056,.104,d===-1?cream:'#ffa083',-.114);
-  }
-  ball(p,0,3.241,0,.081,.097,.083,honey);
-}
-export function yardPost(mb){
-  block(mb,0,.922,0,.563,.107,.628,cedar);
-  block(mb,0,1.131,.255,.323,.218,.048,'#c64731',.046);
-  block(mb,0,1.17,.284,.227,.039,.024,dark);
-  block(mb,0,1.048,.291,.073,.043,.039,honey);
-  pot(mb,0,.288,0,.089,.147,.508,sea,8);
-  tuft(mb,-.193,.028,1.208);
-  petals(mb,-.175,.32,.053,.12,cream);
-}
-
 export function field(sc){
   for(let i=0;i<7;i++){
     const f=place(sc,(i%2?-1:1)*(1+i*.447),0,1.283+Math.cos(i)*1.561);
@@ -255,22 +92,3 @@ export function field(sc){
   }
 }
 
-export function clothBooth(g){
-  block(g,0,.456,.279,2.065,.689,.583,'#7f482c');
-  for(let i=0;i<7;i++)block(g,(i-3)*.286,.461,.59,.276,.653,.062,i%2?'#307c76':'#368e7b',0);
-  for(const y of [.187,.763])block(g,0,y,.628,2.049,.057,.082,honey,0);
-  label(g,0,.478,.649,1.387,.32,'La Percha','#a74043');
-  for(const s of [-1,1]){
-    block(g,s*1.141,.51,.559,.122,.134,.135,honey);
-    block(g,s*1.141,2.022,.559,.122,.08,.135,honey);
-    lantern(g,1.063*s,1.416,.41,.746);
-  }
-  for(let i=0;i<3;i++)block(g,.431,.917+i*.113,.344,.437,.106,.363,[red,cream,sea][i],.047,[0,i*.16,0]);
-  rim(g,-.7,.978,.3,.139,.014,red);
-  petals(g,-.595,1.008,.409,.061,cream);
-  for(let j=0;j<6;j++){
-    const x=-.848+.349*j;
-    ball(g,x,1.45,-.04,.024,.024,.021,honey);
-    block(g,x,1.636,-.066,.143,.06,.052,cream,.02);
-  }
-}

@@ -28,7 +28,7 @@ const E = [
   { id: 'banco', q: 'day=6', code: `g.time(10);solo();g.tp(3.0,5.3,0);g.step(.5);camara();apunta(2.95,.75,1.6,38);` },
   { id: 'miga', q: 'day=6', code: `g.time(11);solo();R.migaT=3;g.stock('barra',5,3);g.step(2);g.tp(1.2,-2.7,0);g.step(.3);camara();apunta(-1,1.25,-3.85,38);tecla('r',1.1);` },
   { id: 'tejado', q: 'day=6', code: `g.time(18.2);solo();g.tp(-1.4,9.6,0);g.step(.5);camara();apunta(.4,3.6,-.6,46);` },
-  { id: 'lluvia', q: 'day=6', t: 0, code: `R.weather='lluvia';g.time(11);R.cust.length=0;R.slots.fill(null);R.spawns.length=0;g.tp(-3,5,0);g.step(2);hasta(()=>R.stroll.some(s=>s.ch.root.visible&&Math.abs(s.ch.x)<20),20);const s=R.stroll.find(s=>s.ch.root.visible&&Math.abs(s.ch.x)<20)||R.stroll[0];if(!s)return 'nadie en la calle';const y=s.ch.yaw;g.tp(s.ch.x+Math.sin(y)*4.4+Math.cos(y)*1.3,s.ch.z+Math.cos(y)*4.4-Math.sin(y)*1.3,0);g.step(.05);camara();sigue(s.ch);return [s.nb,s.ch.x,s.ch.z];` },
+  { id: 'lluvia', q: 'day=6', t: 0, code: `for(const k of ['chachara','banco','gato','miga'])S.album[k]={n:1};R.weather='lluvia';g.time(11);R.cust.length=0;R.slots.fill(null);R.spawns.length=0;g.tp(-3,5,0);g.step(2);hasta(()=>R.stroll.some(s=>s.ch.root.visible&&Math.abs(s.ch.x)<20),20);const s=R.stroll.find(s=>s.ch.root.visible&&Math.abs(s.ch.x)<20)||R.stroll[0];if(!s)return 'nadie en la calle';const y=s.ch.yaw;g.tp(s.ch.x+Math.sin(y)*4.4+Math.cos(y)*1.3,s.ch.z+Math.cos(y)*4.4-Math.sin(y)*1.3,0);g.step(.05);camara();sigue(s.ch);return [s.nb,s.ch.x,s.ch.z];` },
 ];
 const POST = `if(T!==1)tecla(String(T+1),.2);const F=g.faena.a;const ve=F?.estado?.().ve;dispara();const e=F?.estado?.()||{};window.foto=g.fotos[ID]||null;return {id:ID,sale:!!S.album[ID],pie:e.pie,ve,dato};`;
 export default E.map(({ id, q, code, t = 1 }) => ({

@@ -1,16 +1,21 @@
 /* La página debajo del colgadero: los botones siguen en su sitio para el dedo,
-   el teclado y los lectores de pantalla, pero el dibujo es del motor. */
-.colgado #hud :is(#cal,#topright,#chalks,#tools,#batches,#call-line){display:contents!important}
+   el teclado y los lectores de pantalla, pero el dibujo es del motor. El «zoom» de un padre
+   también encoge o aleja la zona de sus hijos, y entonces se toca donde no hay nada pintado. */
+.colgado #hud :is(#cal,#topright,#chalks,#tools,#batches,#call-line){display:contents!important;zoom:1!important}
 .colgado [data-tk]{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;margin:0!important;padding:0!important;zoom:1!important;
   width:var(--tw)!important;height:var(--th)!important;min-width:0!important;min-height:0!important;max-width:none!important;translate:var(--tx) var(--ty)!important;transform:none!important;scale:1!important;rotate:0deg!important;
   opacity:0!important;border:0!important;background:none!important;box-shadow:none!important;filter:none!important;animation:none!important;transition:none!important;cursor:pointer;pointer-events:auto;overflow:hidden;z-index:2}
+/* Lo de debajo no se enseña mientras el tablero de masa no haya salido nunca: el primer amanecer y la descarga. */
+.colgado:is(.en-toma,.faena-limpia) #hud :not([data-tk]){opacity:0!important}
 .colgado #hud#hud [data-tk]:focus-visible{opacity:1!important;color:transparent!important;outline:3px solid #fff9da!important;outline-offset:2px;border-radius:14px!important}
 .colgado [data-tk]:focus-visible *{visibility:hidden!important}
+/* Lo que el motor aún no ha colgado no asoma en crudo: una partida puede abrirse en mitad de una escena. */
+.colgado #hud :is(#goal,.clock,#money,#rep,#tools button):not([data-tk]){opacity:0!important;pointer-events:none!important}
 .colgado #orders .deliveries{width:100%;height:100%}
 .colgado #orders:not([data-tk]){position:fixed;left:-999px;opacity:0}
 .colgado #hud :is(#shelf,#brb,#run,#keys){opacity:0!important;pointer-events:none!important;position:fixed!important;left:0;top:0}
 .colgado #next-stop{opacity:0!important}
-.colgado #prompt,.colgado #toasts,.colgado .gauge.fdots,.colgado .gauge.flame{opacity:0!important}
+.colgado #prompt,.colgado #toasts,.colgado .gauge.fdots{opacity:0!important}
 .colgado #world .bub .in{opacity:0!important;animation:none!important}
 .colgado #world .bub.side .in{width:calc(99px*var(--hk,1))!important;height:calc(68px*var(--hk,1))!important;padding:0!important;overflow:hidden}
 .colgado #world .bub.side .in .order-note{width:100%!important;height:100%!important;min-width:0!important;max-width:none!important}

@@ -2,6 +2,7 @@
 import {sparrow,butterfly} from './wildlife.js';
 import { scene } from './gfx.js';
 import { hazGato } from './gato.js';
+import { acurruca } from './vivos.js';
 
 const flies = [], birds = []; export const cat = { x: -13.9, z: 7.0, g: null, t: 0, purr: 0 };
 const SPOTS = [[-12.5, 4.6], [-6, 5.2], [2.5, 5.6], [8, 4.4], [-3, 8.2], [6.5, 9], [-15, 8.5], [13.5, 4.5], [-9, 2.4], [10.5, 1.2]];
@@ -57,8 +58,9 @@ export function updateLife(dt, t, pan, o = {}) {
       else { b.st = 'ground'; p.y = 0; b.g.rotation.x = 0; b.t = 1; }
     }
   }
-  const C = cat.C; cat.g.visible = !hide || !!cat.ocupado; cat.t += dt; cat.purr = Math.max(0, cat.purr - dt);
+  const C = cat.C; cat.dentro = !!o.cobijo && !o.away && !cat.ocupado; cat.g.visible = !hide || !!cat.ocupado || cat.dentro; cat.t += dt; cat.purr = Math.max(0, cat.purr - dt);
   if (cat.ocupado) { cat.x = cat.g.position.x; cat.z = cat.g.position.z; C.paso(dt); return; }
+  if (cat.dentro) return acurruca(dt, C, cat.g, pan);
   // Acompaña por el paseo a saltitos y se tumba en la plaza sin entrar en el obrador.
   const tx=o.follow?Math.max(-15,Math.min(15,pan.x-.64)):-13.9;
   const tz=o.follow?Math.max(3,Math.min(7.7,pan.z+.85)):7;

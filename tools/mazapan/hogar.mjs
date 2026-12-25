@@ -115,7 +115,7 @@ function cuchillopanero(){
 
 export const PIEZAS={
   casacorte:()=>cascara(HOGAZA),casatapa:()=>tapa(HOGAZA),fondacorte:()=>cascara(CHAPATA),fondatapa:()=>tapa(CHAPATA),
-  soletilla,petit,jengibre,aroventana,cortina,mendrugo:mendrugo(1),mendrugo2:mendrugo(5),cuchillopanero,
+  soletilla,petitmesa:petit,jengibre,aroventana,cortina,mendrugo:mendrugo(1),mendrugo2:mendrugo(5),cuchillopanero,
   ...MUEBLES,
 };
 export const EXTRA={casa:HOGAZA,fonda:CHAPATA};

@@ -55,9 +55,10 @@ export function anochece(g) {
     const L = chi.distanceTo(b); vuelan.add({ o, a: chi.clone(), b, quien: id, t: 0, d: .62 + L * .016, h: 3.2 + L * .10, r: (i % 2 ? 1 : -1) * (3 + i % 3) }); burst('steam', chi.x, chi.y + .7, chi.z, 3, { spread: .5, tam: 1.3 }); if (i % 2 === 0) sfx('pop', { g: .35, pitch: .9 + (i % 5) * .08 });
   };
   const T = rueda(function* (T) {
+    if (g.desde) T.hora = g.desde;
     T.paso = (dt) => {
       if (T.prisa) dt *= 7;
-      const meta = lista.length ? 18.55 + 1.75 * (caen / lista.length) ** 1.6 : 20.3; hora = min(meta, hora + dt * 1.1); if (T.hora != null) T.hora = hora;
+      const meta = lista.length ? 18.55 + 1.75 * (caen / lista.length) ** 1.6 : 20.3; hora = min(meta, hora + dt * 1.1); if (T.hora != null && num) T.hora = hora;
       for (const p of vuelan) { p.t = min(1, p.t + dt / p.d); const u = p.t; p.o.position.lerpVectors(p.a, p.b, u); p.o.position.y += 4 * p.h * u * (1 - u); p.o.rotation.set(sin(u * p.r) * .5, u * p.r, cos(u * p.r) * .35); if ((p.v = (p.v || 0) + dt) > .09) { p.v = 0; burst('steam', p.o.position.x, p.o.position.y, p.o.position.z, 1, { spread: .15, tam: 1.1 }); } p.o.scale.setScalar(max(.01, 3.9 * min(1, u * 5) * (u > .93 ? 1 - (u - .93) * 9 : 1))); if (u >= 1) { vuelan.delete(p); releaseSprinkles(p.o); p.o.removeFromParent(); cae(p); } }
       for (const ch of gente.values()) updateChar(ch, min(dt, .05));
     };
@@ -71,9 +72,10 @@ export function anochece(g) {
       yield .25; for (let i = 0; i < lista.length; i++) { lanza(lista[i], i); yield max(.085, .27 - i * .016); }
       yield () => !vuelan.size;
       while (hora < 20.25 && !T.prisa) yield .05; hora = T.hora = 20.3; ponCalor(m1); if (total && !reduced()) { onda(0, 3, 1); sfx('heart', { g: .7 }); }
+      if (g.gran && total) { g.gran([...gente.values()]); yield 1.5; }
       yield total ? 1.0 : 1.4;
     } finally { for (const p of vuelan) { releaseSprinkles(p.o); p.o.removeFromParent(); } vuelan.clear(); ponCalor(m1); }
-    T.prisa = false; T.saltable = false; num.sale(); g.al(); T.hora = 20.3; if (!ap) T.plano({ x: 0, y: -7.6, z: .4, zoom: 1.9, pitch: .02 }); T.paso = (dt) => { for (const ch of gente.values()) updateChar(ch, dt); };
+    T.prisa = false; T.saltable = false; num.sale(); g.al(); T.hora = 20.3; if (!ap) T.plano({ x: 0, y: -5.2, z: .4, zoom: 1.74, pitch: .02 }); T.paso = (dt) => { for (const ch of gente.values()) updateChar(ch, dt); };
     yield () => listo;
   }, { nombre: 'anochece', prisa: true, fin() { num?.quita(); for (const ch of gente.values()) ch.root.removeFromParent(); gente.clear(); } });
   return { suelta() { listo = true; if (T.t >= 0) T.salta(true); } };

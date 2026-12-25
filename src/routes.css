@@ -17,14 +17,14 @@
 #hud #cal #air-day :is(b,small){max-width:245px;white-space:normal}
 #hud #cal .deliveries{font-size:15px;background:#fff2d6}
 #hud #cal .deliveries small{background-color:#69412e}
-#hud #cal .deliveries .desk-art{width:32px;height:32px}
+
 #hud #rep{width:54px;min-width:0;padding:0;align-self:flex-end;border:none;position:relative;background:none;box-shadow:none;overflow:visible}
 #hud #rep .rank{display:none;pointer-events:none;position:absolute;top:2px;right:60px;background:#fff1cd var(--grain);padding:8px 12px;width:203px;border-radius:14px;box-shadow:var(--edge-shadow)}
 #hud #shelf button.sh{animation:none;transform:none;border:none;cursor:pointer;pointer-events:auto;font-family:var(--font);color:var(--ink)}
 #hud #shelf button.sh:hover{background-color:#ffedbb}
 #hud #shelf button.sh img{transition:transform .19s}
 #hud #shelf button.sh:hover img{transform:rotate(-8deg) scale(1.09)}
-#hud #tools button .desk-art{width:40px;height:40px;filter:drop-shadow(0 2px #be743435)}
+
 #hud #tools button kbd,#hud #tools #btn-lib:after,#hud #fair-total[hidden]{display:none}
 #hud #tools button span{font-size:14px;line-height:1.1}
 #hud #tools button{touch-action:manipulation}
@@ -44,150 +44,14 @@
 
 /* Papel del almanaque y margen ilustrado */
 #modal .sheet.agenda{width:min(810px,100vw - 22px);background:#fff5da var(--grain)}
-.village-head{position:relative;flex:none;isolation:isolate;overflow:hidden;padding:22px 24px 18px;background:linear-gradient(90deg,#ffdfa5,#fff0c8 48%);border-bottom:3px solid #d59857;line-height:1}
-.village-head .county{width:57%;height:100%;position:absolute;right:0;bottom:-1px;z-index:-1}
-.village-head h2{color:#5d2f23;font:900 34px/1.1 var(--font);margin:3px 0 0;text-align:left}
-.village-head small{color:#9e3f24;font:850 13px/1.1 var(--font);text-transform:uppercase;letter-spacing:1px}
-.agenda .agenda-body{grid-template-columns:minmax(0,1.88fr) minmax(0,1fr);padding:19px 22px 21px;gap:24px;touch-action:pan-y}
-.agenda-body>section,.agenda-body>aside{min-width:0}
-.agenda .job{font-family:var(--font);border-radius:13px;padding:8px 12px;gap:12px}
-.agenda .job+.job{margin-top:9px}
-.agenda .job>.desk-art,.agenda .job>img{width:46px;height:46px;object-fit:contain;flex:none}
-.agenda .job strong{font-size:15px;color:#22645d}
-.agenda .job i{vertical-align:-1px}
-.agenda .job b{line-height:1.1}
-.agenda .job small{line-height:1.2;margin-top:3px}
-.agenda h3{margin:18px 0 8px;font-size:19px}
-.agenda h3:first-child{margin-top:0}
-.agenda .thread-job:not(.archive){background:#ffdfaa var(--grain);box-shadow:0 4px #b66b40;border:2px solid #d38453;outline:1.5px dashed #bb603a88;outline-offset:-6px;padding:14px 16px;gap:12px;position:relative}
-.agenda .thread-job:not(.archive):hover{background-color:#ffebbb}
-.agenda .guest-cut{display:grid;place-items:center;flex:none;width:84px;height:84px;border-radius:50%;background:#79b9ac;box-shadow:0 3px #b97437;border:4px solid #fff4d6;transform:rotate(-5deg)}
-.agenda .guest-cut img{width:94px;height:94px;margin:-10px;transition:transform .23s}
-.agenda .thread-job:hover .guest-cut img{transform:rotate(5deg) translateY(-4px)}
-.agenda .thread-job .visit-copy{min-width:0}
-.agenda .visit-copy small{color:#894019;font-size:13px;font-weight:800;margin:0}
-.agenda .visit-copy b{font-size:25px;margin-block:1px}
-.agenda .visit-copy>span{display:flex;align-items:center;font-size:15px;line-height:1.1;gap:4px}
-.agenda .visit-copy img{width:32px;height:32px}
-.agenda .thread-job:not(.archive) strong{background:#236763;color:#fff4d8;border-radius:11px;padding:7px 10px;box-shadow:0 3px #13433d;line-height:1.2}
-.agenda .day-ledger{position:relative;border-radius:9px;background:#ffedbd var(--grain);border:1px solid #ebc78a;margin-top:4px;padding-top:18px}
-.agenda .day-ledger:before{content:'';position:absolute;top:-9px;left:calc(50% - 32px);width:64px;height:15px;transform:rotate(-4deg);background:repeating-linear-gradient(45deg,#d66545bb 0 7px,#fbab76aa 7px 14px)}
-.agenda .day-ledger>div{padding-block:7px}
-.agenda .in-stock:focus{outline:3px solid #458c7e;border-radius:8px}
-.agenda .special-today img{width:54px;height:54px}
-.agenda .special-today{font-size:14px}
-.agenda .job:focus-visible{outline:3px solid #307f77;outline-offset:2px}
-.agenda .job:active{translate:0 2px}
 
-#modal .agenda .village-head{border-radius:20px 20px 0 0;text-align:left}
-#modal .table-story .folio-head{background:#ffdfaa var(--grain);border-radius:20px 20px 0 0;text-align:left;gap:14px}
-.table-story .folio-head>.desk-art{width:63px;height:63px;flex:none;filter:drop-shadow(0 3px #a46c364d)}
-.guest-slip{border-radius:17px;background:#fffdf0 var(--grain);border:1.5px solid #deb884;box-shadow:0 3px #dca35f;padding:14px 16px 16px;margin-bottom:16px}
-.guest-slip .speech-note{display:flex;align-items:center;gap:15px}
-.speech-note>img{width:102px;height:102px;filter:drop-shadow(0 3px #d4a97277);object-fit:contain;flex:none}
-.speech-note>div{flex:1;background:#e1f1d8 var(--grain);color:#284f44;border-radius:20px;position:relative;padding:11px 16px;box-shadow:0 3px #aac08d}
-.speech-note>div:before{content:'';position:absolute;left:-12px;top:50%;border:8px solid transparent;border-right:12px solid #e1f1d8;border-left:none}
-.speech-note b{font:850 21px/1 var(--font);margin-right:9px}
-.speech-note span{display:inline-block;font:750 14px/1.2 var(--font)}
-.speech-note q{display:block;font:550 21px/1.22 var(--hand);margin-top:5px;quotes:none}
-.guest-slip p{font-size:19px;color:#78402a;padding:3px 4px}
-.slip-order,.pinned{display:flex;align-items:center;gap:12px;margin-top:12px;border-top:2px dashed #dba767;padding:12px 0 0}
-.slip-order img,.pinned .desk-art{width:67px;height:60px;object-fit:contain;flex:none}
-.slip-order b,.pinned b{font-size:18px;line-height:1.13}
-.slip-order small,.pinned small{font-size:14px;font-weight:750;color:#934524}
-.slip-order .btn,.pinned .btn,.slip-order .preparing{margin-left:auto;flex:none}
-.slip-order .preparing{font-size:14px;color:#27665e;max-width:38%}
-.guest-slip .pinned{padding:10px 12px;color:#295748;background:#e6f0cd;border:1px solid #b1c885;border-radius:12px}
-.pinned .desk-art{width:43px;height:44px}
-.pinned small{color:#626229}
-.pinned .btn.sm{font-size:15px}
-.guest-slip .serve-now{margin:12px 0 3px;width:100%}
-.table-story summary{font:800 16px/1.32 var(--font);cursor:pointer;padding:5px 0;color:#7a3a22}
-.other-loaves{margin-top:12px;border-top:1px dashed #dbac78;padding-top:8px}
-.table-story .cloth{padding:8px 13px}
-.table-story .cloth[open]{padding-bottom:15px}
-.table-story .cloth summary{color:#693523}
-.table-story .cloth:not([open]){background:repeating-linear-gradient(45deg,#e9927533 0 8px,transparent 8px 16px) right/13% 100% no-repeat,#ffedc5}
-.table-story .cloth summary:hover,.table-story .other-loaves summary:hover{color:#ab3927}
-@media(prefers-reduced-motion:no-preference){
- .pinned .desk-art{animation:clip-on .31s cubic-bezier(.15,1.42,.55,1)}
- @keyframes clip-on{from{transform:translateY(-13px) rotate(24deg) scale(1.2)}}
-}
-@media(max-width:720px),(max-height:510px){
- #modal .agenda .village-head,#modal .table-story .folio-head{border-radius:13px 13px 0 0}
- .village-head{padding:14px 13px}
- .village-head small{font-size:11px;letter-spacing:.35px}
- .village-head h2,#modal .agenda .village-head h2{font-size:25px;line-height:1.1;margin-top:1px}
- .agenda .agenda-body{padding:13px 11px 16px;gap:13px}
- .agenda .job{padding:7px;gap:8px}
- .agenda .job>.desk-art,.agenda .job>img{width:38px;height:38px}
- .agenda .job strong{font-size:13px}
- .agenda .job small{font-size:13px}
- .agenda .thread-job:not(.archive){padding:12px 11px;gap:9px}
- .agenda .guest-cut{width:60px;height:60px;border-width:3px}
- .agenda .guest-cut img{width:69px;height:69px}
- .agenda .visit-copy b{font-size:21px}
- .agenda .visit-copy>span{font-size:13px}
- .agenda .visit-copy img{height:25px;width:25px}
- .agenda .thread-job:not(.archive) strong{padding:6px 8px;font-size:13px}
- .agenda .day-ledger{padding:11px 13px;margin:6px 0 12px}
- .agenda h3{margin:14px 0 7px;font-size:17px}
- .agenda .day-ledger>div{padding-block:4px}
- .agenda .day-ledger b{font-size:15px}
- .agenda .special-today img{width:42px;height:42px}
- .table-story .folio-head>.desk-art{width:40px;height:40px}
- #modal .table-story .folio-head{gap:8px}
- #modal .table-story .table-scroll{padding:13px 11px 4px}
- .guest-slip{padding:11px 10px 14px}
- .guest-slip .speech-note{gap:11px}
- .speech-note>img{width:76px;height:76px}
- .speech-note>div{padding:10px 12px}
- .speech-note b{font-size:19px}
- .speech-note q{font-size:18px}
- .guest-slip p{font-size:17px}
- .slip-order,.pinned{gap:7px;flex-wrap:wrap}
- .slip-order>div,.pinned>div{flex:1;min-width:110px}
- .slip-order img{width:45px;height:46px}
- .slip-order b,.pinned b{font-size:16px}
- #modal .table-story .pinned .btn.sm{font-size:14px;padding:8px;min-height:37px}
- .table-story summary{font-size:15px}
-}
-@media(max-width:620px){
- .village-head .county{width:51%}
- .agenda .agenda-body aside{margin-top:20px}
- .agenda .day-ledger{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}
- .agenda .day-ledger h3,.agenda .day-ledger .special-today{grid-column:1/-1}
- .agenda .day-ledger>div:not(.special-today){display:block;font-size:13px;padding:7px 0 0}
- .agenda .special-today{padding-bottom:0}
-}
-@media(max-width:375px){
- #modal .agenda footer button{font-size:14px;padding:8px 10px}
- .agenda .guest-cut{width:46px;height:46px}
- .agenda .guest-cut img{width:52px;height:52px}
- .agenda .visit-copy img{display:none}
- .agenda .visit-copy small{font-size:12px}
- .agenda .thread-job:not(.archive) strong{padding:5px;font-size:12px}
- .agenda .job strong i{display:none}
-}
 @media(max-height:500px){
- .village-head{padding:7px 12px}
- .village-head .county{width:45%}
- #modal .agenda .village-head h2{font-size:21px}
- #modal :is(.agenda,.table-story) footer{padding:5px 10px 9px}
- #modal .table-story .folio-head{padding-block:6px}
- .agenda .agenda-body{padding-block:10px}
- .guest-slip .speech-note>img{height:58px;width:58px}
- .speech-note>div{padding:6px 10px}
- .speech-note q{margin-top:2px}
- .slip-order{margin-top:7px;padding-top:6px}
+
+ #modal .agenda footer{padding:5px 10px 9px}
+
 }
 
 /* El contador de una cesta permite inspeccionar y separar piezas, también desde la agenda. */
-.agenda .in-stock{cursor:pointer;background:transparent;font:750 16px/1.1 var(--font);color:inherit;text-align:left;width:100%;border:0;border-top:1px dashed #aa734d66;padding-inline:4px}
-.agenda .in-stock:hover{background:#ffdfaa;border-radius:8px}
-
-#modal .table-story .speech-note b{display:inline-flex;align-items:center;gap:8px}
-#modal .table-story .speech-note b:after{content:'';background:#79a581;width:5px;height:5px;border-radius:50%}
 
 .bub.side.at-edge .in:after{left:auto;right:calc(100% - 5px);rotate:180deg}
 .bub.side.kept .order-note{--cream:#e1f3ce;border-color:#fff9d6}
@@ -196,7 +60,6 @@
  .bub.side.kept .desire:after{right:-2px;bottom:0;width:14px;height:14px;font-size:12px}
 }
 
-.table-story .table-scroll{padding-bottom:14px}
 #hud #cal .deliveries.ready,#hud #cal .deliveries.out{color:#235448;background:#e4f2c9;border-color:#94bd76}
 #hud #cal .deliveries.late{color:#862c23;background:#ffe4c5;border-color:#dd6845}
 #hud #cal .deliveries.ready:after,#hud #cal .deliveries.late:after{content:'✓';position:absolute;top:-7px;right:-6px;padding:3px 4px;background:#22675c;color:white;border:2px solid #fff3d4;border-radius:12px;font-size:13px;line-height:1}

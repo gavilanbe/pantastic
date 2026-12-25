@@ -6,6 +6,7 @@ import { telon } from './telon.js';
 import { escribeDedo, dibuja } from './dedo.js';
 import { W } from './world.js';
 import { sfx, note } from './audio.js';
+import { sinDelantal } from './rito.js';
 
 const { sin, cos, abs, min, max, PI, exp, random, floor } = Math;
 // La tabla de la mesa: su centro, su medida y a qué altura está la harina.
@@ -55,7 +56,7 @@ export function alba(o) {
   const L = { ...V0, curva: .0092, luz: [2.4, 4.6, -8.6], luzK: .40 }, dedo = new THREE.Vector3(), alza = new Spring(.1, 200, 18); const R0 = o.vel || 1; let va = V0, k = 3 * R0, mirar = 0, lista = false, tx = CW / 2, ty = 40, aire = 1, echando = 0, sop = 0;
   const acaba = () => { if (lista) return; lista = true; cam.libre = null; oye.remove(); W.trasera.visible = W.corteza.eje.visible = true; ro.visible = true; H.o.removeFromParent(); Object.assign(P, { ...antes, yawTo: antes.yaw, peana: 0, sinManias: antes.sin, goma: 0, manosA: null, guion: null, mirada: null, speed: 0, teleporta: true }); P.harina = .22; for (const c of o.miran || []) c.lookAt = null; o.fin?.(); };
   const oye = document.createElement('p'); oye.className = 'so-lee'; oye.setAttribute('role', 'status'); document.body.append(oye); setTimeout(() => oye.textContent = `Día ${o.dia}. ${o.titulo}`, 60);
-  harina(); echa(o.dia); scene.add(H.o); W.trasera.visible = W.corteza.eje.visible = false; cam.libre = L; ro.visible = false;
+  sinDelantal(P, true); harina(); echa(o.dia); scene.add(H.o); W.trasera.visible = W.corteza.eje.visible = false; cam.libre = L; ro.visible = false;
   Object.assign(P, { goto: null, action: null, x: CX, z: PZ, yaw: PI, yawTo: PI, peana: PEANA, sinManias: true, goma: .72, speed: 0, manosA: M, teleporta: true });
   P.guion = (p, ch, dt) => { p.lx += .11 * (1 - mirar) + .16 * sop; p.kx += .15 * (1 - mirar) - .10 * mirar; p.kz += .05 * sin(P.t0 * 2) * (1 - mirar); p.cy += -.10 * (tx / CW - .5) * (1 - mirar); p.puf += sop * .5; };
   const R = rueda(function* (T) {

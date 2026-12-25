@@ -42,7 +42,7 @@ function compose(tx,s){
   return glyphs;
 }
 
-export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onChar,onLine,byPost}={}){
+export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onChar,onLine,byPost,antes}={}){
   lines=lines.map(ui.t);
   const box=document.getElementById('dialog');
   const get=sel=>box.querySelector(sel);
@@ -69,7 +69,7 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
   box.classList.remove('hide');
   document.body.classList.add('in-talk');
   ui.dialogOpen=true;
-  let i=0,n=0,glyphs,clock,blink,rest,done=false,ex;
+  let i=0,n=0,glyphs,clock,blink,rest,done=false,ex,pend=null;
   // El dibujo lo pone la masa; aquí queda el texto para quien lo oye leer.
   const masa=capa.charla;masa?.abre({nombre:name,id:speaker,ch:ui.hablante,carta:byPost||!ui.hablante,corazones:byPost?null:friendship,max:HEART_AT.length-1});
   const dots=get('.dots');
@@ -97,9 +97,9 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
   function tick(){
     const glyph=glyphs[n++];
     glyph?.style.removeProperty('opacity');
-    if(glyph)onChar?.(n);
-    masa?.letra(n);
     const ch=glyph?.textContent;
+    if(glyph)onChar?.(n,/[.!?…,;:]/.test(ch));
+    masa?.letra(n);
     const pause=ch&&/[.!?…]/.test(ch)?145:ch&&/[,;:]/.test(ch)?75:0;
     if(pause)pose(rest);
     else if(n%4===1)pose(n%8===1?'talk':'idle');
@@ -127,6 +127,8 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
     n=0;done=false;rest=mood(lines[i]);
     reaction(lines[i].includes('¿')?'question':rest);
     glyphs=compose(tx,lines[i]);
+    // Mientras se saludan no hay letra: empieza cuando acaban, o en cuanto se toca.
+    if(antes&&!review){antes=false;box.classList.add('saludo');action.textContent='Seguir';pend=()=>line();ui.dlgEmpieza=arranca;clock=setTimeout(arranca,3200);return;}
     masa?.linea({html:lines[i].split(/(\s+)/).map(w=>{const k=w.toLowerCase().replace(/[^\p{L}\d:]/gu,'');return k&&(keywords.has(k)||/^\d/.test(k))?'<b>'+w+'</b>':w;}).join(''),animo:lines[i].includes('¿')&&rest!=='sad'&&rest!=='wow'?'question':rest,i,n:lines.length,total:glyphs.length});
     tx.scrollTop=0;back.disabled=i===0;
     if(lines.length>1)[...dots.children].forEach((el,j)=>el.classList.toggle('current',j===i));
@@ -134,12 +136,14 @@ export function conversation(ui,name,lines,{speaker,friendship,face,onDone,onCha
     box.classList.add('speaking');action.textContent='Ver frase';onLine?.(i,rest);
     tick();
   }
+  function arranca(){const f=pend;if(!f)return;pend=ui.dlgEmpieza=null;clearTimeout(clock);box.classList.remove('saludo');f();}
   function next(){
+    if(pend)return arranca();
     if(!done)return reveal();
     if(++i<lines.length)return line();
     clearTimeout(clock);clearTimeout(blink);
     box.classList.add('hide');document.body.classList.remove('in-talk');
-    ui.dialogOpen=false;box.onclick=null;ui.dlgNext=ui.dlgBack=null;mark?.remove();ui.reaction=null;
+    ui.dialogOpen=false;box.onclick=null;ui.dlgNext=ui.dlgBack=ui.dlgEmpieza=null;mark?.remove();ui.reaction=null;
     masa?.fin();ui.hablante=null;
     box.replaceChildren();onDone?.();
   }

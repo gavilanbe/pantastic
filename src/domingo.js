@@ -1,6 +1,6 @@
 // Los domingos sale el correo. Zarza cuelga la saca en el buzón, se elige un
 // pan, se envuelve en papel con cordel y se echa para que le llegue a Hogaza.
-import { THREE, scene, cam, clamp, lerp, burst, toScreen, Spring, canvasTex, mat } from './gfx.js';
+import { THREE, scene, cam, camera, clamp, lerp, burst, toScreen, Spring, canvasTex, mat } from './gfx.js';
 import { W } from './world.js';
 import { pieza } from './pueblo.js';
 import { makeBread, releaseSprinkles } from './breads.js';
@@ -12,6 +12,9 @@ import { asas, sinAsas, suave, alta, v3, ocupa } from './oficio.js';
 import { PROPIAS } from './data.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { K } from './anima.js';
+import { acude, brinca } from './porte.js';
+import { mira as mirar, trasLaMano } from './cuerpo.js';
 
 const { sin, cos, min, max, PI, exp, abs, sqrt, hypot, random } = Math;
 
@@ -94,48 +97,81 @@ function pliego(ax, az, h, firma) {
  * se envuelve manteniendo y se echa a la saca.
  */
 export function mandaPan(o) {
-  const P = o.pan, firma = o.S.firma?.length ? o.S.firma : FACIL, al = alta(), g = new THREE.Group(), q = S0, antes = { x: P.x, z: P.z, yaw: P.yaw }, cu = ocupa({ guion: (p) => { p.lx += .10; p.kx += .12 + mira * .12; p.lz += lado * .02; } }); g.position.set(CAJA[0], TAPA, CAJA[2]); g.rotation.y = GIRO; scene.add(g);
-  const A = al ? { x: 7.80, y: 2.32, z: 5.0, mx: 7.72, my: 1.10, mz: 1.66, ancho: .74, alto: 1.28 } : { x: 7.98, y: 2.12, z: 4.7, mx: 7.80, my: 1.00, mz: 1.62, ancho: 1.42, alto: .80 }, B = al ? { x: 8.25, y: 1.90, z: 5.3, mx: 7.95, my: 1.02, mz: 1.66, ancho: .84, alto: 1.46 } : { x: 8.6, y: 1.72, z: 4.9, mx: 7.92, my: .98, mz: 1.66, ancho: 1.36, alto: .765 };
-  let F = null, fase = 'elige', k = 0, i = 0, pan = null, plg = null, t = 0, mano = false, mira = 0, lado = 0, vb = 0, hecho = false, tf = 0, son = 0, suelo0 = 0, cam01 = 0, H = cu.H, meta = 0; const sq = new Spring(1, 170, 10), giro = new Spring(0, 90, 10), lz = new Spring(0, 190, 10), pal = [v3(), v3()], tmp = v3();
+  const P = o.pan, firma = o.S.firma?.length ? o.S.firma : FACIL, al = alta(), g = new THREE.Group(), q = S0, antes = { x: P.x, z: P.z, yaw: P.yaw }, cu = ocupa({ guion: cuerpo }); g.position.set(CAJA[0], TAPA, CAJA[2]); g.rotation.y = GIRO; scene.add(g);
+  const A = al ? { x: 7.80, y: 2.32, z: 5.0, mx: 7.72, my: 1.10, mz: 1.66, ancho: .74, alto: 1.28 } : { x: 7.98, y: 2.12, z: 4.7, mx: 7.80, my: 1.00, mz: 1.62, ancho: 1.42, alto: .80 }, B = al ? { x: 8.25, y: 1.90, z: 5.3, mx: 7.95, my: 1.02, mz: 1.66, ancho: .84, alto: 1.46 } : { x: 8.6, y: 1.72, z: 4.9, mx: 7.92, my: 1.05, mz: 1.66, ancho: 1.40, alto: .79 };
+  let F = null, fase = 'coge', k = 0, i = 0, pan = null, plg = null, t = 0, mano = false, mira = 0, lado = 0, vb = 0, hecho = false, tf = 0, son = 0, suelo0 = 0, cam01 = 0, H = cu.H, meta = 0; const sq = new Spring(1, 170, 10), giro = new Spring(0, 90, 10), lz = new Spring(0, 190, 10), pal = [v3(), v3()], tmp = v3(), aqui = v3(), parte = v3(), tira = new Spring(0, 150, 9), corre = new Spring(0, 130, 13), va = new Spring(0, 60, 9); let quiere = false, sale = null, ya0 = false, frena = 0, ojo = 0;
+  // ---- el cuerpo ----
+  const TRAS = [CAJA[0], CAJA[2] - .66], SALTO = .46;
+  function cuerpo(p, ch, dt) {
+    if (fase === 'coge') return;
+    if (fase === 'salta') {
+      // De un brinco al otro lado del cajón, con las piernas recogidas y media vuelta en el aire.
+      const u = tf / SALTO, a = K(u, 0, 0, .10, 1, .62, 1, .92, 0), i = 1; p.sq += K(u, 0, -.16, .10, .12, .5, 0); p.p0 += 1.15 * a; p.p1 += 1.15 * a; p.r0 += 1.5 * a; p.r1 += 1.5 * a; p.lx += .30 * a; p.kx -= .16 * a; p.lz += .22 * a; p.o0 += .5 * a; p.o1 += .5 * a; return;
+    }
+    const c = aqui.addVectors(H[0], H[1]).multiplyScalar(.5), f = fase === 'envuelve' ? .42 : fase === 'ata' ? .30 : .22; if (fase !== 'ya' && !(fase === 'vuela' && sale)) trasLaMano(p, ch, c, dt, f);
+    p.kx += .02 + mira * .06; p.y += .02; p.lz -= lado * .10; p.kz += lado * .08; p.cy += vuelco * .12; p.lx -= .20 * tira.v; p.kx -= .16 * tira.v; p.o0 += .16 * abs(tira.v); p.o1 += .16 * abs(tira.v); p.lz -= .20 * corre.v; p.kz -= .16 * corre.v;
+    if (fase === 'listo') { const b = K(tf, .30, 0, .55, 1, 1.35, 1, 1.75, 0), m = K(tf, .3, 0, .6, 1); p.kz += (.24 + .05 * sin(tf * 3.2)) * b; p.kx += .04 * b; p.y += .035 * m; p.lx -= .06 * m; p.lz += .05 * sin(t * 1.9) * m; p.o0 += .10 * b; p.o1 += .10 * b; }
+    if (fase === 'vuela') { const e = K(tf, 0, 0, .20, 1, .30, 0), s = K(tf, .20, 0, .36, 1, .74, .8, 1, .6); p.ly -= .42 * e; p.ry += .20 * s; p.lx += .10 * e + .14 * s; p.lz -= .16 * s; p.cr += .09 * e; p.y += .05 * s; p.v0 -= .55 * s; p.v1 -= .55 * s; p.kx -= .10 * s; }
+  }
+  let vuelco = 0;
+  const manosAl = (x, y, z, dt, w = 20) => { for (const j of [0, 1]) { tmp.set((j ? 1 : -1) * x, y, z).applyMatrix4(g.matrixWorld); H[j].lerp(tmp, 1 - exp(-dt * w)); } };
   function pon(d = 0) {
     if (pan) { releaseSprinkles?.(pan); pan.removeFromParent(); } plg?.quita(); const id = o.panes[i]; pan = new THREE.Group(); const m = makeBread(id); pan.add(m); m.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(m), s = c.getSize(tmp), e = min(1.22, .60 / max(s.x, .001), .44 / max(s.z, .001)), h = s.y * e; m.scale.multiplyScalar(e); const ce = c.getCenter(v3()).multiplyScalar(e); m.position.set(-ce.x, -c.min.y * e + .008, -ce.z); pan.traverse(x => { x.frustumCulled = false; });
-    plg = pliego(s.x * e / 2 + .030, s.z * e / 2 + .030, h, firma); plg.pon(0); g.add(pan, plg.g); sq.v = .55; sq.t = 1; sq.kick(4); giro.v = d * .8; giro.t = 0; if (d) { sfx('pop', { pitch: .95 + random() * .2 }); burst('flour', CAJA[0], TAPA + .08, CAJA[2], 6, { tam: .16, spread: .4 }); }
+    plg = pliego(s.x * e / 2 + .030, s.z * e / 2 + .030, h, firma); plg.pon(0); g.add(pan, plg.g); sq.v = .55; sq.t = 1; sq.kick(4); giro.v = d * .8; giro.t = 0; corre.v = d * .34; corre.kick(-d * 1.2); if (d) { sfx('pop', { pitch: .95 + random() * .2 }); burst('flour', CAJA[0], TAPA + .08, CAJA[2], 6, { tam: .16, spread: .4 }); }
   }
-  const otro = (d) => { if (fase !== 'elige' || o.panes.length < 2) return; i = (i + d + o.panes.length) % o.panes.length; pon(d); P.act('nod'); };
+  const otro = (d) => { if (fase !== 'elige' && fase !== 'coge' && fase !== 'salta' || o.panes.length < 2) return; i = (i + d + o.panes.length) % o.panes.length; pon(d); };
   // Manteniendo se envuelve seguido; a toques, un pliegue por toque.
   const agarra = () => { mano = true; meta = min(1, max(k, meta) + .17); };
-  const elige = () => { if (fase !== 'elige') return; fase = 'envuelve'; sfx('page'); P.say('talk', .8); asas([{ tx: 'Mantén y envuelve', te: 'E', fn() {}, baja: agarra, sube: () => { mano = false; } }], 'Mantén E para envolver el pan'); };
-  const echa = () => { if (fase !== 'listo') return; fase = 'vuela'; tf = 0; sinAsas(); sfx('whoosh'); P.manosA = null; P.act('toss'); P.yawTo = .75; };
+  const elige = () => { if (fase === 'coge' || fase === 'salta') { quiere = true; return; } if (fase !== 'elige') return; fase = 'envuelve'; meta = .17; P.say('focused', 2.4); sfx('page'); asas([{ tx: 'Mantén y envuelve', te: 'E', fn() {}, baja: agarra, sube: () => { mano = false; } }], 'Mantén E para envolver el pan'); };
+  const echa = () => { if (fase !== 'listo') return; fase = 'vuela'; tf = 0; sale = null; sinAsas(); parte.copy(g.position); P.yawTo = .42; P.say('focused', .5); };
   ponte({
-    nombre: 'saca', limpio: true, suelto: true, vivo: false, vista: { ...A, curva: .0092, cerrado: true, luz: [3, 4.6, 7.5], luzK: .24, sube: 0 }, entra: .55,
+    nombre: 'saca', limpio: true, suelto: true, vivo: false, vista: { ...A, curva: .0092, cerrado: true, luz: [A.mx + 3, 5.6, A.mz + 7.5], luzA: [A.mx, 1, A.mz], luzK: .24, sube: 0 }, entra: .55,
     empieza(f) {
-      F = f; F.vista.mezcla = 0; Object.assign(P, { x: CAJA[0], z: CAJA[2] - .66, yaw: 0, yawTo: 0, speed: 0 }); P.teleporta = true; P.goma = .75; cu.coge(); pon(); sfx('whoosh', { v: .4 });
+      F = f; F.vista.mezcla = 0; P.teleporta = false; P.goma = .75; pon(); sfx('whoosh', { v: .4 });
       asas(o.panes.length > 1 ? [{ tx: 'Este', te: 'E', fn: elige }, { tx: 'Otro', te: 'Q', claro: 1, fn: () => otro(1) }] : [{ tx: 'Este', te: 'E', fn: elige }], 'Elige el pan que le vas a mandar a Hogaza');
     },
-    pulsa(F) { if (fase === 'elige') { if (F.dedo != null && F.px < innerWidth * .28) return otro(-1); if (F.dedo != null && F.px > innerWidth * .72) return otro(1); return F.t > .35 ? elige() : 0; } if (fase === 'listo') return echa(); if (fase === 'envuelve') agarra(); },
+    pulsa(F) { if (fase === 'ya') return tf > .5 ? F.deja() : 0; if (fase === 'elige' || fase === 'coge' || fase === 'salta') { if (F.dedo != null && F.px < innerWidth * .28) return otro(-1); if (F.dedo != null && F.px > innerWidth * .72) return otro(1); return F.t > .35 ? elige() : 0; } if (fase === 'listo') return echa(); if (fase === 'envuelve') agarra(); },
     suelta() { mano = false; },
-    tecla(F, c) { if (fase === 'elige' && (c === 'a' || c === 'arrowleft')) { otro(-1); return true; } if (fase === 'elige' && (c === 'd' || c === 'arrowright')) { otro(1); return true; } return false; },
+    tecla(F, c) { const e = fase === 'elige' || fase === 'coge' || fase === 'salta'; if (e && (c === 'a' || c === 'arrowleft')) { otro(-1); return true; } if (e && (c === 'd' || c === 'arrowright')) { otro(1); return true; } return false; },
     paso(F, dt) {
-      t += dt; tf += dt; for (const s of [sq, giro, lz]) s.step(min(dt, .03)); mira += ((fase === 'envuelve' ? 1 : .4) - mira) * (1 - exp(-dt * 5)); const y = g.rotation.y;
+      t += dt; tf += dt; for (const s of [sq, giro, lz, tira, corre]) s.step(min(dt, .03)); g.updateMatrixWorld(true); mira += ((fase === 'envuelve' ? 1 : .4) - mira) * (1 - exp(-dt * 5)); const y = g.rotation.y;
       cam01 += ((fase === 'listo' || fase === 'vuela' || fase === 'ya' ? 1 : 0) - cam01) * (1 - exp(-dt * 4.2)); for (const c in A) F.vista[c] = lerp(A[c], B[c], cam01);
-      if (pan) { pan.scale.set(2 - sq.v, sq.v, 2 - sq.v); pan.rotation.y = giro.v; }
+      if (pan) { pan.scale.set(2 - sq.v, sq.v, 2 - sq.v); pan.rotation.y = giro.v; pan.position.x = corre.v; }
+      if (fase === 'coge') {
+        // Un par de pasos hasta el cajón, y a por él.
+        P.lookAt = null; if (acude(P, clamp(P.x, CAJA[0] - .26, CAJA[0] + .30), CAJA[2] + .70, PI, dt, 13, 5) && abs(Math.atan2(sin(P.yaw - PI), cos(P.yaw - PI))) < .7 || tf > .55) { fase = 'salta'; tf = 0; ojo = P.x; frena = P.z; P.speed = 0; P.vx = P.vz = 0; P.pop?.(-3); sfx('step', { v: .8, pitch: 1.1 }); }
+      } else if (fase === 'salta') {
+        const u = min(1, tf / SALTO), e = clamp((u - .08) / .92, 0, 1); P.speed = 0; P.x = lerp(ojo, TRAS[0], e); P.z = lerp(frena, TRAS[1], e); P.peana = .86 * 4 * e * (1 - e); if (u > .22) P.yawTo = 0;
+        if (u >= 1) { fase = 'elige'; tf = 0; P.peana = 0; P.yawTo = 0; P.pop?.(5); sfx('step', { v: 1, pitch: .8 }); sfx('thud', { v: .35, pitch: 1.3 }); burst('dust', P.x, .1, P.z, 7, { tam: .8 }); q.x.kick(.5); sq.kick(-3); cu.coge(); for (const j of [0, 1]) H[j].set(P.x + (j ? .3 : -.3), .62, P.z + .2); P.say('happy', .9); if (quiere) elige(); }
+      }
       if (fase === 'envuelve') {
-        if (mano || k < meta) { const a = k; k = min(1, k + dt / 1.55); for (const c of [.05, .16, .56, .67]) if (a < c && k >= c) { sfx('page', { pitch: .9 + c * .5 }); note(Math.round(c * 8), .06); } } else k = max(0, k - dt * .10); plg.pon(k); pan.visible = k < .97; lado = sin(k * PI * 2);
+        if (mano || k < meta) { const a = k; k = min(1, k + dt / 1.55); for (const c of [.05, .16, .56, .67]) if (a < c && k >= c) { sfx('page', { pitch: .9 + c * .5 }); note(Math.round(c * 8), .06); } } else k = max(0, k - dt * .10); plg.pon(k); pan.visible = k < .97; lado = k < .5 ? sin(k * PI * 4) : 0; vuelco = k < .5 ? 0 : sin((k - .5) * PI * 4);
         // Una mano por pico: primero los lados, después el de delante y el de detrás.
         const par = k < .50 ? [2, 0] : [1, 3]; for (const j of [0, 1]) { const p = plg.picos[par[j]].punta; pal[j].set(p.x * .92, max(.05, p.y + .035), p.z * .92).applyMatrix4(g.matrixWorld); if (par[j] === 3) pal[j].z -= .02; H[1 - j].lerp(pal[j], 1 - exp(-dt * 16)); }
-        if (k >= 1) { fase = 'ata'; tf = 0; mano = false; sinAsas(); pan.visible = false; sfx('whoosh', { pitch: 1.4 }); }
+        if (k >= 1) { fase = 'ata'; tf = 0; mano = false; lado = vuelco = 0; sinAsas(); pan.visible = false; sfx('whoosh', { pitch: 1.4 }); }
       } else if (fase === 'ata') {
         const u = clamp(tf / .42, 0, 1); plg.ata(u); const a = u * PI * 2; for (const j of [0, 1]) { const s = j ? 1 : -1; tmp.set(s * (.10 + .20 * sin(u * PI)), plg.H + .05 + .06 * abs(sin(a)), .05 * cos(a)).applyMatrix4(g.matrixWorld); H[j ? 1 : 0].lerp(tmp, 1 - exp(-dt * 18)); }
-        if (tf > .46 && son < 1) { son = 1; lz.t = 1; lz.kick(7); sq.kick(-5); sfx('squish', { pitch: 1.35 }); sfx('pop', { pitch: 1.2 }); note(4, .12); P.say('happy', 1.4); burst('dust', CAJA[0], TAPA + .1, CAJA[2] + .1, 6, { tam: .14, spread: .4 }); }
+        if (tf > .46 && son < 1) { son = 1; tira.v = .3; tira.kick(9); lz.t = 1; lz.kick(7); sq.kick(-5); sfx('squish', { pitch: 1.35 }); sfx('pop', { pitch: 1.2 }); note(4, .12); P.say('happy', 1.4); burst('dust', CAJA[0], TAPA + .1, CAJA[2] + .1, 6, { tam: .14, spread: .4 }); }
         if (tf > .46) for (const j of [0, 1]) { const s = j ? 1 : -1, e = clamp((tf - .46) / .12, 0, 1) * (1 - clamp((tf - .62) / .25, 0, 1)); tmp.set(s * (.12 + .26 * e), plg.H + .05 + .10 * e, .04).applyMatrix4(g.matrixWorld); H[j ? 1 : 0].lerp(tmp, 1 - exp(-dt * 24)); }
         if (tf > .95) { fase = 'listo'; asas([{ tx: 'A la saca', te: 'E', fn: echa }], 'Echa el paquete a la saca'); }
+      } else if (fase === 'listo') {
+        // Lo levanta, lo aprieta contra el pecho y lo huele: es para alguien.
+        const b = suave(tf / .34), h = K(tf, .30, 0, .55, 1, 1.35, 1, 1.75, .35); g.position.set(lerp(CAJA[0], P.x, b), lerp(TAPA, .56 + .05 * h + .008 * sin(t * 2.1), b) + .10 * sin(b * PI), lerp(CAJA[2], P.z + .43 - .04 * h, b)); g.rotation.set(.46 * b, GIRO * (1 - b), .05 * sin(t * 1.9) * b, 'YXZ');
+        if (!ya0) { ya0 = true; sfx('pick', { v: .5 }); } if (tf > .42 && son < 1.5) { son = 1.5; P.say('huele', 1.1); sfx('squish', { v: .35, pitch: 1.2 }); }
       } else if (fase === 'vuela') {
-        if (tf < .10) return; const u = clamp((tf - .10) / .52, 0, 1), e = u; tmp.set(BOCA[0], BOCA[1] - .16, BOCA[2]); g.position.set(lerp(CAJA[0], tmp.x, e), lerp(TAPA, tmp.y, e) + sin(e * PI) * .62 - max(0, u - .82) * .9, lerp(CAJA[2], tmp.z, e)); const en = suave((u - .62) / .38); g.scale.set(1 - .66 * en, 1 + .25 * en, 1 - .66 * en); g.rotation.set(-.4 * sin(e * PI), GIRO + e * 1.2, -.9 * sin(e * PI));
-        if (u > .72 && son < 2) { son = 2; q.an.kick(6); q.al.kick(-3.4); } if (u >= 1) { fase = 'ya'; tf = 0; hecho = true; g.visible = false; q.an.t = 1.14; q.an.kick(5); q.al.kick(-4); q.x.kick(1.3); q.z.kick(-.8); q.gota.kick(5); q.m.map = q.t[1]; sfx('thud'); sfx('squish', { pitch: .7 }); note(0, .10); note(2, .10); burst('flour', BOCA[0], BOCA[1] - .05, BOCA[2], 10, { tam: .20, spread: .5 }); o.coge(o.panes[i]); P.act('clap'); P.say('happy', 2); }
-      } else if (fase === 'ya') { if (tf > 1.35) F.deja(); }
-      if (fase === 'elige' || fase === 'listo') for (const j of [0, 1]) { const s = j ? 1 : -1; tmp.set(s * (fase === 'elige' ? .40 : .30), .05 + (fase === 'listo' ? .05 : 0) + .006 * sin(t * 2.3 + j), -.04).applyMatrix4(g.matrixWorld); H[j ? 1 : 0].lerp(tmp, 1 - exp(-dt * 12)); }
+        if (!sale) {
+          // Atrás, atrás… y a la saca.
+          const a = suave(tf / .20), b = suave((tf - .20) / .15); g.position.set(parte.x + lerp(-.20 * a, .34, b), parte.y + lerp(-.05 * a, .17, b), parte.z + lerp(-.05 * a, .22, b)); acude(P, TRAS[0] + lerp(-.05 * a, .13, b), TRAS[1] + .03, .42, dt, 16, 2); P.speed = 0; g.rotation.set(lerp(.46, .05, b), lerp(-.45 * a, .35, b), lerp(.30 * a, -.2, b), 'YXZ'); g.updateMatrixWorld(true); manosAl(.24, .10, .02, dt, 60);
+          if (tf < .35) return; sale = g.position.clone(); tf = .35; sfx('whoosh'); P.pop?.(3); P.say('wow', .7);
+        }
+        for (const j of [0, 1]) { tmp.set(P.x + (j ? .42 : .16), .98 - .22 * suave((tf - .6) / .4), P.z + .42); H[j].lerp(tmp, 1 - exp(-dt * 13)); } const u = clamp((tf - .35) / .50, 0, 1), e = u; tmp.set(BOCA[0], BOCA[1] - .16, BOCA[2]); g.position.set(lerp(sale.x, tmp.x, e), lerp(sale.y, tmp.y, e) + sin(e * PI) * .36 - max(0, u - .82) * .9, lerp(sale.z, tmp.z, e)); const en = suave((u - .62) / .38); g.scale.set(1 - .66 * en, 1 + .25 * en, 1 - .66 * en); g.rotation.set(.05 - .4 * sin(e * PI), .35 + e * 1.2, -.2 - 5.6 * e, 'YXZ');
+        if (u > .72 && son < 2) { son = 2; q.an.kick(6); q.al.kick(-3.4); } if (u >= 1) { fase = 'ya'; tf = 0; hecho = true; g.visible = false; q.an.t = 1.14; q.an.kick(5); q.al.kick(-4); q.x.kick(1.3); q.z.kick(-.8); q.gota.kick(5); q.m.map = q.t[1]; sfx('thud'); sfx('squish', { pitch: .7 }); note(0, .10); note(2, .10); burst('flour', BOCA[0], BOCA[1] - .05, BOCA[2], 10, { tam: .20, spread: .5 }); o.coge(o.panes[i]); P.manosA = null; P.yawTo = .2; P.act('salta'); P.say('happy', 2); }
+      } else if (fase === 'ya') { if (tf > .62 && son < 3) { son = 3; P.yawTo = .5; P.act('beso'); } if (tf > 2.0) F.deja(); }
+      if (fase === 'elige') { for (const j of [0, 1]) { const s = j ? 1 : -1; tmp.set(s * .40 + corre.v * .8, .05 + .006 * sin(t * 2.3 + j) + .10 * abs(corre.v), -.04).applyMatrix4(g.matrixWorld); H[j].lerp(tmp, 1 - exp(-dt * (tf < .3 ? 14 : 22))); } }
+      else if (fase === 'listo') { g.updateMatrixWorld(true); manosAl(.27, .10 + .04 * suave(tf / .5), .06, dt, 26); }
+      if (fase !== 'coge' && fase !== 'salta') mirar(P, fase === 'listo' && tf > 1.7 && tf % 3.4 < 1.5 || fase === 'vuela' && !sale || fase === 'ya' ? tmp.set(BOCA[0], BOCA[1], BOCA[2]) : fase === 'vuela' ? g.position : fase === 'elige' && tf > 1.6 && tf % 5 > 3.6 ? camera.position : aqui.copy(g.position), dt, fase === 'listo' || fase === 'vuela' || fase === 'ya' ? .8 : .52);
       const v = sq.v; if (fase === 'ata' || fase === 'listo') plg.g.scale.set(2 - v, v, 2 - v); plg.lazo.scale.setScalar(max(.001, lz.v)); plg.lazo.rotation.y = .06 * sin(t * 2);
     },
-    acaba() { sinAsas(); cu.deja(); P.teleporta = true; Object.assign(P, { x: CAJA[0] - .1, z: CAJA[2] + .86, yaw: .5, yawTo: .5 }); if (!hecho) Object.assign(P, { x: antes.x, z: antes.z, yaw: antes.yaw, yawTo: antes.yaw }); if (pan) releaseSprinkles?.(pan); g.removeFromParent(); plg?.quita(); o.fin(hecho); },
+    acaba() { sinAsas(); const v = P.z < CAJA[2]; mirar(P, null); cu.deja(); P.peana = 0; if (v) brinca(P, hecho ? CAJA[0] - .1 : clamp(antes.x, CAJA[0] - .4, CAJA[0] + .4), CAJA[2] + .86, { yaw: hecho ? .5 : antes.yaw, alto: .80, dura: .48 }); if (pan) releaseSprinkles?.(pan); g.removeFromParent(); plg?.quita(); o.fin(hecho); },
   });
 }

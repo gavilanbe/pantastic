@@ -3,6 +3,7 @@ import { THREE, mat, mesh, group, G, blob, rnd, smoothNoise, bend, clamp } from 
 import { BREAD_ORDER } from './data.js';
 import { garnish } from './acabados.js';
 import { CORTE, firmada, pintaCorte, vale } from './corte.js';
+import { bandejaGrande, esmalte } from './bandeja.js';
 
 const C = (h) => new THREE.Color(h);
 const PALE = C('#f3dcab'), GOLD = C('#dc9a40'), DARK = C('#a25f26'), CREAM = C('#fbe9c0'), FLOUR = C('#fff8ea');
@@ -203,7 +204,7 @@ const MAKE = {
         const t=j/60, a=4*Math.PI*t+2*Math.PI*i/3, taper=Math.sin(t*Math.PI)**.35;
         pts.push(new THREE.Vector3(.69*(t-.5),.088+.042*Math.sin(2*a)*taper,.104*Math.sin(a)*taper));
       }
-      const m=mat(['#ef9737','#682e1a','#ffbd5b'][i],{rough:.38});
+      const m=mat(['#ef9737','#682e1a','#ffbd5b'][i],{rough:.38});if(i===1)m.userData.cacao=1;
       mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),64,.062,12),m,{parent:g});
       if(!i)for(const p of [pts[0],pts.at(-1)])mesh(G.sph(.064,12,8),m,{parent:g,p:p.toArray()});
     }
@@ -268,7 +269,7 @@ function toasted(src,tone){
 /** Devuelve un pan nuevo (clonado). tone: 0 normal, 1 muy tostado. */
 export function makeBread(id, tone = 0) {
   // El pan ya sale hecho: si adorna el pueblo, no se vuelve masa con él.
-  if (!protos[id]) { protos[id] = MAKE[id](); protos[id].traverse(o => { if (o.isMesh) o.material.userData.cocido = true; }); }
+  if (!protos[id]) { protos[id] = MAKE[id](); protos[id].traverse(o => { if (!o.isMesh) return; o.material.userData.cocido = true; if (!o.isInstancedMesh && !esAdorno(o.geometry)) crece(o.geometry); }); }
   const b = protos[id].clone(true);
   b.traverse(o=>{
     if(!o.isMesh)return;
@@ -279,31 +280,67 @@ export function makeBread(id, tone = 0) {
   return b;
 }
 
+// Perlas, frutas y pipas: cuando la corteza engorda, ellas salen con ella sin deformarse. Hacia dónde sale
+// cada una viaja junto a su color, que es lo único que conservan las bandejas agrupadas.
+const esAdorno = (g) => { if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius < .05 || g.type === 'TorusGeometry' && g.parameters.tube < .02; }, SALE = .052, SALIDA = new Map();
+/** Hacia dónde crece cada punto de la corteza: las normales, cosidas en los polos y alisadas, para que al levar ni se abra ni le salgan picos. */
+export function crece(g) {
+  if (g.attributes.aCrece || !g.index) return g; const P = g.attributes.position, N = g.attributes.normal, I = g.index.array, n = P.count, de = new Int32Array(n), sitio = new Map(); let k = 0;
+  for (let i = 0; i < n; i++) { const c = Math.round(P.getX(i) * 4000) + ',' + Math.round(P.getY(i) * 4000) + ',' + Math.round(P.getZ(i) * 4000); if (!sitio.has(c)) sitio.set(c, k++); de[i] = sitio.get(c); }
+  const una = (v) => { for (let i = 0; i < v.length; i += 3) { const l = Math.hypot(v[i], v[i + 1], v[i + 2]) || 1; v[i] /= l; v[i + 1] /= l; v[i + 2] /= l; } return v; };
+  let a = new Float32Array(k * 3); for (let i = 0; i < n; i++) { const d = de[i] * 3; a[d] += N.getX(i); a[d + 1] += N.getY(i); a[d + 2] += N.getZ(i); } una(a);
+  for (let v = 0; v < 5; v++) { const b = a.slice(); for (let i = 0; i < I.length; i += 3) for (let j = 0; j < 3; j++) { const p = de[I[i + j]] * 3, q = de[I[i + (j + 1) % 3]] * 3; for (let e = 0; e < 3; e++) { b[p + e] += a[q + e] * .5; b[q + e] += a[p + e] * .5; } } a = una(b); }
+  const r = new Float32Array(n * 3); for (let i = 0; i < n; i++) r.set(a.subarray(de[i] * 3, de[i] * 3 + 3), i * 3); g.setAttribute('aCrece', new THREE.BufferAttribute(r, 3)); return g;
+}
+const TINTE_CHICO = `
+#ifdef USE_INSTANCING_COLOR
+ vColor.rgb*=mod(instanceColor.rgb,4.)/instanceColor.rgb;
+#endif
+`, SUBE = `
+#if defined(USE_INSTANCING_COLOR)
+ transformed+=(floor(instanceColor.rgb/4.)-128.)/200.*uLeva;
+#elif defined(USE_INSTANCING)
+ transformed+=inverse(mat3(instanceMatrix))*vec3(0.,uLeva*uTalla*${SALE},0.);
+#else
+ transformed+=inverse(mat3(modelMatrix))*vec3(0.,uLeva*${SALE}*length(modelMatrix[0].xyz),0.);
+#endif
+`;
+function empuja(pan) {
+  let chicos = null, n = 0; pan.traverse((o) => { if (!o.isInstancedMesh || !o.instanceColor || !esAdorno(o.geometry) || o.userData.sale) return; const k = pan.userData.bread + '/' + n++; let d = SALIDA.get(k);
+    if (!d || d.length !== o.count * 3) {
+      // La corteza más cercana dice hacia dónde es fuera.
+      if (!chicos) { chicos = []; pan.updateWorldMatrix(true, true); const inv = new THREE.Matrix4().copy(pan.matrixWorld).invert(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new THREE.Vector3(); pan.traverse((m) => { if (!m.isMesh || m.isInstancedMesh || esAdorno(m.geometry)) return; M.multiplyMatrices(inv, m.matrixWorld); N.getNormalMatrix(M); const P = m.geometry.attributes.position, Q = m.geometry.attributes.aCrece || m.geometry.attributes.normal; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); const l = [v.x, v.y, v.z]; v.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); chicos.push(l.concat(v.x, v.y, v.z)); } }); }
+      d = new Float32Array(o.count * 3); const A = new THREE.Matrix4(), I = new THREE.Matrix3(), v = new THREE.Vector3(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, A); v.setFromMatrixPosition(A); let q = null, m = 9; for (const c of chicos) { const e = (c[0] - v.x) ** 2 + (c[1] - v.y) ** 2 + (c[2] - v.z) ** 2; if (e < m) { m = e; q = c; } } if (!q) continue; v.set(q[3], q[4], q[5]).multiplyScalar(SALE).applyMatrix3(I.setFromMatrix4(A).invert()).toArray(d, i * 3); }
+      SALIDA.set(k, d);
+    }
+    const c = o.instanceColor.array; for (let i = 0; i < d.length; i++) c[i] = Math.min(3.99, c[i]) + 4 * (128 + Math.max(-120, Math.min(120, Math.round(d[i] * 200)))); o.instanceColor.needsUpdate = true; o.userData.sale = 1; });
+}
 /**
  * Un pan (o una bandeja entera) con su punto de horno a la vista: 0 es masa,
  * 1 dorado y 2 pasado. Copia los materiales, así cada pieza va a su ritmo.
  */
-export function conPunto(g, v = 0, abre = 1) {
-  const u = { value: v }, le = { value: 0 }, ab = { value: abre }, va = { value: 0 }, vistos = new Map();
+export function conPunto(g, v = 0, abre = 1, id = null) {
+  const u = { value: v }, le = { value: 0 }, ab = { value: abre }, va = { value: 0 }, ma = { value: tinteMasa(id) }, ta = { value: g.userData.talla ?? 1 }, vistos = new Map(), menudos = new Map(); for (const p of g.userData.bread ? [g] : g.children) if (p.userData.bread) empuja(p);
   g.traverse(o => {
-    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.madera) return; let c = vistos.get(o.material);
+    if (!o.isMesh || !o.material.isMeshStandardMaterial || o.userData.madera) return; const chico = esAdorno(o.geometry), ya = chico ? menudos : vistos; let c = ya.get(o.material);
     if (!c) {
       const src = o.material; c = src.clone(); c.userData.abre = ab; c.onBeforeCompile = function (sh, r) {
-        src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u; sh.uniforms.uLeva = le; sh.uniforms.uVaho = va;
-        sh.vertexShader = 'uniform float uLeva;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed+=objectNormal*uLeva*.052;');
-        sh.fragmentShader = 'uniform float uPunto; uniform float uVaho;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
-          float lq=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 cr=mix(vec3(.78,.59,.40),vec3(1.,.885,.69),smoothstep(-.02,.40,lq));
+        src.onBeforeCompile.call(this, sh, r); sh.uniforms.uPunto = u; sh.uniforms.uLeva = le; sh.uniforms.uVaho = va; sh.uniforms.uMasa = ma; sh.uniforms.uTalla = ta;
+        sh.vertexShader = `uniform float uLeva; ${chico ? 'uniform float uTalla;' : 'attribute vec3 aCrece;'}\n` + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (chico ? SUBE : ` transformed+=aCrece*uLeva*${SALE};`)); if (chico) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>' + TINTE_CHICO);
+        sh.fragmentShader = 'uniform float uPunto; uniform float uVaho; uniform vec3 uMasa;\n' + sh.fragmentShader.replace('#include <lights_physical_fragment>', `{
+          float lq=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 cr=mix(vec3(.78,.59,.40),vec3(1.,.885,.69),smoothstep(-.02,.40,lq))*uMasa;
+          ${src.userData.cacao ? 'cr=vec3(.29,.115,.055);' : ''}${chico ? 'cr=mix(cr,diffuseColor.rgb,.86);' : ''}
           float dq=smoothstep(.12,.98,uPunto);diffuseColor.rgb=mix(cr,diffuseColor.rgb,dq);roughnessFactor=mix(mix(.95,roughnessFactor,dq),.16,uVaho*.92);diffuseColor.rgb*=1.-.10*uVaho;
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.30,.19,.15),smoothstep(1.05,2.,uPunto));}
           #include <lights_physical_fragment>`);
       };
       // En crudo el corte es un surco: se ve por la sombra, no por el color.
-      if (src.userData.firmada) { const an = c.onBeforeCompile; c.onBeforeCompile = function (sh, r) { an.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('float dq=smoothstep(.12,.98,uPunto);', 'if(uFD.w<.5){cr=mix(cr,vec3(1.,.90,.72),gFi*.55);cr=mix(cr,mix(vec3(.60,.40,.25),vec3(.84,.66,.46),gF*.9),gIn*.92);} float dq=smoothstep(.12,.98,uPunto);'); }; }
-      const k = src.customProgramCacheKey?.() ?? ''; c.customProgramCacheKey = () => 'pt' + k; c.userData.noPack = true; vistos.set(o.material, c);
+      if (src.userData.firmada) { const an = c.onBeforeCompile; c.onBeforeCompile = function (sh, r) { an.call(this, sh, r); sh.fragmentShader = sh.fragmentShader.replace('float dq=smoothstep(.12,.98,uPunto);', 'if(uFD.w<.5){cr=mix(cr,vec3(1.,.90,.72)*uMasa,gFi*.55);cr=mix(cr,mix(vec3(.60,.40,.25),vec3(.84,.66,.46),gF*.9)*uMasa,gIn*.92);} float dq=smoothstep(.12,.98,uPunto);'); }; }
+      const k = src.customProgramCacheKey?.() ?? ''; c.customProgramCacheKey = () => 'pt' + (src.userData.cacao ? 'c' : '') + (chico ? 'a' : '') + k; c.userData.noPack = true; ya.set(o.material, c);
     }
     o.material = c;
   });
-  return { get v() { return u.value; }, set v(x) { u.value = x; }, get leva() { return le.value; }, set leva(x) { le.value = x; }, get abre() { return ab.value; }, set abre(x) { ab.value = x; }, get vaho() { return va.value; }, set vaho(x) { va.value = x; }, u, suelta() { for (const m of vistos.values()) m.dispose(); } };
+  return { get v() { return u.value; }, set v(x) { u.value = x; }, get leva() { return le.value; }, set leva(x) { le.value = x; }, get abre() { return ab.value; }, set abre(x) { ab.value = x; }, get vaho() { return va.value; }, set vaho(x) { va.value = x; }, get masa() { return ma.value; }, u, suelta() { for (const m of [...vistos.values(), ...menudos.values()]) m.dispose(); } };
 }
 
 // Las semillas tienen matrices de instancia propias. Las cortezas, los
@@ -323,24 +360,28 @@ export function makeDough(proofed = false, tint = '#f6e8cb') {
   return m;
 }
 export const DOUGH_TINT = { estrella:'#efbe79', lazo:'#e3aa65', margarita:'#f5cf8c', trenza:'#bb7648', calabaza: '#f0c27a', coca: '#f8e6b4', centeno: '#b99a7c', semillas: '#dcc39a', nueces: '#d2b48c', brioche: '#f8e2a0', caracola: '#f3dba0', rosca: '#f6dfa6' };
+/** Cruda, cada masa conserva su color: el centeno es pardo y el brioche amarillea. La de la trenza es de mantequilla, y el cacao va en una sola hebra. */
+export const masaCruda = (id) => id === 'trenza' ? '#f8e2a0' : DOUGH_TINT[id] || '#f8ecd2', CACAO = '#8d5a3c';
+const TRIGO = new THREE.Color('#f8ecd2');
+export function tinteMasa(id) { const c = new THREE.Color(masaCruda(id)); return new THREE.Vector3(c.r / TRIGO.r, c.g / TRIGO.g, c.b / TRIGO.b); }
 
 /** Bandeja de madera con n piezas (masa, masa fermentada o pan). */
-export function makeTray(id, n, stage, tone = 0, finish = null) {
+export function makeTray(id, n, stage, tone = 0, finish = null, vol = 1) {
   const g = group();
-  mesh(G.box(0.92, 0.035, 0.6, 0.015), mat('#c9a06a', { rough: 0.7 }), { parent: g, p: [0, 0.018, 0] });
+  if (n > 5) mesh(bandejaGrande(), esmalte(), { parent: g }); else mesh(G.box(0.92, 0.035, 0.6, 0.015), mat('#c9a06a', { rough: 0.7 }), { parent: g, p: [0, 0.018, 0] });
   mesh(G.box(0.88, 0.012, 0.56, 0.005), mat('#f1e6d2', { rough: 0.95 }), { parent: g, p: [0, 0.04, 0] });
   const cols = n > 6 ? 4 : n > 4 ? 3 : 2, rows = n > 8 ? 3 : 2;
   const largo = id === 'barra' || id === 'trenza' || id === 'semillas' || id === 'nueces' || id === 'chapata', talla = n > 8 ? 0.34 : n > 6 ? 0.4 : n > 4 ? 0.5 : 0.62, crudas = stage === 'baked' ? null : group({ parent: g });
   for (let i = 0; i < n; i++) {
     const cx = (i % cols - (cols - 1) / 2) * (0.84 / cols), cz = (Math.floor(i / cols) - (rows - 1) / 2) * (0.54 / rows);
     // La masa ya tiene la forma del pan que será: cruda es más chica y, al levar, engorda.
-    const it = makeBread(id, crudas ? 0 : tone); it.scale.setScalar(talla * (crudas ? .84 : 1)); it.rotation.y = largo ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3;
+    const it = makeBread(id, crudas ? 0 : tone); it.scale.setScalar(talla * (crudas ? .84 : 1)); if (vol !== 1) it.scale.y *= 1 + (vol - 1) * 3; it.rotation.y = largo ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3;
     it.position.set(cx, 0.046, cz); if (crudas) { garnish(it, { finish }); }
     (crudas || g).add(it);
   }
   g.userData.items = crudas ? [...crudas.children] : g.children.slice(2);
   // Una bandeja cruda comparte su punto de horno y lo que ha levado.
-  if (crudas) { g.userData.punto = conPunto(crudas, 0, CORTE.t ? -1 : .12); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
+  if (crudas) { crudas.userData.talla = talla * .84; g.userData.punto = conPunto(crudas, 0, CORTE.t ? -1 : .12, id); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
   return g;
 }
 

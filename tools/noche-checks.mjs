@@ -86,7 +86,7 @@ export async function veladaChecks({p,load,press,step,check}){
   await press('e');await step(1.6);await press('e');assert.ok(await hasta(()=>game.S.day===8,6),'Un toque en plena noche la acaba');await reposa();
   await check('Los patos también ayudan',()=>game.S.post.cena?.nb==='patos'&&game.S.velada.n.patos===1&&!!game.S.post.plan);
   await cierra();await press('e');await hasta(()=>game.faena.a?.nombre==='velada',5);await step(.3);await press('Escape');
-  assert.ok(await hasta(()=>game.S.day===9,10),'Escape también lleva a mañana');await reposa();await check('Y deja a Pan suelta',LIMPIO);
+  assert.ok(await hasta(()=>game.rodando?.nombre==='duerme'&&game.R.zone==='home',10),'Escape también la manda a la cama');await step(.6);await press('Escape');assert.ok(await hasta(()=>game.S.day===9,3),'Y otro, a mañana');await reposa();await check('Y deja a Pan suelta',LIMPIO);
   // ---- una partida de antes, sin nada de esto apuntado ----
   await p.evaluate(()=>{const S=game.S;delete S.velada;delete S.post.cena;delete S.ayer;delete S.cena;delete S.pistas;delete S.hecho;});
   await cierra();await press('e');await hasta(()=>game.faena.a?.nombre==='velada',5);await step(.8);await press('e');await step(1);await press('e');

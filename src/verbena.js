@@ -120,9 +120,11 @@ export function monta() {
   const [A, B, C, D, E] = PUESTOS.map(p => p.x);
   q('algodonera', A, -.4); V.cabeza = q('algocabeza', A - .18, -.4, { y: 1.12 });
   q('toldopatos', B, -.55); q('tina', B, -.15);
-  q('cajon', C - 2.35, -.5, { r: .06, s: [1.75, 1.05, 1.5] }); V.tosta = q('tostadora', C - 2.35, -.5, { y: .66, r: .30, s: 1.08 }); q('cesto', C + 2.45, -.35, { r: .4, s: 1.12 });
+  q('cajon', C - 2.35, -.5, { r: .06, s: [1.75, 1.05, 1.5] }); V.tosta = q('tostaferia', C - 2.35, -.5, { y: .66, r: .30, s: 1.08 }); q('cesto', C + 2.45, -.35, { r: .4, s: 1.12 });
   q('teatrillo', D, -.55); q('mesatrile', D, .05); V.tulipa = q('tulipa', D, .10, { y: 2.84 });
-  q('tombola', E, -.55); q('bombopie', E - 1.10, .02, { y: 1.02, s: .86, r: 0 }); V.bombo = q('bombo', E - 1.10, .02, { y: 1.02 + .62 * .86, s: .86 }); V.manivela = q('manivela', E - 1.10 + .50, .02, { y: 1.02 + .62 * .86, s: .86 });
+  q('tombola', E, -.55); q('bombopie', E - 1.10, .22, { y: 1.02, s: .86, r: 0 }); V.bombo = q('bombo', E - 1.10, .22, { y: 1.02 + .62 * .86, s: .86 });
+  // La manivela, del lado de quien juega; y un cajón para llegar.
+  V.manivela = q('manivelaorga', E - 1.10 - .50, .22, { y: 1.02 + .62 * .86, s: .86, r: PI }); { const b = V.manivela.geometry; b.computeBoundingBox(); const { min: a, max: c } = b.boundingBox; V.puno = [c.x - .05, abs(a.y) > abs(c.y) ? a.y + .025 : c.y - .025]; } q('cajon', E - 2.24, .77, { r: .05, s: [1.02, .95, .95] });
   V.pup = [-1, 1].map(s => q('pupila', E + s * .78, .165, { y: 3.32 }));
   q('organillo', 4.55, -1.05, { r: -.12, s: 1.08 });
   q('arcoverbena', -15.6, 1.9, { r: PI / 2 - .35 });
@@ -168,7 +170,7 @@ export function acude() {
   });
 }
 function animaPublico(dt) {
-  const todos = V.nivel >= 9 || V.baile > 0; for (const p of V.pub || []) { if (!p?.c.root.parent) continue; updateChar(p.c, dt); p.q -= dt; if (p.q < 0 && !p.c.action) { p.q = p.baila || todos ? 1.2 + random() * 1.6 : 3 + random() * 4; p.c.act(p.baila || todos ? (random() < .72 ? 'dance' : 'clap') : ['clap', 'rie', 'nod', 'senala', 'dance'][floor(random() * 5)]); if (random() < .4) p.c.say('happy', 1.4); } }
+  const todos = V.nivel >= 9 || V.baile > 0; V.grada?.paso(dt); V.vuelta?.(dt); for (const p of V.pub || []) { if (!p?.c.root.parent) continue; updateChar(p.c, dt); if (p.mira) continue; p.q -= dt; if (p.q < 0 && !p.c.action) { p.q = p.baila || todos ? 1.2 + random() * 1.6 : 3 + random() * 4; p.c.act(p.baila || todos ? (random() < .72 ? 'dance' : 'clap') : ['clap', 'rie', 'nod', 'senala', 'dance'][floor(random() * 5)]); if (random() < .4) p.c.say('happy', 1.4); } }
   if (todos && !V.jugando) for (const id of ['brinco', 'pua', 'charca', 'lana']) { const c = V.ch[id]; if (!c.action && !c.talking && !c.manosA && random() < dt * (V.baile > 0 ? 3 : .5)) c.act('dance'); }
 }
 export function alPuesto(id) { const c = V.ch[id], [x, z, y, alto = 0] = SITIO[id]; Object.assign(c, { x: VX + x, z: VZ + z, yaw: y, yawTo: y, action: null, manosA: null, guion: null, mirada: null, lookAt: null, speed: 0, sit: false, sinManias: false, goma: 0, talking: false }); c.root.position.y = alto; if (id === 'tejo') alaManivela(c); return c; }
@@ -194,8 +196,8 @@ function premios(g, E) {
   V.premios = {}; for (const id in BALDA) { const p = BALDA[id], n = PREMIOS[id].n, m = premio(id, g); m.position.set(E + p.x, p.y, p.z); const e = cartela(String(n), 34, 30, { s: 21 }); e.position.set(E + p.x + p.e[0], p.y + p.e[1], p.z + p.e[2]); e.rotation.z = (n % 4 - 1.5) * .08; g.add(e); V.premios[id] = { m, e, x: p.x, y: p.y, z: p.z, sc: p.s, s: new Spring(1, 200, 9) }; }
   const q = (id, x, y, s, r) => pieza(id, { parent: g, p: [E + x, y, -1.22], s, r });
   // De relleno, lo que toca siempre.
-  q('barrapiloto', -.62, 1.64, .62, .2); q('patopeluche', -.22, 1.64, .9, .3); q('botijo', .22, 1.64, .9, .4); q('patopeluche', .66, 1.64, .9, -.3); q('barrapiloto', 1.06, 1.64, .62, -.1); q('barrapiloto', 1.52, 1.64, .62, -.2);
-  q('botijo', -1.5, 1.02, 1, .3); q('patopeluche', -1.0, 1.02, 1, .4); q('barrapiloto', -.55, 1.02, .66, .1); q('botijo', 1.55, 1.02, 1, -.5); q('patopeluche', 1.1, 1.02, .95, -.3);
+  q('barrapiloto', -.62, 1.64, .62, .2); q('patopeluche', -.22, 1.64, .9, .3); q('botijoferia', .22, 1.64, .9, .4); q('patopeluche', .66, 1.64, .9, -.3); q('barrapiloto', 1.06, 1.64, .62, -.1); q('barrapiloto', 1.52, 1.64, .62, -.2);
+  q('botijoferia', -1.5, 1.02, 1, .3); q('patopeluche', -1.0, 1.02, 1, .4); q('barrapiloto', -.55, 1.02, .66, .1); q('botijoferia', 1.55, 1.02, 1, -.5); q('patopeluche', 1.1, 1.02, .95, -.3);
   // El sobre que no se cambia por nada, prendido con una pinza.
   const s = cartela('Hogaza', 62, 40, { s: 17, mano: 1, canto: '#cfae7c', c: '#6b4030', fondo: '#f3e2bf' }); s.position.set(E + .50, 2.42, -1.38); s.rotation.z = -.06; g.add(s); V.sobre = s;
 }
@@ -207,9 +209,9 @@ export function cartelDoble(id) {
 
 // ---------- cámara ----------
 /** Acerca la vista de una faena a otra, sin tirones. */
-export function lleva(v, a, dt, k = 4) { const q = 1 - exp(-dt * k); for (const n of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto']) if (a[n] != null) v[n] += (a[n] - v[n]) * q; if (a.luz) { v.luz ||= [...a.luz]; for (let i = 0; i < 3; i++) v.luz[i] += (a.luz[i] - v.luz[i]) * q; } if (a.luzK != null) v.luzK += (a.luzK - v.luzK) * q; return v; }
+export function lleva(v, a, dt, k = 4) { const q = 1 - exp(-dt * k); for (const n of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto']) if (a[n] != null) v[n] += (a[n] - v[n]) * q; if (a.luz) { v.luz ||= [...a.luz]; for (let i = 0; i < 3; i++) v.luz[i] += (a.luz[i] - v.luz[i]) * q; } if (a.luzK != null) v.luzK += (a.luzK - v.luzK) * q; if (a.sube != null && v.sube != null) v.sube += (a.sube - v.sube) * q; return v; }
 /** Encuadre en coordenadas de la feria. */
-export const plano = (x, y, z, mx, my, mz, an, al, o = {}) => ({ x: VX + x, y, z: VZ + z, mx: VX + mx, my, mz: VZ + mz, ancho: an, alto: al, curva: .0092, luz: [VX + mx + 2, 4.6, VZ + 9], luzK: o.luzK ?? .75, sube: o.sube ?? .05 });
+export const plano = (x, y, z, mx, my, mz, an, al, o = {}) => ({ x: VX + x, y, z: VZ + z, mx: VX + mx, my, mz: VZ + mz, ancho: an, alto: al, curva: .0092, luz: [VX + mx + 2, 4.6, VZ + 9], luzA: [VX + mx, my, VZ + mz], luzK: o.luzK ?? .60, sube: o.sube ?? .05 });
 
 // ---------- papeletas ----------
 /** El taco de papeletas de Pan, arriba a la derecha. */
@@ -232,6 +234,6 @@ export const nivelHoy = (S, id) => min(3, round((starBook(S).won[id] || 0) / (do
 /** Los farolillos ganados hoy, encendidos; y con ellos, su parte de guirnalda. */
 export function alumbra(S, seco) { let n = 0; for (const id in V.faroles) { const k = nivelHoy(S, id); n += k; V.faroles[id].forEach((f, i) => { if (i < k) { if (seco) { f.on = 1; f.k = 1; } else f.enciende(); } else { f.on = 0; if (seco) f.k = 0; } }); } V.meta = .36 + .64 * n / 9; if (seco) V.luz = V.meta; V.nivel = n; return n; }
 export function mueveFeria(dt) {
-  V.t += dt; V.baile = max(0, (V.baile || 0) - dt); V.man = (V.man || 0) + dt * (V.baile > 0 ? 9.5 : 4.2); const t = V.t; for (const id in V.ch) if (V.ch[id].root.parent) updateChar(V.ch[id], dt); animaPublico(dt); if (V.doble) V.doble.visible = !V.jugando && !!V.hoy; for (const f of V.extra) f(dt, t); if (V.premios) for (const id in V.premios) { const p = V.premios[id]; p.s.step(dt); if (!p.vuela) p.m.scale.setScalar(p.s.v * p.sc); if (p.m.eje) p.m.eje.rotation.z -= dt * (p.gira || 1.4); } V.manivela.rotation.x = V.bombo.rotation.x; V.luz += (V.meta - V.luz) * (1 - exp(-dt * 1.1)); pintaBombillas(dt); for (const f of V.f) f.paso(dt, t);
+  V.t += dt; V.baile = max(0, (V.baile || 0) - dt); V.manV = (V.manV ?? 4.2) + ((V.ch.tejo?.guion ? V.baile > 0 && V.baile < 9.4 ? 9.5 : 4.2 : 0) - (V.manV ?? 4.2)) * (1 - exp(-dt * 5)); V.man = (V.man || 0) + dt * V.manV; const t = V.t; for (const id in V.ch) if (V.ch[id].root.parent) updateChar(V.ch[id], dt); animaPublico(dt); if (V.doble) V.doble.visible = !V.jugando && !!V.hoy; for (const f of V.extra) f(dt, t); if (V.premios) for (const id in V.premios) { const p = V.premios[id]; p.s.step(dt); if (!p.vuela) p.m.scale.setScalar(p.s.v * p.sc); if (p.m.eje) p.m.eje.rotation.z -= dt * (p.gira || 1.4); } V.manivela.rotation.x = V.bombo.rotation.x; V.luz += (V.meta - V.luz) * (1 - exp(-dt * 1.1)); pintaBombillas(dt); for (const f of V.f) f.paso(dt, t);
   V.cabeza.rotation.y -= dt * (V.hila || 5); { const o = V.mira; V.pup.forEach((p, i) => { const x = clamp(((o ? o[0] : V.cx || 0) - XE) * .10, -.17, .17), y = o ? clamp((o[1] - 2.4) * .12, -.15, .12) : -.10; p.position.x += (XE + (i ? .78 : -.78) + x - p.position.x) * (1 - exp(-dt * 5)); p.position.y += (3.32 + y - p.position.y) * (1 - exp(-dt * 5)); }); } V.charcos.forEach((m, i) => { m.material.opacity = (.16 + .30 * V.luz) * (.96 + .04 * sin(t * 2.3 + i * 2)); });
 }

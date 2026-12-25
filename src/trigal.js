@@ -38,7 +38,7 @@ function material(rol, modo) {
 }
 /**
  * Siembra el trigal en `padre`, cuyo origen está en (ox, oz) del mundo.
- * hay(x, z): ¿crece trigo ahí? · borde(x, z): ¿se ve de cerca? · flor(x, z, r): 0 nada, 1 amapola, 2 aciano
+ * hay(x, z): ¿crece trigo ahí? · calva(x, z): cuenta como casilla (las partidas las nombran por su número), pero no nace nada · borde(x, z): ¿se ve de cerca? · flor(x, z, r): 0 nada, 1 amapola, 2 aciano
  */
 export function hazTrigal(padre, ox, oz, o) {
   const datos = new Uint8Array(N * 4), tx = new THREE.DataTexture(datos, NX, NZ, THREE.RGBAFormat); tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.generateMipmaps = false;
@@ -46,9 +46,9 @@ export function hazTrigal(padre, ox, oz, o) {
   const T = { hay: new Uint8Array(N), et: new Float32Array(N).fill(MADURO), meta: new Uint8Array(N).fill(MADURO), bx: new Float32Array(N), bz: new Float32Array(N), vx: new Float32Array(N), vz: new Float32Array(N), veto: new Uint8Array(N), tx, datos, ox, oz, aire: uAire.value, fase: 0, celdas: [], sucio: false, roza: 0 };
   const r = rnd(77), S = { trigo0: [], trigo1: [], trigo2: [], trigob: [], amapola: [], aciano: [], rastrojo: [] };
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-    const x = X0 + (i + .5) * PASO, z = Z0 + (j + .5) * PASO, k = i + j * NX; if (!o.hay(x, z)) continue; T.hay[k] = 1; T.celdas.push(k); const cerca = o.borde(x, z), n = cerca ? 3 : 2, a0 = r() * 6.28;
-    for (let q = 0; q < n; q++) { const a = a0 + q * 2.4, d = .035 + .085 * r(); S[cerca && r() < .72 ? 'trigo' + ((r() * 3) | 0) : 'trigob'].push([x + cos(a) * d, -.01, z + sin(a) * d, r() * 6.28, (.96 + r() * .26) * (o.talla || 1)]); }
-    S.rastrojo.push([x + (r() - .5) * .08, 0, z + (r() - .5) * .08, r() * 6.28, 1.25 + r() * .4]); const f = o.flor(x, z, r()); if (f) S[f === 1 ? 'amapola' : 'aciano'].push([x + (r() - .5) * .16, -.02, z + (r() - .5) * .16, r() * 6.28, (1.10 + r() * .22) * (o.talla || 1)]);
+    const x = X0 + (i + .5) * PASO, z = Z0 + (j + .5) * PASO, k = i + j * NX; if (!o.hay(x, z)) continue; T.hay[k] = 1; T.celdas.push(k); const cerca = o.borde(x, z), n = cerca ? 3 : 2, a0 = r() * 6.28, calva = !!o.calva?.(x, z), brota = (id, l) => { if (!calva) S[id].push(l); }; if (calva) T.veto[k] = 1;
+    for (let q = 0; q < n; q++) { const a = a0 + q * 2.4, d = .035 + .085 * r(); brota(cerca && r() < .72 ? 'trigo' + ((r() * 3) | 0) : 'trigob', [x + cos(a) * d, -.01, z + sin(a) * d, r() * 6.28, (.96 + r() * .26) * (o.talla || 1)]); }
+    S.rastrojo.push([x + (r() - .5) * .08, 0, z + (r() - .5) * .08, r() * 6.28, (1.25 + r() * .4) * (calva ? .001 : 1)]); const f = o.flor(x, z, r()); if (f) brota(f === 1 ? 'amapola' : 'aciano', [x + (r() - .5) * .16, -.02, z + (r() - .5) * .16, r() * 6.28, (1.10 + r() * .22) * (o.talla || 1)]);
   }
   // El que no se pisa: rodea el campo y no guarda cuentas.
   for (const [x, z, s] of o.fondo?.(r) || []) S.trigob.push([x, -.01, z, r() * 6.28, s * (o.talla || 1)]);

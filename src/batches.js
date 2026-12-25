@@ -85,7 +85,7 @@ export function trayState(S,R,b,near,safe){
     const label=burnt?'Muy tostado':late?'Se quema en':safe?'Dorado estable':'Se tuesta en';
     const time=burnt||safe&&!late?'':seconds(bakeEta(S,R,b,late?BAKE.burnt:BAKE.gold1));
     const cls=burnt?'burnt':late?'late':'ready';
-    const action={take:burnt?'Retirar':late?'¡Sacar ya!':'Sacar ahora',fetch:burnt?'Ir a retirar':'Ir a sacar',cart:'Dejar en carro',busy:'Manos llenas'}[intent];
+    const action={take:burnt?'Retirar':late?'¡Sacar ya!':'Sacar ahora',fetch:burnt?'Ir a retirar':'Ir a sacar',cart:'A la rejilla',busy:'Manos llenas'}[intent];
     return [label,time,action,cls,intent==='cart'||intent==='fetch'?'go':late||intent==='busy'?'warn':'peel'];
   }
   const time=seconds(bakeEta(S,R,b,BAKE.gold0));

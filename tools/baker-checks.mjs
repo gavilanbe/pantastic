@@ -11,7 +11,7 @@ export async function bakerChecks({p,load,press,step,check}){
       for(const acc of [null,'diadema','gorro','panuelo','gorra','boina','paja','flor','lazo']){
         for(const glasses of [null,'redondas','rojas']){
           const ch=makeChar({...PAN_LOOK,hair,acc,glasses});
-          ch.speed=3;ch.yawTo=2.15;
+          ch.cinta=true;ch.speed=3;ch.yawTo=2.15;
           updateChar(ch,.03);ch.root.updateMatrixWorld(true);
           let ok=true,meshes=0;
           ch.root.traverse(o=>{
@@ -51,7 +51,7 @@ export async function bakerChecks({p,load,press,step,check}){
     const q0=pelo.map(m=>m.b.quaternion.clone()),giro=()=>Math.max(...pelo.map((m,i)=>m.b.quaternion.angleTo(q0[i])));
     ch.yaw=ch.yawTo=-Math.PI+.001;updateChar(ch,.03);
     if(!pelo.length||giro()>.06)return false;
-    ch.yawTo=-1.4;ch.speed=2.6;let mas=0;
+    ch.cinta=true;ch.yawTo=-1.4;ch.speed=2.6;let mas=0;
     for(let i=0;i<14;i++){updateChar(ch,.02);mas=Math.max(mas,giro());}
     return mas>.03&&mas<1.3;
   });
@@ -59,25 +59,20 @@ export async function bakerChecks({p,load,press,step,check}){
   await check('Con movimiento reducido se omite el balanceo del pelo',async()=>{
     const {makeChar,PAN_LOOK,updateChar}=await import('./src/chars.js');
     const ch=makeChar(PAN_LOOK);
-    ch.speed=3;ch.yawTo=2;
+    ch.cinta=true;ch.speed=3;ch.yawTo=2;
     for(let i=0;i<10;i++)updateChar(ch,.02);
     // Sin inercia: cada mechón está donde lo pone la pose.
     return ch.muelles.length>0&&ch.muelles.every(m=>m.v.lengthSq()<.5);
   });
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.evaluate(()=>{game.tp(-1.71,9.52,.5);game.step(.04);game.key('e');game.step(1)});
-  await p.click('#turn-look');await step(.8);
-  await check('El giro del probador permite ver el perfil',()=>Math.abs(Math.sin(game.pan.yaw))>.95);
-  await p.mouse.move(176,264);await p.mouse.down();await p.mouse.move(301,264,{steps:5});await p.mouse.up();
-  await step(.8);
-  await check('Arrastrar muestra la espalda y mantiene el probador abierto',()=>game.ui.modalOpen&&Math.cos(game.pan.yaw)<-.96);
-  await p.click('[data-sl="head"]');
-  await p.click('.rp[data-id="nada"]');
-  await check('Pan puede quitarse la diadema',()=>!game.pan.L.acc);
-  await p.click('.rp[data-id="diadema"]');
-  await check('La diadema se recupera gratis y se conserva el giro',()=>game.pan.L.acc==='diadema'&&Math.cos(game.pan.yawTo)<-.96&&!document.querySelector('#w-buy'));
-  await press('Escape');await step(1);
-  await check('Cerrar el probador devuelve la orientación',()=>Math.abs(Math.sin(game.pan.yaw-.5))<.02);
+  await step(.8);await check('El espejo la enseña de cara y entera',()=>{const F=game.faena.a;return F?.nombre==='armario'&&Math.abs(Math.sin(F.estado().cara))<.12&&!!game.cam.libre;});
+  await press('e');let dio=0;for(let i=0;i<10;i++){await step(.08);dio=Math.max(dio,await p.evaluate(()=>Math.abs(game.pan.giro||0)));}await check('Una vuelta deja verle la espalda',`()=>${dio}>2.5||'${dio}'`);await step(.6);
+  await p.evaluate(()=>document.querySelector('#ropero [data-sl="head"]').click());await step(.5);const din=await p.evaluate(()=>game.S.money),va=async(id)=>{for(let i=0;i<9&&await p.evaluate(id=>game.faena.a.estado().id!==id,id);i++){await press('ArrowRight');await step(.25);}await step(.3);await press('e');for(let i=0;i<20;i++){await step(.1);if(await p.evaluate(()=>!game.faena.a.estado().metiendo))break;}};
+  await va('nada');await check('Pan puede quitarse la diadema',()=>!game.pan.L.acc);
+  await va('diadema');await check('La diadema se recupera gratis',`()=>game.pan.L.acc==='diadema'&&game.S.money===${din}`);
+  await press('Escape');await step(1.4);
+  await check('Cerrar el probador la deja como estaba',()=>!game.faena.a&&!game.armario()&&!game.pan.sinDelantal&&!game.pan.guion&&!game.cam.libre);
   await p.evaluate(()=>{game.tp(-.7,5.5);game.step(.4)});
   await press('c');for(let i=0;i<60&&await p.evaluate(()=>game.faena.a?.estado?.().modo!=='mira');i++)await step(.1);
   await press('f');await step(.6);await press('r');await step(.3);

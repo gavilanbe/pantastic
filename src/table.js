@@ -1,11 +1,12 @@
 // Una mesa en la plaza. La libreta guarda decisiones y recuerdos, nunca nodos del mundo.
-import {deskArt} from './deskArt.js';
 import { textureFor, textures } from './acabados.js';
 import {exportMemory,pictureSrc} from './keepsake.js';
 import { BREADS, NEIGH, BDAY } from './data.js';
-import { ICON, ui, coin } from './ui.js';
+import { ui } from './ui.js';
 import { portrait } from './portraits.js';
+import { cabeza } from './hojas.js';
 import { sfx } from './audio.js';
+import { ficha } from './carro.js';
 
 const freshName=id=>BREADS[id].n.toLowerCase();
 export { textures };
@@ -167,8 +168,10 @@ export function evening(sh,S,R,save){
     card.querySelector('.thread-tomorrow').textContent=`Mañana · ${invite.at}:00 · ${invite.text}`;
     if(sound){sfx('stamp');save();}
   };
-  card.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>mark(i,true));
-  mark(book.next?.day===S.day+1?book.next.choice:0,false);
+  const sillas=card.querySelectorAll('[data-seat]');
+  const carro=ficha(card,S,save,()=>{delete book.next;sillas.forEach(el=>el.setAttribute('aria-pressed','false'));});
+  sillas.forEach((el,i)=>el.onclick=()=>{carro.suelta();mark(i,true);});
+  if(!carro.va)mark(book.next?.day===S.day+1?book.next.choice:0,false);
 }
 // Las roscas apartadas se representan como plazas en el mantel, sin duplicarlas en las cestas.
 export function roscas(S,R){
@@ -186,9 +189,8 @@ export function keepRings(S,R){
 }
 function visitSlip(S,R,options){
   const {v,name,time,what,pin,waiting,prepared,started,state}=visitInfo(S,R);
-  if(v.done||v.missed)return `<section class="guest-slip closed">
-    <strong>${v.done?'Gracias, Pan':'Fin de la visita'}</strong>
-    <p>${v.done?v.memory||memory(S,v.who):name+' ya se ha marchado.'}</p></section>`;
+  if(v.done||v.missed)return `<section class="invita closed">
+    <img class="cara" src="${portrait(v.who,v.done?'happy':'idle')}" alt=""><div class="dicho"><b>${v.done?'Gracias, Pan':'Fin de la visita'}</b><q>${v.done?v.memory||memory(S,v.who):name+' ya se ha marchado.'}</q></div></section>`;
   const alternatives=options.filter(id=>id!==v.bread&&!!BREADS[id].sweet===!!BREADS[v.bread].sweet);
   const piece=pin?.loaf;
   const quote=S.day===1?'¿Me guardas la primera barra?':purpose[v.who][2];
@@ -197,19 +199,14 @@ function visitSlip(S,R,options){
     prepared?`<button class="btn main" data-pin="${v.bread}">Reservar</button>`:
     started?'<b class="preparing">En preparación</b>':
     R.carry?'<b class="preparing">Deja la bandeja para amasar</b>':'<button class="btn main" data-make>Amasar</button>';
-  return `<section class="guest-slip ${state}">
-    <div class="speech-note"><img src="${portrait(v.who,'happy')}" alt="">
-      <div><b>${name}</b><span>${time}</span><q>${quote}</q></div></div>
+  return `<section class="invita ${state}">
+    <img class="cara" src="${portrait(v.who,'happy')}" alt=""><div class="dicho"><b>${name}</b><small>${time}</small><q>${quote}</q></div>
     ${story}
-    <div class="slip-order">
-      <img src="${ICON[v.bread]}" alt=""><div><small>${purpose[v.who][0]}</small><b>${what}</b></div>
-      ${pin?'':action}
-    </div>
-    ${pin?`<div class="pinned" role="status">${deskArt('pin')}<div><b>Reserva · ${BREADS[pin.id].n}</b>
-      <small>${piece.old?'De ayer':textures[styleOf(piece)]||''}${piece.q?' · '+'★'.repeat(Math.min(3,piece.q)):''}</small></div>${action}</div>`:''}
-    ${waiting&&!R.carry?'<button class="btn main serve-now" data-serve>Ir al mostrador</button>':''}
-    ${!pin&&alternatives.length?`<details class="other-loaves"><summary>Reservar otro pan</summary>
-      <p>La visita puede rechazarlo si supera su presupuesto.</p><div class="pin-options">${alternatives.map(id=>`<button data-pin="${id}"><img src="${ICON[id]}" alt="">${BREADS[id].n}</button>`).join('')}</div></details>`:''}
+    <i class="pz" data-pan="${v.bread}"></i><div class="que"><small>${purpose[v.who][0]}</small><b>${what}</b></div>${pin?'':action}
+    ${pin?`<div class="guardado" role="status"><div><b>Reserva · ${BREADS[pin.id].n}</b><small>${piece.old?'De ayer':textures[styleOf(piece)]||''}</small></div>${piece.q?`<span class="van" data-n="3" data-hay="${Math.min(3,piece.q)}" role="img" aria-label="Calidad ${Math.min(3,piece.q)} de 3"></span>`:''}${action}</div>`:''}
+    ${waiting&&!R.carry?'<button class="btn main sirve" data-serve>Ir al mostrador</button>':''}
+    ${!pin&&alternatives.length?`<details class="otros"><summary>Reservar otro pan</summary>
+      <p>La visita puede rechazarlo si supera su presupuesto.</p><div class="opciones">${alternatives.map(id=>`<button data-pin="${id}"><i class="pz" data-pan="${id}"></i><span>${BREADS[id].n}</span></button>`).join('')}</div></details>`:''}
   </section>`;
 }
 
@@ -219,28 +216,30 @@ export function openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRin
   const showRings=S.recipes.includes('rosca')&&!R.ended;
   const a=book.pages.slice(-14).reverse();
   const options=Object.keys(R.shelf).filter(k=>k!=='rosca'&&R.shelf[k]?.some(b=>!b.burnt)).sort((x,y)=>+(y===v?.bread)-+(x===v?.bread));
-  const sh=ui.modal(`<button class="x" aria-label="Cerrar">✕</button><header class="folio-head">${deskArt('letter')}<div><small>La mesa de Migas · Día ${S.day}</small><h2>${v?.title||'Tu obrador'}</h2></div></header>
-   <div class="table-scroll">${v?visitSlip(S,R,options):''}
-   ${S.day>1&&(R.weather==='lluvia'||t.quiet||t.warmed)?`<section class="thread-card"><b>Un rato sin truenos</b>
-    <p>${t.warmed?'Púa escuchó la lluvia junto al horno.':t.shelter?'Púa tiene sitio junto al fuego después de comprar.':'¿Le haces sitio a Púa junto al fuego? Puede quedarse un rato después de comprar.'}</p>
+  const lluvia=S.day>1&&(R.weather==='lluvia'||t.quiet||t.warmed);
+  const sh=ui.modal(`<button class="x" aria-label="Cerrar">✕</button>${cabeza('c:carta','La mesa de Migas',v?.title||'Tu obrador')}
+   <div class="cuerpo">${v?visitSlip(S,R,options):''}
+   ${lluvia?`<section class="recado"><img class="cara" src="${portrait('pua',t.warmed?'happy':'idle')}" alt=""><div class="dicho"><b>Un rato sin truenos</b>
+    <q>${t.warmed?'Púa escuchó la lluvia junto al horno.':t.shelter?'Púa tiene sitio junto al fuego después de comprar.':'¿Le haces sitio a Púa junto al fuego?'}</q></div>
     ${t.shelter?'':'<button class="btn sm" data-shelter>Invitar a Púa</button>'}</section>`:''}
-   ${showRings?`<details class="thread-card cloth" ${count||held?'open':''}><summary>El mantel de la Hornada${held?' · '+held+'/8':''}</summary>
-    <div class="night-rings" aria-hidden="true">${Array.from({length:8},(_,i)=>`<img src="${ICON.rosca}" class="${i<held?'saved':i<count?'fresh':'empty'}" alt="">`).join('')}</div>
+   ${showRings?`<details class="ocho" ${count||held?'open':''}><summary>El mantel de la Hornada${held?' · '+held+'/8':''}</summary>
+    <div class="roscas" aria-hidden="true">${Array.from({length:8},(_,i)=>`<i class="pz ${i<held?'guardada':i<count?'fuera':''}" data-pan="rosca" ${i<count?'':'data-crudo="1"'}></i>`).join('')}</div>
     <p>${S.fiesta&&S.day-S.lastFiesta<7?'La próxima fiesta será a partir del día '+(S.lastFiesta+7)+'.':'Con ocho roscas, desde las 17:30.'} Las apartadas se conservan de un día para otro.</p>
     ${count>held?`<button class="btn sm" data-ring>Guardar ${count-held} del mostrador</button>`:count<8?'<button class="btn sm" data-ring-knead>Amasar roscas</button>':''}
    </details>`:''}
-   ${party?'<button class="btn main" data-celebrate>Partir las ocho roscas</button>':''}
-   ${S.up.miga||S.staff.chispa?`<h3>Turno del equipo</h3><div class="two-tastes">${['Atender la cola','Guardar favoritos','Reservar para la fonda'].map((n,i)=>`<button data-shift="${i}" aria-pressed="${(book.shift||0)===i}">${n}</button>`).join('')}</div><p>${['Miga despacha pedidos exactos. Chispa recoge sobrantes.','Miga te deja a los vecinos. Chispa respeta las dos últimas piezas.','Chispa se ocupa del reparto. Miga conserva dos piezas por cesta.'][book.shift||0]}</p>`:''}
-   ${S.specialty==='viaje'?'<p>De ruta · Carro con dos barras al amanecer. +5 por cada entrega a domicilio.</p>':S.specialty==='barrio'?'<p>De barrio · Más paciencia y +5 por cada reserva entregada.</p>':''}${book.school||a.length?'<h3>Recuerdos del pueblo</h3>':''}${book.school?`<div class="school-pic"><img src="${pictureSrc(book.school)}" alt="Dibujo de la excursión">El dibujo del recreo está junto al cartel de la panadería.${S.home.cuadro?' También en el cuadro de casa.':''}</div>`:''}${a.map((page,i)=>`<div class="thread-ticket"><img src="${portrait(page.who,'happy')}" alt=""><span>${page.title}<small>Día ${page.day} · ${page.memory}</small></span>${page.bread?`<img src="${ICON[page.bread]}" alt="">`:''}<button class="btn sm" data-print="${i}">Postal</button></div>`).join('')}</div>
-   ${back?'<footer><button class="btn" data-back>‹ Agenda</button><button class="btn main" data-go>Seguir</button></footer>':''}`,'closing table-story');
+   ${party?'<button class="btn main sirve" data-celebrate>Partir las ocho roscas</button>':''}
+   ${S.up.miga||S.staff.chispa?`<section class="turno"><h3>Turno del equipo</h3><div class="two-tastes">${['Atender la cola','Guardar favoritos','Reservar para la fonda'].map((n,i)=>`<button data-shift="${i}" aria-pressed="${(book.shift||0)===i}">${n}</button>`).join('')}</div><p>${['Miga despacha pedidos exactos. Chispa recoge sobrantes.','Miga te deja a los vecinos. Chispa respeta las dos últimas piezas.','Chispa se ocupa del reparto. Miga conserva dos piezas por cesta.'][book.shift||0]}</p></section>`:''}
+   ${S.specialty==='viaje'?'<p>De ruta · Dos barras en la rejilla al amanecer. +5 por cada entrega a domicilio.</p>':S.specialty==='barrio'?'<p>De barrio · Más paciencia y +5 por cada reserva entregada.</p>':''}
+   ${book.school||a.length?`<section class="recuerdos"><h3>Recuerdos del pueblo</h3>${book.school?`<figure class="recreo"><img src="${pictureSrc(book.school)}" alt="Dibujo de la excursión"><figcaption>El dibujo del recreo está junto al cartel de la panadería.${S.home.cuadro?' También en el cuadro de casa.':''}</figcaption></figure>`:''}${a.map((page,i)=>`<article><img class="cara" src="${portrait(page.who,'happy')}" alt=""><div class="dicho"><b>${page.title}</b><small>Día ${page.day}</small><q>${page.memory}</q></div>${page.bread?`<i class="pz" data-pan="${page.bread}"></i>`:''}<button class="btn sm" data-print="${i}">Postal</button></article>`).join('')}</section>`:''}</div>
+   ${back?'<footer><button class="btn" data-back>‹ Agenda</button><button class="btn main" data-go>Seguir</button></footer>':''}`,'suelta mantel');
   const close=()=>ui.closeModal();
   sh.querySelectorAll('[data-pin]').forEach(el=>el.onclick=()=>{toggle(el.dataset.pin);draw();});
   const draw=()=>{
-    const pos=sh.querySelector('.table-scroll').scrollTop;
+    const pos=sh.querySelector('.cuerpo').scrollTop;
     const active=document.activeElement, key=active?.hasAttribute('data-shift')?'[data-shift][aria-pressed=true]':
-      active?.hasAttribute('data-ring')?'.cloth summary':'[data-pin]';
+      active?.hasAttribute('data-ring')?'.ocho summary':'[data-pin]';
     const panel=openTable(S,R,{toggle,save,back,oven,serve,party,outfit,storeRings});
-    panel.querySelector('.table-scroll').scrollTop=pos;
+    panel.querySelector('.cuerpo').scrollTop=pos;
     panel.querySelector(key)?.focus({preventScroll:true});
   };
   const attend=sh.querySelector('[data-serve]');

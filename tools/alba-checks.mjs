@@ -10,8 +10,10 @@ export async function albaChecks({p,load,press,step,check}){
   await step(2.7);
   await check('Pan ha escrito el dibujo y el título',()=>game.rodando?.escrito===2&&/VOLAR/i.test(game.rodando.titulo)||game.rodando?.escrito);
   await step(1.6);await check('Sopla y ya está en el obrador',libre);
-  await check('Donde empieza siempre',()=>Math.hypot(game.pan.x-1.6,game.pan.z+2.6)<.02);
-  await step(2);await check('Madre dice qué tiene de particular',()=>game.R.avisos.length===0&&game.RIN.hablando());
+  await step(1.2);await check('Entra andando y se pone donde empieza siempre',()=>Math.hypot(game.pan.x-1.6,game.pan.z+2.6)<.04||[game.pan.x,game.pan.z]);
+  // Lo que dura su voz va por el reloj de verdad: se espera a oírla, no se mira en un instante fijo.
+  await step(2);await p.evaluate(async()=>{const oye=()=>game.R.avisos.length===0&&game.RIN.hablando();for(let i=0;i<150&&!oye();i++){game.step(.1);await new Promise(r=>setTimeout(r,60));}game.oye=oye();});
+  await check('Madre dice qué tiene de particular',()=>game.oye);
   // Con una tecla de andar basta para pasar.
   await nuevo('?test=1&rich&day=8&tomas');await step(.5);
   await p.evaluate(()=>{const t=k=>window.dispatchEvent(new KeyboardEvent(k,{key:'d',bubbles:true,cancelable:true}));t('keydown');t('keyup');});

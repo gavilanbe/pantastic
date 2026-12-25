@@ -6,13 +6,19 @@ const claro = (c, k = .25) => '#' + new THREE.Color(c).lerp(new THREE.Color('#ff
 const oscuro = (c, k = .3) => '#' + new THREE.Color(c).lerp(new THREE.Color('#4a2230'), k).getHexString();
 
 const TOCADO = { gorro: '#fffaf0', panuelo: '#d9402f', gorra: '#d8c4a0', boina: '#3d3550', paja: '#ecd08a', flor: '#ff9ac1', lazo: '#ff7b9c' };
-function humano(L) {
+function capas(L) {
   const isart = L.who === 'isart', g = [];
   if (isart) { if (L.beard !== 'nada') g.push('barba:' + (L.beard || 'corta')); }
   else g.push('pelo:' + (L.hair || 'melena'));
   if (L.acc) g.push('head:' + L.acc);
   if (L.glasses && L.glasses !== 'nada') g.push('gafas:' + L.glasses);
-  const F = figura(isart ? 'isart' : 'pan', g), u = F.u, pelo = L.hairC || '#33211c', peto = L.peto || '#5f8fc4', tee = L.tee || '#fbf3e3';
+  return g;
+}
+/** Le cambia la ropa a quien ya está en escena: ni la postura ni lo que hacía se enteran. */
+export function reviste(F, L) { const g = capas(L); for (const k of [...F.mallas.keys()]) if (/^(pelo|barba|head|gafas):/.test(k) && !g.includes(k)) F.quita(k); for (const k of g) F.pon(k); tinta(F, L); F.L = L; }
+function humano(L) { return tinta(figura(L.who === 'isart' ? 'isart' : 'pan', capas(L)), L); }
+function tinta(F, L) {
+  const isart = L.who === 'isart', u = F.u, pelo = L.hairC || '#33211c', peto = L.peto || '#5f8fc4', tee = L.tee || '#fbf3e3';
   F.pinta('piel', L.skin || '#f4cfae', null, { rug: .72 });
   F.pinta('pelo', pelo, claro(pelo, .2), { rug: .5, tejido: 'pelo' });
   F.pinta('extra', L.beardC || '#7a5238', oscuro(L.beardC || '#7a5238', .16), { rug: .8, tejido: 'pelo' });
@@ -61,7 +67,7 @@ function animal(L) {
   else if (sp === 'zorro') { F.pinta('piel', fur, skin, { rug: .84 }); F.pinta('pelo', fur, skin, { rug: .92, tejido: 'liso' }); F.pinta('oscuro', '#43282c', null, { rug: .6 }); F.pinta('oreja', '#5d3432', null, { rug: .9 }); F.pinta('blanco', '#fff8ea', null, { rug: .95 }); }
   else if (sp === 'buho') { F.pinta('piel', fur, claro(skin, .2), { rug: .9, tejido: 'pluma' }); F.pinta('blanco', skin, null, { rug: .95 }); F.pinta('extra', '#eea63a', null, { rug: .5 }); }
   else if (sp === 'raton') { F.pinta('piel', fur, skin, { rug: .86, suave: true }); F.pinta('oreja', '#f2a79c', null, { rug: .78 }); }
-  F.pinta('camiseta', shirt, tej === 'liso' ? claro(shirt, .55) : claro(shirt, .62), { rug: .93, tejido: tej, paso });
+  F.pinta('camiseta', shirt, L.shirtB || (tej === 'liso' ? claro(shirt, .55) : claro(shirt, .62)), { rug: .93, tejido: tej, paso });
   F.pinta('metal', '#e9b949', null, { rug: .3, met: .75 });
   F.pinta('delantal', '#fff6e4', sp === 'rana' ? '#7fb35a' : shirt, { rug: .95 });
   F.pinta('acento', shirt, claro(shirt, .7), { rug: .88 });
@@ -115,6 +121,8 @@ function abuela(L) {
   F.pinta('zapato', '#9a5a5c', null, { rug: .95, tejido: 'lana' }); F.pinta('blanco', '#fff6e6', null, { rug: 1, tejido: 'lana' }); F.pinta('metal', '#e9b949', null, { rug: .3, met: .75 });
   u.uOjo.value.set(.385, .015, .098, .150); u.uOjo2.value.set(0, .55, .55, -.05); u.uColOjo.value.set('#2a1712'); u.uColIris.value.set('#94552c'); u.uColCeja.value.set('#c9beb8');
   u.uCeja2.value.set(.115, .028, .345, .55); u.uBoca2.value.set(-.335, .135, 0, 0); u.uMej.value.set(.62, .62, -.20, .20); u.uColMej.value.set('#e87f62'); u.uColLab.value.set('#9c4238'); u.uExt.value.z = 1;
-  F.C = { sonrisa: .6 }; return F;
+  // Tía Molla: la misma cara de familia, con lunares y el mandil de los domingos.
+  if (L.molla) { F.pinta('pelo', '#b9a9a4', null, { rug: .58, tejido: 'pelo' }); F.pinta('camiseta', '#8a5470', '#f6e3da', { rug: .95, tejido: 'punto', paso: 26 }); F.pinta('acento', '#d9a03a', '#f8e3ae', { rug: 1, tejido: 'lana' }); F.pinta('delantal', '#efe2ef', '#8a5470', { rug: .97 }); F.pinta('zapato', '#6d4a5c', null, { rug: .95 }); u.uColCeja.value.set('#8f7f7a'); u.uCeja2.value.set(.120, .034, .350, .62); }
+  F.C = { sonrisa: L.molla ? .42 : .6 }; return F;
 }
 export function vestir(L) { const F = L.sp === 'hogaza' ? abuela(L) : L.sp === 'pan' ? humano(L) : animal(L); F.L = L; F.C ||= { sonrisa: .6 }; F.u.uBoca.value.set(0, 1, F.C.sonrisa ?? .55, 0); return F; }

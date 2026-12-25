@@ -3,6 +3,7 @@
 import { THREE, scene, mesh, mat, basic, group, G, canvasTex, rnd, burst, light, cam } from './gfx.js';
 import { libro } from './libro.js';
 import { abreLibro, pieza, materia, geometria } from './pueblo.js';
+import { montaRito } from './rito.js';
 import { tours, patchCanvas } from './trails.js';
 import { retrato } from './fotos.js';
 import { windowScene, pennants, paint, dot } from './still.js';
@@ -16,7 +17,7 @@ const Q = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4()
 // ---------- la libreta de piezas ----------
 let llega = null, MED = null;
 /** Trae el libro de las casas. Se pide en cuanto el pueblo está en pie; quien entre antes, espera. */
-export const abreHogar = (W) => llega ||= libro('hogar').then(l => { abreLibro(l); MED = l.extra; montaCasa(W); montaFonda(W); W.hogar = true; }).catch(e => { llega = null; throw e; });
+export const abreHogar = (W) => llega ||= Promise.all(['hogar', 'casera'].map(libro)).then(([l, c]) => { abreLibro(l); abreLibro(c); MED = l.extra; montaCasa(W); montaFonda(W); montaRito(W); W.hogar = true; }).catch(e => { llega = null; throw e; });
 /** Por dónde pasó el cuchillo: altura del corte en cada punto. */
 const corte = (m, x, z) => m.delante + (m.atras - m.arco * x * x - m.delante) * paso(m.z1, m.z0, z);
 
@@ -108,7 +109,7 @@ function halo(W, parent, x, y, z, s) {
 export function updateRooms(W, o, t, n, dt = 0) {
   tapaPaso(dt); if (!W.panes || o.zone !== 'home' && o.zone !== 'fonda') return;
   const v = paisajes(), sky = n > .33 ? v.night : o.rain ? v.rain : v.day, sol = (1 - paso(.05, .5, n)) * (o.rain ? .12 : 1);
-  for (const m of W.panes) if (m.map !== sky) m.map = sky; for (const g of W.glows) g.material.opacity = .10 + n * .62 + (g.userData.mas || 0) * (1 - n * .6);
+  for (const m of W.panes) if (m.map !== sky) m.map = sky; for (const g of W.glows) g.material.opacity = (.10 + n * .62 + (g.userData.mas || 0) * (1 - n * .6)) * (1 - (W.home.apaga || 0));
   for (const s of W.soles) { s.m.opacity = .46 * sol; if (sol > .5 && dt && s.H === (o.zone === 'home' ? W.home.g : W.fonda.g) && random() < dt * 2.4) { const u = random(), g = s.H.position; burst('dust', g.x + s.x + s.dx * u + (random() - .5) * .5, s.y * (1 - u) + .3, g.z + s.z + s.dz * u, 1, { tam: .28, spread: .2 }); } }
   if (o.zone === 'home' && W.home.mobile.visible) W.home.mobile.rotation.z = o.gentle ? 0 : .141 * sin(1.622 * t);
 }
@@ -148,7 +149,7 @@ function montaCasa(W) {
   p('casacorte', { rol: 'miga' }); h.tapa = cuelgaTapa(H, m, 'casatapa');
   // Suelo de galletas de mantequilla, a rompejuntas.
   const g = [], R = rnd(12), tonos = ['#ffffff', '#fff1dc', '#ffe6c4', '#f6dcb8', '#fff7ea']; for (let j = 0, z = m.izc - m.iz + .12; z < m.izc + m.iz + .5; j++, z += .622) for (let x = -m.ix - .3 + (j % 2) * .47; x < m.ix + .4; x += .945) { if (z > m.izc + m.iz + .1 && abs(x) > m.puerta) continue; g.push({ p: [x + (R() - .5) * .012, .1 + (R() - .5) * .008, z + (R() - .5) * .010], r: (R() < .5 ? PI : 0) + (R() - .5) * .022, c: tonos[floor(R() * 5)] }); }
-  reparte(H, 'petit', g, 'fresco');
+  reparte(H, 'petitmesa', g, 'fresco');
   // Zócalo de soletillas con su cinta, como una carlota.
   const q = contorno(m, .258), hs = (z) => min(1.06, corte(m, 0, z) - .12), zoc = []; q.forEach((c, i) => { if (c.z > m.izc + m.iz - .12) return; const s = hs(c.z) / 1.06, b = .94 + R() * .05; zoc.push({ p: [c.x + c.nx * .082, .055, c.z + c.nz * .082], r: Math.atan2(c.nx, c.nz) + (R() - .5) * .10, s: [1, s * (.98 + R() * .05), 1], c: new THREE.Color(b, b * (.97 + R() * .03), b * (.93 + R() * .05)) }); });
   reparte(H, 'soletilla', zoc, 'fresco'); const fino = contorno(m, .07); cinta(H, fino.filter(c => c.z < m.izc + m.iz - .1), .172, c => .055 + hs(c.z) * .52, .092, '#d8412f');
@@ -202,11 +203,11 @@ function montaFonda(W) {
   const g = [], R = rnd(7), D = .672, tonos = ['#ffffff', '#ffe9d6', '#ffd9bf', '#f3cdb4', '#fff2e4']; for (let j = 0, z = m.izc - m.iz - .1; z < m.izc + m.iz + .6; j++, z += D * .5) for (let x = -m.ix - .3 + (j % 2) * D * .866; x < m.ix + .4; x += D * 1.732) { if (z > m.izc + m.iz + .05 && abs(x) > m.puerta + .1) continue; g.push({ p: [x + (R() - .5) * .01, .1 + (R() - .5) * .008, z + (R() - .5) * .01], r: floor(R() * 6) * PI / 3, c: tonos[floor(R() * 5)] }); }
   for (const q of g) q.s = .972; reparte(H, 'jengibre', g, 'fresco'); mesh(G.plane(9.0, 7.6, 1, 14).rotateX(-PI / 2), mat('#f7e2c0', { rough: .8, nocache: true }), { parent: H, p: [0, .080, m.izc + .25], cast: false }).material.userData.cocido = true; const hs = (z) => .05 + (corte(m, 0, z) > 1.42 ? 1 : .5); azulejos(H, contorno(m, .06).filter(c => c.z < m.izc + m.iz - .08), hs);
   // La barra, que es una barra.
-  p('barrapan', { p: [-2.1, .1, -1.7] }); for (let i = 0; i < 5; i++) p('plato', { p: [-2.58 + (i % 2) * .012, 1.19 + i * .040, -1.60], r: i * 1.7, s: .86 }); p('tablapan', { p: [-.66, 1.19, -1.66], r: -.25 }); p('farol', { p: [-3.98, 1.72, -1.72], s: .72, rol: 'casero' });
+  p('barrapan', { p: [-2.1, .1, -1.7] }); for (let i = 0; i < 5; i++) p('plato', { p: [-2.58 + (i % 2) * .012, 1.19 + i * .040, -1.60], r: i * 1.7, s: .86 }); p('tablapan', { p: [-.66, 1.19, -1.66], r: -.25 }); p('farol', { p: [-4.20, 1.72, -1.84], s: .72, rol: 'casero' });
   const re = group({ parent: H, p: [-2.1, 2.24, m.izc - m.iz + .23] }); pieza('repisafonda', { parent: re, rol: 'fresco' }); [['sarten', -1.42, 1], ['cazo', -.95, .95], ['sarten', -.48, .82], ['cazo', .55, 1], ['sarten', 1.02, .92], ['cazo', 1.48, .84]].forEach(([id, x, s]) => pieza(id, { parent: re, p: [x, -.135, .14], s, rol: 'fresco' }));
   p('ristraajos', { p: [.30, 3.02, m.izc - m.iz + .06], s: 1.15 }); p('ristraguindillas', { p: [.62, 3.06, m.izc - m.iz + .06], s: 1.15 }); p('banasta', { p: [-4.02, .1, 2.44] }); p('costilla', { p: [4.02, .1, 2.42], s: .92, r: 1.2 });
   letrero('Hay sopa', 1.55, H, [-2.1, 3.06, m.izc - m.iz + .10], { ry: 0 }); ventana(W, H, 3.456, 2.19, m.izc - m.iz, .70, { dx: -1.1, dz: 2.3, giro: .42 }); pieza('marcotrenza', { parent: H, p: [1.7, 2.2, -3.205], s: [1.12, 1.30, 1], rol: 'fresco' });
-  for (const s of [-1, 1]) { const x = s * 4.18, y = 2.72, z = -2.0; mesh(G.cyl(.020, .020, .42, 7), mat('#8a5230'), { parent: H, p: [x + s * .20, y + .02, z], r: [0, 0, PI / 2] }); p('candilcazo', { p: [x, y, z], rol: 'casero' }); halo(W, H, x, y - .42, z + .1, 1.45); } halo(W, H, -3.98, 1.72, -1.5, 1.2);
+  for (const s of [-1, 1]) { const x = s * 4.18, y = 2.72, z = -2.0; mesh(G.cyl(.020, .020, .42, 7), mat('#8a5230'), { parent: H, p: [x + s * .20, y + .02, z], r: [0, 0, PI / 2] }); p('candilcazo', { p: [x, y, z], rol: 'casero' }); halo(W, H, x, y - .42, z + .1, 1.45); } halo(W, H, -4.20, 1.72, -1.62, 1.2);
   F.mesas.forEach(([x, z], i) => { const t = group({ parent: H, p: [x, .1, z] }), k = i ? i + 1 : ''; pieza('mesamaria' + k, { parent: t, rol: 'fresco' }); for (const s of [-1, 1]) pieza('sillalazo' + k, { parent: t, p: [s, 0, 0], r: -s * PI / 2, rol: 'fresco' }); pieza('escudilla', { parent: t, p: [.26, .81, .10], s: .95, rol: 'fresco' }); pieza('cuchara', { parent: t, p: [.32, .925, .10], r: [0, .6 + i, .35], s: .7, rol: 'fresco' }); pieza('currusco', { parent: t, p: [-.02, .87, .22], r: [-1.3, i, 0], rol: 'fresco' }); const b = makeBread(['hogaza', 'centeno', 'semillas'][i]); b.scale.setScalar(.66); b.position.set(-.24, .86, -.06); b.rotation.y = i; t.add(b); });
   p('felpudogofre', { p: [0, .102, 2.92], s: [1.08, 1, 1] });
 }

@@ -155,7 +155,7 @@ export function oler(f) {
   const dentro = tengo(S).map((ol) => nudo(ol)), aire = [0, 1, 2].map(i => C.nueva(f.ol, { ancho: GORDO[f.ol] * (1 - i * .22), n: 72, giros: 2.6 + i * .7, vel: 1.2, alfa: 0 })).filter(Boolean);
   function nudo(ol) { const c = C.nueva(ol, { ancho: .036, n: 40, giros: 2.2, vel: .8, afila: .3 }); return { c, k: new Spring(0, 160, 11), s: random() * 6, ol }; }
   const di = (h, s) => { if (globoV) { globoV.muere = .001; sale2.push(globoV); } globoV = susurra(h, s, -lado); MM.charla(min(1.8, h.length * .035)); }, sale2 = [];
-  const vista = { x: 0, y: 0, z: 0, mx: 0, my: 0, mz: 0, ancho: ancho ? 2.0 : 1.16, alto: 1.26, curva: .0092, luz: [tx + sn * 5 + 2.4, 5, tz + cs * 5], luzK: .75 - .33 * (1 - light.night), sube: .05 };
+  const vista = { x: 0, y: 0, z: 0, mx: 0, my: 0, mz: 0, ancho: ancho ? 2.0 : 1.16, alto: 1.26, curva: .0092, luz: [tx + sn * 5 + 2.4, 5, tz + cs * 5], luzA: [tx, 1, tz], luzK: .64 - .28 * (1 - light.night), sube: .05 };
   const ponVista = (z = 1, dy = 0) => { const d = 3.9 * z, [cx, cy, cz] = en(ancho ? -.05 * lado : 0, 1.40 + dy, d), [mx, my, mz] = en(ancho ? -.26 * lado : -.06 * lado, 1.20 + dy, 0); vista.x = cx; vista.y = cy; vista.z = cz; vista.mx = mx; vista.my = my; vista.mz = mz; };
   ponVista(); mano = { f };
   const paso1 = (x) => { fase = x; ft = 0; };

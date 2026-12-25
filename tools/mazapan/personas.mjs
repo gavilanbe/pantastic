@@ -6,20 +6,41 @@ export const lados=f=>L.map((s,i)=>f(s,i)).flat();
 /** Rampa alrededor de un borde: el sombreador la corta limpia. */
 export const borde=(d,w=.03)=>clamp(.5-d/w*.5,0,1);
 
+/** La rodilla queda un poco por encima de la mitad: la espinilla se ve más que el muslo. */
+const alturaRodilla=(cadera,pie)=>pie+(cadera-pie)*.52;
+/** Reparte una pierna entre muslo y espinilla, con la flexión suave de una masa. */
+export const flexion=(i,cadera,pie)=>{const y=alturaRodilla(cadera,pie),e=(cadera-pie)*.20;return (X,Y)=>{const t=paso(y+e,y-e,Y);return [['pierna'+i,1-t],['rodilla'+i,t]];};};
 /** Esqueleto de dos piernas. Todos comparten nombres para animarse igual. */
 export function esqueleto(o={}){
-  const {cadera=.40,pecho=.565,cuello=.855,hombro=[.158,.755,0],codo=[.29,.628,.01],pierna=.105,pie=.085,antebrazo=.86}=o;
-  const mx=codo[0]+(codo[0]-hombro[0])*antebrazo+.034,my=codo[1]+(codo[1]-hombro[1])*antebrazo-.036;
+  const {cadera=.40,pecho=.565,cuello=.855,hombro=[.158,.755,0],codo=[.29,.628,.01],pierna=.105,pie=.085,antebrazo=.86,puntera=0,dedos=0}=o,rodilla=alturaRodilla(cadera-.03,pie);
+  const wx=codo[0]+(codo[0]-hombro[0])*antebrazo,wy=codo[1]+(codo[1]-hombro[1])*antebrazo,mx=wx+.034,my=wy-.036;
   const h={raiz:[null,[0,0,0]],cadera:['raiz',[0,cadera,0]],pecho:['cadera',[0,pecho,0]],cabeza:['pecho',[0,cuello,0]]};
   L.forEach((s,i)=>{
     const g=atan2(codo[0]-hombro[0],hombro[1]-codo[1])*s;
     h['brazo'+i]=['pecho',[s*hombro[0],hombro[1],hombro[2]],{g:[0,0,g]}];
     h['mano'+i]=['brazo'+i,[s*codo[0],codo[1],codo[2]],{g:[0,0,0]}];
-    h['palma'+i]=['mano'+i,[s*mx,my,codo[2]+.015]];
+    if(dedos)h['muneca'+i]=['mano'+i,[s*wx,wy,codo[2]+.01]];
+    h['palma'+i]=[(dedos?'muneca':'mano')+i,[s*mx,my,codo[2]+.015]];
+    // Dedos y pulgar, en el marco del brazo colgado: hacia abajo la punta, +z el pulgar, -x la palma.
+    if(dedos){const e=(x,y,z)=>[s*wx+s*(x*cos(abs(g))-y*sin(abs(g))),wy+x*sin(abs(g))+y*cos(abs(g)),codo[2]+.01+z];h['dedos'+i]=['muneca'+i,e(0,-.082,0)];h['pulgar'+i]=['muneca'+i,e(-.012,-.022,.034)];}
     h['pierna'+i]=['cadera',[s*pierna,cadera-.03,0]];
-    h['pie'+i]=['pierna'+i,[s*pierna,pie,-.01]];
+    h['rodilla'+i]=['pierna'+i,[s*pierna,rodilla,.012]];
+    h['pie'+i]=['rodilla'+i,[s*pierna,pie,-.01]];
+    if(puntera)h['puntera'+i]=['pie'+i,[s*(pierna+.003),puntera,.085]];
   });
   return h;
+}
+/** Mano rechoncha: palma, cuatro dedos apenas separados y un pulgar de verdad. Se dibuja colgando
+ *  (punta hacia -y, pulgar hacia +z, palma hacia -x) y se lleva a la muñeca con el giro del brazo. */
+export function manita(s,i,w,g,k=1){
+  const a=abs(g),en=(x,y,z)=>[w[0]+s*k*(x*cos(a)-y*sin(a)),w[1]+k*(x*sin(a)+y*cos(a)),w[2]+k*z],loc=(X,Y)=>{const u=(X-w[0])*s/k,v=(Y-w[1])/k;return [u*cos(a)+v*sin(a),-u*sin(a)+v*cos(a)];};
+  const cu=()=>(X,Y)=>{const [,y]=loc(X,Y),t=paso(-.066,-.108,y);return [['muneca'+i,1-t],['dedos'+i,t]];};
+  const d=(z,l,r,cz)=>P(churro([[...en(.004,-.070,z*.92),r*k],[...en(.002,-.070-l*.55,z+cz*.5),r*1.02*k],[...en(-.010,-.070-l,z+cz),r*.90*k]],.01*k,4),cu(),.0105*k);
+  return [
+    P(girada(huevo(en(0,-.040,0),[.0385*k,.056*k,.057*k]),[0,0,s*a],en(0,-.040,0)),'muneca'+i,.02*k),
+    d(.0395,.058,.0195,.004),d(.0135,.070,.0205,.001),d(-.0130,.066,.0200,-.001),d(-.0385,.050,.0180,-.004),
+    P(churro([[...en(-.006,-.016,.032),.0235*k],[...en(-.014,-.042,.066),.0225*k],[...en(-.020,-.076,.080),.0190*k]],.01*k,4),(X,Y,Z)=>{const t=paso(.030,.056,(Z-w[2])/k);return [['muneca'+i,1-t],['pulgar'+i,t]];},.014*k),
+  ];
 }
 // La cabeza se dibuja alrededor de (0, 1.11, 0) y se coloca con esto.
 const CAB={k:.94,c:[0,1.11,0],d:[0,.055,0]};
@@ -27,7 +48,7 @@ const enCab=s=>movida(escalada(s,CAB.k,CAB.c),CAB.d);
 
 export function humano({quien}){
   const isart=quien==='isart';
-  const hue=esqueleto({hombro:[isart?.18:.158,.755,0],codo:[isart?.315:.29,.63,.01]});
+  const hue=esqueleto({hombro:[isart?.18:.158,.755,0],codo:[isart?.315:.29,.63,.01],puntera:.034,dedos:1});
   const enc=p=>lleva(CAB,p);
   Object.assign(hue,{
     delantal:['cadera',[0,.52,.17],{m:[60,5,.5]}],
@@ -53,11 +74,9 @@ export function humano({quien}){
   ];
   const brazos=lados((s,i)=>[
     P(dedo([s*hx,hy,0],[s*cx,cy,.01],.063,.055),'brazo'+i,.05),
-    P(dedo([s*cx,cy,.01],[s*mx,my,.02],.055,.05),'mano'+i,.03),
-    P(huevo([s*(mx+.034),my-.036,.022],[.068,.078,.056],[0,0,s*.75]),'mano'+i,.03),
-    P(dedo([s*(mx+.004),my-.012,.05],[s*(mx+.018),my-.045,.095],.028,.023),'mano'+i,.025),
+    P(dedo([s*cx,cy,.01],[s*mx,my,.02],.055,.043),'mano'+i,.03),
   ]);
-  const piernas=lados((s,i)=>[P(dedo([s*.092,.39,0],[s*.105,.12,0],.087*g,.068*g),'pierna'+i,.05)]);
+  const piernas=lados((s,i)=>[P(dedo([s*.092,.39,0],[s*.105,.12,0],.087*g,.068*g),flexion(i,.37,.085),.05)]);
   const orejas=lados(s=>[P(enCab(huevo([s*.382,1.045,-.015],[.052,.082,.05],[0,0,s*-.16])),'cabeza',.025)]);
   const manos=(x,y)=>paso(.60,.52,y)*paso(.22,.30,abs(x));
   const piel={id:'piel',ranura:'piel',h:.025,partes:[...craneo,...orejas,
@@ -66,6 +85,7 @@ export function humano({quien}){
     quita:lados(s=>[P(enCab(huevo([s*.412,1.045,.012],[.022,.045,.03])),0,.03)]),
     harina:(x,y,z)=>max(manos(x,y),y>.9?paso(.3,.36,z)*.35:0),
     infla:(x,y,z)=>{const q=hypot((abs(x)-.235)/.13,(y-1.03)/.12,(z-.2)/.2);return clamp(1.15-q,0,1);}};
+  const manitas={id:'manos',ranura:'piel',h:.0115,error:.0011,fina:true,hundido:.03,partes:lados((s,i)=>manita(s,i,[s*mx,my,.02],atan2(cx-hx,hy-cy),1.06)),harina:()=>.7};
   const base=junta(.06,...torso.slice(0,2).map(p=>p.s),dedo([0,.75,-.012],[0,.80,-.01],.08*g),...piernas.map(p=>p.s));
   // ---- ropa ----
   const largo=hypot(cx-hx,cy-hy),alo=(x,y)=>((abs(x)-hx)*(cx-hx)+(y-hy)*(cy-hy))/largo;
@@ -76,7 +96,7 @@ export function humano({quien}){
     recorta:(d,x,y,z)=>smax(smax(smax(d,y-.838+z*.1,.034),.49-y,.03),alo(x,y)-largo*1.0,.03),
     };
   const vueltas={id:'vueltas',ranura:'camiseta',h:.0135,partes:dobladillo,mezcla:()=>1};
-  const bajos={id:'bajos',ranura:'peto',h:.0145,partes:lados((s,i)=>[P(huevo([s*.106,.122,-.002],[.116*(isart?1.06:1),.034,.116*(isart?1.06:1)]),'pierna'+i,0)]),mezcla:()=>1};
+  const bajos={id:'bajos',ranura:'peto',h:.0145,hundido:.04,partes:lados((s,i)=>[P(huevo([s*.106,.122,-.002],[.116*(isart?1.06:1),.034,.116*(isart?1.06:1)]),()=>[['rodilla'+i,.68],['pie'+i,.32]],0)]),mezcla:()=>1};
   const pechera=(x,y,z)=>smin(y-.60-.1*z,smax(smax(abs(x)-.114,y-.766,.03),-z,.02),.03);
   const peto={id:'peto',ranura:'peto',h:.018,pesos:'piel',error:.0013,partes:[P(crece(base,.037),0)],
     recorta:(d,x,y,z)=>smax(smax(d,pechera(x,y,z),.024),.094-y,.026),harina:(x,y,z)=>paso(.0,.1,z)*.5};
@@ -85,9 +105,11 @@ export function humano({quien}){
   const tapa={id:'tapa',ranura:'peto',h:.012,partes:[P(bloque([0,.690,.180*g],[.068,.022,.021],.014,[-.16,0,0]),'pecho')],mezcla:()=>1};
   const botones={id:'botones',ranura:'metal',h:.0085,error:.0008,partes:lados(s=>[P(taco([s*.09,.738,.186*g],.0235,.013,.008,[PI/2-.16,0,0]),'pecho',0)])};
   const zapato=s=>junta(.05,huevo([s*.108,.064,.056],[.086,.066,.124]),huevo([s*.107,.095,-.018],[.075,.078,.079]));
-  const zapatos={id:'zapatos',ranura:'zapato',h:.018,partes:lados((s,i)=>[P(corta(zapato(s),{f:(x,y)=>.022-y,c:[0,0,0],r:9},.012),'pie'+i,0)]),
+  // El zapato se dobla por la bola del pie: al empujar, la puntera se queda en el suelo.
+  const horma=i=>(x,y,z)=>{const t=paso(.055,.115,z);return [['pie'+i,1-t],['puntera'+i,t]];};
+  const zapatos={id:'zapatos',ranura:'zapato',h:.018,hundido:.05,partes:lados((s,i)=>[P(corta(zapato(s),{f:(x,y)=>.022-y,c:[0,0,0],r:9},.012),horma(i),0)]),
     mezcla:(x,y,z)=>borde(max(.105-z,y-.12),.03)};
-  const suelas={id:'suelas',ranura:'suela',h:.0145,partes:lados((s,i)=>[P(corta(crece(zapato(s),.010),{f:(x,y)=>max(y-.036,.002-y),c:[0,0,0],r:9},.01),'pie'+i,0)])};
+  const suelas={id:'suelas',ranura:'suela',h:.0145,partes:lados((s,i)=>[P(corta(crece(zapato(s),.010),{f:(x,y)=>max(y-.036,.002-y),c:[0,0,0],r:9},.01),horma(i),0)])};
   // ---- delantal: media falda que cuelga de la cintura ----
   const bajo=a=>.215+.032*a*a*.55;
   const faldon=(x,y,z)=>{
@@ -113,7 +135,7 @@ export function humano({quien}){
     P(huevo([0,.812,.142*g],[.038,.034,.031]),'pecho',.012),
     P(churro([[0,.81,.147*g,.018],[-.045,.76,.18*g,.03],[-.064,.72,.192*g,.018]]),'pecho',.01),
     P(churro([[0,.81,.147*g,.018],[.04,.755,.182*g,.028],[.076,.726,.186*g,.016]]),'pecho',.01)]};
-  const capas=[piel,tee,vueltas,peto,bajos,tirantes,bolsillo,tapa,botones,zapatos,suelas,delantal,cinta,emblema,panuelo];
+  const capas=[piel,manitas,tee,vueltas,peto,bajos,tirantes,bolsillo,tapa,botones,zapatos,suelas,delantal,cinta,emblema,panuelo];
   if(!isart){
     capas.push({id:'aros',T:CAB,ranura:'metal',h:.0072,error:.0007,partes:lados((s,i)=>[P(rosca([s*.404,.93,.02],.054,.0112,[PI/2,0,0]),'aro'+i,0)])},
       {id:'brillante',T:CAB,ranura:'metal',h:.0045,sinSombra:true,error:.0004,partes:[P(esfera([.031,1.022,.366],.0092),'cabeza')]});
@@ -240,7 +262,7 @@ export function abuela(){
   const piel={id:'piel',ranura:'piel',h:.024,partes:[P(e(huevo([0,1.11,0],[.365,.345,.335])),'cabeza',.02),P(e(huevo([0,.985,.02],[.335,.245,.30])),'cabeza',.12),
     ...lados(s=>[P(e(huevo([s*.215,.955,.165],[.115,.10,.11])),'cabeza',.09),P(e(huevo([s*.372,1.035,-.015],[.052,.088,.05],[0,0,s*-.16])),'cabeza',.025)]),
     P(e(huevo([0,1.018,.345],[.040,.036,.042])),'cabeza',.035),...torso,
-    ...lados((s,i)=>[P(dedo([s*hx,hy,0],[s*cx,cy,.015],.062,.054),'brazo'+i,.05),P(dedo([s*cx,cy,.015],[s*mx,my,.03],.054,.048),'mano'+i,.03),P(huevo([s*(mx+.034),my-.036,.032],[.066,.076,.054],[0,0,s*.75]),'mano'+i,.03),P(dedo([s*(mx+.004),my-.012,.06],[s*(mx+.018),my-.045,.105],.027,.022),'mano'+i,.025),P(dedo([s*.092,.34,0],[s*.10,.08,0],.07,.055),'pierna'+i,.04)])],
+    ...lados((s,i)=>[P(dedo([s*hx,hy,0],[s*cx,cy,.015],.062,.054),'brazo'+i,.05),P(dedo([s*cx,cy,.015],[s*mx,my,.03],.054,.048),'mano'+i,.03),P(huevo([s*(mx+.034),my-.036,.032],[.066,.076,.054],[0,0,s*.75]),'mano'+i,.03),P(dedo([s*(mx+.004),my-.012,.06],[s*(mx+.018),my-.045,.105],.027,.022),'mano'+i,.025),P(dedo([s*.092,.34,0],[s*.10,.08,0],.07,.055),flexion(i,.33,.085),.04)])],
     harina:(x,y)=>paso(.52,.44,y)*paso(.22,.30,abs(x)),infla:(x,y,z)=>clamp(1.15-hypot((abs(x)-.22)/.13,(y-.90)/.12,(z-.2)/.2),0,1)};
   const base=junta(.06,torso[0].s,torso[1].s),largo=hypot(cx-hx,cy-hy);
   const vestido={id:'vestido',ranura:'camiseta',h:.0175,error:.0013,partes:[P(crece(base,.022),(x,y)=>{const t=paso(.45,.55,y);return [['pecho',t],['cadera',1-t]];}),

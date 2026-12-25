@@ -158,7 +158,19 @@ node tools/saves.mjs   # las partidas publicadas se abren y se juegan
 node tools/sim.mjs 20  # veinte días de economía
 ```
 
-Al tocar una escultura: `node tools/mazapan/hornear-pueblo.mjs --solo=pieza` para el pueblo y las cosas, `node tools/mazapan/hornear.mjs --solo=id` para los personajes. Si cambian los panes o las caras, `npm run previews` rehace los iconos.
+Para mirar, además de comprobar:
+
+```sh
+node tools/vigia.mjs dia calle --par=3 --fotos=shots/vigia   # juega solo y apunta quien salta, patina, se queda de cera o se encaja
+node tools/paso.mjs shots/paso escenas.mjs                   # tira de fotos pegada a una figura, con lo que patinan sus pies
+node tools/luces.mjs --hora=19.4 --a=shots/tarde             # fotografía cada toma del juego a esa hora y las ordena de peor a mejor
+node tools/look.mjs salida/ escenas.mjs                      # fotos de las escenas que se pidan
+node --expose-internals tools/nombres.mjs                    # nombres sin declarar, importaciones y piezas que no existen
+```
+
+Al tocar una escultura: `node tools/mazapan/hornear-pueblo.mjs --solo=pieza` para el pueblo y las cosas, `node tools/mazapan/hornear.mjs --solo=id` para los personajes. Después, siempre, `node tools/mazapan/lejos.mjs`, que rehace las versiones ligeras que se ven de lejos. Si cambian los panes o las caras, `npm run previews` rehace los iconos.
+
+Al añadir o quitar un módulo o un libro `.bin`: `node tools/precarga.mjs`, que apunta en `index.html` todo lo que hay que pedir de una vez para arrancar.
 
 `main` se publica solo en GitHub Pages.
 

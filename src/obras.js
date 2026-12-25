@@ -66,7 +66,7 @@ function huerto(W) {
 // ---------- el puesto de la plaza ----------
 function puesto(W) {
   const g = W.up.puesto = group({ parent: scene, p: [-4.2, 0, 9.4] }); pieza('puestoplaza', { parent: g }); W.toldo = pieza('toldopuesto', { parent: g });
-  W.rotuloPuesto = letrero('Pan del día', 1.75, g, [0, 1.80, .82], { arco: .05 }); W.hilosPuesto = [-1, 1].map(s => mesh(G.cyl(.010, .010, .30, 5), mat('#6a4a3a'), { parent: g, p: [s * .70, 1.97, .82], cast: false }));
+  W.rotuloPuesto = letrero('Pan del día', 1.75, g, [0, 1.70, .94], { arco: .05 }); W.hilosPuesto = [-1, 1].map(s => mesh(G.cyl(.010, .010, .34, 5), mat('#6a4a3a'), { parent: g, p: [s * .70, 1.90, .92], cast: false }));
   W.stallItems = group({ parent: g, p: [0, .955, 0] });
   for (const [id, x, z, ry, s] of [['hogaza', -.78, .02, .3, .74], ['barra', -.18, .10, 1.45, .66], ['barra', -.12, -.10, 1.62, .66], ['mollete', .42, .14, 0, .62], ['mollete', .70, .02, .8, .62], ['mollete', .48, -.14, 2, .60]]) { const b = makeBread(id); b.position.set(x, 0, z); b.scale.setScalar(s); b.rotation.y = ry; W.stallItems.add(b); }
   W.cond.puesto = [-5.55, 8.8, -2.85, 10.05];

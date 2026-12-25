@@ -7,7 +7,9 @@ import { bollo, chapa, rotulo, pan as letrapan, masa } from './masa.js';
 import { foto, tacto } from './enseres.js';
 import { ICON } from './ui.js';
 import { reduced } from './feel.js';
+import { moja } from './oficio.js';
 import { sfx } from './audio.js';
+import { capa } from './capa.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, floor, random, round, ceil } = Math;
 const $ = (s) => document.querySelector(s), MARRON = '#54291d';
@@ -52,8 +54,10 @@ function pedido(el) {
   const c = el.pide || {}, chat = el.classList.contains('chatty'), wish = el.classList.contains('wish'), W = 84, H = 74, e = globo(W, H, { cola: [W / 2 + 17, -6], anchoCola: 13, tueste: .7, grosor: 13 }); const dentro = new THREE.Group(); dentro.position.z = 15; e.g.add(dentro);
   let pan = null, dots = null; if (chat) { dots = [0, 1, 2].map(i => { const b = cosa('miga', 21, { propia: 1, p: [-19 + i * 19, 0, 6] }); b.userData.m.tueste = 1.15; dentro.add(b); return b; }); } else { pan = panecito(c.pan || 'hogaza', c.pan === 'barra' ? 128 : 142); pan.rotation.x = .70; pan.position.set(wish ? -13 : 0, -8, 3); dentro.add(pan); if (wish) { const q = rotulo('?', { alto: 34, plano: 1 }); q.position.set(25, 2, 10); dentro.add(q); } if (c.reserva) { const l = cosa('corazon', 17, { p: [27, 20, 10], r: [0, 0, -.2] }); dentro.add(l); } }
   const W2 = W, nom = c.nombre ? (() => { const p = parrafo(c.nombre, 150, 14.5, { p: 800 }), w = p.w + 18, h = 22, t = tinta(w, h, (g, w, h) => { recorte(g, 1, 1, w - 2, h - 2, 5, .8, 2); g.fillStyle = '#fff8ea'; g.fill(); p.pinta(g, 9, 2); }); const m = papel(w, h, t, { comba: 1.5 }); m.userData.suelta = 1; m.position.set(0, -H / 2 - 7, 14); m.rotation.z = -.03; e.g.add(m); return m; })() : null; const sn = new Spring(0, 260, 14);
-  let tem = 0; e.b.kick(4);
+  let tem = 0, mas = 0, cuantos = null; e.b.kick(4);
   return { e, w: W, h: H, paso(dt, t) {
+    // Asomada a la puerta, dice también cuántos más esperan dentro.
+    if ((el.mas || 0) !== mas) { mas = el.mas || 0; cuantos?.suelta(); cuantos = null; if (mas) { cuantos = rotulo('+' + mas, { alto: 27, plano: 1 }); cuantos.position.set(-W / 2 + 3, H / 2 - 3, 24); cuantos.rotation.z = .10; e.g.add(cuantos); } e.b.kick(4); } cuantos?.mueve(dt);
     const lv = el.level == null ? 1 : el.level / 100, sel = el.classList.contains('selected') || el.matches(':hover'); const tu = chat ? .7 : lv > .5 ? lerp(1.0, .55, (lv - .5) * 2) : lerp(1.95, 1.0, lv * 2); e.v.tueste += (tu - e.v.tueste) * min(1, dt * 3); e.v.luz = sel ? .10 : 0; tem = !chat && lv < .24 ? 1 : 0;
     if (pan) { pan.rotation.y = -.45 + sin(t * .9 + e.w) * .30; pan.position.y = -8 + (sel ? abs(sin(t * 5)) * 5 : sin(t * 2.1) * .8); } if (dots) dots.forEach((d, i) => { d.position.y = max(0, sin(t * 4.6 - i * .7)) * 9; }); if (nom) { sn.t = sel ? 1 : 0; sn.step(dt); nom.visible = sn.v > .03; nom.scale.setScalar(max(.01, sn.v)); }
     const fin = e.paso(dt, t); const x = el.sx ?? -200, y = el.sy ?? 0; e.g.visible = !el.hidden; e.en(x - (W2 / 2 + 15) * K + (tem ? sin(t * 47) * 1.6 : 0), y, 0); return fin; }, muere() { e.muere = .001; sfx('poof'); }, suelta: e.suelta };
@@ -74,7 +78,7 @@ function indicador() {
   const g = new THREE.Group(); let cual = '', e = null, tec = null, T1 = null; const sal = [];
   const tecl = tinta(34, 32, (c, w, h) => letra(c, contexto().tactil() ? '' : 'E', w / 2, h / 2 + 1, 20, { c: '#5a2412' }));
   return nace({ g, aprieta() { if (tec) { tec.m.userData.m.dedo.set(0, 0, 0, 1); tec.k = 1; e?.b.kick(-5); } }, paso(dt, t) {
-    const d = contexto().ui.pr, vis = d && !$('#prompt').classList.contains('hide') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging') && !document.body.classList.contains('kneading'); const k = vis ? d.text + '|' + d.ok : '';
+    const d = contexto().ui.pr, vis = d && !$('#prompt').classList.contains('hide') && !document.body.matches('.panel-open,.in-talk,.at-work,.arranging,.faena-limpia') && !document.body.classList.contains('kneading'); const k = vis ? d.text + '|' + d.ok : '';
     if (k !== cual) { if (e) { e.muere = .001; sal.push(e); e = tec = null; } cual = k; if (vis) { const p = parrafo(d.text, ancho < 700 ? 190 : 300, 17.5, { p: 800, c: d.ok ? MARRON : '#8d7a6c' }), W = p.w + 30 + (d.ok ? 34 : 0), H = max(36, p.h + 14); e = globo(W, H, { cola: [0, -H / 2 - 12], anchoCola: 9, tueste: d.ok ? .56 : .1, grosor: 11, k: 420, f: 20, dibuja: (c, w, h) => p.pinta(c, (d.ok ? 46 : 15), (h - p.h) / 2, 'center') }); if (!d.ok) e.v.hincha = .55; if (d.ok) { const m = bollo(chapa(34, 32, { grosor: 9, r: 11, claro: [240, 170, 84], canto: [176, 96, 40], semilla: 3 }), true, tecl); m.userData.suelta = 1; m.position.set(-W / 2 + 22, 0, 9); m.userData.m.tueste = 1; e.g.add(m); tec = { m, k: 0 }; } g.add(e.g); } }
     for (const s of [...sal]) if (s.paso(dt, t)) { s.suelta(); sal.splice(sal.indexOf(s), 1); }
     if (e && d) { const h = d.hold || 0; e.paso(dt, t); e.en(d.x, d.y - (e.h / 2 + 8) * K, 30); if (d.ok) e.v.tueste += ((h > .01 ? .56 + h * .75 : .56) - e.v.tueste) * min(1, dt * 14); if (tec) { tec.k = h > .01 ? 1 : max(0, tec.k - dt * 5); tec.m.userData.m.dedo.w = tec.k * .9; tec.m.position.z = 9 + sin(t * 4.4) * 1.2 - tec.k * 4; tec.m.scale.setScalar(1 + .035 * sin(t * 4.4)); } }
@@ -82,14 +86,28 @@ function indicador() {
 }
 
 // ---------- avisos, ganancias y sellos ----------
-/** Lo que sube y se va: monedas ganadas, corazones, una palabra. */
-export function sube(html, x, y, cls = '') {
-  const txt = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), g = new THREE.Group(); let l = null; const num = txt.match(/^([+−-]\d+)(?:\s*\+(\d+))?/);
+/**
+ * Lo que salta y cae: monedas ganadas, una palabra en su papelito. Los corazones, que no
+ * pesan, se van para arriba. Con `de`, el sitio del mundo de donde sale, no lo suelta
+ * aunque la cámara se esté moviendo.
+ */
+export function sube(html, x, y, cls = '', de = null) {
+  const txt = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), g = new THREE.Group(), l = []; let medio = 40; const num = txt.match(/^([+−-]\d+)(?:\s*\+(\d+))?/);
   if (/^♥+/.test(txt)) { const n = txt.match(/^♥+/)[0].length + (/\+(\d+)/.test(txt) ? 1 : 0); for (let i = 0; i < min(3, n); i++) { const c = cosa('corazon', 24 - i * 3, { p: [i * 27 - (min(3, n) - 1) * 13, sin(i * 2) * 9, 0], propia: 1 }); g.add(c); } }
-  else if (num && txt.replace(num[0], '').length < 3) { l = rotulo(num[1] + (num[2] ? '+' + num[2] : ''), { alto: 31, plano: 1, aire: -.05 }); l.letras.forEach((q, i) => { q.s.v = .1; q.h.v = .3; q.dy = -.6 - i * .15; q.v.tueste = i >= num[1].length ? 1.25 : .9; }); g.add(l); const m = cosa('moneda', 25, { p: [l.userData.ancho / 2 + 19, 0, 0], propia: 1 }); g.add(m); g.moneda = m; if (cls.includes('star')) m.visible = false; }
-  else { const p = parrafo(html, 230, 16.5), W = p.w + 24, H = p.h + 12, t = tinta(W, H, (c, w, h) => { recorte(c, 1.5, 1.5, w - 3, h - 3, 7, 1.2, 2); c.fillStyle = '#fff7e6'; c.fill(); granos(c, w, h, .06); p.pinta(c, 12, 6, 'center', () => t.pinta()); }); const m = papel(W, H, t, { comba: 3 }); m.userData.suelta = 1; g.add(m); }
-  let a = 0; const s = new Spring(.1, 300, 13), gx = (random() - .5) * 14;
-  nace({ g, paso(dt, t) { a += dt; s.step(dt); l?.mueve(dt); if (g.moneda) g.moneda.rotation.y = a * 5; const f = clamp((a - 1.0) / .28, 0, 1); g.scale.setScalar(max(.001, s.v * (1 - f * f)) * K); g.position.set(px(clamp(x, 60, ancho - 60)) + gx * a, py(max(70, y)) + (58 * (1 - exp(-a * 2.2)) + a * 10) * K, 40); g.rotation.z = sin(a * 4) * .05; if (a > 1.3) muere(this); } });
+  else if (num && txt.replace(num[0], '').length < 3) {
+    // Primero lo que vale, y detrás, más menuda, la propina.
+    let X = 0; for (const [tx, al, tarda] of num[2] ? [[num[1], 32, 0], ['+' + num[2], 23, .20]] : [[num[1], 32, 0]]) { const r = moja(rotulo(tx, { alto: al, plano: 1, aire: .01 })), an = r.userData.ancho; r.position.set(X + an / 2, (al - 32) / 2, 0); X += an + 7; r.tarda = tarda; r.letras.forEach((q, i) => { q.s.v = .1; q.h.v = .3; q.dy = -.6 - i * .15; q.v.tueste = tarda ? 1.25 : .9; }); l.push(r); g.add(r); }
+    const m = cosa('moneda', 25, { p: [X + 9, 0, 0], propia: 1 }); g.add(m); g.moneda = m; if (cls.includes('star')) m.visible = false; else X += 28; for (const o of g.children) o.position.x -= X / 2; medio = X / 2;
+  }
+  else { const p = parrafo(html, 230, 16.5), W = p.w + 24, H = p.h + 12, t = tinta(W, H, (c, w, h) => { recorte(c, 1.5, 1.5, w - 3, h - 3, 7, 1.2, 2); c.fillStyle = '#fff7e6'; c.fill(); granos(c, w, h, .06); p.pinta(c, 12, 6, 'center', () => t.pinta()); }); const m = papel(W, H, t, { comba: 3 }); m.userData.suelta = 1; g.add(m); medio = W / 2; }
+  let a = 0; const s = new Spring(.1, 300, 13); s.t = 1; const gx = (random() - .5) * 14, pesa = !/^♥/.test(txt) && !reduced(), lado = random() < .5 ? -1 : 1, dura = pesa ? .95 + min(.55, txt.length * .012) : 1.0;
+  nace({ g, paso(dt, t) {
+    a += dt; s.step(dt); for (const r of l) if (r.visible = a >= r.tarda) { if (r.tarda && !r.ya) { r.ya = 1; sfx('coin', { v: .35, pitch: 1.3 }); } r.mueve(dt); }
+    if (de) { const p = toScreen(...de); x = p.x; y = p.y; g.visible = p.vis; } if (g.moneda) g.moneda.rotation.y = a * 5; const q = max(0, a - dura), f = clamp((q - (pesa ? .30 : 0)) / .26, 0, 1);
+    // Sube de un salto, se queda sin aire y baja dando un bandazo.
+    const w = pesa ? min(1, q * 4) * sin(q * 7.5) * lado : 0, alza = pesa ? 62 * (1 - exp(-a * 7)) + 4 * sin(a * 5) * exp(-a) - 560 * q * q : 58 * (1 - exp(-a * 2.2)) + a * 10;
+    g.scale.setScalar(max(.001, s.v * (1 - f * f)) * K); { const b = min(ancho / 2, (medio * max(1, s.v) + 15) * K), T = capa.tapa, X = clamp(x + gx * a + 26 * w * K, b, ancho - b); g.position.set(px(X), py(max(T && X - b < T.x && y < T.y + 90 * K ? T.y + 90 * K : 70, y)) + alza * K, 40); } g.rotation.z = sin(a * 4) * .05 + .45 * w; g.rotation.x = pesa ? -q * 1.5 : 0; if (f >= 1) muere(this);
+  } });
 }
 /** Sello grande: cada letra cae cruda, se tuesta y salta. */
 export function sello(texto, x, y, o = {}) {

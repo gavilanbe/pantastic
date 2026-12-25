@@ -9,10 +9,11 @@ import { garnish } from './acabados.js';
 import { entero, parte, trozo, marca, REBANABLES } from './rebanada.js';
 import { carita } from './anima.js';
 import { ponte } from './faena.js';
-import { v3, suave, alta, novato, golpe, consejo, calla, asas, sinAsas, ocupa, anda, hilo, tactil } from './oficio.js';
+import { G as OF, v3, suave, alta, novato, golpe, quitaGolpes, consejo, calla, asas, sinAsas, ocupa, anda, hilo, tactil } from './oficio.js';
 import { dicho } from './repisa.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { sacude, esparce } from './jugo.js';
 
 const { sin, cos, abs, min, max, PI, random, hypot, exp, floor, round, acos } = Math;
 export const TAPA = .0615;
@@ -59,15 +60,16 @@ export function mostrador(o) {
   }
   function updateAlto() { C.root.updateMatrixWorld(true); const h = carita(C, 0, .1, 1)[1] * C.root.scale.y; alto = max(0, CARA - .1 - h); }
   const guion = function* () { yield* llega(); yield* o.guion(E); };
+  const tapan = []; E.sinTapar = () => { if (!tapan.length) o.gente?.forEach(ch => { if (ch !== C && abs(ch.z - Z) < 2.4 && ch.x < -2.2 && ch.root.visible) { tapan.push(ch.root); ch.root.visible = false; } }); foco = null; }; E.hit = (k) => OF.hit?.(k);
   let corre = null, foco = null; E.foco = (q, k = 5) => { foco = { ...q, k }; }; E.sueltaCam = () => { foco = { ...V, k: 6 }; };
   function acaba() {
-    if (acabado) return; acabado = true; sinAsas(); calla(); voz?.tira(); for (const v of viejas) v.tira(); extra?.suelta?.(); g.removeFromParent(); cu.deja(); debajo.forEach((b, i) => { b.tag.visible = etiquetas[i]; b.items.scale.y = 1; });
-    Object.assign(P, { x: -.95, z: clamp(Z + .2, -5.2, -.6), yaw: -PI / 2, yawTo: -PI / 2, lookAt: null }); C.talking = false; C.lookAt = null; C.mirada = null; C.manosA = null; C.goma = 0; C.guion = null; C.sinManias = false; C.cerca = false; c.sube = peana; c.st = 'wait'; C.yawTo = PI / 2 - .55;
+    if (acabado) return; acabado = true; sinAsas(); calla(); voz?.tira(); for (const v of viejas) v.tira(); extra?.suelta?.(); for (const m of tapan) m.visible = true; g.removeFromParent(); cu.deja(); debajo.forEach((b, i) => { b.tag.visible = etiquetas[i]; b.items.scale.y = 1; });
+    Object.assign(P, { yawTo: -PI / 2, lookAt: null, goto: { x: -.95, z: clamp(Z + .2, -5.2, -.6), yaw: -PI / 2 } }); C.talking = false; C.lookAt = null; C.mirada = null; C.manosA = null; C.goma = 0; C.guion = null; C.sinManias = false; C.cerca = false; c.sube = peana; c.st = 'wait'; C.yawTo = PI / 2 - .55;
     E.res ? o.fin(E.res) : o.nada?.();
   }
   return ponte({
-    nombre: 'mostrador', limpio: true, vista: { curva: 0, luz: [-.7, 2.7, Z - 1.1], luzK: .52, ...V }, entra: .52, fija: 1,
-    empieza(f) { F = f; corre = hilo(guion()); extra = null; F.estado = () => ({ fase, tipo: o.tipo, id: o.id, nb: c.nb, ...(extra?.estado?.() || {}) }); E.usa = (x) => { extra = x; }; cu.coge(); P.goma = .72; mundo(.30, .30, .34, H[0]); mundo(-.42, .30, .34, H[1]); mesa.updateMatrixWorld(true); },
+    nombre: 'mostrador', limpio: true, vista: { curva: 0, luz: [-.7, 2.7, Z - 1.1], luzA: [V.mx, V.my, V.mz], luzK: .42, ...V }, entra: .52, fija: 1,
+    empieza(f) { F = f; corre = hilo(guion()); extra = null; F.estado = () => ({ fase, tipo: o.tipo, id: o.id, nb: c.nb, ...(extra?.estado?.() || {}) }); E.usa = (x) => { extra = x; }; E.releva = (x) => { extra = { ...x, estado: extra?.estado, suelta: extra?.suelta }; }; cu.coge(); P.goma = .72; mundo(.30, .30, .34, H[0]); mundo(-.42, .30, .34, H[1]); mesa.updateMatrixWorld(true); },
     pulsa() { extra?.pulsa?.(); }, suelta(f, ha) { extra?.sube?.(ha); }, mueve() { extra?.mueve?.(); }, tecla(f, k) { return !!extra?.tecla?.(k); },
     paso(f, dt) {
       t += dt; const d = min(dt, .033);
@@ -100,10 +102,14 @@ export function deCesta(E, id) { const b = W.basketGroups.find(b => b.shown === 
 export function* cortar(E, ask) {
   const { o, C, mesa, mundo } = E, [cual, frase] = ask, G = { ...GRUESO[cual] }, id = o.id, esc = TALLA[id] || 1.1, nuevo = E.relax || novato('corta', 2), XK = .06, lento = E.relax ? 1.7 : nuevo ? 1.3 : 1; let VEL = 0;
   const pieza1 = o.hogaza(id), base = makeBread(id, pieza1.burnt ? 1 : pieza1.tone || 0); garnish(base, pieza1); const S = base.scale.clone().multiplyScalar(esc); let R = entero(base); const largo = (R.b[0] - R.a[0]) * S.x, punta = min(.085, largo * .12), ideal = [punta]; G.t = min(G.t, (largo - punta - .20) / G.n); VEL = G.t / (G.p * lento); for (let i = 0; i < G.n; i++) ideal.push(punta + G.t * (i + 1));
-  const suelo = -R.a[1] * S.y + TAPA, eje = new THREE.Group(); mesa.add(eje); let resto = trozo(R), X0 = XK - .16 - R.b[0] * S.x, marcas = [], cortes = [], reb = [], tC = 9, dado = 0, corre = 0, fin = false, tarde = 0, curr = null, nota = 0, Xp = 0; const aplasta = new Spring(1, 260, 11); eje.scale.copy(S); eje.add(resto); const largoLoc = R.b[0], hoja = pieza('cuchillopan', { parent: mesa }), kn = v3(.10, -.30, .78), kr = new Spring(.5, 220, 13); let tumba = 0; E.dejaCuchillo = () => { tumba = .001; };
+  const suelo = -R.a[1] * S.y + TAPA, eje = new THREE.Group(); mesa.add(eje); let resto = trozo(R), X0 = XK - .16 - R.b[0] * S.x, marcas = [], cortes = [], reb = [], tC = 9, dado = 0, corre = 0, fin = false, tarde = 0, curr = null, nota = 0, Xp = 0; const aplasta = new Spring(1, 260, 11); eje.scale.copy(S); eje.add(resto); const largoLoc = R.b[0], hoja = pieza('cuchillopan', { parent: mesa }), kn = v3(.10, -.30, .78), kr = new Spring(.5, 220, 13); let tumba = 0, salta = 0; E.dejaCuchillo = () => { tumba = .001; };
   // Al principio, todas las rayas. Con el pulso hecho, solo la primera: el resto va de oído.
   const pinta = () => { for (const m of marcas) m.g.userData.suelta(); marcas = []; const hechos = cortes.length; ideal.forEach((d, i) => { if (i < hechos || !nuevo && i > max(1, hechos)) return; const v = hechos ? cortes.at(-1).v - (d - ideal[hechos - 1]) / S.x : largoLoc - d / S.x; if (v > R.a[0] + .02) { const m = marca(R, v, .011 / esc); eje.add(m); marcas.push({ g: m, v }); } }); };
   const de = deCesta(E, id); eje.visible = false;
+  // Cortar mal también tiene lo suyo: la gorda cae como un adoquín y la fina se va volando, a la nariz de quien espera.
+  const suelta1 = (l) => { if (!E.pulla) { E.pulla = 1; E.di(l[floor(random() * l.length)], 1.7); } };
+  const adoquin = (r) => { r.plomo = 1; r.a.t = PI / 2 * .97; r.a.kick(5); C.di('wow', .9); suelta1(['Eso es <b>un adoquín.</b>', 'Con esa calzo <b>la mesa.</b>', '¿Rebanada o <b>almohada?</b>']); };
+  const visillo = (r) => { r.hoja = .001; r.lado = random() < .5 ? -1 : 1; C.di('wow', 1.2); suelta1(['A esa le da <b>el aire.</b>', 'Por esa se ve <b>el mar.</b>', 'Esa vale de <b>visillo.</b>']); };
   // Un tajo: la hoja baja entera y el pan se abre a medio camino.
   const tajo = () => {
     if (tC < .15 || fin || E.fase !== 'corta') return; tC = 0; dado = 0; Xp = X0; if (!cortes.length) corre = 1;
@@ -113,19 +119,19 @@ export function* cortar(E, ask) {
     const v = (XK - Xp) / S.x; if (v <= R.a[0] + .012 || v >= R.b[0] - .010) { sfx('knock', { v: .5, pitch: 1.2 }); return; } const w = (R.b[0] - v) * S.x; if (cortes.length && w < .016) { sfx('knock', { v: .5, pitch: 1.2 }); return; }
     const [A, B] = parte(R, v), n = cortes.length; R = A; resto.userData.suelta && (resto.userData.trozo.tapas = [], resto.userData.suelta()); resto = trozo(R, { tapas: 1 }); eje.add(resto); aplasta.kick(-2.2); const h = (B.b[1] - B.a[1]) * S.y, r = { w, h, P: B, n }; cortes.push({ v, w });
     const e = r.e = new THREE.Group(), m = trozo(B, { tapas: 1 }); m.position.set(-B.b[0], -B.a[1], 0); const k = new THREE.Group(); k.scale.copy(S); k.add(m); e.add(k); r.m = m; r.x = X0 + B.b[0] * S.x; e.position.set(r.x, TAPA, 0); mesa.add(e);
-    mundo(XK, TAPA + h * .7, 0, q2); burst('crumb', q2.x, q2.y, q2.z, n ? 5 : 9, { spread: .5, tam: .17 }); sfx('cruje', { pitch: 1.05 + random() * .1 + n * .04 }); sfx('knock', { v: .37, pitch: 1 + random() * .06 }); E.golpea(5); if (!reduced()) cam.shake = max(cam.shake, .035);
+    mundo(XK, TAPA + h * .7, 0, q2); burst('crumb', q2.x, q2.y, q2.z, n ? 5 : 9, { spread: .5, tam: .17 }); sfx('cruje', { pitch: 1.05 + random() * .1 + n * .04 }); sfx('knock', { v: .37, pitch: 1 + random() * .06 }); E.golpea(5); sacude(.035); E.hit(.018);
     if (!n) { curr = r; r.vuela = .001; r.de = e.position.clone(); C.di('wow', .5); }
     else {
       const e0 = abs(w - G.t) / G.t, tol = E.relax ? 1.5 : 1; r.q = e0 < .15 * tol ? 2 : e0 < .36 * tol ? 1 : 0; const f = clamp(1.22 - w / h * .92, .30, 1.10); r.a = new Spring(0, 95, 8.5); r.a.t = f; r.a.kick(1.6); r.p = new Spring(r.x, 120, 15); reb.push(r);
       // Las de antes se apartan para dejar sitio a la que se tumba.
       const L = w / cos(f); for (const x of reb) if (x !== r) x.p.t += L - w; r.p.t = r.x + .012;
-      if (r.q === 2) { note(nota++, .16); C.pop(3); mundo(XK + .03, TAPA + h + .06, 0, q2); burst('flour', q2.x, q2.y, q2.z, 6, { spread: .35, tam: .14 }); C.act('nod'); } else if (r.q) { note(max(0, nota - 1), .09); C.pop(2); } else { C.di(w > G.t ? 'wow' : 'duda', .9); sfx('meh', { v: .35 }); nota = 0; }
+      if (r.q === 2) { note(nota++, .16); E.hit(.034); C.pop(3); mundo(XK + .03, TAPA + h + .06, 0, q2); burst('flour', q2.x, q2.y, q2.z, 6, { spread: .35, tam: .14 }); C.act('nod'); } else if (r.q) { note(max(0, nota - 1), .09); C.pop(2); } else { nota = 0; w > G.t ? adoquin(r) : visillo(r); }
       if (reb.length >= G.n) { fin = true; corre = 0; }
     }
     pinta();
   };
   E.usa({
-    pan(p) { const b = tC < .16 ? sin(tC / .16 * PI) : 0; p.kx += .10 * b; p.lx += .10 + .05 * b; p.cz -= .05 * b; },
+    pan(p) { const b = tC < .18 ? sin(tC / .18 * PI) : 0; p.kx += .16 * b; p.lx += .10 + .10 * b; p.cx += .06 * b; p.cz -= .08 * b; p.y -= .03 * b; p.sq -= .05 * b; },
     pulsa: tajo, tecla: (k) => { if (k === 'q' || k === 'escape') return false; return false; },
     estado: () => ({ G: cual, n: reb.length, meta: G.n, cortes: cortes.length, corre, falta: ((cortes.length ? cortes.at(-1).v - (ideal[cortes.length] - ideal[cortes.length - 1]) / S.x : largoLoc - ideal[0] / S.x) * S.x + X0 - XK), VEL, notas: reb.map(r => r.q), anchos: reb.map(r => +r.w.toFixed(3)) }),
     paso(dt, t) {
@@ -135,15 +141,24 @@ export function* cortar(E, ask) {
       const b = tC < .055 ? suave(tC / .055) : tC < .10 ? 1 : max(0, 1 - (tC - .10) / .16), y0 = TAPA + (R.b[1] - R.a[1]) * S.y + .135 + .012 * sin(t * 5), y1 = TAPA + .043; if (!dado && tC > .036 && tC < .5) { dado = 1; abre(); }
       const y = lerp(y0, y1, b), z = .285 - .05 * b + .035 * sin(tC * 30) * (tC < .1 ? 1 : 0), e = 1 - exp(-dt * (tC < .3 ? 60 : tumba ? 13 : 16)); kr.t = tumba ? 0 : (1 - b) * .20; kr.step(dt);
       if (tumba) { tumba = min(1, tumba + dt / .22); kn.x += (.66 - kn.x) * e; kn.y += (TAPA + .034 + .16 * sin(tumba * PI) - kn.y) * e; kn.z += (.20 - kn.z) * e; if (tumba >= .8 && !E.clin) { E.clin = 1; sfx('glass', { v: .16, pitch: .7 }); } } else { kn.x += (XK + .004 - kn.x) * e; kn.y += (y - kn.y) * e; kn.z += (z - kn.z) * e; }
-      hoja.position.copy(kn); hoja.rotation.set(0, PI / 2 + .35 * suave(tumba), 0); hoja.rotateX(-PI / 2 * suave(tumba)); hoja.rotateZ(kr.v); if (tumba > .55) { E.bolsa ? mundo(E.bolsa.position.x + .20, E.bolsa.position.y + .02, E.bolsa.position.z + .06, q) : mundo(.34, TAPA + .06, .30, q); E.H[0].lerp(q, 1 - exp(-dt * 16)); } else mundo(kn.x, kn.y + .02, kn.z + .145, E.H[0]);
+      hoja.position.copy(kn); hoja.rotation.set(0, PI / 2 + .35 * suave(tumba), 0); hoja.rotateX(-PI / 2 * suave(tumba)); hoja.rotateZ(kr.v); if (tumba > .55) { E.bolsa ? E.asaBolsa(0, q) : mundo(.34, TAPA + .06, .30, q); E.H[0].lerp(q, 1 - exp(-dt * (E.bolsa ? 30 : 16))); } else mundo(kn.x, kn.y + .02, kn.z + .145, E.H[0]);
       // La izquierda empuja el pan por la cola, con los dedos lejos del filo.
-      const cola = max(R.a[0] * S.x + X0 + .06, XK - .46); if (E.bolsa) mundo(E.bolsa.position.x - .20, E.bolsa.position.y + .02, E.bolsa.position.z + .06, q); else mundo(eje.userData.puesto ? cola : -.42, eje.userData.puesto ? TAPA + (R.b[1] - R.a[1]) * S.y * .86 : .34, .06, q); E.H[1].lerp(q, 1 - exp(-dt * 14));
-      for (const r of reb) { r.a.step(dt); if (r.a.v > r.a.t && r.a.vel > 0) r.a.vel *= -.36; r.p.step(dt); if (!r.ido) { r.e.position.x = r.p.v; r.e.rotation.z = -max(0, r.a.v); } }
+      const cola = max(R.a[0] * S.x + X0 + .06, XK - .46); if (E.bolsa) E.asaBolsa(1, q); else mundo(eje.userData.puesto ? cola : -.42, eje.userData.puesto ? TAPA + (R.b[1] - R.a[1]) * S.y * .86 : .34, .06, q); E.H[1].lerp(q, 1 - exp(-dt * (E.bolsa ? 30 : 14)));
+      for (const r of reb) {
+        if (r.plomo === 1 && r.a.v > 1.40) { r.plomo = 2; E.golpea(20); E.hit(.05); sacude(.075); sfx('thud', { v: .8, pitch: .62 }); sfx('knock', { v: .6, pitch: .6 }); C.goma = .5; salta = .001; for (const x of reb) if (x !== r) x.a.kick(1.4); mundo(r.p.v, TAPA, 0, q2); for (const sx of [-1, 1]) esparce('flour', q2, 4, [.3, .7, sx * 1.4], { tam: .20, abre: .5, ancho: .16 }); }
+        if (r.hoja && !r.ido) { const u = (r.hoja += dt), k = min(1, u / .62), w1 = 1 - k; cara(C, 0, .02, 1.12, q); mesa.worldToLocal(q);
+          if (u < .62) { r.e.position.set(lerp(r.x, q.x, suave(k)) + r.lado * .16 * sin(k * 9) * w1, lerp(TAPA + r.h, q.y, suave(k)) + .34 * sin(k * PI), lerp(0, q.z, suave(k))); r.e.rotation.set(-1.2 * k, .5 * sin(k * 7) * w1, -.9 * sin(k * 9) * w1); r.e.scale.setScalar(lerp(1, .8, k)); }
+          else if (u < 1.30) { if (!r.pos) { r.pos = 1; sfx('toca', { v: .5, pitch: 1.5 }); C.pop(4); C.di('duda', .6); } if (u > 1.12 && !r.sopla) { r.sopla = 1; C.di('sopla', .5); sfx('whoosh', { v: .5, pitch: 1.4 }); } r.e.position.copy(q); r.e.rotation.set(-1.2, 0, .16 * sin(u * 16)); }
+          else { if (!r.va) { r.va = r.e.position.clone(); esparce('flour', mundo(r.va.x, r.va.y, r.va.z, q2), 6, [.9, .9, 0], { tam: .14, abre: .5 }); } const k2 = min(1, (u - 1.30) / .34), s2 = suave(k2); r.e.position.set(lerp(r.va.x, r.p.v, s2), lerp(r.va.y, TAPA + .012, s2) + .16 * sin(k2 * PI), lerp(r.va.z, 0, s2)); r.e.rotation.set(lerp(-1.2, 0, s2), 0, -PI / 2 * s2 - 6.28 * (1 - s2)); r.e.scale.setScalar(lerp(.8, 1, s2)); if (k2 >= 1) { r.hoja = 0; r.a.v = r.a.t = PI / 2 * .98; r.a.vel = 0; r.p.t += .02; } }
+          r.p.step(dt); continue; }
+        r.a.step(dt); if (r.a.v > r.a.t && r.a.vel > 0) r.a.vel *= -.36; r.p.step(dt); if (!r.ido) { r.e.position.x = r.p.v; r.e.rotation.z = -max(0, r.a.v); } }
       // El currusco es de quien espera: lo caza al vuelo y mastica mirando.
       if (curr && curr.vuela) { curr.vuela += dt; const k = min(1, curr.vuela / .46), s = suave(k); cara(C, 0, -.42, 1.10, q); mesa.worldToLocal(q); curr.e.position.set(lerp(curr.de.x, q.x, s), lerp(curr.de.y, q.y - .03, s) + .30 * sin(k * PI), lerp(curr.de.z, q.z, s)); curr.e.rotation.set(-6 * k, 0, -3 * k); curr.e.scale.setScalar(lerp(1, .62, s)); if (k > .62 && !curr.abre) { curr.abre = 1; C.di('wow', .3); } if (k >= 1) { curr.m.userData.suelta(); curr.e.removeFromParent(); curr = null; sfx('squish', { v: .5, pitch: 1.5 }); C.pop(5); C.di('masca', 2.2); mundo(q.x, q.y, q.z + .1, q2); burst('crumb', q2.x, q2.y, q2.z, 7, { spread: .4, tam: .15 }); } }
-      if (!fin && !(curr)) E.mira(XK, .12, 0); 
+      // El bote de quien mira cuando cae la gorda.
+      if (salta && (salta += dt) > .42) { salta = 0; C.guion = null; } else if (salta) C.guion = (p) => { const u = salta / .42, y = sin(u * PI); p.y += .16 * y; p.sq += .10 * y; p.hz += .05 * y; p.kx -= .16 * y; };
+      const vola = reb.find(r => r.hoja && !r.ido); if (vola) { mundo(vola.e.position.x, vola.e.position.y, vola.e.position.z, q); C.lookAt = null; } else if (!fin && !curr) E.mira(XK, .12, 0);
     },
-    suelta() { for (const r of [...reb, ...(curr ? [curr] : [])]) r.m.userData.suelta(); for (const m of marcas) m.g.userData.suelta(); resto.userData.suelta(); releaseSprinkles(base); },
+    suelta() { C.guion = null; for (const r of [...reb, ...(curr ? [curr] : [])]) r.m.userData.suelta(); for (const m of marcas) m.g.userData.suelta(); resto.userData.suelta(); releaseSprinkles(base); },
   });
   E.di(frase, 30); C.manosA = [v3(), v3()]; C.goma = .5; for (const i of [0, 1]) mundo(i ? .24 : -.24, .03, -.40, C.manosA[i]);
   yield* vuela(E, eje, de, [X0, suelo, 0], { S, s0: .5, seg: .34 }); eje.userData.puesto = 1; aplasta.kick(-7); E.golpea(8); sfx('place'); mundo(-.3, TAPA, 0, q2); burst('flour', q2.x, q2.y, q2.z, 8, { spread: .8, tam: .16 }); pinta();
@@ -159,9 +174,11 @@ export function* cortar(E, ask) {
 // ---------- a la bolsa ----------
 /** Las rebanadas saltan a la bolsa, el pan asoma y todo pasa a las manos de quien paga. */
 export function* embolsa(E, reb, resto = null, st = null) {
-  const { C, mesa, mundo } = E, b = new THREE.Group(), K = 1.55, YH = .150 * K; pieza('bolsapan', { parent: b }); b.position.set(-.02, -.5, .16); b.scale.setScalar(K); b.rotation.y = E.al ? .1 : .56; mesa.add(b); E.bolsa = b; const y = new Spring(-.55, 230, 14), sq = new Spring(1, 240, 10); let k = 0; sfx('whoosh', { v: .4, pitch: 1.3 });
-  const anda = (dt) => { y.t = TAPA + YH; y.step(dt); sq.t = 1; sq.step(dt); b.position.y = y.v; b.scale.set(K * (2 - sq.v), K * sq.v, K * (2 - sq.v)); }; const { S, R } = st?.() || {}, x0 = resto?.position.x;
-  yield (dt) => { k += dt; anda(dt); if (resto) resto.position.x = lerp(x0, x0 - .34, suave(k / .22)); return k > .20; };
+  const { C, mesa, mundo } = E, b = new THREE.Group(), K = 1.55, YH = .150 * K; pieza('bolsapan', { parent: b }); b.position.set(-.02, -.5, .16); b.scale.setScalar(K); b.rotation.y = E.al ? .1 : .56; mesa.add(b); E.bolsa = b; const y = new Spring(-.55, 230, 14), sq = new Spring(1, 240, 10), ab = new Spring(.10, 420, 13); let k = 0; ab.t = .10; sfx('whoosh', { v: .4, pitch: 1.3 }); sfx('pliega', { v: .5 });
+  // Sale plegada, cogida por los cantos, y se abre de un tirón de las dos manos.
+  E.asaBolsa = (i, v) => { const w = .10 + .12 * ab.v, c = cos(b.rotation.y), s = sin(b.rotation.y), x = i ? -w : w; return mundo(b.position.x + x * c + .05 * s, b.position.y + .03, b.position.z - x * s + .05 * c, v); };
+  const anda = (dt) => { y.t = TAPA + YH; y.step(dt); sq.t = 1; sq.step(dt); ab.step(dt); const a = max(.06, ab.v); b.position.y = y.v; b.scale.set(K * (2 - sq.v) * (.72 + .28 * a), K * sq.v * (1.06 - .06 * a), K * (2 - sq.v) * a); }; const { S, R } = st?.() || {}, x0 = resto?.position.x;
+  yield (dt) => { k += dt; anda(dt); if (resto) resto.position.x = lerp(x0, x0 - .34, suave(k / .22)); if (k > .19 && ab.t < 1) { ab.t = 1; sq.kick(2.4); sfx('bolsa', { v: 1, pitch: .85 }); sfx('pop', { pitch: .7, v: .5 }); E.hit(.02); mundo(b.position.x, TAPA + YH * 2, b.position.z, q2); esparce('flour', q2, 5, [0, .8, 0], { tam: .16, abre: .5, ancho: .16 }); } return k > .30; };
   const cola = [...reb].reverse(); for (const r of cola) { r.ido = .001; r.p0 = r.e.position.clone(); r.r0 = r.e.rotation.z; }
   let d = 0; yield (dt) => { d += dt; anda(dt); let quedan = 0; cola.forEach((r, i) => { const u = clamp((d - i * .075) / .24, 0, 1); if (u >= 1) { if (!r.den) { r.den = 1; r.e.visible = false; sq.kick(-3.2); sfx('bolsa', { v: .4, pitch: 1.3 + i * .06 }); } return; } quedan++; if (!u) return; const s = suave(u); r.e.position.set(lerp(r.p0.x, b.position.x + .03, s), lerp(r.p0.y, TAPA + YH * 2 + .02, s) + .20 * sin(u * PI), lerp(r.p0.z, b.position.z, s)); r.e.rotation.set(0, s * .6, lerp(r.r0, -.1, s)); r.e.scale.setScalar(lerp(1, .62, s)); }); return !quedan; };
   // El pan entero entra de punta y asoma por arriba.
@@ -171,13 +188,29 @@ export function* embolsa(E, reb, resto = null, st = null) {
   sfx('bolsa', { v: .8 }); mundo(b.position.x, TAPA + YH * 2, b.position.z, q2); burst('crumb', q2.x, q2.y, q2.z, 6, { spread: .4, tam: .16 }); k = 0; yield (dt) => { anda(dt); return (k += dt) > .10; };
   yield* entrega(E, b, 1 / K);
 }
-/** Lo que sea que se lleva, de la tabla a sus brazos. La cámara se arrima a verle la cara. */
+/** El contraplano: por encima del hombro de quien compra se ve la cara de Pan. Un corte seco, sin paseo de cámara. */
+export function contraplano(E, k = 1) {
+  const { F, Z, al } = E; if (reduced() || !F?.vista) return false;
+  Object.assign(F.vista, al ? { x: -5.6, y: 2.36, z: Z + 1.18, mx: -1.30, my: 1.52, mz: Z + .42, ancho: .95 * k, alto: 1.95 * k } : { x: -5.0, y: 2.16, z: Z + 1.55, mx: -1.35, my: 1.56, mz: Z + .40, ancho: 1.20 * k, alto: .68 * k }, { curva: 0, luz: [-3.4, 3.0, Z + 1.3], luzA: [-1.3, 1.3, Z + .4], luzK: .50, cerrado: true });
+  // Quien espera al lado no tapa la foto mientras dura.
+  E.sinTapar?.(); E.alCorte?.(); quitaGolpes(); return true;
+}
+/** Lo que sea que se lleva: Pan se sube al travesaño, lo abraza, lo tiende con las dos manos, y otras dos manos lo reciben. */
 export function* entrega(E, b, talla = 1, baja = 0) {
-  const { C, mesa, Z, V, al } = E; E.pon('da'); E.bolsa = null; E.chiton(); C.lookAt = null; C.goma = .35; sfx('whoosh', { v: .45, pitch: 1.1 }); mesa.updateMatrixWorld(true); E.g.attach(b);
-  const p0 = b.position.clone(), s0 = b.scale.x, q0 = b.quaternion.clone(), q1 = new THREE.Quaternion().setFromAxisAngle(q2.set(0, 1, 0), PI / 2 - .25), ch = v3(CX + .40, YB + .16 + baja, Z), A = C.manosA ||= [v3(), v3()]; let k = 0;
-  E.foco({ mx: V.mx - .22, my: V.my + .10, ancho: V.ancho * .80, alto: V.alto * .80 }, 6); C.di('wow', .5);
-  const abraza = (e) => { for (const i of [0, 1]) A[i].lerp(q.set(b.position.x - .02, b.position.y - .02, b.position.z + (i ? -.17 : .17)), e); };
-  yield (dt) => { k = min(1, k + dt / .34); const s = suave(k); b.position.lerpVectors(p0, ch, s); b.position.y += .24 * sin(k * PI); b.scale.setScalar(lerp(s0, s0 * talla, s)); b.quaternion.slerpQuaternions(q0, q1, s); abraza(.16 + .5 * k * k); return k >= 1; };
-  C.pop(7); sfx('pop'); sfx('squish', { v: .3, pitch: 1.3 }); C.di('happy', 2); C.guion = (p, _c, dt) => { p.lx += .10; p.kx += .16; p.kz += .10 * sin(E.t * 5); }; k = 0; yield (dt) => { abraza(1); return (k += dt) > .55; };
-  b.userData.bag = true; C.manosA = null; C.goma = 0; C.guion = null; b.rotation.set(0, 0, 0); b.scale.setScalar(s0 * talla); C.coge(b, 1, [0, .02, .05]); E.bulto = b;
+  const { C, P, H, mesa, Z } = E; E.pon('da'); E.bolsa = null; E.chiton(); C.lookAt = null; C.goma = .35; mesa.updateMatrixWorld(true); E.g.attach(b);
+  const p0 = b.position.clone(), s0 = b.scale.x, q0 = b.quaternion.clone(), qP = new THREE.Quaternion().setFromAxisAngle(q2.set(0, 1, 0), -PI / 2 + .25), qC = new THREE.Quaternion().setFromAxisAngle(q2, PI / 2 - .25), s1 = s0 * talla, PZ = Z + (E.al ? .60 : .65), pecho = v3(-1.36, YB + .08 + baja, PZ - .24), medio = v3(-2.06, YB + .30 + baja, Z + .22), ch = v3(CX + .40, YB + .14 + baja, Z), A = C.manosA ||= [v3(), v3()]; let k = 0, pose = 0, da = 0, fin = 0, sube = 0;
+  // Las manos van por los lados, a la altura de la panza de la bolsa.
+  const lados = (v, i, an = .17) => v.set(b.position.x, b.position.y - .02, b.position.z + (i ? an : -an)), coge = (e) => { for (const i of [0, 1]) H[i].lerp(lados(q, i), e); }, recibe = (e, x = 0) => { for (const i of [0, 1]) { lados(q, 1 - i, .15); q.x -= .10 + x; A[i].lerp(q, e); } }, planta = () => { P.peana = .46 * suave(sube) + .10 * sin(clamp(sube, 0, 1) * PI); };
+  // Lo de antes suelta el cuerpo, pero conserva su cuenta y lo que haya que recoger.
+  E.releva({ pan: (p) => { p.lx += -.08 * pose + .20 * da - .04 * fin; p.cx += -.05 * pose + .06 * da; p.pz += .05 * da; p.kx += .10 * pose - .08 * da; p.kz += .10 * pose + .13 * fin * sin(E.t * 9); p.y += .03 * da + .03 * fin * abs(sin(E.t * 9)); P.mirada = [.20 - .34 * da, .06 * pose - .04 * da, -.25 * da, 0]; } });
+  sfx('agarra', { v: .5 }); sfx('bolsa', { v: .4, pitch: 1.2 }); yield (dt) => { k = min(1, k + dt / .10); coge(1 - exp(-dt * 40)); return k >= 1; };
+  // Al pecho, de un saltito: coge impulso y se le ve la cara.
+  P.lookAt = null; P.yaw = P.yawTo = -PI / 2 - .06; if (contraplano(E)) sube = .55; P.di('risa', .5); k = 0; yield (dt) => { k = min(1, k + dt / .22); sube = max(sube, k); planta(); const s = suave(k); pose = s; b.position.lerpVectors(p0, pecho, s); b.position.y += .12 * sin(k * PI); b.scale.setScalar(lerp(s0, lerp(s0, s1, .5), s)); b.quaternion.slerpQuaternions(q0, qP, s); coge(1); recibe(.02); return k >= 1; };
+  // Y brazos tendidos. El otro par de manos ya viene.
+  sfx('whoosh', { v: .5, pitch: 1.1 }); P.di('sonrie', 2.2); C.di('wow', .5); k = 0; const s2 = b.scale.x; yield (dt) => { k = min(1, k + dt / .19); const s = 1 - (1 - k) ** 3; pose = 1 - s; da = s; b.position.lerpVectors(pecho, medio, s); b.position.y += .06 * sin(k * PI); b.scale.setScalar(lerp(s2, s1, s)); b.quaternion.slerpQuaternions(qP, qC, s * .5); coge(1); recibe(.10 + .55 * k * k); return k >= 1; };
+  sfx('squish', { v: .35, pitch: 1.3 }); sfx('toca', { v: .4 }); note(6, .11); E.hit?.(.03); k = 0; yield (dt) => { k += dt; coge(1); recibe(1); return k > .10; };
+  // De unas a otras: la bolsa se va al pecho de quien la ha pagado.
+  k = 0; const m0 = b.position.clone(), qm = b.quaternion.clone(), H0 = H.map(h => h.clone()); C.pop(3); yield (dt) => { k = min(1, k + dt / .20); const s = suave(k); da = 1 - s; fin = s; b.position.lerpVectors(m0, ch, s); b.position.y += .05 * sin(k * PI); b.quaternion.slerpQuaternions(qm, qC, s); recibe(1); for (const i of [0, 1]) H[i].copy(H0[i]).lerp(q.set(-1.34, YB + .06 - .08 * sin(k * PI), PZ + (i ? .17 : -.17)), s); return k >= 1; };
+  C.pop(7); sfx('pop'); C.di('happy', 2); P.pop(4); P.di('happy', 1.6); C.guion = (p) => { p.lx += .10; p.kx += .16; p.kz += .10 * sin(E.t * 5); }; k = 0; yield (dt) => { recibe(1); k += dt; if (k > .20) { sube = max(0, 1 - (k - .20) / .15); planta(); } for (const i of [0, 1]) H[i].lerp(q.set(-1.28, YB + .12 + .03 * sin(E.t * 9) - .3 * (1 - sube), PZ + (i ? .05 : -.05)), 1 - exp(-dt * 18)); return k > .35; };
+  P.peana = 0; P.mirada = null; b.userData.bag = true; C.manosA = null; C.goma = 0; C.guion = null; b.rotation.set(0, 0, 0); b.scale.setScalar(s1); C.coge(b, 1, [0, .02, .05]); E.bulto = b;
 }

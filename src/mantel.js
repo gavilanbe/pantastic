@@ -19,7 +19,7 @@ function tejido(w, h, cuadro, [vivo, claro], fino = 190, borde = .075) {
 }
 
 export class Mantel {
-  /** o: { w, h, paso (separación de nudos), cuadro, colores, grosor } en unidades del mundo. */
+  /** o: { w, h, paso (separación de nudos), cuadro, colores, grosor, tela (un dibujo propio) } en unidades del mundo. */
   constructor(o) {
     const { w, h, paso = .15, cuadro = .17, colores = ['#d8382c', '#fff6e6'], grosor = .017 } = o, nx = this.nx = max(8, round(w / paso)), ny = this.ny = max(8, round(h / paso)), n = this.n = nx * ny;
     this.w = w; this.h = h; this.gr = grosor; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.im = new Float32Array(n).fill(1); this.cho = []; this.suelo = null; this.roza = .35; this.g = -9.5; this.aire = .990; this.sobra = 0; this.vueltas = 7;
@@ -30,7 +30,7 @@ export class Mantel {
       if (i + 2 < nx) une(id(i, j), id(i + 2, j), dx * 2, .10); if (j + 2 < ny) une(id(i, j), id(i, j + 2), dy * 2, .10);
     }
     this.A = new Uint16Array(A); this.B = new Uint16Array(B); this.L = new Float32Array(L); this.K = new Float32Array(K); this.asa = new Map();
-    this.malla(cuadro, colores, o.px, o.borde);
+    this.malla(cuadro, colores, o.px, o.borde, o.tela);
   }
   id(u, v) { return clamp(round(v * (this.ny - 1)), 0, this.ny - 1) * this.nx + clamp(round(u * (this.nx - 1)), 0, this.nx - 1); }
   /** Lo deja plano a una altura, girado, con un punto de desorden para que no caiga tieso. */
@@ -85,13 +85,13 @@ export class Mantel {
     }
   }
   // ---------- lo que se ve ----------
-  malla(cuadro, colores, fino, orla) {
+  malla(cuadro, colores, fino, orla, tela) {
     const { nx, ny, n } = this, g = this.geo = new THREE.BufferGeometry(), uv = new Float32Array(n * 4), ix = [], C = nx * 2 + (ny - 2) * 2;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 2; uv[k] = uv[k + n * 2] = i / (nx - 1); uv[k + 1] = uv[k + 1 + n * 2] = 1 - j / (ny - 1); if (i + 1 < nx && j + 1 < ny) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; ix.push(a, c, b, b, c, d, a + n, b + n, c + n, b + n, d + n, c + n); } }
     const borde = []; for (let i = 0; i < nx; i++) borde.push(i); for (let j = 1; j < ny; j++) borde.push(j * nx + nx - 1); for (let i = nx - 2; i >= 0; i--) borde.push((ny - 1) * nx + i); for (let j = ny - 2; j > 0; j--) borde.push(j * nx);
     borde.forEach((a, k) => { const b = borde[(k + 1) % C]; ix.push(a, b, a + n, b, b + n, a + n); });
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(n * 2 > 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1));
-    this.map = tejido(this.w, this.h, cuadro, colores, fino, orla); const m = mat('#ffffff', { map: this.map, rough: .96, rim: .10 }); m.side = THREE.DoubleSide; this.m = mesh(g, m, { cull: false });
+    this.map = tela || tejido(this.w, this.h, cuadro, colores, fino, orla); const m = mat('#ffffff', { map: this.map, rough: .96, rim: .10 }); m.side = THREE.DoubleSide; this.m = mesh(g, m, { cull: false });
   }
   pinta() {
     const { nx, ny, n, p, gr } = this, P = this.geo.attributes.position.array, N = this.geo.attributes.normal.array;

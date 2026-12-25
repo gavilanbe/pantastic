@@ -27,12 +27,14 @@ const html=read('index.html')
     return '<style>'+css.replace(/url\((arranque\/[\w.-]+)\)/g,(_,f)=>'url(data:image/webp;base64,'+read('src/'+f,'base64')+')')+'</style>';
   })
   .replace(/<script type="importmap">.*?<\/script>/,'')
+  .replace(/<!-- precarga[\s\S]*?<!-- \/precarga -->\n?/,'')
   .replace('<script src="src/opening.js"></script>',()=>'<script>'+read('src/opening.js')+'</script>')
   .replace('<script type="module" src="src/main.js"></script>',()=>`<script>
 "use strict";
 const PANTASTIC_ART=${read('src/previews.json')};
-globalThis.__LIBROS__=${JSON.stringify(Object.fromEntries(['pueblo','obras','cosecha','letras','cosas','verbena','hogar','campo'].map(n=>[n,read('src/'+n+'.bin','base64')])))};
+globalThis.__LIBROS__=${JSON.stringify(Object.fromEntries(readdirSync(resolve(root,'src')).filter(f=>f.endsWith('.bin')&&f!=='figuras.bin').map(f=>[f.slice(0,-4),read('src/'+f,'base64')])))};
 globalThis.__FIGURAS__="${read('src/figuras.bin','base64')}";
+Object.assign(globalThis.__LIBROS__,${JSON.stringify(Object.fromEntries(['calle3','lejos'].map(n=>[n,read('src/'+n+'.bin','base64')])))});
 globalThis.__FOTOS__=${JSON.stringify(Object.fromEntries(readdirSync(resolve(root,'src/fotos')).filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),'data:image/webp;base64,'+read('src/fotos/'+f,'base64')])))};
 </script>
 <script type="module">

@@ -4,7 +4,8 @@
 import { THREE, scene, basic, clamp, lerp, Spring, burst } from './gfx.js';
 import { geometria, materia, pieza } from './pueblo.js';
 import { alcance, siega, soplo, guardaTrigal } from './trigal.js';
-import { carga, huecoCarro, golpeCarro, comenta, CABEN } from './molino.js';
+import { carga, huecoCarro, golpeCarro, comenta, alborota, CABEN, PAJA } from './molino.js';
+import { pero } from './peros.js';
 import { W, walkingHeight } from './world.js';
 import { G, v3, novato, golpe } from './oficio.js';
 import { sfx, note } from './audio.js';
@@ -27,7 +28,7 @@ function monta() {
 export function accionSiega(P, carry) {
   if (carry || !W.trigal) return null; const S = G.S, f = [sin(P.yaw), cos(P.yaw)], pos = [P.x + f[0] * .7, 1.62, P.z + f[1] * .7 - .1];
   if (A) return { activity: 'segar', text: null, pos, fn: pulsa }; if (alcance(W.trigal, P.x, P.z, P.yaw, 1.05, 1.1).length < 5) return null;
-  if ((S.gavillas || 0) >= CABEN) return { activity: 'segar', text: 'El carro va lleno', ok: false, pos };
+  if ((S.gavillas || 0) >= CABEN) return { activity: 'segar', text: 'El carro va lleno', ok: false, pos, fn: () => pero('lleno') };
   return { activity: 'segar', text: 'Segar', pos, fn: pulsa };
 }
 function pulsa() {
@@ -59,8 +60,8 @@ function ata() {
   const g = new THREE.Group(); pieza('gavilla', { parent: g, rol: 'fresco', s: 1.0, p: [0, -.30, 0] }); g.position.copy(haz.position); g.quaternion.copy(haz.quaternion); scene.add(g); atadas.push({ g, t: 0, de: g.position.clone(), a: huecoCarro(W, i), q: g.quaternion.clone(), i }); A && (A.haz.v = .02); sfx('pop', { pitch: .9 }); note(7, .12); setTimeout(() => note(11, .10), 80); G.pan.say?.('happy', 1); G.cuenta?.();
 }
 function llega(b, ch) {
-  const S = G.S; carga(W, max(0, S.gavillas - atadas.length)); golpeCarro(W, 3); b.g.removeFromParent(); sfx('thud', { pitch: 1.2, v: .5 }); sfx('step_grass', { v: .5 }); burst('crumb', b.a.x, b.a.y + .2, b.a.z, 12, { color: [0xffe08e, 0xe0a23c, 0xfff0c4] }); burst('dust', b.a.x, .5, b.a.z, 5);
-  if (S.gavillas >= CABEN) { suelta(); if (ch) comenta(ch, 'Hmf. El carro va lleno. <b>Ahora, a moler.</b>', 'sonrie'); } else if (ch && novato('gavilla', 1)) comenta(ch, 'Hmf. Siegas como tu abuela. <b>Torcido.</b>', 'pillo'); G.guarda?.();
+  const S = G.S; carga(W, max(0, S.gavillas - atadas.length)); golpeCarro(W, 3); b.g.removeFromParent(); sfx('thud', { pitch: 1.2, v: .5 }); sfx('step_grass', { v: .5 }); burst('crumb', b.a.x, b.a.y + .2, b.a.z, 14, PAJA); burst('dust', b.a.x, .5, b.a.z, 5);
+  if (S.gavillas >= CABEN) { suelta(); if (ch) comenta(ch, G.R.weather === 'viento' ? 'Hmf. Lleno. Y sopla. <b>A la tolva con todo.</b>' : 'Hmf. Lleno. Hoy no corre el aire: <b>a la muela, y a mano.</b>', 'sonrie'); } else if (ch && novato('gavilla', 1)) comenta(ch, 'Hmf. Siegas como tu abuela. <b>Torcido.</b>', 'pillo'); G.guarda?.();
 }
 /** o: { baja: ¿sigue pulsado?, libre: ¿manos libres?, ch: Tejo } */
 export function pasoSiega(dt, o) {
@@ -69,7 +70,7 @@ export function pasoSiega(dt, o) {
     A.t += d; A.saca.step(d); const y0 = walkingHeight(P.x, P.z, 'molino'); if (A.t >= DUR && (A.pide || o.baja) && (S.gavillas || 0) < CABEN) tajo(!!A.bien); A.quieta = A.t > DUR ? A.quieta + d : 0;
     const u = clamp((A.t - PRE) / BARRE, 0, 1), e = u * u * (3 - 2 * u), va = lerp(-1.95, 1.72, e) * A.lado, listo = A.t > PRE + BARRE; A.phi = A.t < PRE ? lerp(A.phi, -2.05 * A.lado, 1 - exp(-d * 34)) : listo ? lerp(A.phi, 1.35 * A.lado, 1 - exp(-d * 7)) : va;
     // La hoja va cortando por donde pasa.
-    while (A.l.length && (listo || A.l[0][1] * A.lado <= A.phi * A.lado + .10)) { const [k, a] = A.l.shift(), [x, z] = [P.x, P.z]; if (W.trigal.meta[k] < 4) continue; const c = [W.trigal.ox - 9.6 + (k % 64 + .5) * .3, W.trigal.oz - 5 + (floor(k / 64) + .5) * .3]; siega(W.trigal, k); espigar(c[0], c[1], A.lado, A.yaw + a); if ((A.son -= 1) <= 0) { A.son = 3; sfx('espiga', { pitch: .94 + random() * .25, v: .74 }); burst('crumb', c[0], .45, c[1], 2, { color: [0xffe08e, 0xe0a23c], tam: .8 }); } S.haz = (S.haz || 0) + 1; }
+    while (A.l.length && (listo || A.l[0][1] * A.lado <= A.phi * A.lado + .10)) { const [k, a] = A.l.shift(), [x, z] = [P.x, P.z]; if (W.trigal.meta[k] < 4) continue; const c = [W.trigal.ox - 9.6 + (k % 64 + .5) * .3, W.trigal.oz - 5 + (floor(k / 64) + .5) * .3]; siega(W.trigal, k); alborota(W, c[0], c[1], P); espigar(c[0], c[1], A.lado, A.yaw + a); if ((A.son -= 1) <= 0) { A.son = 3; sfx('espiga', { pitch: .94 + random() * .25, v: .74 }); burst('crumb', c[0], .45, c[1], 2, { ...PAJA, tam: .85 }); } S.haz = (S.haz || 0) + 1; }
     if (S.haz >= CADA && (S.gavillas || 0) < CABEN && listo && !A.atando) A.atando = .30; if (A.atando) { A.atando -= d; if (A.atando <= 0) { A.atando = 0; ata(); } }
     if (A.quieta > .55 && !A.atando) { A.saca.t = 0; if (A.saca.v < .06) suelta(); } else A.saca.t = 1;
   }

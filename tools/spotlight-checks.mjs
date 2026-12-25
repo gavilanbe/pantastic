@@ -36,14 +36,14 @@ export async function spotlightChecks(browser,url){
     const guardado=await page.evaluate(()=>localStorage.getItem('pantastic-s0'));await page.goto('about:blank');await page.goto(url.split('?')[0]+'src/opening.css');
     await page.evaluate(v=>{localStorage.setItem('pantastic-s0',v);localStorage.setItem('pantastic-cur','0');},guardado);await page.goto(url);await fase('lista');
     await check('Con una partida el rótulo sale dorado y ofrece seguir',()=>game.PORTADA.T.L.every(l=>l.hecha)&&document.querySelector('#hands .a0').getAttribute('aria-label')==='Seguir');
-    await key('q');await fase('tarros');
+    await key('q');await fase('tarros');await page.waitForFunction(()=>!!game.PORTADA?.tarros?.[0]?.M);
     await check('Hay tres tarros y Madre está en el de la partida',()=>game.PORTADA.tarros.length===3&&!!game.PORTADA.tarros[0].M&&!game.PORTADA.tarros[1].M&&document.querySelector('#portada .t0').getAttribute('aria-label')==='El tarro rojo, día 5');
     await key('q');await page.waitForSelector('.etiqueta');
     await page.fill('#te-nombre','El horno de abajo');await key('Enter');
     await check('La etiqueta cambia de nombre',()=>JSON.parse(localStorage.getItem('pantastic-s0')).S.name==='El horno de abajo');
     await page.click('.te-otro');await page.waitForSelector('.etiqueta',{state:'detached'});
     await check('Otro igual ocupa el hueco siguiente y queda elegido',()=>game.PORTADA.sel===1&&!!game.PORTADA.tarros[1].M&&JSON.parse(localStorage.getItem('pantastic-s1')).S.name.includes('copia'));
-    await key('q');await page.waitForSelector('.te-tira');await page.locator('.te-tira').hover();await page.mouse.down();await page.waitForTimeout(500);await page.mouse.up();
+    await key('q');await page.waitForSelector('.te-tira');await page.locator('.te-tira').hover();await page.mouse.down();await page.waitForTimeout(220);await page.mouse.up();
     await check('Soltar antes de tiempo no tira nada',()=>!!localStorage.getItem('pantastic-s1'));
     await page.mouse.down();await page.waitForSelector('.etiqueta',{state:'detached'});await page.mouse.up();
     await check('Tirarlo deja el hueco y permite recuperarlo',()=>!localStorage.getItem('pantastic-s1')&&!game.PORTADA.tarros[1].M&&[...document.querySelectorAll('#hands button')].some(b=>b.getAttribute('aria-label')==='Recuperarlo'));

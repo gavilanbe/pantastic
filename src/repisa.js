@@ -60,7 +60,7 @@ const mundo = (id) => sitios[id].p.getWorldPosition(_v).clone();
 
 /** Encuadre de la repisa; `lejos` deja sitio a quien ha venido a traer algo. */
 export function planoRepisa(lejos = 0) {
-  const ancho = innerWidth > innerHeight; return { x: -4.4 + .55 * lejos, y: 2.42 + .12 * lejos, z: -.9 + 1.0 * lejos, mx: -4.4 + .30 * lejos, my: 2.0 - .30 * lejos, mz: -5.72, ancho: ancho ? 2.0 + .35 * lejos : .86 + .45 * lejos, alto: ancho ? .92 + .20 * lejos : 1.1, curva: .0092, cerrado: false, luz: [-3.4, 3.6, -3.2], luzK: .55 + .5 * light.night, sube: 0 };
+  const ancho = innerWidth > innerHeight; return { x: -4.4 + .55 * lejos, y: 2.42 + .12 * lejos, z: -.9 + 1.0 * lejos, mx: -4.4 + .30 * lejos, my: 2.0 - .30 * lejos, mz: -5.72, ancho: ancho ? 2.0 + .35 * lejos : .86 + .45 * lejos, alto: ancho ? .92 + .20 * lejos : 1.1, curva: .0092, cerrado: false, luz: [-3.4, 3.6, -3.2], luzA: [-4.4 + .30 * lejos, 2.0 - .30 * lejos, -5.72], luzK: .28 + .35 * light.night, sube: 0 };
 }
 /** Un bocadillo que sale de alguien del mundo mientras la interfaz está recogida. */
 export function dicho(html, punta, o = {}) {

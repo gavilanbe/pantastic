@@ -9,8 +9,9 @@ export async function migasChecks({p,load,press,step,check}){
   await press('h');await p.click('[data-go="parcel"]');await p.click('[data-throw]');
   await check('El pan dulce enciende la luz rosa del faro',()=>game.S.post.ray==='fresa'&&game.R.today.light.includes('rosa'));
   await p.waitForTimeout(780);
+  // La carta de Zarza sale a los 5,4 s de reloj de verdad: si la carga es lenta, se abre en medio.
   await load('?test&rich&day=8');
-  await p.evaluate(()=>{game.R.weather='lluvia';game.R.spawns=[];game.stock('hogaza',3);game.step(.2)});
+  await p.evaluate(()=>{game.S.ordTip=1;game.R.weather='lluvia';game.R.spawns=[];game.stock('hogaza',3);game.step(.2)});
   await press('u');await p.click('[data-shelter]');await press('e');await step(24);
   await p.evaluate(()=>game.serve(game.R.cust.find(c=>c.nb==='pua')));
   await press('e');await step(.4);await atiende(p);await step(10);
@@ -92,7 +93,7 @@ export async function migasFiesta({p,load,press,step,check}){
   await load('?test&rich&up&day=13');
   await p.evaluate(()=>{game.stock('rosca',5);game.R.shelf.rosca[0].burnt=true;});
   await press('u');await p.click('[data-ring]');
-  await check('El mantel aparta las cuatro roscas buenas',()=>game.S.platter===4&&game.R.shelf.rosca.length===1&&document.querySelectorAll('.night-rings .saved').length===4);
+  await check('El mantel aparta las cuatro roscas buenas',()=>game.S.platter===4&&game.R.shelf.rosca.length===1&&document.querySelectorAll('.roscas .guardada').length===4);
   await press('e');
   await p.evaluate(()=>game.endDay());await p.waitForSelector('[data-sleep]');
   await check('Las roscas de la fiesta no se liquidan en el puesto',()=>game.S.night.stall===0&&game.S.platter===4);

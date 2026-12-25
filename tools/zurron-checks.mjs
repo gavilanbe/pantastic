@@ -81,7 +81,7 @@ export async function sacosChecks(o){
   await ve(o,'huerta');await p.evaluate(()=>{for(let i=0;i<12;i++)game.S.plots[i]=null;game.S.rw.aspersor=false;game.S.money=200;game.vida.apply();const c=game.W.zones.huerta.st.caseta;game.tp(c[0],c[1]+.8,Math.PI);game.step(.2);});await press('e');await step(1.2);
   await check('En la caseta están los ocho sobres',()=>game.faena.a?.nombre==='semillas'&&Z.E().n===8||JSON.stringify(Z.E()));await p.evaluate(()=>Z.ir('ajo'));await press('e');await step(1.4);await check('El elegido se guarda',()=>game.S.sobre==='ajo'&&!game.faena.a||String(game.S.sobre));
   await p.evaluate(()=>{const q=game.W.plots[0];game.tp(q.x,q.z+.95,Math.PI);game.step(.2);});await press('e');await step(1);await check('Y sale el primero en el bancal',()=>Z.E().id==='ajo'&&Z.E().n===3||JSON.stringify(Z.E()));
-  await press('e');await p.evaluate(()=>{Z.hasta(()=>game.faena.a?.nombre==='sembrar',3);Z.hasta(()=>game.faena.a?.fase?.()==='listo',3);});await press('q');await step(1.1);
+  await press('e');await p.evaluate(()=>{Z.hasta(()=>game.faena.a?.nombre==='sembrar',3);Z.hasta(()=>game.faena.a?.fase?.()==='marca',3);});await press('q');await step(1.1);
   await check('Sembrar deprisa también vale, y pasa al de al lado',()=>game.S.plots[0]?.c==='ajo'&&game.faena.a?.nombre==='semillas'||JSON.stringify([game.S.plots[0],Z.n()]));await press('Escape');await step(.8);await check('Escape lo deja',LIMPIO);
 }
 

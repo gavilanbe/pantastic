@@ -247,5 +247,5 @@ function organillo(){
     {id:'patas',h:.03,col:C.maderaO,rug:.7,partes:[P(dedo([-.55,.50,-.28],[-.62,.02,-.30],.036,.03),0,0),P(dedo([.55,.50,-.28],[.62,.02,-.30],.036,.03),0,0),P(dedo([-.66,.56,.20],[-1.08,.72,.20],.030,.036),0,0),P(dedo([-.66,.56,-.20],[-1.08,.72,-.20],.030,.036),0,0)],recorta:suelo},...rueda([.34,.34,.44],.31,F.oro,F.rojo),...rueda([-.34,.34,.44],.31,F.oro,F.rojo).map(c=>({...c,id:c.id+'2'}))],granos:gr};
 }
 /** Silueta de vecindario para el fondo: casas de pan apretadas, con luz dentro. */
-export const PIEZAS={algodonera,algocabeza,nubeazucar,palito,tina,toldopatos,rosquilla,tostadora,palanca,cesto,teatrillo,mesatrile,cubilete,bolita,tulipa,tombola,pupila,bombo,bombopie,manivela,banderines,jardinera,molinillo,molinilloaspas,solhorno,barrapiloto,botijo,patopeluche,cucurucho,arcoverbena,poste,farolillo,farolargo,organillo};
+export const PIEZAS={algodonera,algocabeza,nubeazucar,palito,tina,toldopatos,rosquilla,tostaferia:tostadora,palanca,cesto,teatrillo,mesatrile,cubilete,bolita,tulipa,tombola,pupila,bombo,bombopie,manivelaorga:manivela,banderines,jardinera,molinillo,molinilloaspas,solhorno,barrapiloto,botijoferia:botijo,patopeluche,cucurucho,arcoverbena,poste,farolillo,farolargo,organillo};
 export const EXTRA={tina:{a:TA,b:TB,agua:.60}};

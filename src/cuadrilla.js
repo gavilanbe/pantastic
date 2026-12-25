@@ -7,11 +7,13 @@ import { ocupa, asas, sinAsas, consejo, calla, madre, v3, suave, alta, novato, m
 import { rotulo } from './masa.js';
 import { escena, nace, muere, px, py, ancho, alto, K } from './colgadero.js';
 import { Mantel, caja, bola, tubo } from './mantel.js';
-import { W, setUpgrade, setStyle, walkingHeight } from './world.js';
+import { W, setUpgrade, walkingHeight } from './world.js';
+import { reforma as obraNave } from './nave.js';
 import { makeTray } from './breads.js';
 import { sparrow } from './wildlife.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { mira } from './cuerpo.js';
 import { restos } from './cena.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, random, floor, round, atan2 } = Math;
@@ -80,13 +82,13 @@ const OBRA = {
     };
   },
   fermenta(o) {
-    const g = group({ parent: scene }), B = W.fermSlots.map((s, i) => { const b = makeTray(['hogaza', 'mollete', 'brioche'][i], 4, 'raw'); b.position.set(...s.p); b.scale.setScalar(1.12); g.add(b); return b; }), glow = W.fermGlow.emissiveIntensity;
+    const g = group({ parent: scene }), B = W.fermSlots.map((s, i) => { const b = makeTray(['hogaza', 'mollete', 'brioche'][i], 4, 'raw'); b.position.set(...s.p); b.scale.setScalar(1.12); g.add(b); return b; });
     return {
       dentro: true, nombre: 'Fermentadora', letra: 'sube', dice: 'Ahí dentro subo <b>el doble de rápido</b>.', pan: [1.52, -3.62, 1.0], tiron: [-1, .22, .42], manos: [[0, .80], [.06, .96]],
       vista: { x: 3.5, y: 2.15, z: 1.2, mx: 2.55, my: 1.16, mz: -4.5, ancho: 2.35, alto: 1.42 }, alta: { x: 3.0, y: 2.3, z: 1.4, mx: 2.55, my: 1.2, mz: -4.5, ancho: 1.42, alto: 1.7 },
       tela: { w: 4.3, h: 3.9, paso: .140 }, pon(M) { M.cho = [caja(3.0, 1.02, -5.40, .71, 1.12, .54, .10)]; M.suelo = .1; M.tiende(2.95, 2.4, -5.05, .10); }, posa: 1.5,
-      luce(t, dt) { o.R.fermOpen = t > .35 && t < 2.9 ? 1 : 0; const k = suave((t - .5) / 1.5); W.fermGlow.emissiveIntensity = glow + 1.5 * suave((t - .3) / .4) * (1 - .6 * suave((t - 2.6) / .5)); B.forEach((b, i) => b.userData.items.forEach((it, j) => { const u = suave((t - .55 - i * .12 - j * .03) / 1.1); it.scale.setScalar(.40 + .42 * u + .05 * sin(PI * u) * 2); })); if (t > .5 && !B.a) { B.a = 1; sfx('fire', { v: .3 }); burst('steam', 3, 1.0, -4.8, 12, { spread: 1 }); } if (t > .7 && !B.b) { B.b = 1; sfx('squish', { pitch: .7 }); note(3, .1); note(7, .08); } },
-      hecho() { g.removeFromParent(); W.fermGlow.emissiveIntensity = glow; o.R.fermOpen = 0; },
+      luce(t, dt) { o.R.fermOpen = t > .35 && t < 2.9 ? 1 : 0; const k = suave((t - .5) / 1.5); W.fermGlow.mas = 1.5 * suave((t - .3) / .4) * (1 - .6 * suave((t - 2.6) / .5)); B.forEach((b, i) => b.userData.items.forEach((it, j) => { const u = suave((t - .55 - i * .12 - j * .03) / 1.1); it.scale.setScalar(.40 + .42 * u + .05 * sin(PI * u) * 2); })); if (t > .5 && !B.a) { B.a = 1; sfx('fire', { v: .3 }); burst('steam', 3, 1.0, -4.8, 12, { spread: 1 }); } if (t > .7 && !B.b) { B.b = 1; sfx('squish', { pitch: .7 }); note(3, .1); note(7, .08); } },
+      hecho() { g.removeFromParent(); W.fermGlow.mas = 0; o.R.fermOpen = 0; },
     };
   },
   huerto(o) {
@@ -116,23 +118,15 @@ const OBRA = {
     };
   },
   reforma(o) {
-    // El suelo y la pared de antes, encima de los nuevos: se van losa a losa.
-    setUpgrade('reforma', false); const viejo = [[W.floorMat, W.floorMat.map, .75, .52], [W.wallMat, W.wallMat.map, .95, .42]], azul = W.wainM.color.clone(); setUpgrade('reforma', true); if (o.S.up.reforma) setStyle(o.S.style); const zoc = W.wainM.color.clone(), ola = { value: 0 }, centro = { value: v3(2.0, .1, -2.0) }, capas = [];
-    for (const [m, map, rough, paso] of viejo) { const n = mat('#ffffff', { map, rough, nocache: true }), antes = n.onBeforeCompile; n.polygonOffset = true; n.polygonOffsetFactor = -2; n.polygonOffsetUnits = -2; n.customProgramCacheKey = () => 'losas' + paso;
-      n.onBeforeCompile = (sh, r) => { antes?.call(n, sh, r); sh.uniforms.uOla = ola; sh.uniforms.uCen = centro; sh.vertexShader = 'varying vec3 vOla;\n' + sh.vertexShader.replace('void main() {', 'void main() { vOla=(modelMatrix*vec4(position,1.)).xyz;'); sh.fragmentShader = 'varying vec3 vOla; uniform float uOla; uniform vec3 uCen;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
-        vec3 ce=floor(vOla/${paso.toFixed(2)}+.02)+.5; float az=fract(sin(dot(ce,vec3(12.9,78.2,37.7)))*4375.5); float di=distance(ce*${paso.toFixed(2)},uCen)+az*.55-uOla; if(di<0.)discard;
-        #include <map_fragment>
-        diffuseColor.rgb*=1.+1.1*smoothstep(.42,0.,di);`); };
-      scene.traverse(q => { if (q.isMesh && q.material === m) capas.push([q, n]); }); }
-    const mal = capas.map(([q, n]) => { const c = new THREE.Mesh(q.geometry, n); c.receiveShadow = q.receiveShadow; c.frustumCulled = false; q.updateWorldMatrix(true, false); c.matrix.copy(q.matrixWorld); c.matrixAutoUpdate = false; c.matrixWorldNeedsUpdate = true; scene.add(c); return c; });
+    // El suelo y la pared de antes siguen debajo del mantel: se van losa a losa desde la roseta.
     const F = W.banderolas, base = Array.from({ length: F.count }, (_, i) => { const m = new THREE.Matrix4(); F.getMatrixAt(i, m); return m; }), ma = new THREE.Matrix4(), plantas = W.up.reforma.children.filter(c => c !== F && c.position.y > 3 && c.position.z < -5.33), py0 = plantas.map(p => p.position.y); let cl = 0;
     const cuelga = (t) => { for (let i = 0; i < F.count; i++) { const k = max(.001, bote(t - i * .028, 13, 4.2)); F.setMatrixAt(i, ma.copy(base[i]).scale(v3(1, k, 1))); } F.instanceMatrix.needsUpdate = true; plantas.forEach((p, i) => { const k = bote(t - .3 - i * .22, 9, 3); p.position.y = py0[i] + 2.4 * (1 - k); p.rotation.z = .16 * exp(-max(0, t - .5) * 1.6) * sin(t * 7 + i); }); };
     return {
-      dentro: true, nombre: 'Obrador nuevo', letra: 'losa', dice: 'Vendrán a mirar el suelo. <b>Y comprarán pan.</b>', pan: [-.98, -.95, 1.0], tiron: [-1, .28, .22], manos: [[0, .55], [0, .75]], vuelo: .62,
+      dentro: true, nombre: 'Obrador nuevo', letra: 'losa', dice: 'Vendrán a mirar el suelo. <b>Y comprarán pan.</b>', pan: [-.40, -.86, 1.0], tiron: [-1, .28, .22], manos: [[0, .55], [0, .75]], vuelo: .62,
       vista: { x: .3, y: 3.5, z: 5.4, mx: .9, my: 1.35, mz: -2.9, ancho: 5.3, alto: 2.75 }, alta: { x: .6, y: 4.0, z: 6.2, mx: .7, my: 1.6, mz: -2.9, ancho: 2.7, alto: 3.9 },
-      tela: { w: 5.3, h: 2.9, paso: .175, cuadro: .20 }, pon(M) { M.suelo = .1; M.tiende(2.15, .30, -2.15, .03, .05); }, posa: .8, tapa() { cuelga(-1); W.wainM.color.copy(azul); },
-      luce(t) { ola.value = t < .10 ? 0 : 2.6 + (t - .10) * 7.2; if (t < 1.5) while (cl < (t - .1) * 15) { cl++; sfx('tick', { v: .22, pitch: .7 + (cl % 5) * .12 }); if (cl % 3 === 0) note(cl % 8, .035); } W.wainM.color.copy(azul).lerp(zoc, suave((t - .5) / .6)); cuelga(t - .85); if (t > .95 && !cuelga.ya) { cuelga.ya = 1; sfx('whoosh', { pitch: 1.5, v: .5 }); } }, dura: 3.9,
-      hecho() { mal.forEach(m => m.removeFromParent()); new Set(capas.map(c => c[1])).forEach(m => m.dispose()); F.count && base.forEach((m, i) => F.setMatrixAt(i, m)); F.instanceMatrix.needsUpdate = true; plantas.forEach((p, i) => { p.position.y = py0[i]; p.rotation.z = 0; }); W.wainM.color.copy(zoc); },
+      tela: { w: 5.0, h: 2.9, paso: .175, cuadro: .20 }, pon(M) { M.suelo = .1; M.tiende(2.46, .30, -2.15, .03, .05); }, posa: .8, tapa() { cuelga(-1); obraNave.abre(W, o.S); },
+      luce(t) { obraNave.ola(W, t - .10); if (t < 1.5) while (cl < (t - .1) * 15) { cl++; sfx('tick', { v: .22, pitch: .7 + (cl % 5) * .12 }); if (cl % 3 === 0) note(cl % 8, .035); } cuelga(t - .85); if (t > .95 && !cuelga.ya) { cuelga.ya = 1; sfx('whoosh', { pitch: 1.5, v: .5 }); } }, dura: 3.9,
+      hecho() { obraNave.cierra(W); F.count && base.forEach((m, i) => F.setMatrixAt(i, m)); F.instanceMatrix.needsUpdate = true; plantas.forEach((p, i) => { p.position.y = py0[i]; p.rotation.z = 0; }); },
     };
   },
   molino(o) {
@@ -151,12 +145,12 @@ const OBRA = {
   },
   miga(o) {
     const m = o.miga(), S0 = [-1.0, -3.85], ruta = [[.95, .55], [.55, -1.0], [.10, -2.05]]; let x = ruta[0][0], z = ruta[0][1], pa = 0; const cab = bola(0, 0, 0, .33), ore = [bola(0, 0, 0, .16), bola(0, 0, 0, .16)], cue = tubo(0, 0, 0, .25, .36, .1), prende = [[.5, 0, 1.13], [.36, 1, 1.27], [.64, -1, 1.27]], alf = prende.map(() => v3());
-    const va = () => { const y = .1 + .025 * abs(sin(pa * 9)), c = cos(m.yaw), s = sin(m.yaw); cab.c = [x, y + .78, z]; cue.c = [x, y + .38, z]; ore.forEach((b, i) => { const k = (i ? 1 : -1) * .27; b.c = [x + k * c, y + 1.12, z - k * s]; }); prende.forEach(([, l, h], i) => alf[i].set(x + l * .27 * c, y + h, z - l * .27 * s)); }; Object.assign(m, { x, z, yaw: PI - .3, yawTo: PI - .3, teleporta: true, action: null, lookAt: null, speed: 0 }); m.root.position.y = .1; va();
+    let bulle = 0; const va = () => { const y = .1 + .025 * abs(sin(pa * 9)) + .10 * bulle, c = cos(m.yaw), s = sin(m.yaw); cab.c = [x, y + .78, z]; cue.c = [x, y + .38, z]; ore.forEach((b, i) => { const k = (i ? 1 : -1) * .27; b.c = [x + k * c, y + 1.12, z - k * s]; }); prende.forEach(([, l, h], i) => alf[i].set(x + l * .27 * c, y + h, z - l * .27 * s)); }; Object.assign(m, { x, z, yaw: PI - .3, yawTo: PI - .3, teleporta: true, action: null, lookAt: null, speed: 0 }); m.root.position.y = .1; va();
     return {
       dentro: true, nombre: 'Miga', letra: 'sella', dice: 'Ella despacha. <b>Tú, al horno.</b>', pan: [1.35, -2.25, -1.05], tiron: [1, .34, .30], manos: [[0, .40], [0, .62]], vuelo: .40, espera: 1.75,
       vista: { x: .9, y: 1.95, z: 3.6, mx: .35, my: .98, mz: -2.4, ancho: 2.3, alto: 1.32 }, alta: { x: .7, y: 2.0, z: 3.9, mx: .45, my: 1.05, mz: -2.4, ancho: 1.35, alto: 1.8 },
       tela: { w: 2.3, h: 2.3, paso: .09, cuadro: .13, grosor: .013 }, pon(M) { M.cho = [cab, ...ore, cue]; M.suelo = .1; M.tiende(x, 1.35, z, -.3, .01); prende.forEach(([u], i) => M.coge(M.id(u, .5), alf[i])); }, posa: 1.1, zas(X) { prende.forEach(([u]) => X.M.coge(X.M.id(u, .5), null)); }, tapa() { W.stool.visible = true; },
-      cada(t, dt, X) { if (X.ts >= 0) return; const D = 1.7, u = quieto(t / D) * 2, i = min(1, floor(u)), k = u - i, nx = lerp(ruta[i][0], ruta[i + 1][0], k), nz = lerp(ruta[i][1], ruta[i + 1][1], k), v = hypot(nx - x, nz - z) / max(dt, 1e-3); m.yawTo = v > .1 ? atan2(nx - x, nz - z) : .55; x = nx; z = nz; m.x = x; m.z = z; m.speed = t < D ? min(v, 1.6) : 0; pa += m.speed * dt; va(); if (t < D && floor(t * 4.4) !== floor((t - dt) * 4.4)) sfx('step', { v: .4, pitch: 1.5 }); if (t > .35 && !X.a1) { X.a1 = 1; X.P.act('susto'); X.P.lookAt = m; } if (t > 1.5 && !X.a2) { X.a2 = 1; X.P.say('duda', 3); } },
+      cada(t, dt, X) { if (X.ts >= 0) return; const D = 1.7, u = quieto(t / D) * 2, i = min(1, floor(u)), k = u - i, nx = lerp(ruta[i][0], ruta[i + 1][0], k), nz = lerp(ruta[i][1], ruta[i + 1][1], k), v = hypot(nx - x, nz - z) / max(dt, 1e-3); m.yawTo = v > .1 ? atan2(nx - x, nz - z) : .55; x = nx; z = nz; m.x = x; m.z = z; m.speed = t < D ? min(v, 1.6) : 0; pa += m.speed * dt; { const w = (t - D) % 2.3, b0 = bulle; bulle = t > D + .6 && w > 1.5 && w < 1.98 ? abs(sin((w - 1.5) / .24 * PI)) : 0; if (bulle && !b0) sfx('squish', { v: .22, pitch: 1.8 }); } va(); if (t < D && floor(t * 4.4) !== floor((t - dt) * 4.4)) sfx('step', { v: .4, pitch: 1.5 }); if (t > .35 && !X.a1) { X.a1 = 1; X.P.act('susto'); X.P.lookAt = m; } if (t > 1.5 && !X.a2) { X.a2 = 1; X.P.say('duda', 3); } },
       luce(t, dt, X) {
         const s0 = 1.95; m.speed = 0; if (t > .30 && !X.b1) { X.b1 = 1; m.yawTo = .5; m.di?.('blink', .5); } if (t > .85 && !X.b2) { X.b2 = 1; m.act('reverencia'); sfx('squish', { v: .3, pitch: 1.6 }); }
         // Y a su carrete, de un brinco.
@@ -212,7 +206,7 @@ const OBRA = {
     const hilo = mesh(G.cyl(.012, .012, 1, 5), mat('#c9402f', { rough: 1 }), { parent: g }), a = v3(13.2, 3.45, 2.4), b = v3(), up = v3(0, 1, 0), orden = L.sitios.map((s, i) => [i, abs(s[0] - 13.2) + (s[0] < 0 ? 9 : 0)]).sort((x, y) => x[1] - y[1]).map(x => x[0]), turno = []; orden.forEach((i, k) => turno[i] = .10 + k * .085);
     return {
       nombre: 'Farolillos', letra: 'enciende', dice: 'Por la tarde vendrán <b>a la luz</b>. Como las polillas.', hora: 20.9, pan: [PX, PZ, .62], tiron: [-.62, -.5, .60], corre: .3, manos: null, sinTela: true, boton: 'Tira del hilo',
-      vista: { x: 10.0, y: 1.9, z: 12.9, mx: 12.0, my: 2.2, mz: 2.8, ancho: 4.9, alto: 2.75, luz: [10.6, 3.2, 9.4], luzK: 1.5 }, alta: { x: 10.2, y: 2.0, z: 13.0, mx: 12.0, my: 2.3, mz: 2.8, ancho: 2.8, alto: 3.9, luz: [10.6, 3.2, 9.4], luzK: 1.5 },
+      vista: { x: 10.0, y: 1.9, z: 12.9, mx: 12.0, my: 2.2, mz: 2.8, ancho: 4.9, alto: 2.75, luz: [10.6, 3.2, 9.4], luzA: [12.0, 2.2, 2.8], luzK: 1.0 }, alta: { x: 10.2, y: 2.0, z: 13.0, mx: 12.0, my: 2.3, mz: 2.8, ancho: 2.8, alto: 3.9, luz: [10.6, 3.2, 9.4], luzA: [12.0, 2.3, 2.8], luzK: 1.0 },
       tapa() { for (let i = 0; i < n; i++) L.enciende(i, 0); },
       cada(t, dt, X) { X.P.root.updateWorldMatrix(true, false); b.copy(X.H[1]); if (X.ts < 0) { hilo.position.copy(a).add(b).multiplyScalar(.5); hilo.scale.y = a.distanceTo(b); hilo.quaternion.setFromUnitVectors(up, a.clone().sub(b).normalize()); for (let i = 0; i < n; i++) L.empuje[i] += X.ten * 26 * sin(t * 34 + i); } else hilo.visible = false;
         for (let i = 0; i < n; i++) { const s = L.sitios[i], u = X.ts - turno[i]; let x = s[0], y = s[1], z = s[2], k = 1, r = L.a[i], l = 0; if (X.ts >= 0 && u > 0) { if (!da[i]) { da[i] = 1; L.empuje[i] += 420 * (i % 2 ? 1 : -1); note([0, 2, 4, 7, 9][orden.indexOf(i) % 5] + floor(orden.indexOf(i) / 5) * 0, .09); sfx('pop', { v: .22, pitch: 1.2 + (orden.indexOf(i) % 6) * .08 }); } L.enciende(i, 1 + 1.6 * exp(-u * 4)); x += (i % 2 ? .7 : -.7) * u; y += 1.3 * u - 5.2 * u * u; z += .9 * u; l = u * (i % 2 ? 5 : -5); if (y < .04) { y = .04; } k = 1 - quieto((u - 1.2) / .3); } im.setMatrixAt(i, ma.compose(po.set(x, y, z), q.setFromEuler(e.set(l, i, r)), sc.setScalar(max(.001, k)))); } im.instanceMatrix.needsUpdate = true; },
@@ -228,8 +222,11 @@ export const HAY = Object.keys(OBRA);
 function una(id, o) {
   const P = o.pan, D = OBRA[id](o), al = o.al, V = { curva: .0092, ...(al && D.alta || D.vista) }, d = v3(...D.tiron).normalize(), dh = v3(d.x, 0, d.z).normalize(), [PX, PZ, rumbo] = D.pan, f = v3(sin(rumbo), 0, cos(rumbo)), r = v3(cos(rumbo), 0, -sin(rumbo)), lz = dh.dot(f), lx = dh.dot(r), base = walkingHeight(PX, PZ) + (D.peana || 0);
   let F = null, ten = 0, ini = 0, mant = 0, baja = false, raton = false, x0 = 0, y0 = 0, arr = 0, ocio = 0, t = 0, dijo = false, rot = null, muesca = 0, cerrada = false, guarda = 0, limpia = false, agarra = -1;
-  const X = { P, o, M: null, H: null, ts: -1, ten: 0, a: v3(), boca: v3(), F: null }, zoom = new Spring(1, 90, 9), an0 = V.ancho, al0 = V.alto, vuelo = D.vuelo || .55, H1 = [v3(), v3()], cu = ocupa({ guion(p) {
-    const k = X.ts < 0 ? ten : max(0, 1 - X.ts * 5), z = X.ts < 0 ? 0 : sin(PI * quieto(X.ts / .45)); p.lx += lz * (.30 * k + .30 * z); p.lz -= lx * (.34 * k + .34 * z); p.cr += .10 * k; p.y += .12 * z; p.px += .010 * sin(t * 52) * ten * ten * (X.ts < 0 ? 1 : 0); p.kx += .05 * k; p.puf += .5 * k;
+  const X = { P, o, M: null, H: null, ts: -1, ten: 0, a: v3(), boca: v3(), F: null }, zoom = new Spring(1, 90, 9), an0 = V.ancho, al0 = V.alto, vuelo = D.vuelo || .55, H1 = [v3(), v3()], cu = ocupa({ guion(p, ch) {
+    // Tira con todo el peso, clavando los talones un poco más en cada tirón; y cuando cede, se va de espaldas.
+    const q = reduced() ? .3 : 1, k = X.ts < 0 ? ten : max(0, 1 - X.ts * 5), z = X.ts < 0 ? 0 : sin(PI * quieto(X.ts / .45)), h = X.ts < 0 ? ten * 5 % 1 : 0, tr = X.ts < 0 ? 0 : max(0, 1 - X.ts / .85) * quieto(X.ts * 9) * q, e = sin(X.ts * 22); p.lx += lz * (.38 * k + .30 * z); p.lz -= lx * (.40 * k + .34 * z); p.cr += .10 * k + .05 * (1 - h) * k; p.y += .12 * z; p.px += .010 * sin(t * 52) * ten * ten * (X.ts < 0 ? 1 : 0); p.kx += .05 * k - .12 * z; p.puf += .5 * k; p.hz += .08 * sin(t * 7) * k * q;
+    if (X.ts < 0) { p.v0 += .34 * k; p.v1 += .34 * k; p.kz += .08 * sin(t * 9) * ten * q; const o = 1 - min(1, k * 4); p.kz += .10 * sin(t * 1.7) * o; p.hz += .07 * sin(t * 2.1) * o; p.px += .02 * sin(t * 2.1) * o; p.y += .012 * abs(sin(t * 4.2)) * o * q; } // los talones, clavados
+    if (tr > 0) { p.kz += .14 * e * tr; p.cz -= .12 * e * tr; p['u' + (e > 0 ? 0 : 1)] += .11 * abs(e) * tr; p.hz += .14 * e * tr; }
   } }), H = X.H = cu.H;
   /** Dónde van las manos: agarradas delante de la obra, y detrás del cuerpo al ceder. */
   const manos = (e, s) => { for (const i of [0, 1]) { const m = H1[i]; m.set(PX, base + (D.mano || .84) - i * .13 + .07 * e + (D.alza ? D.alza * .3 : 0), PZ).addScaledVector(dh, -.36 + .34 * e + .24 * e + s * .62).addScaledVector(f, .20 - .05 * s).addScaledVector(r, i ? .06 : -.06); m.y += s * .52; if (s <= 0) m.y += .010 * sin(t * 47 + i) * e * e; } };
@@ -251,6 +248,9 @@ function una(id, o) {
     if (ult && D.dentro && !todo) { F.deja(); return o.acaba(false); }
     o.cambia(() => { F.deja(true); if (ult) o.acaba(true); else o.sigue(); }, { vel: 1.25 });
   }
+  /** Visto lo nuevo, no se queda quieta: lo celebra, lo mira por los dos lados y se da por contenta. */
+  const ojo = v3(), LUEGO = D.luego || ['manitas', 'admira', 'clap']; let turno = 0, pausa = 0;
+  const celebra = (dt) => { if (P.manosA || P.action || (pausa -= dt) > 0 || turno >= LUEGO.length) return; pausa = .30; P.act(LUEGO[turno++]); };
   const recoge = () => { if (limpia) return; limpia = true; visto(); X.M?.quita(); X.M = null; D.hecho(); P.lookAt = null; cu.deja(); P.teleporta = true; };
   ponte({
     nombre: 'mantel', limpio: true, suelto: false, vista: V, entra: .001, fija: 1,
@@ -272,7 +272,8 @@ function una(id, o) {
         else if (M && D.vuela(s, dt, X)) { M.quita(); X.M = null; cu.suelta(); P.pop(2.4); P.act('gozo'); P.say('happy', 2); P.lookAt = { x: V.mx, y: V.my, z: V.mz }; } else if (s > .5 && !X.sol) { X.sol = 1; if (id === 'molino') { cu.suelta(); P.lookAt = { x: V.mx, y: V.my + 1.5, z: V.mz }; P.say('wow', 2); } }
         D.luce(s, dt, X); const tl = D.tl ?? .62; if (s > tl && !rot) rot = nombra(D.nombre, D.letra); if (s > tl + .75 && !dijo) { dijo = true; consejo(D.dice, 3, D.cara || 'happy'); } if (s > (D.dura || 3.5)) cierra();
       }
-      D.cada?.(t, dt, X); if (X.M) X.M.paso(dt); for (const c of D.vivos || []) o.vive(c, dt);
+      if (X.ts < 0 && P.lookAt == null) { const w = t % 4.2; mira(P, ojo.set(...(ten < .05 && w > 2.6 && w < 3.7 ? [V.x, V.y, V.z] : [V.mx, V.my, V.mz])), dt, .7); } else if (P.mirada && X.ts >= 0) mira(P, null);
+      if (X.ts > .9) celebra(dt); D.cada?.(t, dt, X); if (X.M) X.M.paso(dt); for (const c of D.vivos || []) o.vive(c, dt);
       zoom.t = X.ts < 0 ? 1 - .055 * ten : 1.03; zoom.step(min(dt, .03)); F.vista.ancho = an0 * zoom.v; F.vista.alto = al0 * zoom.v; if (X.ts >= 0) acompana(dt);
     },
     acaba: recoge,

@@ -28,7 +28,7 @@ const PILOTO=async()=>{
     /** Tira donde el pato va a estar. */
     patos(n){for(let k=0;k<n&&E().fase==='tira';k++){const F=a();let d;for(let i=0;i<90;i++){d=F.D.filter(q=>!q.fuera&&q.kind!=='blanco'&&q.aros.length<3).sort((a,b)=>b.aros.length-a.aros.length||b.z-a.z)[0];if(d&&Math.abs(d.x)<.75)break;game.step(.1);}const x=d.x,z=d.z;game.step(.05);const vx=(d.x-x)/.05,vz=(d.z-z)/.05;F.lanza(d.x+Math.sin(d.yaw)*.2+vx*.58,d.z+Math.cos(d.yaw)*.2+vz*.58);game.step(.8);}return E();},
     /** Debajo del pan que antes cae, y el tirón justo al caer. */
-    manteo(s=70){for(let t=0;t<s&&E().fase==='juega';t+=.033){const F=a(),l=E().vuelan.filter(b=>b.i<3&&!b.cae).sort((a,b)=>a.s-b.s)[0];if(l){F.pon(F.BOTE[l.i]);if(l.i===1&&l.s<.05)F.hop();}game.step(.033);}return E();},
+    manteo(s=70){this.hasta('juega',4);for(let t=0;t<s&&E().fase==='juega';t+=.033){const F=a(),l=E().vuelan.filter(b=>b.i<3&&!b.cae).sort((a,b)=>a.s-b.s)[0];if(l){F.pon(F.BOTE[l.i]);if(l.i===1&&l.s<.05)F.hop();}game.step(.033);}return E();},
     trile(){for(let i=0;i<9;i++){if(!this.hasta('elige',14))break;a().elige(E().bueno);game.step(.3);}return E();},
   };
 };
@@ -131,7 +131,7 @@ export async function feriaDedo({browser,url}){
   const load=async q=>{await p.goto(url+q);await p.waitForFunction(()=>window.game?.ready,null,{timeout:30000});};
   const dedo=(tipo,x,y)=>p.evaluate(([t,x,y])=>document.querySelector('canvas').dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:5,pointerType:'touch',bubbles:true,isPrimary:true})),[tipo,x,y]);
   await listo({p,load})('?test=1&rich&day=4',{vista:1,stars:9});
-  await p.evaluate(()=>document.querySelector('#btn-fair').click());await dentro(p);await step(1);
+  await p.evaluate(()=>document.querySelector('#btn-fair').click());await dentro(p);await step(1);await p.evaluate(()=>{game.faena.a.anda(-14);});await step(1.4);
   await toca(()=>{const V=feria.V;const q=feria.toScreen(92-10.6,1.2,92);return [q.x,q.y];});await step(2.5);if(process.env.FOTO)await p.screenshot({path:'shots/dedo-a.png'});
   assert.equal(await p.evaluate(()=>game.faena.a.donde().en),0,'Tocar el puesto lleva hasta él');
   await toca(()=>{const q=feria.toScreen(92-10.6,1.2,92);return [q.x,q.y];});await step(.4);

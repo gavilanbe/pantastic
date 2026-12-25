@@ -25,10 +25,10 @@ export const RECUERDOS = {
     luz: '#fff0d2', borde: '#b48fd8', tinta: '#2b1638', sol: [-2.2, 1.92, .42], casi: 'Este olor… Con un mollete, hija. Con un mollete me da algo.',
     dice: ['Una tarde tu abuela me trajo molletes.', 'Al rato me trajo molletes.', 'Y antes de cenar, molletes.', 'Comimos molletes hasta Reyes. <b>Qué espléndida</b>, pensé.'],
     *acto(E) {
-      const { H, V, T } = E; E.fondo('lana', 2.5, -2.0, .62, -.25); E.fondo('merengue', -3.4, -2.6, .8); E.pon(V, .78, -1); E.pon(H, -3.5, 1); H.tray = E.bandeja(H, 'mollete'); const pila = E.pila('mollete', .66, 0, .118); V.carga = pila; E.lleva(V, pila);
+      const { H, V, T } = E; E.fondo('lana', 2.5, -2.0, .62, -.25); E.fondo('merengue', -3.4, -2.6, .8); E.pon(V, .78, -1); E.pon(H, -3.5, 1); H.tray = E.bandeja(H, 'mollete'); const pila = E.pila('mollete', .66, 0, .118); V.carga = pila; E.lleva(V, pila); V.carry = true; V.peso = .2;
       for (let v = 0; v < 3; v++) {
         E.dice(v); H.tray.visible = true; H.carry = true; yield* E.va(H, -.16, 2.3 + v * 1.0); H.act('give'); yield .16; H.tray.visible = false; H.carry = false; for (let i = 0; i < 4 + v; i++) { pila.mas(); note(v * 3 + i, .10); sfx('pop', { pitch: .8 + (v * 4 + i) * .07 }); yield .055; }
-        V.pop(4); V.act(v === 1 ? 'doubt' : 'nod'); if (v === 2) V.act('susto'); yield v < 2 ? .42 : .3; if (v < 2) { yield* E.va(H, -3.4, 3.4 + v); yield .06; }
+        /* Cada viaje pesa más: se le van la espalda atrás y las rodillas abajo. */ V.peso = .5 + .5 * v; V.pop(4); V.act(v === 1 ? 'doubt' : 'nod'); if (v === 2) V.act('susto'); yield v < 2 ? .42 : .3; if (v < 2) { yield* E.va(H, -3.4, 3.4 + v); yield .06; }
       }
       E.dice(3); E.sigue(function* () { yield* E.va(H, -2.4, 2.2); E.mira(H, 1); H.act('wave'); }()); pila.tiembla = 1; yield 1.1; pila.cae(); sfx('pop', { pitch: .6 }); yield 2.0;
     },
@@ -38,9 +38,12 @@ export const RECUERDOS = {
     dice: ['Llovía a cántaros. Estaba plantada delante del molino.', '«¿Vienes a por harina?», le dije.', '«Eso digo yo», me dijo.', 'Hmf. Se llevó el saco. Y mi paraguas.'],
     *acto(E) {
       const { H, V } = E, mol = E.fondo('molino', 2.1, -2.8, .80, 0), as = [0, 1, 2, 3].map(i => { const a = pieza('aspa', { parent: E.g }); a.material = E.M.lejos; a.position.set(2.1, 3.02, -1.85); a.scale.setScalar(.72); a.r0 = i * PI / 2; return a; }); E.cada(() => as.forEach(a => { a.rotation.z = a.r0 - E.t * .8; }));
-      E.pon(H, -.72, 1); E.pon(V, 4.4, -1); const par = E.paraguas(); V.en = par; E.dice(0); E.cada(() => { const q = V.en ? V : H; par.position.set(q.x + sin(q.yaw) * .30, 1.10 + .02 * sin(E.t * 9) * min(1, q.speed), .16); }); yield 1.2; H.act('piensa'); yield .3;
-      yield* E.va(V, .32, 2.0); E.dice(1); V.act('doubt'); yield 1.35; E.dice(2); H.act('niega'); yield .7; H.act('rie'); V.act('rie'); sfx('good'); yield 1.45;
-      V.act('give'); sfx('squish', { pitch: .7 }); const saco = E.cosa('harina', .60); E.cada(() => saco.position.set(H.x - .1, .52, .34)); saco.scale.setScalar(.001); E.tw(.3, k => saco.scale.setScalar(.60 * bote(k))); yield .35; V.en = null; E.dice(3); yield .25; yield* E.va(H, -4.4, 1.75); V.act('look'); V.say('duda', 2); yield 1.5;
+      E.pon(H, -.72, 1); E.pon(V, 4.4, -1); const par = E.paraguas(); let u = 0, s = 0; E.dice(0); E.cada(() => { const k = e3(u), x = (q) => q.x + sin(q.yaw) * .30; par.position.set(lerp(x(V), x(H), k), 1.10 + .14 * sin(PI * k) + .02 * sin(E.t * 9) * min(1, (u < .5 ? V : H).speed), .16); par.rotation.z = -.34 * sin(PI * k); }); yield 1.2; H.act('piensa'); yield .3;
+      yield* E.va(V, .32, 2.0); E.dice(1); V.act('doubt'); yield 1.35; E.dice(2); H.act('niega'); yield .7; H.act('rie'); V.act('rie'); sfx('good'); yield 1.1;
+      // El saco pasa de unos brazos a otros y pesa: a quien lo coge se le va el cuerpo. El paraguas va detrás, sin pedir permiso.
+      const saco = E.cosa('harina', .60); saco.scale.setScalar(.001); E.cada(() => { const k = e3(s); saco.position.set(lerp(V.x + sin(V.yaw) * .36, H.x + sin(H.yaw) * .40, k), lerp(.62, .50, k) + .20 * sin(PI * k) + (s < 1 ? 0 : H.body.position.y), .16); saco.rotation.z = .3 * sin(PI * k); });
+      V.act('give'); sfx('squish', { pitch: .7 }); E.tw(.18, k => saco.scale.setScalar(.60 * bote(k))); yield .20; H.act(null); H.carry = true; H.peso = .1; E.tw(.34, k => { s = k; }); yield .34; H.peso = 1.35; H.pop(-6); V.pop(3); sfx('thud', { v: .5, pitch: .8 }); yield .55;
+      E.dice(3); E.mira(H, -1); yield .20; E.tw(.30, k => { u = k; }); sfx('whoosh', { v: .3, pitch: 1.3 }); yield .16; V.act('susto'); yield* E.va(H, -4.4, 1.6); V.act('look'); V.say('duda', 2); yield 1.3;
     },
   },
   brinco: {

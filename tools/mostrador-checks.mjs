@@ -19,9 +19,11 @@ export const atiende=(p,o={})=>p.evaluate((o)=>{
   return {fases,u,seg:+(n/60).toFixed(2),sigue:game.faena.a===F};
 },o);
 const LIMPIO=`()=>{const g=game,q=[];if(g.faena.a)q.push('faena '+g.faena.a.nombre);if(g.pan.manosA)q.push('manos');if(g.pan.guion)q.push('guion');if(g.cam.libre)q.push('cámara');if(g.scene.children.some(c=>c.name==='mostrador'))q.push('tabla');if(document.querySelector('#hands'))q.push('botones');
-  for(const c of g.R.cust){if(c.sube)q.push('subido '+c.nb);if(c.ch.manosA||c.ch.guion)q.push('manos de '+c.nb);if(c.st==='mostrador')q.push('atrapado '+c.nb);}for(const b of g.W.basketGroups){if(b.items.scale.y!==1)q.push('cesta chafada');if(b.id&&!b.tag.visible)q.push('sin cartel '+b.id);}return q.length?q.join(', '):true;}`;
+  for(const c of g.R.cust){if(c.sube&&c.cae==null)q.push('subido '+c.nb);if(c.ch.manosA||c.ch.guion&&!c.ch.ademan&&!c.ch.cubre)q.push('manos de '+c.nb);if(c.st==='mostrador')q.push('atrapado '+c.nb);}for(const b of g.W.basketGroups){if(b.items.scale.y!==1)q.push('cesta chafada');if(b.id&&!b.tag.visible)q.push('sin cartel '+b.id);}return q.length?q.join(', '):true;}`;
 
 export async function mostradorChecks({p,load,press,step,check}){
+  // Quien estrena la pizarra de encargos lo cuenta en un diálogo que llega por reloj de verdad: con el equipo cargado caía en medio.
+  const abre=load;load=async(q)=>{await abre(q);await p.evaluate(()=>{game.S.ordTip=1;});};
   const cola=(L)=>p.evaluate((L)=>{game.R.spawns=[];game.R.routine=[];game.R.stroll.length=0;for(const id of L){game.spawn();Object.assign(game.R.cust.at(-1),{want:id,wish:null});}game.step(21);},L);
   const llama=()=>p.evaluate(()=>{const c=game.R.cust.find(c=>c.st==='wait');game.serve(c);return game.faena.a?.estado?.().tipo;});
   await load();await p.evaluate(()=>{game.stock('barra',5);game.stock('hogaza',3);});await cola(['barra','hogaza','barra','margarita']);
@@ -40,7 +42,7 @@ export async function mostradorChecks({p,load,press,step,check}){
   await llama();await step(1.2);await press('Escape');await step(1.2);
   await check('Irse a medias no gasta pan y vuelve a pedirlo',()=>game.R.today.sold===0&&game.R.shelf.barra.length===6&&!!game.R.cust.find(c=>c.st==='wait')?.bub);await check('Y suelta a todo el mundo',LIMPIO);
   await llama();v=await atiende(p,{tal:1});await step(.5);await check('«Tal cual» vende sin premio',()=>game.R.today.sold===1&&!game.R.hotRun);
-  const mal=async(tipo)=>{await p.evaluate((t)=>{const c=game.R.cust.find(c=>c.st==='wait'&&(t==='ata'||c.want!=='caracola'));c.request={gusto:3,variante:0,type:t};game.S.total.sold=8;game.serve(c);},tipo);const r=await atiende(p,{mal:1});await step(.5);return r;};
+  const mal=async(tipo)=>{await p.evaluate((t)=>{const c=game.R.cust.find(c=>c.st==='wait'&&(t==='ata'||c.want!=='caracola'));c.request={gusto:3,variante:0,type:t};game.S.total.sold=8;game.serve(c);},tipo);const r=await atiende(p,{mal:1});await step(.7);return r;}; // quien es bajito tarda medio segundo largo en bajar del cajón
   v=await mal('unta');assert.equal(v.u.fallos,1,'Con el cuenco que no es, lo dice');await check('Pero acaba untado y vendido',()=>game.R.today.sold===2);
   v=await mal('corta');assert.ok(v.u.notas.some(n=>!n),'Se nota la rebanada gorda: '+v.u.anchos);await check('Cortar mal también vende',()=>game.R.today.sold===3);
   v=await mal('ata');assert.ok(v.u.res<2,'Pasarse de tirón afea el lazo');await check('La caracola se regala, no se corta',()=>game.R.today.sold===4);await check('Nada por medio',LIMPIO);
@@ -84,8 +86,17 @@ export async function mostradorChecks({p,load,press,step,check}){
 
   // ---- la campana ----
   await p.evaluate(()=>{const g=game;g.R.bell=1;g.R.cust.length=0;g.R.spawns=['lana','tejo',null,'brinco'].map((nb,i)=>({t:g.R.time+60+i*9,nb,want:'barra'}));g.stock('barra',5,2);g.tp(1,-1.2,0);});
-  await press('t');await step(.3);await press('t');await step(.3);await press('t');await step(.3);await press('t');await step(1.6);
+  await press('t');await step(3.2);await check('Desde el obrador, Pan va andando hasta la cuerda',()=>game.faena.a?.nombre==='campana'||JSON.stringify([game.pan.x,game.pan.z,!!game.pan.moveTo]));
+  const repica=(cond,n=3)=>p.evaluate(async([cond,n])=>{const {SON}=await import('/src/campana.js'),vale=eval(cond),l=[];let mal=null;for(let i=0;i<1200&&game.faena.a?.viva;i++){const F=game.faena.a,e=F.estado();if(e.n&&e.n<n&&e.dado&&e.fase==='repica'&&vale(F,e)){F.pulsa();F.suelta();}if(l.length<SON.toques)l.push(+SON.fuerza.toFixed(2));mal=e.malo||mal;game.step(1/60);}game.step(1);return {l,mal,t:SON.toques,c:SON.clavados,al:SON.alcance,f:SON.fuerza};},[cond,n]);
+  const aTiempo=await repica('(F)=>F.cima()');
   await check('Tres toques de campana llaman a tres, y es un solo uso',()=>!game.R.bell&&game.R.spawns.filter(s=>!s.bell).length===1&&!game.pan.manosA||JSON.stringify([game.R.bell,game.R.spawns.length,!!game.pan.manosA]));
+  await check('Tirar cuando la cuerda te levanta suena cada vez más lejos',`()=>{const b=${JSON.stringify(aTiempo)};return b.t===3&&b.c===3&&b.l[0]<b.l[1]&&b.l[1]<b.l[2]&&b.al>30||JSON.stringify(b);}`);
+  await check('Al soltar la cuerda, Pan pisa el suelo',LIMPIO);await check('Y no se queda flotando',()=>!game.pan.flotando&&!game.pan.peana&&!game.pan.sit&&!game.pan.agarra);
+  await p.evaluate(()=>{const g=game;g.R.bell=1;g.R.cust.length=0;g.R.spawns=['lana','tejo',null,'brinco'].map((nb,i)=>({t:g.R.time+60+i*9,nb,want:'barra'}));g.tp(2.4,2.6,0);});await step(.2);await press('t');
+  const aDestiempo=await repica('(F,e)=>e.th>.1&&e.vt>0&&e.jalon>.7');
+  await check('A destiempo se cae de culo, suena flojo y vienen igual',`()=>{const b=${JSON.stringify(aDestiempo)};return b.mal==='tarde'&&b.t===3&&b.c===1&&b.f<.6&&game.R.spawns.filter(s=>!s.bell).length===1&&!game.pan.sit||JSON.stringify([b,game.R.spawns]);}`);
+  await p.evaluate(()=>{game.R.bell=0;game.tp(2.4,2.6,0);});await step(.2);await press('e');const porGusto=await repica('(F)=>F.cima()',2);
+  await check('Sin llamadas que gastar se toca por gusto y no viene nadie',`()=>{const b=${JSON.stringify(porGusto)};return b.t===2&&game.R.spawns.filter(s=>!s.bell).length===1&&!game.R.bell||JSON.stringify([b,game.R.bell]);}`);
 
   // ---- sin prisa, sin movimiento, venta directa y con dos toques ----
   const ajuste=async(cfg)=>{await p.evaluate(c=>localStorage.setItem('pantastic-cfg',JSON.stringify({mus:0,sfx:0,...c})),cfg);await load('?test&rich&day=4');await p.evaluate(()=>{for(const id of ['barra','hogaza'])game.stock(id,6,3);game.S.total.sold=8;});await cola(['barra','hogaza','barra']);};
@@ -98,7 +109,7 @@ export async function mostradorChecks({p,load,press,step,check}){
   await ajuste({fullServe:true});assert.equal(await pide('unta',9),'mostrador','Al detalle, todas las ventas van a la tabla');await atiende(p);
   await ajuste({toggleHold:true});await pide('ata');await atiende(p,{hasta:'nudo'});await step(.3);await press('e');
   const tieso=await p.evaluate(()=>{const F=game.faena.a;for(let i=0;i<900&&game.faena.a===F;i++){const s=F.estado();if(s.fase==='nudo'&&s.tira>=s.CEN-.02)break;game.step(1/60);}return F.estado();});
-  await press('e');await step(2.2);await check('Alternando al tocar, el segundo toque suelta el lazo',()=>game.R.today.sold===1&&!game.faena.a||JSON.stringify([game.R.today.sold,game.faena.a?.estado?.()]));
+  await press('e');await step(2.6);await check('Alternando al tocar, el segundo toque suelta el lazo',()=>game.R.today.sold===1&&!game.faena.a||JSON.stringify([game.R.today.sold,game.faena.a?.estado?.()]));
   assert.ok(tieso.tira>=tieso.CEN-.03,'El lazo se tensa solo');
   await p.evaluate(()=>localStorage.removeItem('pantastic-cfg'));
 }

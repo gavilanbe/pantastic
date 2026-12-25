@@ -21,8 +21,8 @@ const PILOTO=()=>{
     lena(){this.hasta('gira');return this.juega((F,t)=>F.fase()==='abre'?'ya':t>.55&&F.desvio()<.10?false:F.fase()!=='baja',9);},
   };
 };
-const montado=({p,load})=>async q=>{await load(q);await p.evaluate(PILOTO);await p.evaluate(()=>{game.S.tut=9;game.S.olu=1;game.S.ordTip=1;game.S.volaron=1;game.R.spawns.length=0;game.R.cust.length=0;game.R.weather='sol';game.time(10);game.step(.1);});};
-const util=({p,press})=>({
+export const montado=({p,load})=>async q=>{await load(q);await p.evaluate(PILOTO);await p.evaluate(()=>{game.S.tut=9;game.S.olu=1;game.S.ordTip=1;game.S.volaron=1;game.R.spawns.length=0;game.R.cust.length=0;game.R.weather='sol';game.time(10);game.step(.1);});};
+export const util=({p,press})=>({
   use:async(x,z)=>{await p.evaluate(([x,z])=>{game.tp(x,z);game.step(.07);},[x,z]);await press('e');},
   zone:async id=>{await p.evaluate(id=>game.travel(id),id);await p.waitForFunction(id=>game.mode==='play'&&(game.R.zone||null)===id,id);await p.waitForTimeout(210);await p.evaluate(()=>game.step(.4));},
 });
@@ -70,11 +70,15 @@ export async function craftChecks(o){
   const barre=await p.evaluate(()=>piloto.juega(F=>F.t>1,25));
   assert.ok(barre<15,'Barrer no se eterniza: '+barre.toFixed(1)+' s');
   await check('Sale toda la harina y el tercer oficio paga una papeleta',()=>!game.R.dirt.length&&game.R.clean&&game.S.fairground.won.oficios===1);
+  // Sin nadie de paseo: si no, a veces pasa Púa junto al gato y la E es para ella.
+  await p.evaluate(()=>{for(const s of game.R.stroll)s.ch.root.removeFromParent();game.R.stroll.length=0;game.R.routine=[];});
   await p.evaluate(()=>game.openBook('zurron'));
   await p.click('.ofi[data-id="@lena"]');
   await check('La libreta muestra los cuatro niveles por ganar y el premio del día',()=>document.querySelectorAll('.job-perk').length===4&&document.querySelector('.job-line').textContent.includes('3/3'));
   await press('Escape');
 
+  // Si justo pasa alguien, la E charla con quien sea: se espera a que siga su camino.
+  await p.evaluate(()=>{for(let i=0;i<150;i++){game.tp(-12.9,7.6);game.step(.1);if([...document.querySelectorAll('#prompt,.act')].some(e=>e.textContent.includes('gato')))break;}});
   await use(-12.9,7.6);
   await check('El gato se acaricia sentándose a su lado',()=>{game.step(1.4);return game.faena.a?.nombre==='gato'&&game.pan.sit;});
   await p.evaluate(()=>{piloto.punto(9);piloto.hasta('ofrece');});
@@ -92,21 +96,22 @@ export async function fieldChecks(o){
   const plot=async()=>{await p.evaluate(()=>{const q=game.W.plots[0];game.tp(q.x,q.z+.9,Math.PI);game.step(.07);});await press('e');};
   await zone('huerta');
   await p.evaluate(()=>{game.S.rw.aspersor=false;for(let i=0;i<12;i++)game.S.plots[i]=null;game.vida.apply();});
-  await plot();await step(.9);assert.equal(await p.evaluate(()=>game.faena.a?.estado?.().id),'fresa','En primavera, el primer sobre es el de fresas');await press('e');await p.evaluate(()=>piloto.hasta('listo'));await press('Escape');await step(.6);
+  await plot();await step(.9);assert.equal(await p.evaluate(()=>game.faena.a?.estado?.().id),'fresa','En primavera, el primer sobre es el de fresas');await press('e');await p.evaluate(()=>piloto.hasta('marca'));await press('Escape');await step(.6);
   await check('Dejar la siembra deja intacto el bancal y el dinero',()=>!game.S.plots[0]&&game.S.money===3000&&!piloto.f);
   await plot();await step(.9);await press('e');
-  await p.evaluate(()=>{for(let i=0;i<3;i++){piloto.juega(F=>['listo','sube'].includes(F.fase?.())?'ya':false,4);piloto.punto(.95);}piloto.juega(F=>F.nombre==='semillas'?'ya':false,3);});
+  const compas=await p.evaluate(()=>{let e=null;piloto.juega(F=>{if(F.nombre==='semillas')return e?'ya':false;if(F.fase()==='fin')e=F.estado();return !!F.alToque();},14);return e;});
+  assert.equal(compas?.buenas,6,'Tres hoyos y tres pisotones a compás: '+JSON.stringify(compas));
   await check('Al acabar, los sobres pasan solos al bancal de al lado',()=>game.faena.a?.nombre==='semillas');await step(.8);await press('q');await step(.6);
-  await check('Tres hoyos con el dedo: se paga una vez y queda regado',()=>game.S.plots[0]?.w&&game.S.money===2990&&game.R.today.spent===10||JSON.stringify([game.S.plots[0],game.S.money]));
+  await check('Tres hoyos y tres pisotones: se paga una vez y queda regado',()=>game.S.plots[0]?.w&&game.S.money===2990&&game.R.today.spent===10||JSON.stringify([game.S.plots[0],game.S.money]));
   await p.evaluate(()=>{game.S.plots[0]={c:'fresa',d:1,w:false,f:0};game.S.plots[4]={c:'romero',d:1,w:false,f:0};game.vida.apply();});
   await plot();
   await check('Se riega a pie de bancal',()=>game.faena.a?.nombre==='regar');
-  await p.evaluate(()=>{for(let i=0;i<2;i++){piloto.hasta('listo');piloto.punto(1.05);}piloto.juega(()=>false,3);});
+  await p.evaluate(()=>{for(let i=0;i<2;i++){piloto.hasta('listo');piloto.punto(.72);}piloto.juega(()=>false,3);});
   await check('Al soltar a tiempo se sigue con el siguiente bancal seco',()=>game.S.plots[0].w&&game.S.plots[4].w&&!piloto.f);
   await p.evaluate(()=>{game.S.plots[4]=null;game.S.plots[0].r=true;game.vida.apply();});
   await plot();
-  await p.evaluate(()=>{piloto.hasta('listo');piloto.punto(.86);piloto.juega(()=>false,4);});
-  await check('Tirar hasta que cruje da una pieza extra',()=>game.S.bag.fresa===3&&!game.S.plots[0].r||JSON.stringify([game.S.bag.fresa,game.S.plots[0]]));
+  await p.evaluate(()=>{piloto.juega(F=>!!F.debe?.(),9);});
+  await check('Pellizcar cada fresa cuando vuelve la rama da una pieza extra',()=>game.S.bag.fresa===3&&!game.S.plots[0].r||JSON.stringify([game.S.bag.fresa,game.S.plots[0]]));
   await p.evaluate(()=>{game.S.rw.colmena=true;game.S.hive=3;game.vida.apply();});
   await use(...await p.evaluate(()=>game.W.zones.huerta.st.colmena));
   await p.evaluate(()=>{piloto.hasta('listo');piloto.juega(F=>{const[l,r]=F.nivel();return F.fase()==='listo'||l<r-.155?true:'ya';},9);piloto.juega(()=>false,6);});
@@ -150,11 +155,13 @@ export async function orchardChecks(o){
   await check('Cada hilera está en su piso, y Pan sube con ella',()=>{const y=[4,0,-2,-4].map(z=>{game.tp(-92,60+z);game.step(.1);return +game.pan.root.position.y.toFixed(2);});return y[0]<.05&&y[1]<.05&&Math.abs(y[2]-.35)<.03&&Math.abs(y[3]-.69)<.03&&[0,4,8].every(i=>Math.abs(game.W.plots[i].y-[.68,.34,0][i/4])<.001)||JSON.stringify(y);});
   await check('Se llega andando a los bancales de los tres pisos',async()=>{const {route}=await import('./src/paths.js');game.S.rw.bancales=true;game.vida.apply();const no=[];for(const q of game.W.plots){const r=route(game.W,game.W.zones.huerta,{x:-92,z:64.6},{x:q.x,z:q.z+.95}),f=r?.at?.(-1);if(!f||Math.hypot(f.x-q.x,f.z-q.z)>1.3)no.push(JSON.stringify(f));}return !no.length||no.join();});
   await p.evaluate(()=>{game.S.rw.bancales=false;for(let i=0;i<12;i++)game.S.plots[i]=null;game.S.plots[5]={c:'ajo',d:1,w:true,f:0};game.S.plots[1]={c:'ajo',d:1,w:true,f:0};game.S.sobre='fresa';game.vida.apply();game.tp(-95,60,Math.PI);game.step(.4);});
-  await press('e');await step(1);await press('e');await p.evaluate(()=>{for(let i=0;i<3;i++){piloto.juega(F=>['listo','sube'].includes(F.fase?.())?'ya':false,4);piloto.punto(.95);}piloto.juega(F=>F.nombre==='semillas'?'ya':false,3);});await step(.5);await press('q');await step(.8);
+  await press('e');await step(1);await press('e');await p.evaluate(()=>{let e=0;piloto.juega(F=>F.nombre==='semillas'?(e?'ya':false):(e=1,!!F.alToque?.()),14);});await step(.5);await press('q');await step(.8);
   await check('Fresas y ajos codo con codo hacen buenas migas: una pieza de más cada uno',()=>game.S.plots[4]?.c==='fresa'&&game.S.plots[4].a===1&&game.S.plots[5].a===1&&!game.S.plots[1].a&&game.W.huerta.lazos.size===1||JSON.stringify(game.S.plots.slice(0,6)));
   await check('De un piso a otro no se dan la mano, y con quien no toca tampoco',()=>{const n=l=>{for(let i=0;i<12;i++)game.S.plots[i]=l[i]?{c:l[i],d:0,w:true,f:0}:null;game.vida.apply();game.step(2);return game.W.huerta.lazos.size;};const a=n([,'fresa',,,,'ajo']),b=n(['fresa','romero','uva','ajo']),c=n(['fresa','ajo','fresa','ajo','tomate','romero']);return a===0&&b===0&&c===4||[a,b,c].join();});
   await p.evaluate(()=>{game.S.bag={};for(let i=0;i<12;i++)game.S.plots[i]=null;game.S.plots[4]={c:'fresa',d:2,w:false,f:0,r:true,a:1};game.S.plots[5]={c:'ajo',d:2,w:true,f:0,r:true,a:1};game.vida.apply();game.tp(-95,60,Math.PI);game.step(.4);});
-  await press('e');await p.evaluate(()=>{piloto.hasta('listo');piloto.punto(.30);game.step(.2);piloto.hasta('listo');piloto.punto(.86);piloto.juega(F=>F.fase()==='listo'?'ya':false,4);});await press('Escape');await step(.8);
+  await press('e');await p.evaluate(()=>{piloto.juega(F=>F.estado().item==='ajo'?'ya':!!F.debe(),12);piloto.hasta('listo');piloto.punto(.30);game.step(.2);});
+  await check('Del fresal se pasa solo al ajo de al lado, y soltar antes de que cruja no lo arranca',()=>game.faena.a?.estado?.().item==='ajo'&&game.faena.a.fase()==='listo'&&!!game.S.plots[5]?.r||JSON.stringify(game.faena.a?.estado?.()));
+  await press('Escape');await step(.8);
   await check('La pareja da su pieza de más, y mientras siga ahí la volverá a dar',()=>game.S.bag.fresa===4&&game.S.plots[4].a===1&&game.S.plots[4].again||JSON.stringify([game.S.bag,game.S.plots[4]]));
   await check('Sin riego la mata se tumba; al regar se levanta',()=>{const s=game.S.plots[4];s.w=false;game.vida.apply();game.tp(-92,64);game.step(3);const h=game.W.plots[4].holder,a=Math.abs(h.rotation.z),y=h.scale.y;s.w=true;game.vida.apply();game.step(3);return a>.25&&y<.8&&Math.abs(h.rotation.z)<.15&&h.scale.y>.9||[a,y,h.rotation.z,h.scale.y].join();});
   await check('En cada bancal queda pinchado su sobre, y en las cajas lo que hay en el zurrón',()=>game.W.huerta.carteles.visible&&game.W.huerta.monton.children.length===4);
@@ -167,7 +174,7 @@ export async function orchardChecks(o){
   await check('Volver a saludarla no da nada más',()=>!game.faena.a&&Object.values(game.S.bag).reduce((a,b)=>a+b,0)===antes+1);
   // Lo que devuelve el almanaque.
   await check('Las campanas del piso de arriba se levantan al arrimarse',()=>{game.S.rw.invernadero=true;game.vida.apply();game.tp(-92,64);game.step(1);const c=game.W.huerta.campanas[0],a=c.s.v;game.tp(-95,58,Math.PI);game.step(1.2);return Math.abs(a)<.05&&c.s.v>.8||[a,c.s.v].join();});
-  await p.evaluate(()=>{game.S.rw.aspersor=true;for(let i=0;i<12;i++)game.S.plots[i]=null;game.vida.apply();game.tp(-95,60,Math.PI);game.step(.4);});await press('e');await step(1);await press('e');await p.evaluate(()=>piloto.hasta('listo'));await press('q');await step(1.2);await press('q');await step(.8);
+  await p.evaluate(()=>{game.S.rw.aspersor=true;for(let i=0;i<12;i++)game.S.plots[i]=null;game.vida.apply();game.tp(-95,60,Math.PI);game.step(.4);});await press('e');await step(1);await press('e');await p.evaluate(()=>piloto.hasta('marca'));await press('q');await step(1.2);await press('q');await step(.8);
   await check('La acequia deja regado lo que se siembra',()=>game.W.sprinkler.visible&&game.S.plots[4]?.w===true||JSON.stringify([game.S.plots[4],game.faena.a?.nombre]));
   await zone(null);await check('Al salir, la huerta deja de dibujarse',()=>{game.step(.2);let n=0;game.scene.traverseVisible(q=>{if(q.isInstancedMesh&&q.count===8&&q.parent?.position.x===-92)n++;});return n===0||n;});
 }

@@ -1,25 +1,26 @@
 import {visitInfo} from './table.js';
-import {signs} from './signs.js';
 import {BREADS, NEIGH} from './data.js';
-import {$, ui, ICON, XI, coin} from './ui.js';
+import {$, ui, XI, coin} from './ui.js';
 import {guidance} from './walk.js';
 import {W} from './world.js';
 import {sfx} from './audio.js';
 import {portrait} from './portraits.js';
 import {postStatus} from './post.js';
 import {BAKE} from './batches.js';
-import {village,deskArt} from './deskArt.js';
 import {SUENO} from './antojos.js';
 import {OLORES} from './olores.js';
+import {tacha} from './notas.js';
 
 // La hoja solo existe mientras está abierta. Todos los destinos se calculan
 // desde la misma partida que usa la panadería, nunca a partir del texto del HUD.
 export function daybook(S,R,{nav,post,book,thread,basket,ordHave,ordPay,hhmm,focus,explore}){
-  const actions=[];
-  const row=(image,title,detail,cta,run,kind='')=>{
+  const actions=[];let nn=0;
+  // Cada recado es un papelito: el pan (o la cosa) en su sitio, la cara de quien lo pide y a dónde lleva.
+  const ve=({pan,cosa,cara,crudo})=>`<span class="ve">${pan?`<i class="pz" data-pan="${pan}"${crudo?' data-crudo="1"':''}></i>`:cosa?`<i class="cz" data-cosa="${cosa}"></i>`:''}${cara?`<img class="cara${pan||cosa?'':' sola'}" src="${cara}" alt="">`:''}</span>`;
+  const giro=()=>`style="--g:${[-1.5,1.1,-.7,1.6,-1.2,.6][nn++%6]}deg"`;
+  const row=(que,title,detail,cta,run,kind='',mas='')=>{
     const i=actions.push(run)-1;
-    return `<button class="job ${kind}" data-job="${i}">${image.startsWith('<svg')?image:`<img src="${image}" alt="">`}
-      <span><b>${title}</b><small>${detail}</small></span><strong>${cta} <i>›</i></strong></button>`;
+    return `<button class="job ${kind}" data-job="${i}" ${giro()}>${ve(que)}<b>${title}</b>${mas}<small>${detail}</small><strong>${cta} <i>›</i></strong></button>`;
   };
   const walk=dest=>()=>nav.town(dest);
   const station=(id,recipe)=>walk({...W.st[id],station:id,recipe});
@@ -29,33 +30,32 @@ export function daybook(S,R,{nav,post,book,thread,basket,ordHave,ordPay,hhmm,foc
   const stock=Object.entries(R.shelf).filter(([,a])=>a.length);
   const orders=R.orders.filter(o=>!o.done).sort((a,b)=>a.by-b.by);
   let now='',visit='',tickets='',town='';
-  if(R.zone)now+=row(deskArt('map'),'Ruta de la zona','Busca un destino cercano','Ver ruta',explore,'priority');
+  if(R.zone)now+=row({cosa:'plano'},'Ruta de la zona','Busca un destino cercano','Ver ruta',explore,'priority');
   if(carry&&doing&&carry.stage!=='order'&&doing.label!=='Encargo')
-    now+=row(ICON[carry.id]||XI.up.t_lena,doing.label,BREADS[carry.id]?.n||'Tronco en las manos','Ir',walk(doing),'priority');
+    now+=row(BREADS[carry.id]?{pan:carry.id,crudo:['dough','proofed'].includes(carry.stage)}:{cosa:'pala'},doing.label,BREADS[carry.id]?.n||'Tronco en las manos','Ir',walk(doing),'priority');
   const batches=R.oven.filter(Boolean),ferments=R.ferm.filter(Boolean);
   if(!carry&&batches.length){
     const hot=batches.some(b=>b.t>=BAKE.gold0);
-    now+=row(XI.up.horno2,hot?'Saca el pan del horno':'En el horno',
+    now+=row({pan:batches[0].id,crudo:!hot},hot?'Saca el pan del horno':'En el horno',
       batches.map(b=>BREADS[b.id].n).join(' · '),'Ir',station('horno'),hot?'urgent':'');
   }
   if(!carry&&ferments.length){
     const ready=ferments.some(b=>b.t>=b.need);
-    now+=row(XI.up.fermenta,ready?'Masa lista':'Fermentando',ferments.map(b=>BREADS[b.id].n).join(' · '),'Ir',station('ferm'));
+    now+=row({pan:ferments[0].id,crudo:1},ready?'Masa lista':'Fermentando',ferments.map(b=>BREADS[b.id].n).join(' · '),'Ir',station('ferm'));
   }
-  if(R.fire<.24&&!R.spare&&!carry)now+=row(XI.up.t_lena,'El horno se enfría',S.wood?'Recoge un tronco':'Corta más leña','Ir',station(S.wood?'lena':'tocon'),'urgent');
+  if(R.fire<.24&&!R.spare&&!carry)now+=row({cosa:'pala'},'El horno se enfría',S.wood?'Recoge un tronco':'Corta más leña','Ir',station(S.wood?'lena':'tocon'),'urgent');
   if(!now&&doing&&S.tut<7&&['mesa','despensa'].includes(doing.station))
-    now+=row(doing.station==='mesa'?signs.basket:deskArt('fair'),doing.label,doing.station==='mesa'?'Elige la masa en la mesa':'Repón los ingredientes','Ir',walk(doing),'priority');
+    now+=row({cosa:doing.station==='mesa'?'rodillo':'harina'},doing.label,doing.station==='mesa'?'Elige la masa en la mesa':'Silba y Pipa te lo trae','Ir',walk(doing),'priority');
   if(active){
     const {v,name,time,what,pin,waiting,prepared,started,guest}=info;
     const serve=waiting&&!carry&&(pin||prepared);
     const action=serve?'Atender':pin?'Ver reserva':prepared?'Reservar':'Ver visita';
     const note=R.bday===v.who?'Cumpleaños':pin?'':prepared?'En la cesta':started?'En preparación':'';
-    visit=`<button class="job thread-job" data-job="${actions.push(serve?counter(guest):thread)-1}">
-      <span class="guest-cut"><img alt="" src="${portrait(v.who,'happy')}"></span>
-      <span class="visit-copy"><small>${time}${note&&(!waiting||R.bday===v.who)?' · '+note:''}</small><b>${name}</b>
-      <span><img src="${ICON[v.bread]}" alt="">${what}</span></span><strong>${action} <i>›</i></strong></button>`;
+    visit=`<button class="job thread-job" data-job="${actions.push(serve?counter(guest):thread)-1}" ${giro()}>
+      <img class="cara" alt="" src="${portrait(v.who,'happy')}"><span class="visit-copy"><small>${time}${note&&(!waiting||R.bday===v.who)?' · '+note:''}</small><b>${name}</b><span>${what}</span></span>
+      <i class="pz" data-pan="${v.bread}"></i><strong>${action} <i>›</i></strong></button>`;
   }else if(t.visit||S.table?.pages?.length||S.table?.school||S.up.miga||S.staff.chispa)
-    visit=row(deskArt('lib'),'La mesa de Migas',info?.state==='done'?'Visita atendida · '+info.name:'Recuerdos y preparativos','Abrir',thread,'thread-job archive');
+    visit=row({cosa:'libreta'},'La mesa de Migas',info?.state==='done'?'Visita atendida · '+info.name:'Recuerdos y preparativos','Abrir',thread,'thread-job archive');
   const group=new Map();
   if(!carry)for(const c of R.slots){
     if(c?.st!=='wait'||c===info?.guest)continue;
@@ -68,50 +68,43 @@ export function daybook(S,R,{nav,post,book,thread,basket,ordHave,ordPay,hhmm,foc
     const baking=[...batches,...ferments,...R.cart].some(b=>b?.id===id&&!b.burnt);
     const label=list.length>1?list.length+' en la cola':NEIGH[c.nb]?.n||'En el mostrador';
     const make=missing&&!baking;
-    now+=row(ICON[id]||signs.basket,label,c.wish?'Pregunta por una receta':BREADS[id].n+(missing?(baking?' · en preparación':' · sin existencias'):''),
+    now+=row(c.wish||!BREADS[id]?{cosa:'bocanada',cara:NEIGH[c.nb]&&portrait(c.nb)}:{pan:id,crudo:missing,cara:NEIGH[c.nb]&&list.length<2&&portrait(c.nb)},label,c.wish?'Pregunta por una receta':BREADS[id].n+(missing?(baking?' · en preparación':' · sin existencias'):''),
       make?'Amasar':c.wish?'Hablar':'Atender',make?station('mesa',id):counter(c),make?'urgent':'');
   }
-  for(const a of R.antojos||[])if(!a.hecho)tickets+=row(portrait(a.quien),NEIGH[a.quien].n+' ha soñado',a.rec?SUENO[a.quien].replace(/<\/?b>/g,''):`${BREADS[a.pan].n}, con olor a ${OLORES[a.ol].n}`,'Mesa',station('mesa',a.pan),'dream-job');
+  for(const a of R.antojos||[])if(!a.hecho)tickets+=row(a.rec?{cara:portrait(a.quien)}:{pan:a.pan,cara:portrait(a.quien)},NEIGH[a.quien].n+' ha soñado',a.rec?SUENO[a.quien].replace(/<\/?b>/g,''):`${BREADS[a.pan].n}, con olor a ${OLORES[a.ol].n}`,'Mesa',station('mesa',a.pan),'dream-job');
   for(const o of orders){
     const home=W.homes[o.who],have=o.out?o.n:Math.min(o.n,ordHave(o)),ready=have===o.n;
     const where=o.out?walk({x:home.out[0],z:home.out[1]}):ready?walk({x:-4,z:-.55}):station('mesa',o.bread);
-    tickets+=row(portrait(o.who),`${NEIGH[o.who].n} · ${have}/${o.n} ${o.n===1?BREADS[o.bread].n.toLowerCase():BREADS[o.bread].pl}`,
-      `${o.late?'Fuera de hora':'Antes de las '+hhmm(o.by)} · ${ordPay(o)} ${coin}`,
-      o.out?'Entregar':ready?'Pizarra':'Mesa',where,'ticket-job'+(o.late?' urgent':''));
+    tickets+=row({pan:o.bread,cara:portrait(o.who)},`${o.n} ${o.n===1?BREADS[o.bread].n.toLowerCase():BREADS[o.bread].pl}`,
+      `${o.late?'Fuera de hora':'Hasta las '+hhmm(o.by)} · ${ordPay(o)} ${coin}`,
+      o.out?'Entregar':ready?'Pizarra':'Mesa',where,'ticket-job'+(o.late?' urgent':''),o.n>1?`<span class="van" data-n="${o.n}" data-hay="${have}" role="img" aria-label="${have} de ${o.n}"></span>`:'');
   }
-  if(R.air.index===18&&!S.post.won)town+=row(XI.face.ulular.happy,'El crítico del eco',t.clue?
-    'Pista de '+NEIGH[t.clue].n+' · '+(R.air.lap%2?'Hogaza tierna':'Barra crujiente')+' dorada ★★':
-    'Habla con un vecino o prepara cualquier pan de tres estrellas.',t.clue?'Amasar':'Carta',
-    t.clue?station('mesa',R.air.lap%2?'hogaza':'barra'):post);
-  else if(!S.post.won||['ask','active'].includes(S.post.visit?.stage))town+=row(signs.letter,R.air.title,
-    S.post.visit?.stage==='ask'?NEIGH[R.air.guest.who].n+' te espera':postStatus(S,R),'Correo',post);
+  // Lo entregado se queda en la hoja, tachado.
+  for(const o of R.orders.filter(o=>o.done))tickets+=`<div class="job hecha" data-k="${R.orders.indexOf(o)}" ${giro()}>${ve({pan:o.bread,cara:portrait(o.who,'happy')})}<b>${o.n} ${o.n===1?BREADS[o.bread].n.toLowerCase():BREADS[o.bread].pl}</b><small>${NEIGH[o.who].n} ya lo tiene</small></div>`;
+  if(R.air.index===18&&!S.post.won)town+=row({cosa:'nota',cara:portrait('ulular','happy')},'El crítico del eco',t.clue?
+    'Pista de '+NEIGH[t.clue].n+' · '+(R.air.lap%2?'Hogaza tierna':'Barra crujiente')+' dorada':
+    'Habla con un vecino o saca un pan redondo.',t.clue?'Amasar':'Carta',
+    t.clue?station('mesa',R.air.lap%2?'hogaza':'barra'):post,'town-job');
+  else if(!S.post.won||['ask','active'].includes(S.post.visit?.stage))town+=row({cosa:'carta'},R.air.title,
+    S.post.visit?.stage==='ask'?NEIGH[R.air.guest.who].n+' te espera':postStatus(S,R),'Correo',post,'town-job');
   const dinner=R.air.rule==='tide'&&!t.dinner&&R.time<1080;
   if(!R.zone&&(dinner||(!t.soup&&stock.some(([id,a])=>!BREADS[id].sweet&&a.some(b=>b.old)))))
-    town+=row(XI.face.charca.happy,'La cocina de Charca',dinner?'Una bandeja para la fonda o las barcas · 14–18 h':'Charca hace sopa con el pan de ayer.','Ir',walk({x:W.travel.fonda[0],z:W.travel.fonda[1]}));
-  if(R.bday&&(!active||info.v.who!==R.bday))town+=row(portrait(R.bday,'happy'),'Cumpleaños de '+NEIGH[R.bday].n,'Busca su casa en el mapa','Mapa',()=>nav.map(S));
+    town+=row({cara:portrait('charca','happy')},'La cocina de Charca',dinner?'Una bandeja para la fonda o las barcas · 14–18 h':'Charca hace sopa con el pan de ayer.','Ir',walk({x:W.travel.fonda[0],z:W.travel.fonda[1]}),'town-job');
+  if(R.bday&&(!active||info.v.who!==R.bday))town+=row({cosa:'corazon',cara:portrait(R.bday,'happy')},'Cumpleaños de '+NEIGH[R.bday].n,'Busca su casa en el mapa','Mapa',()=>nav.map(S),'town-job');
   if(R.trasto||R.feria&&S.ribbonDay!==S.day)
-    town+=row(deskArt('fair'),R.trasto?'Don Trasto':'Concurso de cestas',R.trasto?'En la plaza hasta las 17:00':'Presenta tu cesta en la plaza','Ir',walk({x:W.evSpot[0],z:W.evSpot[1]+1}));
-  if((S.day-1)%7===4)town+=row(deskArt('parcel'),'Viernes de lonja','Pagan un 50 % más por el pescado','Mapa',()=>nav.map(S));
-  if(R.pipa&&R.time<=840)town+=row(XI.face.pipa.happy,'El carro de Pipa','En la plaza hasta las 14:00','Ir',walk({x:W.pipaSpot[0],z:W.pipaSpot[1]+1}));
+    town+=row({cosa:R.trasto?'farol':'medalla'},R.trasto?'Don Trasto':'Concurso de cestas',R.trasto?'En la plaza hasta las 17:00':'Presenta tu cesta en la plaza','Ir',walk({x:W.evSpot[0],z:W.evSpot[1]+1}),'town-job');
+  if((S.day-1)%7===4)town+=row({cosa:'moneda'},'Viernes de lonja','Pagan un 50 % más por el pescado','Mapa',()=>nav.map(S),'town-job');
+  if(R.pipa&&R.time<=840)town+=row({cara:XI.face.pipa.happy},'El carro de Pipa','En la plaza hasta las 14:00','Ir',walk({x:W.pipaSpot[0],z:W.pipaSpot[1]+1}),'town-job');
   const dry=S.plots.filter(p=>p&&!p.r&&!p.w).length,ripe=S.plots.filter(p=>p?.r).length;
-  if(S.up.huerto&&(dry||ripe))town+=row(XI.up.huerto,'La huerta',[ripe&&ripe+' para recoger',dry&&dry+' por regar'].filter(Boolean).join(' · '),'Mapa',()=>nav.map(S));
-  const tag=(id,label)=>`<div class="special-today"><img src="${ICON[id]}" alt=""><span>${label}<b>${BREADS[id].n}</b></span></div>`;
-  const sh=ui.modal(`<button class="x">✕</button>
-    <header class="village-head">${village(R.time,R.weather)}<div><small>${$('#dc-wd').textContent} · día ${S.day} · ${$('#dc-se').textContent}</small>
-      <h2>Hoy en Migas</h2></div></header>
-    <div class="agenda-body">
-      <section>${now}${visit}${tickets?'<h3>Para quién</h3>'+tickets:''}${town?'<h3>En el pueblo</h3>'+town:''}</section>
-      <aside><div class="day-ledger"><h3>Obrador</h3>
-        <div><span>Ventas</span><b>${t.sold}</b></div>
-        <div><span>Fuego</span><b>${Math.round(R.fire*100)} %</b></div>
-        <div><span>Leña</span><b>${S.wood}</b></div>
-        ${R.antojo?tag(R.antojo,R.antojo===R.oferta?'Antojo en oferta':'Antojo del día'):''}
-        ${R.oferta&&R.oferta!==R.antojo?tag(R.oferta,'Tu oferta'):''}
-      </div>
-      ${stock.length?'<h3>En las cestas</h3>'+stock.map(([id,a])=>`<button class="in-stock" data-inspect="${id}"><img src="${ICON[id]}" alt="">${BREADS[id].n}<b>×${a.length}</b> ›</button>`).join(''):''}
-      </aside>
-    </div>
-    <footer><button class="btn" data-action="book">Libreta</button><button class="btn" data-action="map">Mapa</button><button class="btn main" data-action="play">Seguir</button></footer>`,'agenda');
+  if(S.up.huerto&&(dry||ripe))town+=row({cosa:'semillas'},'La huerta',[ripe&&ripe+' para recoger',dry&&dry+' por regar'].filter(Boolean).join(' · '),'Mapa',()=>nav.map(S),'town-job');
+  const antojo=id=>row({pan:id},BREADS[id].n,id===R.oferta?(id===R.antojo?'Es el antojo y está de oferta':'Tu oferta de hoy'):'Hoy todo el mundo pregunta por este',S.recipes.includes(id)?'Mesa':'Receta',S.recipes.includes(id)?station('mesa',id):()=>book(),'antojo');
+  const antojos=[...new Set([R.antojo,R.oferta])].filter(Boolean).map(antojo).join('');
+  const sh=ui.modal(`<button class="x" aria-label="Cerrar">✕</button>
+    <header class="hoy"><div><small>${$('#dc-wd').textContent} · día ${S.day} · ${$('#dc-se').textContent}</small><h2>Hoy en Migas</h2></div><i class="cielo"></i></header>
+    <div class="agenda-body"><section>${now}${visit}${tickets}${antojos}${town}</section></div>
+    <footer>${stock.length?`<div class="cestas">${stock.map(([id,a])=>`<button class="in-stock" data-inspect="${id}" aria-label="${BREADS[id].n}, ${a.length}"><i></i><b>${a.length}</b></button>`).join('')}</div>`:''}<button class="btn" data-action="book">Libreta</button><button class="btn" data-action="map">Mapa</button><button class="btn main" data-action="play">Seguir</button></footer>`,'agenda');
+  // La primera vez que se ve algo entregado, se tacha delante de quien mira.
+  sh.querySelectorAll('.hecha').forEach((el,i)=>{const o=R.orders[+el.dataset.k];tacha(el,{viva:!o.tachado,tras:.55+i*.5,semilla:i+S.day});o.tachado=true;});
   const go=fn=>{ui.closeModal();fn?.();};
   let index=0;
   const jobs=[...sh.querySelectorAll('[data-job]')];

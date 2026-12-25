@@ -15,28 +15,13 @@ body.viste.panel-open #modal{background:none!important;backdrop-filter:none!impo
 #modal .vestido :is(.miss,.miss *,.no .out){color:var(--falta)!important}
 .vestido input[type=range],.vestido input[type=checkbox]{appearance:none;-webkit-appearance:none;opacity:0}
 
-/* La tabla de amasar */
-
-/* Los olores del tarro, junto a los estilos */
-
 .vestido .hint-keys{--tinta:#fff3d6}
 .vestido .hint-keys kbd,#modal .vestido .hint-keys kbd{color:#5a2f22!important}
 
 /* El colmado */
-.shop.vestido .prod{outline:none!important}
-.shop.vestido .stamps{display:inline-flex;gap:3px;align-items:center}
-.shop.vestido .stamps i.stp,.shop.vestido .stamps i{border:1.6px solid var(--tinta)!important;border-radius:50%;opacity:.45}
-.shop.vestido .stamps i.on{background:var(--tinta)!important;opacity:.9}
 
 .vestido input[type=checkbox]{width:46px!important;height:24px!important;flex:none;margin:0 6px 0 0}
 .vestido input[type=range]{height:20px!important}
-.agenda.vestido>.x{top:-14px!important;right:-14px!important;z-index:5}
-.agenda.vestido .village-head svg{margin-right:26px}
-.air-panel.vestido .air-label{--tinta:#fff8e6;--tenue:#ffe9b8}
-.air-panel.vestido .air-hero{margin:10px 12px 0;border-radius:4px}
-
-.air-panel.vestido .air-controls>span{--tinta:#ffe9c4}
-.book.vestido .doily img{width:100%;height:100%;max-width:130px;max-height:130px;object-fit:contain}
 
 /* El mapa: a pantalla completa y sin papel */
 #modal .sheet.atlas.vestido:not(.as-list){position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;display:block;border:0;overflow:hidden}
@@ -71,30 +56,5 @@ body.viste.panel-open #modal{background:none!important;backdrop-filter:none!impo
 @media(max-aspect-ratio:11/10){#modal .sheet.unlock.vestido{translate:0 9dvh}#modal .vestido.unlock .card{width:min(360px,80vw,50dvh)}}
 body #modal .sheet.unlock.vestido{zoom:1;max-height:none}
 
-/* El cierre */
-#modal:has(.air-panel.night.vestido){background:none!important;backdrop-filter:none}
-#modal .sheet.air-panel.night.vestido{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:visible;zoom:1;pointer-events:none}
-.night.vestido .air-ledger{position:absolute;inset:0;display:block;overflow:visible}
-.night.vestido .air-slip,.night.vestido .air-book{position:absolute;pointer-events:auto;box-sizing:border-box;border:0;overflow-y:auto;max-height:calc(100dvh - 128px)}
-#modal .night.vestido .air-slip{left:max(26px,3.4vw);top:40px;width:min(292px,25vw);padding:26px 24px 20px;font:700 17px/1.25 var(--font)}
-#modal .night.vestido .air-book{right:max(26px,3.4vw);top:32px;width:min(440px,37vw);padding:16px 20px 14px}
-#modal .night.vestido .air-body{padding:0;overflow:visible;text-align:left}
-.night.vestido .air-slip .rh{display:block;border:0;padding:0;margin:0 0 4px;text-align:left;font:750 14px/1.2 var(--font);--tinta:#94603f}
-#modal .night.vestido .neto{font:800 66px/1 var(--font)!important;margin:2px 0 10px;text-align:left}
-#modal .night.vestido .air-body>h2{font:800 28px/1.08 var(--font)!important;margin:2px 0 10px;text-align:left}
-.night.vestido .cuando{font:750 15px/1.2 var(--font)}
-#modal .night.vestido .air-slip .rl{padding:4px 0;font:700 17px/1.2 var(--font);border:0;margin:0}
-#modal .night.vestido .air-slip .rl.note{display:block;font:400 19px/1.22 var(--hand);margin:8px 0 10px}
-.night.vestido .cuenta summary{list-style:none;cursor:pointer;font:750 14px/1 var(--font);padding:9px 13px;width:max-content}
-.night.vestido .cuenta summary::-webkit-details-marker{display:none}
-#modal .night.vestido .cuenta .rl{font-size:15px;padding:2px 0;opacity:1;animation:none}
-#modal .night.vestido .cuenta .rl.note{font-size:16.5px}
-.night.vestido .avisos{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 9px}.night.vestido .avisos span{font:700 14px/1.15 var(--font);padding:5px 10px}
-.night.vestido h3{font:800 17px/1.2 var(--font);margin:11px 0 7px}
-.night.vestido .air-progress{margin-top:8px;padding:0;border:0}
-.night.vestido .air-controls{position:absolute;left:50%;translate:-50% 0;bottom:24px;pointer-events:auto;display:block;padding:0;margin:0;background:none;border:0;width:auto}
-.night.vestido .air-controls .btn{font-size:21px;padding:14px 30px}
-@media(max-aspect-ratio:1/1){
- .night.vestido .air-ledger{display:flex;flex-direction:column;gap:22px;overflow-y:auto;inset:33dvh 0 92px;padding:16px 14px 20px;box-sizing:border-box;pointer-events:auto;scrollbar-width:none}
- #modal .night.vestido .air-slip,#modal .night.vestido .air-book{position:relative;inset:auto;width:100%;max-height:none;overflow:visible;order:0;flex:none}
-}
+/* Al cerrar, el papel se dobla solo: el texto no se queda atrás. */
+body.colgado #modal.out .sheet{opacity:0!important;animation:none!important;transition:none!important}

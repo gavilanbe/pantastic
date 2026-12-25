@@ -2,6 +2,8 @@
 // dinero metido. Cada noche sube un poco, y sube mejor cuanto menos se la moleste.
 import { THREE, scene, clamp, lerp, Spring, burst, mesh, mat, group, G as Geo, canvasTex, toScreen } from './gfx.js';
 import { ponte } from './faena.js';
+import { reduced } from './feel.js';
+import { trasLaMano } from './cuerpo.js';
 import { G, ocupa, asas, sinAsas, consejo, calla, v3, suave, alta, novato, hilo, anda, tactil } from './oficio.js';
 import { pieza } from './pueblo.js';
 import { moneda, banderita, etiqueta, vuelos } from './zurron.js';
@@ -27,12 +29,12 @@ export function abreLata(o) {
   const metidas = SITIOS.map(([x, y, z, a, b, c]) => { const m = pieza('moneda', { parent: masa, p: [x, y, z], r: [b, a, c], s: .001, rol: 'fresco' }); m.userData.s = new Spring(0, 220, 11); m.userData.y = y; return m; }), burbujas = [0, 1, 2].map(() => { const m = mesh(Geo.sph(.034, 14, 10), mat('#fff3d6', { rough: .35, nocache: true }), { parent: masa, cast: false }); m.material.userData.cocido = true; m.visible = false; m.userData.k = 9; return m; });
   const bolsa = group({ parent: scene }), saco = pieza('monedero', { parent: bolsa, s: 2.0, rol: 'fresco' }), pos = v3(), rot = { x: 0, z: 0 }, tag = etiqueta({ talla: 1.02 }), pica = banderita({ palo: 40, talla: .92 }), tapa = h.tinTapa, tapa0 = tapa.position.clone(), tin0 = tin.position.y, a = v3(), b = v3();
   // La etiqueta de la lata lleva la cuenta: se tacha y se vuelve a escribir.
-  const cu = ocupa({ guion: (p) => { if (fase === 'llega') return; const s = max(0, -mira.v); p.kx += .10; p.kz += .10; p.lz += .05 + .05 * s; p.kz += .05 * sin(t * 15) * busca * s; } }), H = cu.H;
+  const cu = ocupa({ guion: (p, ch, dt) => { if (fase === 'llega') return; const s = max(0, -mira.v), b = busca * (reduced() ? .3 : 1); trasLaMano(p, ch, H[0], dt, .22); p.cy -= .10; p.kx -= .10; p.hz += .10 * sin(t * 9) * b; p.px += .02 * sin(t * 9) * b; p.v1 -= .4 * max(0, sin(t * 4.5)) * b; p.kx += .10; p.kz += .10; p.lz += .05 + .05 * s; p.kz += .05 * sin(t * 15) * busca * s; } }), H = cu.H;
   const TX = canvasTex(270, 185, () => { }), g2 = TX.userData.g, rotulo = mesh(new THREE.PlaneGeometry(.27, .185, 8, 1), mat('#ffffff', { map: TX, rough: .8, nocache: true }), { parent: tin, p: [0, .172, .004], cast: false }); { const p = rotulo.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const q = p.getX(i) / .276; p.setXYZ(i, sin(q) * .276, p.getY(i), cos(q) * .276 + .002); } rotulo.geometry.computeVertexNormals(); }
   function escribe(v) { const s = String(v); if (s === pinto) return; pinto = s; g2.clearRect(0, 0, 270, 185); g2.fillStyle = '#fff3d8'; g2.beginPath(); g2.roundRect(4, 4, 262, 177, 26); g2.fill(); g2.strokeStyle = '#c23a2c'; g2.lineWidth = 5; g2.beginPath(); g2.roundRect(12, 12, 246, 161, 20); g2.stroke(); g2.textAlign = 'center'; g2.fillStyle = '#a5643f'; g2.font = '700 34px Caveat,"Patrick Hand",cursive'; g2.fillText('por si acaso', 135, 50); g2.fillStyle = '#5b2c1c'; g2.font = `800 ${s.length > 4 ? 74 : 92}px "Baloo 2",sans-serif`; g2.fillText(s, 135, 140); TX.needsUpdate = true; }
   escribe(ve);
   const c = al ? { x: T.x + .30, y: T.y + 1.95, z: T.z + 3.6, mx: T.x + .40, my: T.y + .30, mz: T.z + .1, ancho: .92, alto: 1.5 } : { x: T.x + .10, y: T.y + 1.90, z: T.z + 3.6, mx: T.x + .50, my: T.y + .40, mz: T.z + .1, ancho: 1.40, alto: .79 };
-  const vista = { ...c, luz: [T.x + .10, T.y + 1.45, T.z + 1.15], luzK: 1.35, ver: [T.x + .3, T.y + .2, T.z, .9] };
+  const vista = { ...c, luz: [T.x + .10, T.y + 1.45, T.z + 1.15], luzA: [c.mx, c.my, c.mz], luzK: .68, ver: [T.x + .3, T.y + .2, T.z, .9] };
 
   const llena = () => { const n = cuantas(ve); metidas.forEach((m, i) => { m.userData.s.t = i < n ? 1 : 0; }); nivel.t = altura(ve); };
   const boca = (k = 0) => tin.localToWorld(b.set((random() - .5) * .16 * k, nivel.v + .05, (random() - .5) * .16 * k)), sacoBoca = () => bolsa.localToWorld(a.set(0, .10, 0));
@@ -58,7 +60,7 @@ export function abreLata(o) {
     fase = 'mano'; if (novato('lata', 2)) consejo(tactil ? 'Deja el dedo en el monedero para guardar, o en la lata para sacar.' : 'Mantén <b>E</b> para guardar. Con <b>←</b>, para sacar.', 5);
     asas([{ tx: 'Taparla', te: 'Q', claro: 1, fn: tapar }], `En la lata hay ${S.lata || 0} monedas. En el monedero, ${S.money}.`);
   }
-  function* cierra() { fase = 'tapa'; sinAsas(); calla(); fijo = false; yield () => !V.n; yield (dt) => (tapaK = max(0, tapaK - dt / .30)) <= 0; sfx('thud', { v: .5, pitch: 1.5 }); sfx('coin', { v: .12, pitch: .6 }); gelo.kick(-3); burst('flour', T.x, T.y + .36, T.z + .1, 3, { tam: .3 }); P.act('nod'); yield .34; F.deja(); }
+  function* cierra() { fase = 'tapa'; sinAsas(); calla(); fijo = false; yield () => !V.n; yield (dt) => (tapaK = max(0, tapaK - dt / .30)) <= 0; sfx('thud', { v: .5, pitch: 1.5 }); sfx('coin', { v: .12, pitch: .6 }); gelo.kick(-3); burst('flour', T.x, T.y + .36, T.z + .1, 3, { tam: .3 }); cu.suelta(); P.act('sacude'); yield .34; F.deja(); }
   const tapar = () => { if (fase === 'mano') it = hilo(cierra()); };
   const elige = (l) => { if (l === lado || fase !== 'mano') return; lado = l; ac = racha = 0; sfx('tick', { pitch: l > 0 ? 1.1 : .9 }); };
   const donde = () => { const p = toScreen(T.x, T.y + .25, T.z), q = toScreen(pos.x, pos.y, pos.z); return hypot(F.px - p.x, F.py - p.y) < hypot(F.px - q.x, F.py - q.y) ? -1 : 1; };

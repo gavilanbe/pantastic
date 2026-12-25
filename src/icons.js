@@ -1,90 +1,10 @@
 // Iconos tridimensionales de mejoras y retratos e ilustraciones del colmado.
-import { THREE, mat, mesh, group, G, bend } from './gfx.js';
+import { THREE, bend } from './gfx.js';
 import { makeChar, releaseCharacter, updateChar, PAN_LOOK, ISART_LOOK, MIGA_LOOK, HOGAZA_LOOK } from './chars.js';
-import { makeTray, makeBread } from './breads.js';
 import { COSAS } from './colgadero.js';
 import { masa } from './masa.js';
-import { ING, NEIGH, PIPA_LOOK, STAFF, ESPINO, TRASTO_LOOK } from './data.js';
-
-const UP_MODEL = {
-  bandeja: () => makeTray('barra', 6, 'baked'),
-  jardin() {
-    const g = group();
-    mesh(G.box(0.9, 0.24, 0.3, 0.06), mat('#c98a5a', { rough: 0.8 }), { parent: g, p: [0, 0.12, 0] }); mesh(G.box(0.82, 0.06, 0.22, 0.03), mat('#6b4a3a'), { parent: g, p: [0, 0.23, 0] });
-    ['#ff8fa3', '#ffd166', '#ffffff', '#ff9d5c', '#c9a0ff'].forEach((c, i) => { const x = -0.34 + i * 0.17, h = 0.2 + (i % 2) * 0.09; mesh(G.cyl(0.012, 0.012, h, 5), mat('#5aa85a'), { parent: g, p: [x, 0.25 + h / 2, 0] }); mesh(G.tor(0.05, 0.036, 6, 10), mat(c), { parent: g, p: [x, 0.27 + h, 0.01], r: [0.3, 0, 0] }); mesh(G.sph(0.036, 8, 6), mat('#ffcf4d'), { parent: g, p: [x, 0.27 + h, 0.02] }); });
-    return g;
-  },
-  fermenta() {
-    const g = group();
-    mesh(G.box(0.55, 0.8, 0.4, 0.06), mat('#9ad1c0', { rough: 0.55 }), { parent: g, p: [0, 0.4, 0] });
-    mesh(G.box(0.42, 0.56, 0.02, 0.01), mat('#ffd9a0', { emissive: '#ffb347', ei: 0.7 }), { parent: g, p: [0, 0.42, 0.2] });
-    for (let i = 0; i < 2; i++) { mesh(G.box(0.42, 0.015, 0.06, 0.005), mat('#4a4654'), { parent: g, p: [0, 0.3 + i * 0.24, 0.215] }); for (const x of [-0.1, 0.1]) mesh(G.sph(0.07, 10, 8), mat('#f6e8cb'), { parent: g, p: [x, 0.35 + i * 0.24, 0.22], s: [1, 0.8, 0.6] }); }
-    mesh(G.cap(0.03, 0.4, 8), mat('#fffaf0'), { parent: g, p: [0.4, 0.42, 0.05] }); mesh(G.cap(0.016, 0.24, 6), mat('#e2664f'), { parent: g, p: [0.4, 0.34, 0.07] }); mesh(G.sph(0.06, 10, 8), mat('#e2664f'), { parent: g, p: [0.4, 0.16, 0.06] });
-    return g;
-  },
-  horno2() {
-    const g = group(), dome = new THREE.SphereGeometry(0.4, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    mesh(G.box(0.86, 0.4, 0.6, 0.05), mat('#d9d2c4', { rough: 1 }), { parent: g, p: [0, 0.2, 0] }); mesh(dome, mat('#d98a5f', { rough: 0.95 }), { parent: g, p: [0, 0.4, 0], s: [1, 0.95, 0.72] });
-    for (const [y, s] of [[0.5, 0.16], [0.16, 0.14]]) { mesh(G.cyl(s + 0.03, s + 0.03, 0.04, 16), mat('#2a1a16'), { parent: g, p: [0, y, 0.29], r: [Math.PI / 2, 0, 0], s: [1, 1, 1.15] }); mesh(G.cyl(s, s, 0.05, 16), mat('#ffb04d', { emissive: '#ff8a2a', ei: 1.3 }), { parent: g, p: [0, y, 0.3], r: [Math.PI / 2, 0, 0], s: [1, 1, 1.15] }); }
-    return g;
-  },
-  terraza() {
-    const g = group(), par = new THREE.ConeGeometry(0.55, 0.24, 12, 1, true);
-    mesh(G.cyl(0.3, 0.3, 0.04, 20), mat('#fffaf0'), { parent: g, p: [0, 0.36, 0] }); mesh(G.cyl(0.025, 0.025, 1.1, 6), mat('#4a4654'), { parent: g, p: [0, 0.55, 0] }); mesh(G.cyl(0.16, 0.18, 0.03, 12), mat('#4a4654'), { parent: g, p: [0, 0.015, 0] });
-    for (let i = 0; i < 12; i++) { const s = new THREE.ConeGeometry(0.55, 0.24, 1, 1, true, i * Math.PI / 6, Math.PI / 6); mesh(s, mat(i % 2 ? '#e9785e' : '#fffaf0', { side: THREE.DoubleSide, rough: 0.9, flat: true }), { parent: g, p: [0, 1.12, 0] }); }
-    for (const s of [-1, 1]) { mesh(G.cyl(0.14, 0.14, 0.04, 12), mat('#e9785e'), { parent: g, p: [s * 0.5, 0.22, 0.12] }); mesh(G.cyl(0.02, 0.02, 0.22, 5), mat('#4a4654'), { parent: g, p: [s * 0.5, 0.11, 0.12] }); }
-    return g;
-  },
-  farolillos() {
-    const g = group();
-    const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push(new THREE.Vector3(-0.6 + t * 1.2, 0.85 - Math.sin(t * Math.PI) * 0.22, 0)); }
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.012, 4), mat('#4a4654'), { parent: g });
-    ['#ff7b8a', '#ffd166', '#7bd3c4'].forEach((c, i) => { const p = pts[2 + i * 3]; mesh(G.sph(0.17, 14, 10), mat(c, { emissive: c, ei: 0.7, rough: 0.6 }), { parent: g, p: [p.x, p.y - 0.2, 0], s: [1, 1.15, 1] }); for (const s of [-1, 1]) mesh(G.cyl(0.07, 0.07, 0.05, 8), mat('#e9b949'), { parent: g, p: [p.x, p.y - 0.2 + s * 0.19, 0] }); });
-    return g;
-  },
-  huerto() {
-    const g = group(); mesh(G.box(0.9, 0.1, 0.6, 0.04), mat('#8a5f3f', { rough: 1 }), { parent: g, p: [0, 0.05, 0] });
-    for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { const x = -0.33 + i * 0.22, z = -0.14 + k * 0.28; if (k) { mesh(G.sph(0.09, 8, 6), mat('#6aa84f'), { parent: g, p: [x, 0.17, z] }); mesh(G.sph(0.035, 6, 5), mat('#3c4424', { rough: 0.3 }), { parent: g, p: [x + 0.05, 0.22, z + 0.06] }); } else for (let l = 0; l < 4; l++) mesh(G.sph(1, 8, 6), mat(l % 2 ? '#58b368' : '#7ccf7f'), { parent: g, p: [x + Math.cos(l * 1.57) * 0.05, 0.2, z + Math.sin(l * 1.57) * 0.05], s: [0.04, 0.14, 0.07], r: [Math.cos(l * 1.57) * 0.5, l, Math.sin(l * 1.57) * 0.5] }); }
-    mesh(G.cyl(0.02, 0.02, 0.5, 5), mat('#a9744b'), { parent: g, p: [0.38, 0.3, -0.2] }); mesh(G.box(0.26, 0.16, 0.03, 0.01), mat('#fff3d8'), { parent: g, p: [0.38, 0.5, -0.19] });
-    return g;
-  },
-  reforma() {
-    const g = group();
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) mesh(G.box(0.2, 0.04, 0.2, 0.01), mat((i + j) % 2 ? '#f3c98a' : '#fff6e0', { rough: 0.5 }), { parent: g, p: [-0.3 + i * 0.2, 0.02, -0.2 + j * 0.2] });
-    mesh(G.box(0.82, 0.5, 0.05, 0.02), mat('#fff6e6'), { parent: g, p: [0, 0.3, -0.33] });
-    for (let i = 0; i < 6; i++) mesh(G.box(0.125, 0.12, 0.02, 0.008), mat(i % 2 ? '#9fc4e8' : '#fffaf0', { rough: 0.4 }), { parent: g, p: [-0.34 + i * 0.136, 0.11, -0.3] });
-    ['#e2664f', '#f2b84b', '#6fbfae', '#8fa8ff'].forEach((c, i) => mesh(G.cone(0.07, 0.13, 3), mat(c, { side: THREE.DoubleSide }), { parent: g, p: [-0.27 + i * 0.18, 0.44, -0.29], r: [Math.PI, 0.52, 0], s: [1, 1, 0.15] }));
-    const br = group({ parent: g, p: [0.2, 0.06, 0.2], r: [0, 0.6, -1.0] }); mesh(G.cyl(0.018, 0.018, 0.42, 6), mat('#c98a5a'), { parent: br, p: [0, 0.2, 0] }); mesh(G.box(0.12, 0.06, 0.04, 0.01), mat('#8fa8ff'), { parent: br, p: [0, 0.43, 0] });
-    return g;
-  },
-  molino() {
-    const g = group();
-    mesh(G.lathe([[0.26, 0], [0.24, 0.1], [0.18, 0.62], [0.001, 0.62]], 16, false), mat('#fff6ea'), { parent: g }); mesh(G.cone(0.22, 0.22, 16), mat('#d9714e'), { parent: g, p: [0, 0.73, 0] });
-    const sa = group({ parent: g, p: [0, 0.56, 0.2], r: [0, 0, 0.5] }); for (let i = 0; i < 4; i++) { const b = group({ parent: sa, r: [0, 0, i * Math.PI / 2] }); mesh(G.box(0.025, 0.46, 0.02, 0.005), mat('#8f6a4a'), { parent: b, p: [0, 0.23, 0] }); mesh(G.box(0.12, 0.32, 0.012, 0.004), mat('#fff3d8'), { parent: b, p: [0.065, 0.28, 0] }); }
-    mesh(G.box(0.1, 0.16, 0.02, 0.03), mat('#8f6a4a'), { parent: g, p: [0, 0.08, 0.25] });
-    return g;
-  },
-  puesto() {
-    const g = group();
-    mesh(G.box(0.8, 0.3, 0.34, 0.03), mat('#f4dcae'), { parent: g, p: [0, 0.15, 0] }); mesh(G.box(0.86, 0.04, 0.4, 0.015), mat('#c98a5a'), { parent: g, p: [0, 0.32, 0] });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(G.cyl(0.018, 0.018, 0.86, 5), mat('#8f6a4a'), { parent: g, p: [sx * 0.4, 0.43, sz * 0.17] });
-    for (let i = 0; i < 6; i++) mesh(G.box(0.15, 0.025, 0.56, 0.008), mat(i % 2 ? '#fff6e2' : '#e2664f'), { parent: g, p: [-0.375 + i * 0.15, 0.88, 0.03], r: [0.28, 0, 0] });
-    for (const [id, x] of [['hogaza', -0.22], ['barra', 0.18]]) { const b = makeBread(id); b.scale.setScalar(0.42); b.position.set(x, 0.34, 0.03); b.rotation.y = 0.5; g.add(b); }
-    return g;
-  },
-  t_lena() { const g = group(); for (let i = 0; i < 6; i++) { const row = i < 3 ? 0 : i < 5 ? 1 : 2, col = i < 3 ? i : i < 5 ? i - 3 : 0; const l = group({ parent: g, p: [-0.24 + col * 0.24 + row * 0.12, 0.11 + row * 0.2, 0] }); mesh(G.cyl(0.11, 0.11, 0.6, 9), mat('#b07a4c', { rough: 0.95 }), { parent: l, r: [Math.PI / 2, 0, 0] }); mesh(G.cyl(0.085, 0.085, 0.61, 9), mat('#f0d2a0'), { parent: l, r: [Math.PI / 2, 0, 0] }); } return g; },
-  t_mostrador() { const g = group(); mesh(G.box(0.9, 0.42, 0.44, 0.04), mat('#f4dcae'), { parent: g, p: [0, 0.21, 0] }); mesh(G.box(0.98, 0.05, 0.52, 0.02), mat('#c98a5a'), { parent: g, p: [0, 0.44, 0] }); for (const [id, x] of [['hogaza', -0.24], ['brioche', 0.22]]) { const b = makeBread(id); b.scale.setScalar(0.5); b.position.set(x, 0.47, 0); g.add(b); } return g; },
-  t_fama() { const g = group(); mesh(G.cyl(0.03, 0.04, 0.9, 6), mat('#8f6a4a'), { parent: g, p: [0, 0.45, 0] }); mesh(G.box(0.7, 0.42, 0.05, 0.03), mat('#e2664f'), { parent: g, p: [0, 0.78, 0.03] }); mesh(G.box(0.56, 0.1, 0.02, 0.01), mat('#fff6e2'), { parent: g, p: [0, 0.84, 0.06] }); mesh(G.box(0.4, 0.06, 0.02, 0.01), mat('#f2b84b'), { parent: g, p: [0, 0.7, 0.06] }); return g; },
-  t_amasadora() { const g = group(), rd = mat('#e2664f', { rough: 0.4 }); mesh(G.box(0.5, 0.1, 0.62, 0.04), rd, { parent: g, p: [0, 0.05, 0] }); mesh(G.box(0.2, 0.6, 0.2, 0.06), rd, { parent: g, p: [0, 0.38, -0.2] }); mesh(G.box(0.24, 0.2, 0.5, 0.08), rd, { parent: g, p: [0, 0.68, 0] }); mesh(G.lathe([[0.001, 0], [0.14, 0], [0.24, 0.2], [0.22, 0.2], [0.13, 0.03], [0.001, 0.03]], 16, false), mat('#cfd8df', { metal: 0.5, rough: 0.3 }), { parent: g, p: [0, 0.1, 0.12] }); mesh(G.sph(0.16, 12, 8), mat('#f6e8cb'), { parent: g, p: [0, 0.2, 0.12], s: [1, 0.6, 1] }); mesh(G.cyl(0.02, 0.02, 0.3, 6), mat('#cfd8df', { metal: 0.5, rough: 0.3 }), { parent: g, p: [0, 0.44, 0.12] }); return g; },
-  fuente() {
-    const g = group(), st = mat('#d9d2c4', { rough: 1 }), w = mat('#7fd3f0', { rough: 0.15 });
-    mesh(G.lathe([[0.001, 0], [0.5, 0], [0.52, 0.04], [0.5, 0.18], [0.44, 0.2], [0.4, 0.16], [0.4, 0.06], [0.001, 0.06]], 24, false), st, { parent: g });
-    mesh(G.lathe([[0.1, 0.05], [0.06, 0.2], [0.05, 0.36], [0.18, 0.42], [0.2, 0.46], [0.16, 0.47], [0.04, 0.44], [0.03, 0.56], [0.001, 0.58]], 14), st, { parent: g });
-    mesh(G.cyl(0.41, 0.41, 0.02, 24), w, { parent: g, p: [0, 0.15, 0] }); mesh(G.cyl(0.165, 0.165, 0.02, 16), w, { parent: g, p: [0, 0.455, 0] });
-    for (let i = 0; i < 5; i++) mesh(G.cap(0.012, 0.26, 5), mat('#cdeffc', { emissive: '#bfeaff', ei: 0.4 }), { parent: g, p: [Math.cos(i * 1.257) * 0.17, 0.31, Math.sin(i * 1.257) * 0.17] });
-    return g;
-  },
-};
+import { figura, deQue } from './muestrario.js';
+import { ING, NEIGH, PIPA_LOOK, STAFF, ESPINO, TRASTO_LOOK, UPG_ORDER } from './data.js';
 
 export function renderExtras(size = 200, objs = {}, items = {}) {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -103,7 +23,9 @@ export function renderExtras(size = 200, objs = {}, items = {}) {
   const out = { ing: {}, up: {}, face: {}, cosa: {} }, m0 = masa(true);
   for (const id in ING) out.ing[id] = shot(new THREE.Mesh(COSAS.geometria(id), m0), { fit: .98, up: .62, side: .30 });
   for (const id of ['moneda', 'sol', 'luna', 'nube', 'gota', 'campana', 'corazon', 'nota', 'carta', 'libreta', 'medalla', 'farol', 'plano', 'rodillo', 'miga']) out.cosa[id] = shot(new THREE.Mesh(COSAS.geometria(id), m0), { fit: .94, up: .22, side: -.18 });
-  for (const id in UP_MODEL) out.up[id] = shot(UP_MODEL[id](), { fit: 1.02, up: id === 'bandeja' ? 1.6 : 0.9 });
+  // Las obras y las mejoras son las mismas figuras de la libreta, ya puestas de frente.
+  for (const id of [...UPG_ORDER, 't_lena', 't_mostrador', 't_fama', 't_amasadora']) out.up[id] = shot(new THREE.Mesh(figura(id === 't_amasadora' ? 't.taller' : deQue(id)), m0), { fit: 1.02, up: 0, side: 0 });
+  out.sitio = {}; for (const id of ['pizarra', 'tocon', 'percha', 'pato', 'home', 'molino', 'rio', 'fonda', 'huerta']) out.sitio[id] = shot(new THREE.Mesh(figura('s.' + id), m0), { fit: 1.02, up: 0, side: 0 });
   // retratos: busto mirando un poco de lado
   const rim=new THREE.DirectionalLight(0xffdfab,1.55);
   rim.position.set(1.7,1.2,-2.1);sc.add(rim);

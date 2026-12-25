@@ -30,8 +30,6 @@ export function craftMark(S,key){
   const card=book.work ||= [];
   if(!jobs[key]||card.includes(key)||card.length>=3)return;
   card.push(key);
-  const mark=document.querySelector('body.at-work .craft-stamp');
-  if(mark)mark.textContent=card.length===3?'+1 papeleta':'Oficios · '+card.length+'/3';
   if(card.length===3){
     earn(S,'oficios',1,false);
     ui.toast('+1 papeleta · ¡Tres oficios en un día!','gold');

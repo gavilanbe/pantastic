@@ -2,11 +2,11 @@
 // aspas en el molino, brotan en la huerta, saltan como tapaderas en la fonda y
 // en casa cuelgan del tendedero. Después se quedan en una tabla, arriba.
 import { THREE, Spring, clamp, lerp } from './gfx.js';
+import { XI } from './ui.js';
 import { nace, muere, tinta, viva, papel, cosa, tira, recorte, granos, letra, Pendulo, px, py, ancho, alto, K, enPagina, contexto, COSAS, recogido } from './colgadero.js';
 import { bollo, chapa, rotulo } from './masa.js';
 import { migas } from './bocadillos.js';
 import { tacto, foto } from './enseres.js';
-import { patchURL } from './trails.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
 
@@ -30,7 +30,7 @@ function letrero() {
     const veta = tinta(W, H, (c, w, h) => { c.globalAlpha = .28; c.strokeStyle = '#17382f'; for (let i = 0; i < 9; i++) { c.lineWidth = .7 + (i % 3) * .5; c.beginPath(); const y = 4 + i * h / 9; c.moveTo(0, y); for (let x = 0; x <= w; x += 9) c.lineTo(x, y + sin(x * .021 + i * 2.1) * 2.6 + sin(x * .09 + i) * .7); c.stroke(); } c.globalAlpha = .55; c.fillStyle = '#4a2412'; for (const x of [15, w - 15]) { c.beginPath(); c.arc(x, 13, 3, 0, 7); c.fill(); } });
     const t = bollo(chapa(W, H, { r: 11, grosor: 13, claro: [62, 112, 96], canto: [33, 68, 58], semilla: n.length }), true, veta); t.userData.suelta = 1; t.position.z = -16; const tb = new THREE.Group(); tb.add(t);
     for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 260, 6), hebra); c.position.set(s * (W / 2 - 15), 142, -8); tb.add(c); }
-    const PW = 5 * 34, tp = tinta(PW, 36, (c, w, h) => { const S = contexto().S, hechos = S?.paseos || {}; SITIOS.forEach((id, i) => { const x = 17 + i * 34, y = 18, f = hechos[id] && foto(patchURL(id), () => tp.pinta()); if (f) c.drawImage(f, x - 16, y - 16, 32, 32); else { c.beginPath(); c.arc(x, y, 11.5, 0, 7); c.fillStyle = 'rgba(255,240,212,.42)'; c.fill(); c.setLineDash([3.4, 3]); c.lineWidth = 1.7; c.strokeStyle = '#a56a45'; c.stroke(); c.setLineDash([]); } }); });
+    const PW = 5 * 34, tp = tinta(PW, 36, (c, w, h) => { const S = contexto().S, hechos = S?.paseos || {}; SITIOS.forEach((id, i) => { const x = 17 + i * 34, y = 18, f = hechos[id] && foto(XI.sitio[id], () => tp.pinta()); if (f) c.drawImage(f, x - 17, y - 17, 34, 34); else { c.beginPath(); c.arc(x, y, 11.5, 0, 7); c.fillStyle = 'rgba(255,240,212,.42)'; c.fill(); c.setLineDash([3.4, 3]); c.lineWidth = 1.7; c.strokeStyle = '#a56a45'; c.stroke(); c.setLineDash([]); } }); });
     const pa = papel(PW, 36, tp, { comba: 1.5 }); pa.userData.suelta = 1; pa.position.set(0, -H / 2 - 13, 0); tb.add(pa);
     o.add(r, tb); col.add(o); const q = reduced(); r.letras.forEach((l, i) => { l.t0 = .30 + i * .055; l.s.v = q ? 1 : 0; l.s.t = 0; l.v.tueste = q ? 1 : .05; }); a = 0; k.v = k.t = q ? 1 : 0; tb.visible = false; act = { o, r, tb, W, H, z, tp }; sfx('whoosh', { g: .5 });
   };
@@ -51,7 +51,7 @@ function mandos() {
   const T = 92, E = new THREE.Group(), b = bollo(chapa(T, T, { r: T / 2, grosor: 24, semilla: 7, claro: [240, 176, 96], canto: [180, 104, 46] }), true, viva(tinta(T, T, huella))), se = new Spring(0, 220, 13), da = new Spring(0, 260, 14); E.add(b); b.userData.m.dedo.set(0, 0, 0, 0); let ap = 0; $('#tapE').addEventListener('pointerdown', () => { ap = 1; da.kick(-3); sfx('squish', { g: .4 }); });
   nace({ g: E, sale: [60, -300], paso(dt, t) {
     const c = contexto(); E.visible = c.tactil(); if (!E.visible) return; const pr = c.ui.pr, ok = pr?.ok && !$('#prompt').classList.contains('hide'); se.t = ok ? 1 : 0; se.step(dt); da.step(dt); ap = max(0, ap - dt * 5);
-    const zurdo = document.body.classList.contains('southpaw'), x = zurdo ? 78 * K + 8 : ancho - 84 * K, y = alto - 268 * K; E.position.set(px(x), py(y), 20); const p = 1 + (ok ? .035 * sin(t * 5) : 0) + da.v * .1, S = K * 1.32 * (.86 + .14 * se.v); E.scale.set(S * p, S * (2 - p), S); b.userData.m.tueste = .22 + .78 * clamp(se.v, 0, 1); b.userData.m.hincha = .55 + .45 * se.v; b.userData.m.dedo.w = ap * .8; tacto('#tapE', x, y, T * S + 16, T * S + 16);
+    const zurdo = document.body.classList.contains('southpaw'), x = zurdo ? 78 * K + 8 : ancho - 84 * K, y = alto - (ancho < 700 ? 366 : 268) * K; E.position.set(px(x), py(y), 20); const p = 1 + (ok ? .035 * sin(t * 5) : 0) + da.v * .1, S = K * 1.32 * (.86 + .14 * se.v); E.scale.set(S * p, S * (2 - p), S); b.userData.m.tueste = .22 + .78 * clamp(se.v, 0, 1); b.userData.m.hincha = .55 + .45 * se.v; b.userData.m.dedo.w = ap * .8; tacto('#tapE', x, y, T * S + 16, T * S + 16);
   } });
   return nace({ g, paso(dt) {
     const j = contexto().joy?.(); if (!j) { g.visible = false; return; } s.t = j.on ? 1 : 0; s.step(dt); if (j.on) { X = j.ox; Y = j.oy; } g.visible = s.v > .02; bx = lerp(bx, j.x, min(1, dt * 22)); by = lerp(by, j.y, min(1, dt * 22)); const S = max(.01, s.v); g.position.set(px(X), py(Y), 40); g.scale.setScalar(S); bola.position.set(bx * 38, -by * 38, 16); bola.rotation.set(by * 1.3, bx * 1.3, 0); bola.scale.setScalar(64);

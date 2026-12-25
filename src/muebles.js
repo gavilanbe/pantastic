@@ -2,7 +2,7 @@
 import { THREE, Spring, clamp, lerp } from './gfx.js';
 import { cosa } from './colgadero.js';
 import { bollo, chapa } from './masa.js';
-import { losa, toldo, obra } from './obra.js';
+import { losa, toldo, contorno, obra } from './obra.js';
 import { grupo, pon, clavo, clavos, BOLA, ARO, PALO, LATON, HIERRO, pinta } from './adornos.js';
 
 const { sin, cos, PI, max, min, abs, exp } = Math;
@@ -13,6 +13,11 @@ export function caja(w, h) {
   const f = tabla(w, h, ['#7a4a2c', '#40241a'], { g: 6, r: 8, t: 46, sem: 3 }), l = tabla(w + 8, 20, ['#cf9a5e', '#8f5e33'], { g: 30, r: 7, sem: 6 }), a = tabla(h, 11, ['#b9834b', '#7d4f2b'], { g: 24, r: 5, sem: 8 }), b = new THREE.Mesh(a.geometry, a.material), t = tabla(w + 4, 10, ['#b9834b', '#7d4f2b'], { g: 24, r: 5, sem: 9 });
   l.position.set(0, -h / 2 + 7, 34); a.rotation.z = b.rotation.z = PI / 2; a.position.set(-w / 2 + 3, 0, 24); b.position.set(w / 2 - 3, 0, 24); t.position.set(0, h / 2 - 2, 22);
   return suelta(grupo(f, a, b, t, l, clavo(-w / 2 + 10, -h / 2 + 7, 35, 3.2), clavo(w / 2 - 10, -h / 2 + 7, 35, 3.2)), ...[f, l, a, t].flatMap(m => [m.geometry, m.material]));
+}
+/** La lata de hornear vista desde arriba: chapa azulada, el fondo curado del horno y el borde vuelto. */
+export function charola(w, h) {
+  const m = obra('esmalte', { c1: '#5d6f88', c2: '#3b4a61', rug: .42 }), o = obra('esmalte', { c1: '#7b8da4', c2: '#4a5b74', rug: .3 }), f = losa(w - 8, h - 8, { r: 12, g: 5, b: 2 }), C = contorno(w, h, 16), P = C.map(([x, y]) => new THREE.Vector3(x, y, 6)), b = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true, 'catmullrom', .2), 220, 5.2, 9, true); m.userData.u.uM.value.set(w / 2, h / 2); o.userData.u.uM.value.set(w / 2, h / 2);
+  return suelta(grupo(new THREE.Mesh(f, m), new THREE.Mesh(b, o)), f, b, m, o);
 }
 /** Lata esmaltada con tapa de latón. */
 export function tarroLata(w, h) {

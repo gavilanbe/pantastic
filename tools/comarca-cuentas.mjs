@@ -1,0 +1,52 @@
+// Las cuentas de la comarca, sin navegador: node tools/comarca-cuentas.mjs
+import { pathToFileURL } from 'node:url';
+import * as C from '../src/comarca.js';
+import { BREAD_ORDER } from '../src/data.js';
+
+export function cuentas(check) {
+  const nueva = (o = {}) => C.enlaza({ day: 5, money: 1000, baked: {}, ...o });
+  { const l = BREAD_ORDER.filter(b => !C.MASA_DE[b] || !C.DE_MASA[C.MASA_DE[b]]); check('cada pan es de una masa y cada masa de un pueblo', !l.length || l.join()); }
+  let S = nueva({ pueblos: undefined }); check('una partida nueva empieza cruda', C.ORDEN.every(id => C.calor(id) === 0 && C.escalon(id) === 0 && C.visitas(id) === 0) && S.ruta === 'fonda' && S.carro === null);
+  S = nueva({ baked: { barra: 100, hogaza: 60, mollete: 40, rosca: 900 } }); check('una partida de antes arranca con lo ya horneado', C.calor('puerto') === 20 && C.calor('eras') === 5 && C.calor('villaseca') === 0 && C.calor('molla') === 60 || JSON.stringify(S.pueblos));
+  { const k = C.calor('puerto'); S.baked.barra = 900; C.enlaza(S); check('y solo una vez', C.calor('puerto') === k); }
+  S = nueva(); const vistos = [], calla = C.alCambiar(e => vistos.push(e));
+  check('sumar devuelve lo que sube', C.suma('puerto', 11.55, 'feria') === 11.6 && C.escalon('puerto') === 0 || C.calor('puerto')); check('cruzar un escalón avisa', C.suma('puerto', 1, 'venta') === 1 && vistos.at(-1).sube === 1 && vistos[0].sube === 0 && vistos.at(-1).motivo === 'venta');
+  check('nunca baja ni se pasa', C.suma('puerto', -5) === 0 && C.suma('puerto', 500) === 87.4 && C.calor('puerto') === 100 && C.suma('puerto', 3) === 0 && C.escalon('puerto') === 4 || C.calor('puerto')); calla(); C.suma('eras', 1); check('quien deja de oír no se entera', vistos.at(-1).id === 'puerto');
+  check('un pueblo que no existe no rompe nada', C.suma('luna', 5) === 0 && C.calor('luna') === 0 && C.visitas('luna') === 0);
+  S = nueva(); C.vendido('puerto', 'brioche'); check('venta a alguien de allí', C.calor('puerto') === 1 && S.pueblos.puerto.vino === 5); C.vendido('puerto', 'barra', true); check('y si es lo suyo y sale redondo, tres', C.calor('puerto') === 4);
+  S = nueva(); for (let i = 0; i < 96; i++) C.vendido(null, 'centeno'); check('noventa y seis panes sin moverte y ya les suena', C.calor('villaseca') === 12 && !C.vendido(null, 'centeno') || C.calor('villaseca')); check('sin tocar a los demás', C.calor('puerto') + C.calor('eras') + C.calor('molla') === 0);
+  S = nueva({ money: 400 }); const o0 = C.obra('puerto', 0); check('una obra pide calor', !o0.toca && !C.hazObra('puerto', 0) && S.money === 400); C.suma('puerto', 12); check('y cuesta lo que pone', C.obra('puerto', 0).toca && C.hazObra('puerto', 0) && S.money === 70 && C.obra('puerto', 0).hecha && C.obra('puerto', 0).n === 'Una balda'); check('la balda trae a uno más', C.visitas('puerto') === 2); check('no se paga dos veces', !C.hazObra('puerto', 0) && S.money === 70);
+  C.suma('puerto', 18); check('si no llega el dinero, no se hace', !C.hazObra('puerto', 1) && S.money === 70 && C.aguante('puerto') === 1); S.money = 5000; check('un camino: esperan el doble', C.hazObra('puerto', 1) && C.aguante('puerto') === 2); C.suma('puerto', 30); check('un horno: deja treinta y cinco al día', C.quierenHorno('puerto') && C.hazObra('puerto', 2) && C.rentaHornos() === 35 && !C.quierenHorno('puerto')); check('precios de la tabla', C.precioObra('molla', 4) === 12520 || C.precioObra('molla', 4) === 12510 || String(C.precioObra('molla', 4))); check('cada pueblo pide lo suyo', C.obra('molla', 4).n === 'Un piano' && C.obra('villaseca', 4).n === 'Un reloj');
+  { S = nueva(); C.suma('puerto', 100); C.suma('eras', 35); const l = Array.from({ length: 14 }, (_, i) => ({ t: 540 + i * 30, seed: i })).concat([{ t: 600, nb: 'lana' }, { t: 700, seed: 99, want: 'barra' }]), n = l.length, a = JSON.stringify(l.map(q => q.t)); C.visitasDe(S, l); const p = l.filter(q => q.pueblo); check('las visitas no cambian cuánta gente viene', l.length === n && JSON.stringify(l.map(q => q.t)) === a && p.length === 6 && p.filter(q => q.pueblo === 'puerto').length === 4 && !p.some(q => q.nb || q.want) || JSON.stringify(p)); const b = Array.from({ length: 14 }, (_, i) => ({ t: 540 + i * 30, seed: i })); C.visitasDe(S, b); const d = Array.from({ length: 14 }, (_, i) => ({ t: 540 + i * 30, seed: i })); C.visitasDe(S, d); check('y el mismo día vienen los mismos', JSON.stringify(b) === JSON.stringify(d)); const e = [{ seed: 1 }, { seed: 2 }, { seed: 3 }]; C.visitasDe(S, e); check('nunca más de la mitad', e.filter(q => q.pueblo).length === 1); }
+  check('la semana de ferias', C.feriaDe(5) === 'puerto' && C.feriaDe(6) === null && C.feriaDe(9) === 'villaseca' && C.feriaDe(11) === 'eras' && C.feriaDe(12) === 'puerto' && C.feriaDe(13) === 'molla' && C.feriaDe(14) === null && C.feriaDe(2) === null);
+  check('allí lo suyo vale un cuarto más', C.precioFeria('puerto', 'hogaza', 8) === 10 && C.precioFeria('molla', 'hogaza', 10) === 7); check('una feria da de ocho a dieciséis', C.calorFeria(0) === 8 && C.calorFeria(6) === 16 && C.calorFeria(3) === 12);
+  S = nueva({ ruta: 'atlantida', pueblos: { puerto: { k: 'x' }, eras: { k: 140, obras: [1] } } }); check('lo raro se endereza', S.ruta === 'fonda' && C.calor('puerto') === 0 && C.calor('eras') === 100 && S.pueblos.eras.obras.length === 5 && C.obra('eras', 0).hecha && !C.obra('eras', 1).hecha && C.calor('molla') === 0); check('Chispa va a donde ya suena', C.rutas().join() === 'fonda,eras');
+  {
+    S = nueva({ day: 4, money: 20, recipes: ['barra', 'hogaza', 'mollete', 'rosca'], ing: { harina: 5, levadura: 9 }, total: { sold: 10, earned: 100 } }); const p = () => 3; S.carro = { dia: 5, id: 'puerto' };
+    check('al carro, primero lo que allí gusta', C.surtido(S, 'puerto').join() === 'hogaza,barra,mollete' || C.surtido(S, 'puerto').join()); check('y la rosca, cuando ya ha habido Hornada', C.surtido({ ...S, fiesta: true }, 'molla')[0] === 'rosca');
+    const q = C.cuestaCesta(S, 'hogaza', p); check('la despensa va primero', q.usa.harina === 5 && q.usa.levadura === 2 && q.falta === 3 || JSON.stringify(q)); C.cargaCesta(S, 'hogaza', p); check('se paga lo que falta', S.money === 17 && S.ing.harina === 0 && S.ing.levadura === 7 && S.carro.cestas[0].n === 8);
+    C.cargaCesta(S, 'hogaza', p); check('sin dinero también se carga', S.money === 0 && S.carro.cestas.length === 2 && S.carro.gasto === 20 || S.money); S.day = 5; C.enlaza(S); check('el carro del día no se pierde al abrir', S.carro?.id === 'puerto');
+    const R = { time: 425, shelf: {}, repT: [750, 990], spawns: [{ t: 500, seed: 1 }, { t: 540, nb: 'lana', visit: true }, { t: 680, seed: 2 }, { t: 900, seed: 3 }], today: { opening: 0, sold: 0, spent: 0, by: {}, visit: { who: 'lana', at: 9 } } }, m = C.asienta(S, R, { caja: 90, propina: 12, vendidos: { hogaza: 11 }, quedan: [{ id: 'hogaza', n: 5 }, { id: 'hogaza', n: 0 }] });
+    check('la feria se apunta', m.saca === 102 && S.money === 102 && S.total.earned === 202 && S.total.sold === 21 && R.today.feria === 102 && R.today.spent === 20 && R.today.opening === 20 && R.shelf.hogaza.length === 5 && S.carro === null && S.pueblos.puerto.fui === 5 || JSON.stringify([m, S.money, R.today]));
+    check('los de la mañana vienen después', R.time === 690 && R.open && R.spawns.length === 4 && R.spawns.every(x => x.t > 690 && x.t <= 960) && R.spawns.find(x => x.visit).t === 720 && R.today.visit.at === 12 || JSON.stringify(R.spawns)); S.carro = { dia: 3, id: 'puerto' }; C.enlaza(S); check('un carro de otro día se guarda', S.carro === null);
+  }
+  { const l = C.ORDEN.map(id => C.deAqui(id).length); check('dos con nombre por pueblo', l.every(n => n === 2) || l.join()); }
+  // ---- lo que mandan los hornos: una bolsa por horno y día, y espera a que la cojan ----
+  {
+    S = nueva({ day: 20, pueblos: { puerto: { k: 70, obras: [1, 1, 9, 0, 0] }, eras: { k: 64, obras: [1, 1, 20, 0, 0] }, molla: { k: 10 } } }); delete S.bolsas; delete S.trae; C.enlaza(S); check('una partida sin bolsas las estrena vacías', S.trae === null && !Object.keys(C.bolsas()).length);
+    C.mandanHornos(); C.mandanHornos(); check('cada horno manda lo suyo una vez al día, y el de hoy aún no', C.bolsas().puerto === C.RENTA && !C.bolsas().eras || JSON.stringify(C.bolsas()));
+    S.day = 21; C.mandanHornos(); S.day = 22; C.mandanHornos(); check('si nadie las coge, se juntan', C.bolsas().puerto === 3 * C.RENTA && C.bolsas().eras === 2 * C.RENTA || JSON.stringify(C.bolsas()));
+    const R = { today: {} }, m = S.money, n = C.cogeBolsa('puerto', R); check('al cogerlas se cobran una vez', n === 3 * C.RENTA && S.money === m + n && R.today.hornos === n && !C.cogeBolsa('puerto', R) && S.money === m + n || JSON.stringify([n, S.money - m, R.today])); C.enlaza(S); check('y no vuelven al abrir', !C.bolsas().puerto && C.bolsas().eras === 2 * C.RENTA);
+  }
+  // ---- la gente con nombre ----
+  {
+    S = nueva({ day: 30, pueblos: { molla: { k: 40, vino: 3 }, puerto: { k: 40 } } }); check('Tía Molla baja a la plaza mientras no ha habido Hornada', C.enSuPlaza('molla').includes('molla')); S.fin = 28; check('y después no se mueve de la ventana', C.enSuPlaza('molla').join() === 'almibar' && C.enSuPlaza('puerto').length === 2);
+    check('cada cual pide lo suyo', C.FORASTEROS.marea.gusta.every(b => C.leTira('puerto', b, 'marea') > 50 * C.leTira('puerto', 'rosca', 'marea')) && C.leTira(null, 'barra') === 1 && C.leTira('puerto', 'barra') > C.leTira('puerto', 'brioche'));
+    const gusta = Object.entries(C.FORASTEROS).filter(([, f]) => !f.gusta.some(b => C.DE_MASA[C.MASA_DE[b]] === f.pueblo)).map(q => q[0]); check('y lo suyo es de la masa de su pueblo', !gusta.length || gusta.join());
+    let con = 0, primera = null; for (let d = 30; d < 90; d++) { S.day = d; const l = Array.from({ length: 12 }, (_, i) => ({ t: 540 + i * 30, seed: d * 50 + i })); C.visitasDe(S, l); if (d === 30) primera = l.find(x => x.pueblo === 'puerto')?.forastero; con += l.some(x => x.pueblo === 'molla' && x.forastero); if (l.some(x => x.forastero === 'molla')) con = -1e6; }
+    check('el primero que viene de un sitio tiene nombre', primera === 'marea' || primera); check('y los conocidos vuelven algún día, no todos', con > 8 && con < 40 || con);
+  }
+}
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let mal = 0, n = 0; cuentas((t, v) => { n++; if (v !== true) { mal++; console.log('  FALLA ' + t + (typeof v === 'string' ? ' · ' + v : '')); } }); console.log(`${n - mal}/${n} cuentas`); process.exitCode = mal ? 1 : 0;
+}

@@ -2,6 +2,7 @@
 // bocadillos y todo lo que en este juego hace de botón.
 import { THREE, patch, windU, calorU, Spring, clamp } from './gfx.js';
 import { libro } from './libro.js';
+import { funde } from './lejos.js';
 
 const LETRAS = await libro('letras');
 export const ANCHO = LETRAS.extra.ancho;
@@ -100,7 +101,7 @@ export function rotuloFijo(texto, o = {}) {
     const p = g.attributes, de = P.length / 3; for (let j = 0; j < p.position.count; j++) { v.fromBufferAttribute(p.position, j).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(p.normal, j).transformDirection(m); N.push(v.x, v.y, v.z); C.push(p.aCol.getX(j), p.aCol.getY(j), p.aCol.getZ(j), p.aCol.getW(j)); D.push(p.aDat.getX(j), p.aDat.getY(j), p.aDat.getZ(j), p.aDat.getW(j)); } for (let j = 0; j < g.index.count; j++) I.push(de + g.index.getX(j));
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 4)); g.setAttribute('aDat', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(I); g.computeBoundingSphere(); g.computeBoundingBox();
-  const b = bollo(g, o.plano); b.scale.setScalar(e); b.userData.ancho = an * e; return b;
+  funde(g, partes.map(q => q[0])); const b = bollo(g, o.plano); b.scale.setScalar(e); b.userData.ancho = an * e; return b;
 }
 
 // ---------- chapas de masa: bocadillos y etiquetas ----------

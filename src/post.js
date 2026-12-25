@@ -1,11 +1,16 @@
 import { portrait } from './portraits.js';
-import { BREADS, NEIGH, DIAS, ING } from './data.js';
+import { BREADS, NEIGH, ING } from './data.js';
 import { $, ui, coin, ICON, XI } from './ui.js';
 import { sfx } from './audio.js';
-import { pulse, chime, sparkle, reduced, stamp, shower } from './feel.js';
+import {  } from './feel.js';
+import { capa } from './capa.js';
+import { canta, detalle, fiesta } from './celebra.js';
 import { burst } from './gfx.js';
 import { beginPost, episode, tally, upgrades, plans, rules, routes, tasks, markPost, parcel } from './airmail.js';
-import { rays, landscape, airIcon, dressSky, floatSky, locationFor } from './skyArt.js';
+import { mini, olvidaPostal } from './postales.js';
+import { cerrar } from './hojas.js';
+import { rays, colorRuta, dressSky, floatSky, locationFor } from './skyArt.js';
+import { alPie } from './globo.js';
 
 const pic=k=>`<img src="${XI.up[k]||XI.ing[k]||XI.item[k]||ICON[k]}" alt="">`;
 const face=(who,won)=>`<img src="${portrait(who,won?'happy':'idle')||XI.face[who][won?'happy':'idle']}" alt="">`;
@@ -13,7 +18,7 @@ const nextReward=p=>upgrades.find(([n])=>n>p.count);
 const prize=d=>d.finale?15:6;
 const plural=(n,s,p)=>n+' '+(n===1?s:p);
 function taskText(d,key){
-  if(d.index===18&&key==='best')return 'Busca una pista o consigue ★★★';
+  if(d.index===18&&key==='best')return 'Busca una pista o saca un pan redondo';
   if(key==='cargo'&&d.index===1)return 'Envía barras en el globo';
   return tasks[key];
 }
@@ -45,12 +50,9 @@ function display(S,R,pop=false){
   el.classList.toggle('has-visit',ask);
   el.title=`Correo del cielo · ${d.title} · ${status(S,R)} (H)`;
   el.setAttribute('aria-label',el.title);
-  el.innerHTML=`${airIcon(d.season,p.count>=28)}<span><b>${ask?'¡Una visita!':d.title}</b><small>${ask?NEIGH[d.guest.who].n+' te espera':status(S,R)}</small></span><i>${p.won?'✓':a+'/'+b}</i><kbd>H</kbd>
+  el.innerHTML=`<span><b>${ask?'¡Una visita!':d.title}</b><small>${ask?NEIGH[d.guest.who].n+' te espera':status(S,R)}</small></span><i>${p.won?'✓':a+'/'+b}</i><kbd>H</kbd>
     <div style="width:${100*a/b}%"></div>`;
-  if(pop){
-    const r=el.getBoundingClientRect();
-    pulse(el);sparkle(r.right-20,r.top+20,p.won?'fiesta':'gold',p.won?24:7);
-  }
+  if(pop)capa.correo?.();
 }
 function income(S,R,n){
   S.money+=n; S.total.earned+=n;
@@ -61,20 +63,14 @@ export function postal(S,R,key,n=1){
   visitGoal(S,R,key,n);
   if(!markPost(p,d,key,n))return;
   display(S,R,true);
-  if(!p.won){chime(Math.min(5,tally(p,d)[0]));return;}
+  if(!p.won){const n=Math.min(5,tally(p,d)[0]);canta([n,n+2],.06,.12);return;}
   income(S,R,prize(d));
   sfx('stamp');
   const perk=upgrades.find(([n])=>n===p.count);
   dressSky(S,R);
   if(S.day===1 && S.tut<7)return;
-  if(!ui.modalOpen){
-    const card=document.createElement('aside');
-    card.className='air-won';
-    card.innerHTML=`${face(d.who,true)}<span><b>${d.finale?'¡Ruta completa!':'¡Postal conseguida!'} +${prize(d)} ${coin}</b>${perk?'Desde mañana · '+perk[1]:d.reply}</span>`;
-    document.body.append(card);
-    setTimeout(()=>card.remove(),4250);
-  }
-  setTimeout(()=>{chime(6);sparkle(innerWidth*.52,innerHeight*.28,'fiesta',32);},180);
+  ui.toast(`${face(d.who,true)}<b>${d.finale?'¡Ruta completa!':'¡Postal conseguida!'} +${prize(d)} ${coin}</b><br>${perk?'Desde mañana · '+perk[1]:d.reply}`,'gold');
+  detalle({f:d.finale?1.1:.8,notas:[2,4,7,9]});
 }
 export function postStart(S,R){
   R.air=beginPost(S);
@@ -85,14 +81,14 @@ export function postStep(S,R,pan,t){
   if(S.day>1 && !S.post.visit && (R.time>=720||R.today.sold>=2)){
     S.post.visit={stage:'ask',total:0};display(S,R,true);
     const v=R.air.guest;
-    sfx('bell');ui.toast(face(v.who,true)+NEIGH[v.who].n+' te propone un trato. Toca el globo.','gold');
+    sfx('bell');ui.toast(face(v.who,true)+NEIGH[v.who].n+' te propone un trato. Toca el sobre.','gold');
   }
   if(!floatSky(S,R,pan,t))return;
-  burst('confetti',pan.x,1.3,pan.z,16);sfx('pick');pan.pop(3);
+  burst('flour',pan.x,1.35,pan.z,9,{tam:.8});sfx('sobre');pan.pop(3);fiesta({f:.7,pose:'aspa'});
   postal(S,R,'find');
   const spot=locationFor(S,R);
   if(S.day===4&&!R.today.ribbon){R.today.ribbon=true;ui.toast(face('lana',true)+' Un retal de lana roja. Para envolver su regalo.','good');}
-  if(spot)ui.toast('Siguiente sobre · '+spot[2]+' · Toca el globo','good');
+  if(spot)ui.toast('Siguiente sobre · '+spot[2]+' · Toca el sobre','good');
   else if(!S.post.won)ui.toast('¡Los tres sobres a salvo!','gold');
 }
 export function postBake(S,R,b,bake,q){
@@ -133,52 +129,38 @@ export function postSale(S,R,c,id,tip){
   if(!S.post.sales.includes(id)){S.post.sales.push(id);postal(S,R,'mix');}
 }
 
-function banner(d,day,subtitle,gold=false){
-  return `<div class="air-hero">${landscape(d.season,gold)}
-    <div class="air-label"><small>${subtitle} · DÍA ${day}</small><h2>${d.title}</h2>
-    <b>${routes[d.season]} &nbsp; ${d.index%7+1}/7</b></div></div>`;
-}
-const meter=(p,n)=>`<span class="air-meter"><i style="width:${Math.min(100,p/n*100)}%"></i></span>`;
-function rewardLine(p){
-  const up=nextReward(p);
-  return up?`<div class="air-progress">${pic(up[3])}<div><b>${up[1]} · ${p.count}/${up[0]} postales</b>${meter(p.count,up[0])}</div></div>`:
-    `<div class="air-progress">${pic('estrella')} <b>Capitanía de Migas · ${p.count} postales</b></div>`;
-}
+const cuantos=(a,n)=>n<=8?`<span class="van" data-n="${n}" data-hay="${Math.min(a,n)}" role="img" aria-label="${a} de ${n}"></span>`:`<b>${a} / ${n}</b>`;
+/** La postal: por delante el dibujo, por detrás la letra. Se le da la vuelta tocándola. */
+const lamina=(d,won,txt=won?d.reply:d.from)=>`<button class="postal" data-n="${d.index}" data-ganada="${won?1:0}" aria-label="${d.title}. Dar la vuelta a la postal"><span class="dorso air-letter"><span>${txt}</span><b>${NEIGH[d.who].n}</b></span></button>`;
 function album(S){
-  const p=S.post;
-  return `<div class="air-shelf">${routes.map((r,j)=>`<div class="air-row"><b>${r}</b><div>${
-    Array.from({length:7},(_,i)=>{
-      const index=j*7+i,d=episode(index+1),n=p.album[index];
-      return `<button class="air-tile ${n?'ink':''} ${index===(S.day-1)%28?'today':''}" data-recall="${index}" aria-label="${d.title}" title="${d.title}" ${n?'':'disabled'}>
-        ${n?face(d.who,true):index+1}${n>1?'<em>×'+n+'</em>':''}</button>`;
-    }).join('')}</div></div>`).join('')}</div>
-    <div class="air-footnote">${Object.keys(p.album).length} de 28 recuerdos · Toca un retrato para releer su postal. Cada año vuelve la ruta con nuevos retos.</div>`;
+  const p=S.post,n=Object.keys(p.album).length,up=nextReward(p);
+  return `<div class="mural">${Array.from({length:28},(_,i)=>{
+      const d=episode(i+1),n=p.album[i];
+      return `<button class="air-tile ${n?'ink':''} ${i===(S.day-1)%28?'today':''}" data-recall="${i}" aria-label="${d.title}" title="${d.title}" style="--g:${[-3,2,-1.4,3,-2.4,1.2,2.6][i*3%7]}deg" ${n?'':'disabled'}>${n?`<img src="${mini(i)}" alt="">`:i+1}</button>`;
+    }).join('')}</div>
+    <div class="air-footnote">${n?`${n} de 28. Toca una para leerla`:'Cada día trae una postal. Aquí se quedan las que te ganes'}${up?` · con ${up[0]}, ${up[1].toLowerCase()}`:''}.</div>`;
 }
 function perks(p){
-  return `<div class="air-perks">${upgrades.map(([n,name,extra,picId])=>`<article class="${p.count>=n?'got':''}">${pic(picId)}<div>
-    <b>${name}</b><small>${extra}</small></div><i>${p.power>=n?'✓':p.count>=n?'Mañana':p.count+'/'+n}</i></article>`).join('')}</div>
-    <div class="air-footnote">Las mejoras son permanentes y se activan la mañana siguiente. Cada entrega suma aunque no juegues días seguidos.</div>`;
+  return `<div class="air-perks">${upgrades.map(([n,name,extra,picId],i)=>`<article class="${p.count>=n?'got':''}" style="--g:${[-1.2,.8,-.6,1.3,-.9,.7][i%6]}deg">${pic(picId)}
+    <b>${name}</b><small>${extra.replace(' %','&nbsp;%')}</small><i>${p.power>=n?'Tuya':p.count>=n?'Desde mañana':`${p.count} de ${n} postales`}</i></article>`).join('')}</div>`;
 }
 function conditions(d){
-  return `<div class="air-conditions"><span><b>Hoy</b> ${rules[d.rule]}</span>${d.active.map(k=>`<span>${pic(plans[k][2])}<b>${plans[k][0]}</b> ${plans[k][1]}</span>`).join('')}</div>`;
+  return `<div class="air-conditions"><span>${rules[d.rule]}</span>${d.active.map(k=>`<span>${pic(plans[k][2])}${plans[k][0]}. ${plans[k][1]}</span>`).join('')}</div>`;
 }
 function checklist(p,d){
   return `<div class="air-check">${Object.entries(d.target).map(([k,n])=>{
     const a=p.progress[k]||0;
-    return `<div class="${a>=n?'done':''}"><span>${a>=n?'✓':'•'}</span>${taskText(d,k)}<b>${a} / ${n}</b></div>`;
+    return `<div class="${a>=n?'done':''}"><span>${objective(d,k,n)}</span>${cuantos(a,n)}</div>`;
   }).join('')}</div>`;
-}
-function letter(d,won){
-  return `<div class="air-letter">${face(d.who,won)}<div><b>${NEIGH[d.who].n}</b>${won?d.reply:d.from}</div></div>`;
 }
 function partyHere(R){
   return R.spawns.some(c=>c.party)||R.cust.some(c=>c.party&&['enter','find','toSlot','wait'].includes(c.st));
 }
 function action(S,R){
   const d=R.air,p=S.post;
-  if(p.won)return `<div class="air-pay">✓ Postal guardada · +${prize(d)} ${coin} · 3 planes para mañana</div>`;
+  if(p.won)return `<div class="air-pay">Postal ganada · +${prize(d)} ${coin}</div>`;
   const spot=locationFor(S,R);
-  if(spot)return `<div class="trail-clue">${face(d.who,false)}<span>Busca un sobre cerca de <b>${spot[2]}</b></span></div><button class="btn main" data-go="trail">Ir al sobre · ${spot[2]}</button>`;
+  if(spot)return `<button class="btn main" data-go="trail">Ir al sobre · ${spot[2]}</button>`;
   if(d.target.party&&(p.progress.party||0)<d.target.party){
     if(partyHere(R))return '<div class="air-footnote">Busca el rótulo «Excursión» en la cola del mostrador.</div>';
     if(R.time>=1140)return '<div class="air-footnote">La excursión ha vuelto a casa por hoy.</div>';
@@ -189,86 +171,61 @@ function action(S,R){
   const box=parcel(R);
   if(box&&!p.progress[box.key]){
     const bread=box.picked?.map(b=>b.id)||box.ids;
-    return `<div class="air-send"><div>${bread.map(k=>k?pic(k):'<i>?</i>').join('')}</div><button class="btn main" data-go="parcel" ${box.picked?'':'disabled'}>${box.picked?'Lanzar al globo':'Falta pan fresco'}</button></div>
-      <div class="air-footnote">${box.picked?'Se retiran estas piezas del mostrador al lanzar. Pago extra por acertar.':'Pon el pan en el mostrador. No cuentan las roscas ni el pan quemado o de ayer.'}</div>`;
+    return `<div class="air-send">${bread.map(k=>k?`<i class="pz" data-pan="${k}"></i>`:'<i class="hueco">?</i>').join('')}<button class="btn main" data-go="parcel" ${box.picked?'':'disabled'}>${box.picked?'Al globo':'Falta pan fresco'}</button></div>`;
   }
   return '';
 }
 
-// El envío siempre llega. Acertar con el viento aporta una propina.
-// No retiramos pan hasta el lanzamiento. El tiempo del horno queda en pausa.
-function aim(S,R,ctx,back){
+/** El cajón de hoy, listo para el globo: qué lleva y qué se cobra. Las cuentas se hacen al soltarlo. */
+export function envio(S,R,ctx){
   const box=parcel(R);
   if(!box?.picked||S.post.progress[box.key])return;
-  const pay=box.picked.reduce((n,x)=>n+ctx.price(x.id,x.loaf),0);
-  const el=ui.modal(`<button class="x" aria-label="Volver">✕</button>
-    <div class="air-aim">${landscape(R.air.season,false,true)}<div class="air-target">${airIcon(R.air.season,S.post.count>=28)}</div>
-      <div class="air-zone"></div><div class="air-crate">${box.picked.map(x=>pic(x.id)).join('')}</div></div>
-    <div class="air-body"><h2>¡Al cesto!</h2><p>Lanza cuando el cajón esté en la franja verde. Cobras ${pay} ${coin} por el pan y 5 más por acertar.</p>
-    <button class="btn main" data-throw>Lanzar <kbd>Espacio</kbd></button></div>`,'air-panel aim');
-  const crate=el.querySelector('.air-crate'),zone=el.querySelector('.air-zone');
-  const w=ctx.relax||reduced()?.32:.19;
-  zone.style.width=(w*100)+'%';
-  const start=performance.now();
-  let pos=.1,flown=false,frame=0;
-  function gust(now){
-    if(!ui.modalOpen||!el.isConnected||flown)return;
-    pos=.5-.39*Math.cos((now-start)*(ctx.relax||reduced()?.0016:.0026));
-    crate.style.left=100*pos+'%';frame=requestAnimationFrame(gust);
-  }
-  gust(start);
-  ui.onClose=()=>cancelAnimationFrame(frame);
-  function shoot(){
-    if(flown||!ui.modalOpen||!el.isConnected||S.post.progress[box.key])return;
-    if(box.picked.some(x=>!R.shelf[x.id].includes(x.loaf)))return back();
-    flown=true;
-    const good=Math.abs(.5-pos)<=w/2;
-    for(const x of box.picked)R.shelf[x.id].splice(R.shelf[x.id].indexOf(x.loaf),1);
-    if(R.air.season===3){
-      const first=box.picked[0],sweet=BREADS[first.id].sweet;
-      S.post.ray=sweet?'fresa':first.loaf.finish==='tender'?'luna':'trigo';
-      R.today.light='El faro brilla en '+rays[S.post.ray][1]+' por tu '+BREADS[first.id].n.toLowerCase()+'.';
-      dressSky(S,R);
-    }
-    ctx.refresh();income(S,R,pay+(good?5:0));
-    postal(S,R,box.key,box.picked.length);
-    ctx.save();
-    el.querySelector('button[data-throw]').disabled=true;
-    sfx('whoosh');
-    const r=crate.getBoundingClientRect();
-    const jump=crate.animate([{bottom:'7%',left:(pos*100)+'%',scale:1},{bottom:'54%',left:'50%',scale:.64,offset:.72},{bottom:'40%',left:'50%',scale:.1,opacity:0}],{duration:reduced()?60:520,easing:'ease-out',fill:'forwards'});
-    jump.onfinish=()=>{
-      if(!el.isConnected||!ui.modalOpen)return;
-      sfx(good?'perfect':'buy');stamp(good?'¡En el centro! +5':'¡Enviado!',innerWidth*.5,r.top-40);
-      sparkle(innerWidth*.5,r.top-40,'fiesta',24);
-      shower(pay,{x:innerWidth*.5,y:r.top-40},$('#money'));
-      back();
-    };
-  }
-  el.querySelector('button[data-throw]').onclick=shoot;
-  el.querySelector('.x').onclick=back;
-  ui.onKey=k=>{if(['e','enter',' '].includes(k))shoot();};
+  const paga=box.picked.reduce((n,x)=>n+ctx.price(x.id,x.loaf),0);
+  return {panes:box.picked.map(x=>x.id),paga,color:colorRuta(S,R),postal:R.air.index,
+    /** Dentro o por los pelos, llega. El tino son cinco monedas más. Devuelve si trae postal. */
+    manda(bien){
+      const antes=S.post.won;
+      if(S.post.progress[box.key]||box.picked.some(x=>!R.shelf[x.id].includes(x.loaf)))return false;
+      for(const x of box.picked)R.shelf[x.id].splice(R.shelf[x.id].indexOf(x.loaf),1);
+      if(R.air.season===3){
+        const first=box.picked[0],sweet=BREADS[first.id].sweet;
+        S.post.ray=sweet?'fresa':first.loaf.finish==='tender'?'luna':'trigo';
+        R.today.light='El faro brilla en '+rays[S.post.ray][1]+' por tu '+BREADS[first.id].n.toLowerCase()+'.';
+        dressSky(S,R);
+      }
+      ctx.refresh();income(S,R,paga+(bien?5:0));
+      postal(S,R,box.key,box.picked.length);
+      ctx.save();
+      return !antes&&S.post.won;
+    }};
+}
+const loQuePide=ids=>new Set(ids).size>1?'una barra y una hogaza':ids.length+' '+(ids[0]?BREADS[ids[0]][ids.length>1?'pl':'n'].toLowerCase():'panes')+' del día';
+/** Debajo del globo, con Pan delante: mandar el cajón o saber qué pan le falta. */
+export function avisoGlobo(S,R,pan,lanza){
+  const box=!R.zone&&alPie(pan)&&parcel(R);
+  if(!box||S.post.progress[box.key])return;
+  const pos=[pan.x,2.35,pan.z];
+  if(box.picked)return {activity:'globo',text:'Lanzar el cajón',pos,fn:lanza};
+  return {activity:'globo',text:`Zarza espera ${loQuePide(box.ids)}`,ok:false,pos,fn:()=>sfx('no')};
 }
 export function openPost(S,R,ctx,view=S.post.visit?.stage==='ask'?'visit':'letter',index){
-  const p=S.post,d=R.air, y=episode(S.day+1),recall=view==='memory';
+  const p=S.post,d=R.air,recall=view==='memory';
   const viewed=recall?episode(index+1):d;
-  const tabs=[['letter','Hoy'],['album','Álbum'],['perks','Mejoras']];
+  const tabs=[['letter','Hoy'],['album','Álbum'],['perks','Regalos']];
   if(p.visit)tabs.push(['visit',p.visit.stage==='ask'?'¡Visita!':'Visita']);
   const body=view==='visit'?guestPanel(p,d):view==='album'?album(S):view==='perks'?perks(p):recall?
-    letter(viewed,false)+letter(viewed,true)+'<button class="btn" data-view="album">Volver al álbum</button>':
-    `<div class="air-columns"><section>${letter(d,p.won)}${d.season===3&&parcel(R)?`<div class="air-footnote">${R.today.light||"El primer pan tiñe el faro. Dulce en rosa, miga tierna en verde, el resto en oro."}</div>`:""}${conditions(d)}</section>
-      <section>${checklist(p,d)}${action(S,R)}${p.won?'':`<div class="air-pay">Una postal · +${prize(d)} ${coin} · Un plan más para elegir</div>`}</section></div>
-      ${rewardLine(p)}
-      ${S.day>1&&!p.visit?'<div class="air-footnote">Tras dos ventas o a las 12 h recibirás una visita.</div>':''}
-      ${p.visit?.stage==='active'?`<div class="air-pay">Trato con ${NEIGH[d.guest.who].n} · ${tasks[d.guest.key]} · ${p.visit.total}/${d.guest.goal}</div>`:''}
-      <div class="air-next">Mañana · <b>${y.title}</b></div>`;
-  const el=ui.modal(`<button class="x" aria-label="Cerrar">✕</button>${banner(viewed,recall?index+1:S.day,recall?'RECUERDO':d.finale?'FINAL DE RUTA':'CORREO DEL CIELO',p.count>=28)}
-    <div class="air-tabs">${tabs.map(([k,name],i)=>`<button class="${view===k||recall&&i===1?'sel':''}" data-view="${k}">${i+1} · ${name}${i===1?' ('+p.count+')':''}</button>`).join('')}</div>
-    <div class="air-body">${body}</div><div class="air-controls">${p.won||R.time>=1020?'<button class="air-early">Cerrar el día</button>':''}<button class="btn main" data-return>Volver a jugar</button></div>`,'air-panel');
+    `<div class="air-columns"><section>${lamina(viewed,true,viewed.from)}</section><section><div class="air-letter vuelta"><span>${viewed.reply}</span><b>${NEIGH[viewed.who].n}</b></div><button class="btn" data-view="album">Al álbum</button></section></div>`:
+    `<div class="air-columns"><section>${lamina(d,p.won)}</section>
+      <section>${checklist(p,d)}${action(S,R)}${conditions(d)}${d.season===3&&parcel(R)?`<div class="air-footnote">${R.today.light||"El primer pan tiñe el faro. Dulce en rosa, miga tierna en verde, el resto en oro."}</div>`:""}
+      ${p.visit?.stage==='active'?`<div class="air-check trato"><div><span>${NEIGH[d.guest.who].n} · ${tasks[d.guest.key]}</span>${cuantos(p.visit.total,d.guest.goal)}</div></div>`:''}</section></div>`;
+  const titulo={album:'Las postales',perks:'Lo que trae el cartero',visit:'Una visita'}[view]||viewed.title;
+  const el=ui.modal(`<button class="x" aria-label="Cerrar">✕</button><header class="air-cab"><small>Correo del cielo · ${recall?'día '+(index+1):'día '+S.day} · ${routes[viewed.season]}</small><h2>${titulo}</h2></header>
+    <div class="air-body">${body}</div><div class="air-controls"><nav class="air-tabs">${tabs.map(([k,name],i)=>`<button class="${view===k||recall&&i===1?'sel':''}" data-view="${k}" title="${i+1}">${name}</button>`).join('')}</nav>${p.won||R.time>=1020?'<button class="air-early btn">Cerrar el día</button>':''}<button class="btn main" data-return>Seguir</button></div>`,'air-panel correo');
+  const cara=el.querySelector('.postal');if(cara)cara.onclick=()=>{cara.dataset.cara=cara.dataset.cara==='dorso'?'frente':'dorso';};
   const show=(v='letter',i)=>{ui.onClose=null;openPost(S,R,ctx,v,i);};
   el.querySelectorAll('[data-view]').forEach(btn=>btn.onclick=()=>show(btn.dataset.view));
   el.querySelectorAll('[data-recall]').forEach(btn=>btn.onclick=()=>show('memory',+btn.dataset.recall));
-  el.querySelectorAll('.x,[data-return]').forEach(btn=>btn.onclick=()=>ui.closeModal());
+  el.querySelectorAll('.x,[data-return]').forEach(btn=>btn.onclick=()=>{olvidaPostal();ui.closeModal();});
   el.querySelectorAll('[data-deal]').forEach(btn=>btn.onclick=()=>{
     if(p.visit.stage!=='ask')return;
     const v=d.guest;
@@ -282,17 +239,15 @@ export function openPost(S,R,ctx,view=S.post.visit?.stage==='ask'?'visit':'lette
   });
   const early=el.querySelector('.air-early');
   if(early)early.onclick=()=>{
-    const sh=ui.modal(`<div class="air-body"><h2>¿Cerrar la panadería?</h2>
-      <p>Hoy has vendido ${plural(R.today.sold,'pan','panes')}. Se irán los clientes que queden y perderás las masas sin terminar. El pan ya horneado cuenta en la caja.</p>
-      <div class="air-controls"><button class="btn">Seguir jugando</button><button class="btn main">Sí, cerrar</button></div></div>`,'air-panel aim');
-    sh.querySelector('.btn').onclick=()=>ui.closeModal();
-    sh.querySelector('.main').onclick=()=>{ui.closeModal();ctx.end();};
+    const sh=ui.modal(cerrar(`Hoy has vendido ${plural(R.today.sold,'pan','panes')}. Se irán los clientes que queden y perderás las masas sin terminar. El pan ya horneado cuenta en la caja.`),'suelta cierra');
+    sh.querySelector('.x').onclick=sh.querySelector('[data-back]').onclick=()=>ui.closeModal();
+    sh.querySelector('[data-close]').onclick=()=>{ui.closeModal();ctx.end();};
     ui.onKey=null;
   };
   const b=el.querySelector('[data-go]');
   if(b)b.onclick=()=>{
-    if(b.dataset.go==='parcel')return aim(S,R,ctx,()=>show());
     ui.closeModal();
+    if(b.dataset.go==='parcel')return ctx.globo();
     if(b.dataset.go==='trail'){
       const [x,z]=locationFor(S,R);
       ctx.town({x,z});sfx('page');return;
@@ -316,26 +271,10 @@ export function openPost(S,R,ctx,view=S.post.visit?.stage==='ask'?'visit':'lette
   sfx('page');
 }
 
-// Dos papeles colgados sobre el pueblo de noche: lo de hoy y lo de mañana.
-export function preview(S,R,receipt,go,tom=[]){
-  const p=S.post,day=S.day+1,d=episode(day);
-  const bonus=p.visit?.stage==='won'?R.air.guest.gift:null;
-  const perk=upgrades.find(([n])=>p.won&&n===p.count);
-  const el=ui.modal(`<div class="air-ledger">
-      <section class="air-slip">${p.won?`<div class="air-seal">★<small>${String(p.count).padStart(2,'0')}</small>POSTAL</div>`:''}${receipt}</section>
-      <section class="air-book"><div class="air-body">
-        <small class="cuando">Mañana, ${DIAS[(day-1)%7].toLowerCase()} · Día ${day}</small><h2>${d.title}</h2>
-        ${tom.length?`<div class="avisos">${tom.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
-        <div class="air-tease">${face(d.who,false)}<span><b>${NEIGH[d.who].n} · ${Object.keys(d.target).map(k=>objective(d,k,d.target[k])).join(' · ')}</b>${rules[d.rule]}</span></div>
-        ${bonus?`<div class="air-pay">✓ ${NEIGH[R.air.guest.who].n} te regala «${plans[bonus][0]}» · ${plans[bonus][1]}</div>`:''}
-        ${perk?`<div class="air-pay">¡Para siempre! ${perk[1]} · ${perk[2]}</div>`:rewardLine(p)}
-      </div></section></div><div class="air-controls">
-      <button class="btn main" data-sleep>A dormir <kbd>E</kbd></button></div>`,'air-panel night');
-  el.querySelector('[data-sleep]').onclick=go;
-  ui.onKey=k=>{ if(k==='e'||k==='enter'||k===' ')go(); };
-  sfx('stamp');
-  if(p.won)sparkle(innerWidth*.32,innerHeight*.37,'fiesta',23);
-  return el;
+/** Lo que el correo deja para mañana: el trato cumplido y el regalo del cartero. */
+export function perk(S,R){
+  const p=S.post,gana=p.won&&upgrades.find(([n])=>n===p.count),trato=p.visit?.stage==='won'&&R.air.guest;
+  return [trato&&`${NEIGH[trato.who].n} te regala «${plans[trato.gift][0].toLowerCase()}»`,gana&&`Para siempre: ${gana[1].toLowerCase()}`].filter(Boolean);
 }
 
 function visitGoal(S,R,key,n){
@@ -348,7 +287,7 @@ function visitGoal(S,R,key,n){
     return;
   }
   deal.stage='won';
-  chime(6);
+  detalle({notas:[2,4,7,9]});
   ui.toast(face(v.who,true)+'¡Trato cumplido! Mañana tendrás dos ayudas.','gold');
   display(S,R,true);
 }
@@ -356,14 +295,12 @@ function guestPanel(p,d){
   const v=d.guest,deal=p.visit,bonus=plans[v.gift], stage=deal.stage;
   const items=ING[v.ing].n+' ×'+v.num;
   return `<div class="air-guest">
-    <div class="air-letter">${face(v.who,true)}<div><b>${NEIGH[v.who].n} · La visita de hoy</b>${v.line}</div></div>
-    ${stage==='ask'?`<h3>¿Qué prefieres?</h3>
-      <div class="air-choice">
-        <button data-deal="take">${pic(v.ing)}<span><b>Provisiones ahora <kbd>A</kbd></b>${items}. Te las quedas sin compromiso.</span></button>
-        <button data-deal="try">${pic(bonus[2])}<span><b>Un trato hasta el cierre <kbd>D</kbd></b>${objective(d,v.key,v.goal)} antes de cerrar. Solo cuenta lo que hagas a partir de ahora.</span></button>
-      </div>`:stage==='taken'?`<div class="air-check"><div class="done"><span>✓</span>En la despensa · ${items}</div></div>`:
-      `<div class="air-check"><div class="${stage==='won'?'done':''}"><span>${stage==='won'?'✓':'•'}</span>${tasks[v.key]} <b>${deal.total} / ${v.goal}</b></div></div>`}
-    ${stage==='taken'?'':`<div class="air-pay">${stage==='won'?'✓ ¡Conseguida!':'Ayuda extra de mañana'} · ${bonus[0]} · ${bonus[1]}</div>`}
+    <div class="air-letter vuelta">${face(v.who,true)}<div><span>${v.line}</span><b>${NEIGH[v.who].n}</b></div></div>
+    ${stage==='ask'?`<div class="air-choice">
+        <button data-deal="take" style="--g:-1.2deg">${pic(v.ing)}<b>Me lo quedo ya</b><small>${items}, sin compromiso.</small></button>
+        <button data-deal="try" style="--g:1deg">${pic(bonus[2])}<b>¡Trato!</b><small>${objective(d,v.key,v.goal)} antes de cerrar y mañana, ${bonus[0].toLowerCase()}. ${bonus[1]}</small></button>
+      </div>`:stage==='taken'?`<div class="air-check"><div class="done"><span>En la despensa · ${items}</span></div></div>`:
+      `<div class="air-check"><div class="${stage==='won'?'done':''}"><span>${objective(d,v.key,v.goal)}</span>${cuantos(deal.total,v.goal)}</div></div><div class="air-pay">${stage==='won'?'¡Conseguido! ':''}Mañana, ${bonus[0].toLowerCase()} · ${bonus[1]}</div>`}
     </div>`;
 }
 

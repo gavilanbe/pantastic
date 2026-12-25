@@ -37,7 +37,7 @@ export const BREAD_ORDER = ['barra', 'hogaza', 'mollete', 'centeno', 'semillas',
 export const PRICE_LV = [
   { n: 'Popular', k: 0.8, d: 'Más barato: el pueblo te coge cariño antes.' },
   { n: 'Justo', k: 1, d: 'El precio de siempre.' },
-  { n: 'De capricho', k: 1.35, d: 'Más riesgo. Tres estrellas ayudan. Un servicio perfecto lo evita dentro del presupuesto.' },
+  { n: 'De capricho', k: 1.35, d: 'Más riesgo. Que salga redondo ayuda. Un servicio perfecto lo evita dentro del presupuesto.' },
 ];
 
 export const REP = [
@@ -129,16 +129,6 @@ export const UPG = {
 export const UPG_ORDER = ['bandeja', 'jardin', 'fermenta', 'huerto', 'horno2', 'reforma', 'molino', 'miga', 'terraza', 'puesto', 'farolillos', 'fuente'];
 export const CAPS = ['Primeros arreglos', 'El obrador crece', 'La plaza revive'];
 export const PIPA_LOOK = { persona: 'pipa', lash: true, sp: 'raton', fur: '#d9b08a', skin: '#fff3e2', shirt: '#6fbfae', pat: 'punto', acc: 'lazo' };
-export const PIPA = {
-  hola: ['¡La nieta de Hogaza! Soy Pipa, la del colmado. Dime qué te subo.'],
-  abre: ['¿Qué te pongo hoy, Pan?', '¡Buenas! Recién repuesto todo.', 'Pide por esa boquita.', 'Hoy el género ha venido precioso.'],
-  mas: ['¡Marchando!', 'Apuntado.', '¿Algo más, reina?', 'Eso es tener ojo.', 'Te lo voy envolviendo.'],
-  menos: ['Lo quito, sin problema.', 'Tachado.', 'Mejor, que luego se pone malo.'],
-  caro: ['Uy, eso se te va del monedero, cielo.', 'Con lo que llevas no te llega. Quita algo.'],
-  paga: ['¡Gracias, Pan! Te lo subo ahora mismo.', '¡Listo! Hornea algo rico con esto.', 'Un placer. Guárdame una barra.'],
-  vacio: ['El tique está en blanco, mujer.'],
-};
-
 export const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 export const TIEMPO = {
   sol: { n: 'Soleado', ic: '☀️', k: 1 },
@@ -254,11 +244,11 @@ export const TRACKS = {
 export const TRACK_ORDER = ['horno', 'bandejas', 'ferment', 'mostrador', 'fama', 'lena'];
 export const STAFF = {
   lenador: { n: 'Roble, el leñador', p: 140, wage: 12, lvl: 1, d: 'Cada mañana deja cinco troncos en la leñera.', look: { persona: 'lenador', capC: '#8b3637', sp: 'tejon', fur: '#a98467', skin: '#f3e3c8', shirt: '#b8483a', pat: 'cuadros', acc: 'gorra', brow: 'serio' } },
-  amasadora: { n: 'La amasadora', p: 300, wage: 0, lvl: 1, d: 'Los panes que ya dominas (una estrella de maestría) se pueden amasar a máquina: sin minijuego y con masa correcta, no de campeonato.' },
-  brasa: { n: 'Brasa, la hornera', p: 380, wage: 28, lvl: 2, d: 'Saca el pan en dorado, lo deja en el carro y echa leña cuando el fuego baja. El punto exacto sigue siendo cosa tuya.', look: { persona: 'brasa', sp: 'zorro', fur: '#c96a3a', skin: '#fff6ea', shirt: '#4a4654', pat: 'liso', acc: 'gorro', lash: true, scale: 0.88 } },
-  chispa: { n: 'Chispa, el repartidor', p: 520, wage: 36, lvl: 3, d: 'A mediodía y a media tarde lleva a la fonda hasta seis panes de lo que más haya en el mostrador, al 80 %.', look: { persona: 'chispa', sp: 'liebre', fur: '#c9bfb4', skin: '#fff3df', shirt: '#f2b84b', pat: 'raya', acc: 'cinta' } },
+  amasadora: { n: 'La amasadora', p: 300, wage: 0, lvl: 1, d: 'Los panes en los que ya tienes maestría se pueden amasar a máquina: sin minijuego y con masa correcta, no de campeonato.' },
+  brasa: { n: 'Brasa, la hornera', p: 380, wage: 28, lvl: 2, d: 'Saca el pan en dorado, lo deja en la rejilla y echa leña cuando el fuego baja. El punto exacto sigue siendo cosa tuya.', look: { persona: 'brasa', sp: 'zorro', fur: '#c96a3a', skin: '#fff6ea', shirt: '#4a4654', pat: 'liso', acc: 'gorro', lash: true, scale: 0.88 } },
+  chispa: { n: 'Chispa, el repartidor', p: 520, wage: 36, lvl: 3, d: 'A mediodía y a media tarde lleva hasta seis panes de lo que más haya. A la fonda, al 80 %; o al pueblo que le señales en el poste.', look: { persona: 'chispa', sp: 'liebre', fur: '#c9bfb4', skin: '#fff3df', shirt: '#f2b84b', pat: 'raya', acc: 'cinta' } },
 };
-STAFF.leva = { n: 'Leva, la oficiala', p: 900, wage: 55, lvl: 4, d: 'Cuando el mostrador se queda corto, amasa y hornea por su cuenta lo que más se pide, con lo que haya en la despensa. Pan de dos estrellas: el de tres sigue siendo cosa tuya. Tú llena la despensa y sal a vivir.', look: { persona: 'leva', sp: 'buho', fur: '#d9c2a0', skin: '#fff3e2', shirt: '#e2664f', pat: 'liso', acc: 'gorro', lash: true, iris: '#7a5a2a', scale: 0.9 } };
+STAFF.leva = { n: 'Leva, la oficiala', p: 900, wage: 55, lvl: 4, d: 'Cuando el mostrador se queda corto, amasa y hornea por su cuenta lo que más se pide, con lo que haya en la despensa. Pan bueno: el redondo sigue siendo cosa tuya. Tú llena la despensa y sal a vivir.', look: { persona: 'leva', sp: 'buho', fur: '#d9c2a0', skin: '#fff3e2', shirt: '#e2664f', pat: 'liso', acc: 'gorro', lash: true, iris: '#7a5a2a', scale: 0.9 } };
 export const STAFF_ORDER = ['lenador', 'amasadora', 'brasa', 'chispa', 'leva'];
 
 export const SEASONS = [
@@ -290,13 +280,13 @@ export const RADIO = [
 export const LOGROS = [
   ['venta1', 'La primera venta', 'Vende tu primer pan', 10], ['v50', 'Medio centenar', 'Vende 50 panes', 25], ['v200', 'El pan nuestro', 'Vende 200 panes', 60], ['v1000', 'Mil hogazas después', 'Vende 1000 panes', 200],
   ['e500', 'La hucha suena', 'Gana 500 monedas', 25], ['e3000', 'Negocio redondo', 'Gana 3000 monedas', 80], ['e15000', 'Imperio de miga', 'Gana 15 000 monedas', 250],
-  ['s10', 'Mano de oro', 'Vende 10 panes de tres estrellas', 30], ['s100', 'Tres estrellas Migas', 'Vende 100 panes de tres estrellas', 120],
+  ['s10', 'Mano de oro', 'Vende 10 panes redondos', 30], ['s100', 'Redondo del todo', 'Vende 100 panes redondos', 120],
   ['rec5', 'Cinco aromas', 'Reúne 5 recetas', 30], ['rec10', 'Diez especialidades', 'Reúne 10 recetas', 120], ['rec16','La libreta entera','Reúne las 16 recetas',220], ['h2', 'Querida por todos', 'Dos corazones con los siete vecinos', 80], ['h5', 'Uña y carne', 'Cinco corazones con un vecino', 100],
   ['ob6', 'Manos a la obra', 'Termina 6 obras', 60], ['ob12', 'Migas reluce', 'Termina las 12 obras', 250], ['casa', 'Hogar, dulce horno', 'Ten todos los muebles', 100], ['ratos', 'Casa vivida', 'Pasa un ratito con cada uno de los nueve muebles', 90], ['lata', 'Hormiguita', 'Guarda 200 monedas en la lata', 40],
   ['racha', 'Da gusto venir', 'Diez clientes seguidos bien atendidos', 50], ['hacha', 'Leñadora fina', 'Cinco troncos limpios seguidos', 40], ['gato', 'Amiga del gato', 'Acaricia al gato 5 días', 30], ['brillo', 'Ojo de urraca', 'Recoge 20 hallazgos', 40],
   ['patos', 'La de los patos', 'Da 12 panes a los patos', 60], ['patitos', 'Familia numerosa', 'Que nazcan los seis patitos', 120],
   ['dial', 'El dial entero', 'Sintoniza todas las emisoras de la radio', 80],
-  ['anio', 'Las cuatro estaciones', 'Hornea un año entero en Migas', 150], ['hornada', 'La Hornada', 'Celebra la Hornada', 150], ['hornada3', 'Tradición', 'Celebra tres Hornadas', 300], ['m3', 'Maestra de un pan', 'Tres estrellas de maestría en un pan', 80], ['equipo', 'Buena jefa', 'Ten a todo el equipo', 150],
+  ['anio', 'Las cuatro estaciones', 'Hornea un año entero en Migas', 150], ['hornada', 'La Hornada', 'Celebra la Hornada', 150], ['hornada3', 'Tradición', 'Celebra tres Hornadas', 300], ['m3', 'Maestra de un pan', 'Llega a la maestría 3 en un pan', 80], ['equipo', 'Buena jefa', 'Ten a todo el equipo', 150],
 ];
 
 // Con cuatro corazones, cada cual cuenta lo que vio en la última Hornada. Nadie lo vio entero.
@@ -390,7 +380,7 @@ export const GIFT_SAY = {
 };
 // Cumpleaños: día del año (1 a 28, siete por estación).
 export const BDAY = { lana: 4, brinco: 10, charca: 13, pua: 17, tejo: 20, zarza: 24, ulular: 27 };
-export const WEEK_EV = { 2: { n: 'Mercadillo', d: 'Don Trasto, el buhonero, pone la manta en la plaza hasta las cinco: género fuera de temporada, abono, y compra lo que lleves en el zurrón.' }, 4: { n: 'Lonja', d: 'Viernes de pescado: la fonda paga el pescado vez y media.' }, 6: { n: 'Feria', d: 'Medio pueblo en la plaza y concurso de cestas: enseña lo mejor de tu zurrón y de tu mostrador.' } };
+export const WEEK_EV = { 2: { n: 'Mercadillo', d: 'Don Trasto, el buhonero, pone la manta en la plaza hasta las cinco: género fuera de temporada, abono, y compra lo que lleves en el zurrón.' }, 4: { n: 'Lonja', d: 'Viernes de pescado: la fonda lo paga vez y media. Y Pipa subasta tres lotes, a la baja, hasta las dos.' }, 6: { n: 'Feria', d: 'Medio pueblo en la plaza y concurso de cestas: enseña lo mejor de tu zurrón y de tu mostrador.' } };
 export const TRASTO_LOOK = { persona: 'trasto', capC: '#583f71', sp: 'zorro', fur: '#8f8f9a', skin: '#f6efe2', shirt: '#7b5ea7', pat: 'rombos', acc: 'gorra', brow: 'sabio', scale: 1.04 };
 // El almanaque de la abuela: lotes que se entregan y lo que devuelve cada página.
 export const ALM = {

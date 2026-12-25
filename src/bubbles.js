@@ -1,6 +1,7 @@
 import { portrait, tint } from './portraits.js';
 import { NEIGH, BREADS } from './data.js';
 import { toScreen, clamp } from './gfx.js';
+import { capa } from './capa.js';
 
 export function requestBubble(ui,c,icons,chat,go){
   ui.unanchor(c.bub);
@@ -57,13 +58,24 @@ export function bindBubble(el){
 }
 export function releaseBubble(el){if(el.kind)resize.unobserve(el);}
 
-export function projectAnchors(anchors,inShop){
+const PUERTA=[.30,1.02,1.2],bajoTecho=p=>p[2]<1.2&&p[2]>-5.6&&Math.abs(p[0])<6.9&&p[1]<3.4;
+/** `cerrado`: el obrador tiene el tejado puesto y dentro no se ve a nadie. */
+export function projectAnchors(anchors,inShop,cerrado){
   const queue=[],voices=[],W=innerWidth,H=innerHeight;
+  // Con el tejado puesto, lo que piden dentro se junta en una sola nota, la de quien tiene más prisa, asomada a la puerta.
+  let prisa=null,esperan=0;
+  if(cerrado)for(const el of anchors)if(el.kind==='order'&&bajoTecho(el.pos)){
+    esperan++;
+    if(!prisa||(el.level??100)-(el.asoma?8:0)<(prisa.level??100)-(prisa.asoma?8:0))prisa=el;
+  }
   const short=H<=500,small=W<=670;
   const top=short?14:Math.min(H*.25,small?142:182);
   const bottom=H-(short?16:small?Math.min(177,H*.22):90);
   for(const el of anchors){
-    const s=toScreen(...el.pos);
+    const junta=!!(cerrado&&el.kind&&bajoTecho(el.pos));
+    el.asoma=junta&&el===prisa;el.mas=el.asoma?esperan-1:0;
+    if(junta&&!el.asoma){el.hidden=true;continue;}
+    const s=toScreen(...(junta?PUERTA:el.pos));
     if(!el.kind){move(el,s.x,s.y);continue;}
     // Si la cámara recorta el mostrador, la misma nota señala hacia él.
     // Nunca se crean duplicados ni se retiene la cola al visitar otra zona.
@@ -80,19 +92,21 @@ export function projectAnchors(anchors,inShop){
   const h=queue.reduce((h,e)=>Math.max(h,e.bh||0),short?42:small?59:61);
   const w=queue.reduce((w,e)=>Math.max(w,e.bw||0),short?147:small?91:187);
   const gap=h+(short?5:9);
+  // La esquina de la que cuelgan el día y las comandas no se tapa: lo que se dice se hace a un lado.
+  const tapa=capa.tapa||{x:0,y:0};
   let edge=bottom-(queue.length-1)*gap-h/2;
   let previous=-Infinity;
   for(const el of queue){
     const x=clamp(el.px,(el.edge?18:8)+w,W-19);
-    const y=Math.max(previous+gap,clamp(el.py,Math.min(top+h/2,edge),edge));
+    const y=Math.max(previous+gap,clamp(el.py,Math.min((small&&x-w<tapa.x?Math.max(top,tapa.y+6):top)+h/2,edge),edge));
     move(el,x,y);
     edge+=gap;
     previous=y;
   }
   for(let i=0;i<voices.length;i++){
     const el=voices[i],width=el.bw||80,height=el.bh||44;
-    const x=clamp(el.px,width*.5+10,W-width*.5-10);
     let y=Math.max(top+height,el.py);
+    const x=clamp(el.px,(y-height<tapa.y+4?tapa.x:0)+width*.5+10,W-width*.5-10);
     // Las réplicas breves quedan sobre los pedidos y entre sí.
     for(const order of queue){
       if(x-width/2<order.sx+14&&x+width/2>order.sx-w&&y>order.sy-h/2-9&&y-height<order.sy+h/2+9)y=order.sy-h/2-16;
@@ -101,8 +115,18 @@ export function projectAnchors(anchors,inShop){
       const prev=voices[j];
       if(Math.abs(prev.sx-x)<(width+(prev.bw||80))/2+9&&y>prev.sy-(prev.bh||44)-10&&y-height<prev.sy+12)y=prev.sy-(prev.bh||44)-14;
     }
+    // Ni las comandas en fila, colgadas de la cuerda.
+    if(capa.fila&&x-width/2<capa.fila.x)y=Math.max(y,capa.fila.y+height+2);
     const pin=clamp(el.px-x+width*.5,19,width-19);
     if(el.bw && Math.abs(pin-(el.pin||0))>.25){el.style.setProperty('--pin',pin+'px');el.pin=pin;}
-    move(el,x,clamp(y,height+8,H-18));
+    move(el,x,clamp(y,height+8,small&&!short?H-Math.min(200,H*.26):H-18));
   }
+}
+/** Sitio libre para un letrero de w × h con la punta en (x, y): se aparta de la cuerda del día y sube hasta pasar los bocadillos. */
+export function alLibre(anchors,x,y,w=86,h=46){
+  const T=capa.tapa;
+  if(T&&x-w/2<T.x&&y-h<T.y)x=T.x+w/2+4;
+  const cajas=[...anchors].filter(e=>e.kind&&!e.hidden&&e.sx!=null).map(e=>{const o=e.kind==='order',bw=e.bw||80,bh=e.bh||44;return {a:o?e.sx-bw:e.sx-bw/2,b:o?e.sx:e.sx+bw/2,t:o?e.sy-bh/2:e.sy-bh,s:o?e.sy+bh/2:e.sy};});
+  for(let i=0;i<4;i++){const c=cajas.find(c=>x-w/2<c.b+6&&x+w/2>c.a-6&&y-h<c.s+4&&y>c.t-4);if(!c)break;y=c.t-10;}
+  return{x,y};
 }

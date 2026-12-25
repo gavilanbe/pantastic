@@ -11,6 +11,7 @@ import { ESTAMPAS, cuelgan, garabato, renglones } from './estampas.js';
 import { makeBread } from './breads.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { K as clave, mano, palma, dedos as dedea, carita } from './anima.js';
 
 const { sin, cos, abs, min, max, PI, exp, atan, atan2, tan, hypot, floor, random } = Math, RAD = PI / 180;
 const PUNTO = [0, 1, 2, 3].map(i => PI * (.75 - .34 * i) - PI / 2), VELO = [[0xfff2dc, .26], [0xffffff, 0], [0xb06a2c, .30], [0x2a120a, .58]], MESES = ['temprano', 'por la mañana', 'a mediodía', 'por la tarde', 'al caer la tarde', 'de noche'];
@@ -36,7 +37,7 @@ function chuleta(tx, x, y, z, en) { const w = 22 + tx.length * 9, m = papel(w, 2
 export function abreCamara(o) {
   const P = G.pan, S = G.S, al = alta(), y0 = (P.root.position.y || 0) + 1.30, V = {}, T = { yaw: P.yaw, pitch: -.02, fov: 44, sel: .3 }, A = { ...T }, tope = o.dentro ? 1.25 : 99, base = o.dentro ? PI : 0;
   if (o.dentro) { const d = atan2(sin(P.yaw - PI), cos(P.yaw - PI)); T.yaw = A.yaw = PI + clamp(d, -.9, .9); }
-  const cu = ocupa({}), H = cu.H, M = { x: 0, y: 0, w: 1, h: 1 }, TO = new THREE.Group(), capa = new THREE.Group(), cor = cordel(44, 2.1);
+  const cu = ocupa({ guion: (p, ch, dt) => { if (yo) posando(p, ch, dt); } }), H = cu.H, M = { x: 0, y: 0, w: 1, h: 1 }, TO = new THREE.Group(), capa = new THREE.Group(), cor = cordel(44, 2.1);
   let F, modo = 'llega', yo = false, t = 0, cada = 0, v = null, tueste = 1, agarra = null, a0 = 0, b0 = 0, x0 = 0, y1 = 0, it = null, foto = null, se = null, notas = [], pose = 0, rie = 0, calor = 0, parpa = 0, pan = null, dedos = new Map(), pinza = 0, hechaYa = null, ultimo = null, mov = 0, bl0 = 1;
   const ty = new Spring(1.5, 70, 11), gi = new Spring(reduced() ? 0 : PI, 40, 9), pR = new Spring(.20, 260, 15), pL = new Spring(0, 160, 16), di = new Spring(PUNTO[1], 150, 11), toque = new Spring(1, 240, 12), fr = new Spring(.9, 130, 12);
   const colgadas = () => o.album ? cuelgan(S, { ...o.ctx, hora: o.hora }, caben()) : [];
@@ -129,10 +130,32 @@ export function abreCamara(o) {
     if (modo !== 'mira') return; calla(); if (yo) { posa(pose + 1); return; } const l = (v || mira()).gente.slice(0, 5); sfx('bell', { v: .4 }); [2, 4, 7].forEach((n, i) => setTimeout(() => note(n, .08), i * 80)); toque.kick(2); rie = 3.4; o.grita?.(V.x, V.z);
     if (!l.length) return; l.forEach((q, i) => { const c = q.ch; c.lookAt = { x: V.x, z: V.z }; if (!c.sit && !q.cola) c.yawTo = atan2(V.x - c.x, V.z - c.z); c.di(['risa', 'happy', 'wink', 'sonrie', 'pillo'][(i + floor(t)) % 5], 3.4); if (!c.carry) setTimeout(() => c.act(['wave', 'joy', 'jarras', 'clap', 'reverencia'][(i * 2 + floor(t)) % 5]), 120 + i * 150); c.pop(2.2); q.quieto?.(3.6); });
   }
-  const POSES = [{ c: 'risa', h: [.68, 1.20, .30], sal: 1 }, { c: 'wow', h: [.40, .92, .50] }, { c: 'pillo', h: [.42, .52, .16] }, { c: 'huele', h: [.40, .80, .56], pan: 1 }, { c: 'wink', h: [.62, 1.36, .24] }];
-  function posa(k) { pose = k % POSES.length; const q = POSES[pose]; P.di(q.c, 60); P.pop(3); sfx('pop'); if (q.pan && !pan) { pan = makeBread(S.ultima || 'hogaza', 0); scene.add(pan); } if (!q.pan && pan) { pan.removeFromParent(); pan = null; } }
+  // En la foto propia una mano lleva la cámara. La otra, y el cuerpo entero, posan. `h`: dónde va la mano; `b`: lo que hace lo demás.
+  const POSES = [
+    { c: 'risa', h: [.62, 1.24, .28], sal: 1, b(p, k, s) { p.hz -= .14 * k; p.px += .04 * k; p.cz += .12 * k; p.kz += (.16 + .05 * sin(t * 4.5)) * k; p.y += .02 * abs(sin(t * 4.5)) * s * k; p.d0 -= .2 * k; } },
+    { c: 'wow', cara: [.62, -.46, .74], b(p, k) { p.lx -= .10 * k; p.kx -= .08 * k; p.y += .05 * k; p.v0 -= .55 * k; p.v1 -= .55 * k; p.kz -= .12 * k; p.o1 += .1 * k; } },
+    { c: 'pillo', cad: [-.28, .10, .06], b(p, k) { p.hz += .20 * k; p.px -= .06 * k; p.cz -= .16 * k; p.kz -= .16 * k; p.kx -= .10 * k; p.v0 -= .5 * k; p.cy += .20 * k; } },
+    { c: 'huele', h: [.36, .80, .54], pan: 1, b(p, k) { p.lx += (.10 + .05 * sin(t * 2.4)) * k; p.kx += .14 * k; p.kz += .10 * k; p.kh += .012 * sin(t * 2.4) * k; } },
+    { c: 'wink', cara: [.86, .62, .80], v: 1, b(p, k) { p.kz += .24 * k; p.cz += .10 * k; p.hz -= .12 * k; p.v1 -= .6 * k; p.y += .02 * k; } },
+    { c: 'sopla', cara: [.10, -.86, 1.12], beso: 1, b(p, k) { p.lx += .12 * k; p.kz -= .10 * k; p.kx -= .06 * k; p.v1 -= .7 * k; } },
+    { c: 'risa', h: [.50, 1.52, .10], salta: 1, b(p, k, s) { const u = t * 1.6 % 1, v = 4 * u * (1 - u) * s; p.y += .20 * v * k; p.p0 += .5 * v * k; p.p1 -= .35 * v * k; p.r0 += .5 * v * k; p.r1 += .7 * v * k; p.kx -= .12 * k; } },
+  ], manoP = new THREE.Vector3();
+  let aseo = 1, tp = 0, ini = 0;
+  /** Antes de la primera foto, el pelo y el lazo; luego, a posar. */
+  function posando(p, ch, dt) {
+    const q = POSES[pose], s = reduced() ? .15 : 1, k = suave(clamp(tp / .22, 0, 1)); tp += dt; if (aseo < 1) {
+      aseo = min(1, aseo + dt / 1.15); const u = aseo * 1.15, a = clave(u, 0, 0, .14, 1, .50, 1, .62, 0), b = clave(u, .50, 0, .64, 1, .98, 1, 1.15, 0), c = clave(u, .12, 0, .46, 1), toc = max(0, sin((u - .64) * 20)) * b;
+      mano(p, ch, 0, 'cabeza', ...carita(ch, -lerp(.86, .92, c), lerp(.42, -.74, c), .34), a); palma(ch, 0, 1, 0, 0, a); mano(p, ch, 0, 'cabeza', ...carita(ch, -.50, 1.00 + .10 * toc, .30), b); dedea(p, 0, .5, .6, b); p.kz += .24 * a - .10 * b; p.kx += .05 * a - .06 * b; p.hz -= .10 * a; p.cz -= .07 * a; if (aseo >= 1) { tp = 0; P.di(POSES[pose].c, 60); P.pop(2.4); }
+      return;
+    }
+    if (q.cara) { mano(p, ch, 0, 'cabeza', ...carita(ch, -q.cara[0], q.cara[1], q.cara[2] + (q.beso ? .5 * max(0, sin(t * 3)) : 0)), k); palma(ch, 0, q.v ? 0 : .5, 0, 1, q.v ? k : 0); } if (q.cad) mano(p, ch, 0, 'cadera', q.cad[0], ch.med.reposo.cadera[1] + q.cad[1], q.cad[2], k); dedea(p, 0, q.v ? .1 : .3, .2, k);
+    q.b(p, k, s); p.px += .010 * sin(t * 1.3); p.kz += .03 * sin(t * 1.7) * s;
+  }
+  function posa(k, calla2) { pose = k % POSES.length; tp = 0; const q = POSES[pose]; P.di(q.c, 60); if (calla2) return; P.pop(3); sfx('pop'); if (yo && k) saludan(); if (q.pan && !pan) { pan = makeBread(S.ultima || 'hogaza', 0); scene.add(pan); } if (!q.pan && pan) { pan.removeFromParent(); pan = null; } }
+  /** Quien anda cerca mira al objetivo y hace el tonto, cada uno a su aire. */
+  function saludan() { o.gente().filter(g => hypot(g.ch.x - P.x, g.ch.z - P.z) < 3.6 && !g.cola).slice(0, 4).forEach((g, i) => { const c = g.ch; c.lookAt = { x: V.x, z: V.z }; rie = 3.0; if (!c.sit) c.yawTo = atan2(V.x - c.x, V.z - c.z); g.quieto?.(3.2); setTimeout(() => { if (!c.carry) c.act(['wave', 'visera', 'joy', 'reverencia', 'jarras'][(i * 2 + pose) % 5]); c.di(['risa', 'happy', 'wink', 'pillo'][(i + pose) % 4], 2.6); }, 140 + i * 170); }); }
   function vuelta() {
-    if (modo !== 'mira') return; yo = !yo; sfx('whoosh', { v: .4 }); toque.kick(2.4); if (!reduced()) gi.t += PI * 2; parpa = 1; calla(); if (yo) { T.sel = atan2(sin(A.yaw), cos(A.yaw)); if (o.dentro) T.sel = clamp(T.sel, -.7, .7); A.sel = T.sel; T.pitch = 0; cu.coge(); posa(0); } else { P.di('idle', .1); cu.suelta(); posa(0); T.pitch = A.pitch = -.02; } mira1();
+    if (modo !== 'mira') return; yo = !yo; sfx('whoosh', { v: .4 }); toque.kick(2.4); if (!reduced()) gi.t += PI * 2; parpa = 1; calla(); if (yo) { T.sel = atan2(sin(A.yaw), cos(A.yaw)); if (o.dentro) T.sel = clamp(T.sel, -.7, .7); A.sel = T.sel; T.pitch = 0; cu.coge(); posa(0); ini = 1; aseo = 0; P.di('cierra', .7); saludan(); } else { P.di('idle', .1); cu.suelta(); posa(0, 1); if (pan) { pan.removeFromParent(); pan = null; } T.pitch = A.pitch = -.02; } mira1();
   }
   function gira(n) { if (modo !== 'mira') return; tueste = (n + 4) % 4; di.t = PUNTO[tueste]; sfx('tick', { pitch: 1.2 - tueste * .14 }); toque.kick(1.2); if (novato('tueste', 1)) consejo('Eso es <b>el tueste</b>. De blanca a quemada.', 4, 'pillo'); }
   const acerca = (k) => { T.fov = clamp(T.fov * k, 13, 62); };
@@ -142,7 +165,7 @@ export function abreCamara(o) {
     const k = k0 ? 1 : 1 - exp(-dt * 13); for (const q of ['yaw', 'pitch', 'fov', 'sel']) A[q] += (T[q] - A[q]) * k; const th = tan(A.fov * RAD / 2), ts = th * alto / M.h, off = atan((alto / 2 - M.y) / (alto / 2) * ts), D = 6, res = reduced() ? 0 : .0032; let ex, ey, ez, dx, dy, dz;
     if (yo) { const a = A.sel, R0 = 2.5, wx = cos(a), wz = -sin(a), lado = al ? .22 : .46; ex = P.x + sin(a) * R0; ez = P.z + cos(a) * R0; ey = y0 + .05; const mx = P.x + wx * lado - ex, mz = P.z + wz * lado - ez, l = hypot(mx, mz), p = -.10 + A.pitch * .7 - off; dx = mx / l * cos(p); dz = mz / l * cos(p); dy = sin(p); }
     else { const p = A.pitch - off + res * sin(t * 1.3), y = A.yaw + res * sin(t * .9 + 1); ex = P.x; ez = P.z; ey = y0; dx = sin(y) * cos(p); dz = cos(y) * cos(p); dy = sin(p); }
-    Object.assign(V, { x: ex, y: ey, z: ez, mx: ex + dx * D, my: ey + dy * D, mz: ez + dz * D, alto: ts * D, ancho: ts * D * ancho / alto, luz: [ex, ey + 1.6, ez], luzK: yo ? .35 : .10 }); Object.assign(F.vista, V);
+    Object.assign(V, { x: ex, y: ey, z: ez, mx: ex + dx * D, my: ey + dy * D, mz: ez + dz * D, alto: ts * D, ancho: ts * D * ancho / alto, luz: [ex, ey + 1.6, ez], luzA: [ex + dx * D, ey + dy * D, ez + dz * D], luzK: yo ? .35 : .10 }); Object.assign(F.vista, V);
   }
   function pinta(dt) {
     const d = min(dt, .03); if (M.an !== ancho || M.al !== alto) { mide(); for (const n of notas) n.g.scale.setScalar(tam()); } for (const s of [ty, gi, pR, pL, di, toque, fr]) s.step(d); t += d; mov *= exp(-dt * 4); const s = (al ? 143 : 126) * K, sq = toque.v;
@@ -167,7 +190,7 @@ export function abreCamara(o) {
     paso(f, dt) {
       o.espera?.(v, t); if (it?.(dt)) it = null; const q = F.teclas, vel = dt * A.fov * .036; if (modo === 'mira') { const x = (q.has('arrowright') || q.has('d') ? 1 : 0) - (q.has('arrowleft') || q.has('a') ? 1 : 0), y = (q.has('arrowup') || q.has('w') ? 1 : 0) - (q.has('arrowdown') || q.has('s') ? 1 : 0); if (yo) T.sel += x * dt * 1.3; else T.yaw -= x * vel; T.pitch += y * vel * .8; if (q.has('z') || q.has('+')) acerca(exp(-dt * 1.3)); if (q.has('x') || q.has('-')) acerca(exp(dt * 1.3)); }
       T.pitch = clamp(T.pitch, yo ? -.25 : -.62, yo ? .3 : o.dentro ? .30 : .72); if (o.dentro) { T.yaw = PI + clamp(T.yaw - PI, -tope, tope); T.sel = clamp(T.sel, -.75, .75); } encuadra(dt);
-      const dentro1 = F.mezcla > .55; P.root.visible = yo || !dentro1; if (yo) { const a = A.sel, q0 = POSES[pose], fx = sin(a), fz = cos(a), rx = -cos(a), rz = sin(a), yy = P.root.position.y || 0; P.yaw = P.yawTo = a + .16; P.mirada = [-.12, .04, 0, .05]; H[0].set(P.x + rx * q0.h[0] + fx * q0.h[2], yy + q0.h[1] + (q0.sal ? .05 * sin(t * 9) : .012 * sin(t * 2)), P.z + rz * q0.h[0] + fz * q0.h[2]); if (pan) { pan.position.set(P.x + rx * .20 + fx * .66, yy + .84, P.z + rz * .20 + fz * .66); pan.rotation.set(1.15, a + .1, .1, 'YXZ'); } H[1].set(P.x - rx * .50 + fx * 1.16, yy + .72, P.z - rz * .50 + fz * 1.16); P.goma = .85; P.speed = 0; }
+      const dentro1 = F.mezcla > .55; P.root.visible = yo || !dentro1; if (yo) { const a = A.sel, q0 = POSES[pose], fx = sin(a), fz = cos(a), rx = -cos(a), rz = sin(a), yy = P.root.position.y || 0; P.yaw = P.yawTo = a + .16; P.mirada = [-.12, .04, 0, .05]; const libre = aseo < 1 || !q0.h; if (libre) { if (P.manosA) P.manosA = [null, H[1]]; ini = 1; } else { const h = q0.h, gx = P.x + rx * h[0] + fx * h[2], gy = yy + h[1] + (q0.sal ? .05 * sin(t * 9) : q0.salta ? .06 * abs(sin(t * 5)) : .012 * sin(t * 2)), gz = P.z + rz * h[0] + fz * h[2]; if (ini) { ini = 0; const m = P.palmas?.[0]; m?.getWorldPosition ? m.getWorldPosition(H[0]) : H[0].set(gx, gy - .3, gz); } H[0].lerp(manoP.set(gx, gy, gz), 1 - exp(-dt * 15)); if (P.manosA) P.manosA = [H[0], H[1]]; } if (pan) { pan.position.set(P.x + rx * .20 + fx * .66, yy + .84, P.z + rz * .20 + fz * .66); pan.rotation.set(1.15, a + .1, .1, 'YXZ'); } H[1].set(P.x - rx * .50 + fx * 1.16, yy + .72, P.z - rz * .50 + fz * 1.16); P.goma = .85; P.speed = 0; }
       for (const g of o.gente()) { const c = g.ch, l = hypot(c.x - V.x, c.z - V.z) < .62; if (l !== !!c.calado) { c.calado = l; c.root.visible = !l; } }
       if (rie > 0 && (rie -= dt) <= 0) for (const g of o.gente()) if (g.ch.lookAt && g.ch.lookAt.x === V.x) g.ch.lookAt = null;
       if (modo === 'llega' && F.mezcla >= 1) { mira1(); if (novato('camara', 1)) consejo(tactil ? 'Era de Hogaza. Apunta y <b>baja la palanca roja.</b>' : 'Era de Hogaza. Apunta y <b>baja la palanca</b> con E.', 6, 'happy'); else if (notas.length && novato('estampas', 1)) consejo('Del cordel cuelga lo que <b>ella echa de menos.</b>', 6, 'idle'); }

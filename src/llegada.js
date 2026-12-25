@@ -8,6 +8,7 @@ const { min, sin, exp } = Math;
 const PLANOS = {
   molino: () => ({ x: -90.6, y: 6.2, z: 15.6, mx: -92, my: 3.0, mz: -2.4, ancho: 11, alto: 6.2, cerca: .3 }),
   huerta: () => ({ x: -89.0, y: 7.4, z: 75.5, mx: -92, my: 1.5, mz: 57.0, ancho: 11.5, alto: 6.3, cerca: .3 }),
+  rio: () => ({ x: 3.4, y: 6.0, z: 105.6, mx: -.6, my: 2.0, mz: 88.0, ancho: 10.2, alto: 5.8, cerca: .3 }),
 };
 let a = null;
 export const llegando = () => a;

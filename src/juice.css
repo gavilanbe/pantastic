@@ -1,14 +1,4 @@
 /* Mano, mesa y delantal */
-.confetto,.juice-stamp,.coin-flight { position:fixed; z-index:101; pointer-events:none; display:block }
-.confetto.gold { clip-path:polygon(50% 0,64% 35%,100% 50%,65% 64%,50% 100%,36% 64%,0 50%,36% 35%) }
-.confetto.flour { border-radius:50% }
-.confetto.fiesta { border-radius:3px }
-.juice-stamp { translate:-50% -50%; font:800 clamp(24px,4.2vmin,44px)/1 var(--font); color:#ffea85; -webkit-text-stroke:.16em #904425; paint-order:stroke fill; filter:drop-shadow(0 3px #692e20); white-space:nowrap; text-align:center }
-.juice-stamp.soft { color:white; -webkit-text-stroke-color:#3e6657;filter:drop-shadow(0 3px #2b493e) }
-.skills { display:block; font-size:12px; font-weight:800; color:#966038; line-height:1.04; margin:4px -6px 0; min-height:24px }
-
-.pause .classic { cursor:pointer; font-weight:700; display:flex; gap:9px; align-items:center; justify-content:center; padding-top:9px }
-.pause .classic input { height:19px;width:19px; accent-color:#56845b }
 
 /* El mostrador */
 

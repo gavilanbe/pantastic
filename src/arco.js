@@ -12,13 +12,13 @@ import { reduced } from './feel.js';
 const { sin, cos, abs, exp, min, max, hypot, PI } = Math;
 export const ARCO = { x: -9.6, z: 12.4 };
 const VIGA = [[-1.62, 2.72], [-1.18, 3.22], [-.60, 3.52], [0, 3.62], [.60, 3.52], [1.18, 3.22], [1.62, 2.72]];
-const reloj = { value: 0 }, mira = { value: new THREE.Vector2() }, hay = { value: 1 }; let A = null;
+const reloj = { value: 0 }, mira = { value: new THREE.Vector2() }, hay = { value: 0 }; let A = null;
 
 /** La noche de dentro: una foto de la feria que se mueve con quien mira y con sus bombillas vivas. */
 function noche(en) {
   const s = new THREE.Shape(); s.moveTo(-1.62, 0); s.lineTo(-1.62, 2.72); const c = new THREE.CatmullRomCurve3(VIGA.map(([x, y]) => new THREE.Vector3(x, y, 0))); for (const p of c.getPoints(26)) s.lineTo(p.x, p.y); s.lineTo(1.62, 0); s.closePath();
   const geo = new THREE.ShapeGeometry(s), uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 3.7 + .5, p.getY(i) / 3.7);
-  const t = new THREE.TextureLoader().load(retrato('verbena')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.TextureLoader().load(retrato('verbena'), () => { q.visible = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = basic('#ffffff', { map: t, transparent: true, depthWrite: true }), viejo = m.onBeforeCompile; m.customProgramCacheKey = () => 'arco-1';
   m.onBeforeCompile = function (sh) {
     viejo.call(this, sh); Object.assign(sh.uniforms, { uT: reloj, uM: mira, uH: hay });
@@ -28,7 +28,7 @@ function noche(en) {
       // El aire de la noche se escapa un poco por el suelo.
       float s=smoothstep(.0,.10,u.y+.012*sin(u.x*38.+uT*1.1)); diffuseColor.rgb*=n; diffuseColor.a*=mix(.55,1.,s)*uH;`);
   };
-  const q = mesh(geo, m, { parent: en, p: [0, 0, -.06], cast: false, recv: false }); q.renderOrder = 2; return q;
+  const q = mesh(geo, m, { parent: en, p: [0, 0, -.06], cast: false, recv: false }); q.renderOrder = 2; q.visible = false; return q; // hasta que llega la foto se ve la plaza; luego la noche asoma
 }
 /** Bombillas por el borde de dentro. Se encienden de una en una cuando alguien se acerca. */
 function bombillas(en) {
@@ -53,7 +53,7 @@ export function mueveArco(dt, quien) {
   const hecho = calorEn(ARCO.x, ARCO.z), u = clamp((hecho - .22) / .52, 0, 1), alto = lerp(.62, 1, u * u * (3 - 2 * u)); a.alza.scale.y = alto; a.r.scale.y = a.r.userData.sy / alto; a.r.userData.m.tueste = lerp(.1, 1, u); a.r.position.y = alto < .9 ? 3.17 + (1 - alto) * .5 : 3.17;
   if (!reduced()) reloj.value = a.t; mira.value.set((camera.position.x - ARCO.x) * .012, (camera.position.y - 6) * .006 + .06);
   // Quien está detrás se ve a través, con un pie en la noche.
-  const tras = quien && quien.z < ARCO.z && quien.z > ARCO.z - 4.5 && abs(quien.x - ARCO.x) < 2.3 ? 1 : 0; hay.value += ((tras ? .42 : 1) - hay.value) * (1 - exp(-dt * 6));
+  const tras = quien && quien.z < ARCO.z && quien.z > ARCO.z - 4.5 && abs(quien.x - ARCO.x) < 2.3 ? 1 : 0; if (a.q.visible) hay.value += ((tras ? .42 : 1) - hay.value) * (1 - exp(-dt * 6));
   const antes = a.cerca; a.cerca = d < 4.4 ? 1 : d > 5.4 ? 0 : a.cerca; if (a.cerca && !antes) { a.on = max(a.on, .001); if (a.t > a.sig) { a.sig = a.t + 26; a.son = 0; } }
   a.on = clamp(a.on + dt * (a.cerca || n > .35 ? 13 : -20), 0, a.b.l.length); if (a.son != null) { const k = Math.floor(a.on); if (k > a.son && a.son < 15) { a.son = k; if (k % 3 === 1) note(2 + k / 3 | 0, .07); sfx('tick', { v: .12, pitch: 1.2 + k * .04 }); } if (k >= 15) a.son = null; }
   a.b.l.forEach((o, i) => { const on = i < a.on ? 1 : 0; o.k += (on - o.k) * (1 - exp(-dt * 9)); const e = o.k * (.93 + .07 * sin(a.t * 5 + i * 2)), s = .052 + .012 * o.k; a.b.im.setMatrixAt(i, _m.compose(o.p, _q.identity(), _s.set(s, s * 1.15 / alto, s))); a.b.im.setColorAt(i, _c.setRGB(o.t[0] * (.35 + 1.45 * e), o.t[1] * (.33 + 1.4 * e), o.t[2] * (.33 + 1.3 * e))); }); a.b.im.instanceMatrix.needsUpdate = a.b.im.instanceColor.needsUpdate = true;

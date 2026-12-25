@@ -1,6 +1,7 @@
 // Agrupamos las mallas opacas compatibles. Conservamos las referencias de W:
 // puertas, cajones, obras, muebles, cosechas y luces siguen siendo modificables.
 import * as T from 'three';
+import { deLejos, deSombra, silueta, midePlano, sobra, abreDibujo, cierraDibujo, modo } from './lejos.js';
 
 // Ambas escenas son raíces fijas. El renderer pide la actualización sin
 // argumentos. Las consultas explícitas con force conservan la ruta de Three.
@@ -170,21 +171,52 @@ export function packProp(root,live=new Set()){
     root.add(combined);
   }
 }
+// Con la corteza puesta, del obrador solo se ve lo que asoma por los tres arcos.
+// Lo demás no se dibuja ni da sombra: la da el tejado. La cuenta sale del ojo, así
+// que en los planos bajos, que sí ven el fondo, no se quita nada; y cuenta con la
+// curva del mundo, que de lejos baja la pared del fondo hasta asomarla por el arco.
+const ARCOS=[-4.35,0,4.35],FACHADA=1.3,DINTEL=2.5,ojo={x:0,y:0,z:0,cz:0,ck:0},bultos=[],apartadas=[];
+let cerrado=false,asoma=false;
+export function cierraObrador(v){if(v!==cerrado){cerrado=v;lastZ=null;}}
+function mira(camera,z=ojo.cz,k=ojo.ck){const p=camera.position;ojo.x=p.x;ojo.y=p.y;ojo.z=p.z;ojo.cz=z;ojo.ck=k;asoma=cerrado&&!modo.todo&&aLaVista===null&&p.z>3&&p.y>3.2;}
+function tapado(b){
+  if(b.max.z>FACHADA-.3)return false;
+  const baja=z=>ojo.ck*(z-ojo.cz)*(z-ojo.cz),d=ojo.z-FACHADA,alto=DINTEL-baja(FACHADA),m=(ojo.y-alto)/d;
+  // La curva es cóncava: si los dos cantos quedan por encima del dintel, todo lo de en medio también.
+  const sobre=z=>b.min.y-baja(z)>alto-m*(FACHADA-z)+.12;
+  if(sobre(b.min.z)&&sobre(b.max.z))return true;
+  const k=d/(ojo.z-b.max.z),q=d/(ojo.z-b.min.z),l=b.min.x-ojo.x,r=b.max.x-ojo.x,a=ojo.x+Math.min(l*k,l*q)-.25,c=ojo.x+Math.max(r*k,r*q)+.25;
+  return !ARCOS.some(x=>c>x-1.62&&a<x+1.62);
+}
+/** Apunta los muebles de dentro: cada uno se quita o se pone entero. */
+export function apuntaDentro(roots){
+  const caja=new T.Box3();
+  (function baja(l){
+    for(const o of l){
+      if(o.isLight||!o.visible&&!o.children.length)continue;caja.setFromObject(o);if(caja.isEmpty())continue;
+      o.traverse(q=>{q.userData.dentro=true;});
+      const ancho=Math.max(caja.max.x-caja.min.x,caja.max.z-caja.min.z);
+      if(ancho>4.4&&o.children.length&&!o.isMesh){baja(o.children);continue;}
+      if(ancho>6)continue;{const e=o.matrixWorld.elements;bultos.push({o,b:caja.clone().expandByScalar(.12),x:e[12],y:e[13],z:e[14]});}
+    }
+  })(roots);
+}
+// Lo que ya no está donde se apuntó (algo que Pan se ha llevado) no se toca.
+function aparta(){for(const q of bultos){const o=q.o,e=o.matrixWorld.elements;if(o.visible&&o.parent&&Math.abs(e[12]-q.x)+Math.abs(e[13]-q.y)+Math.abs(e[14]-q.z)<.2&&tapado(q.b)){o.visible=false;apartadas.push(o);}}}
 // En el mapa de sombras solo importan las posiciones de las caras opacas.
 // Se separan por zona, sin volver a enviar cada textura y color por separado.
 // La cámara principal ignora la capa 1. La del sol ve también los actores de la 0.
 function shadowBatches(scene,tiles){
   const material=new T.MeshBasicMaterial();
   for(const list of tiles.values()){
-    if(list.length<2)continue;
-    const forms=list.map(o=>o.geometry.userData.silhouette?
-      {geometry:o.geometry.userData.silhouette,matrixWorld:o.matrixWorld,material:o.material}:o);
+    const forms=list.map(o=>({geometry:silueta(o.geometry)||o.geometry,matrixWorld:o.matrixWorld,material:o.material}));
     const geometry=combineGeometry(forms,false,null,true);
     const depth=new T.Mesh(geometry,material);
     depth.layers.set(1);
     depth.castShadow=true;
     depth.matrixAutoUpdate=depth.matrixWorldAutoUpdate=false;
-    depth.intersectsFrustum=frustum=>frustum.intersectsBox(geometry.boundingBox);
+    const dentro=list.every(o=>o.userData.dentro);
+    depth.intersectsFrustum=f=>!(dentro&&asoma)&&f.intersectsBox(geometry.boundingBox)&&(f!==solPlano||modo.todo||echaSombra(barre.copy(geometry.boundingBox)));
     for(const o of list)o.castShadow=false;
     scene.add(depth);
   }
@@ -203,6 +235,22 @@ class Block extends T.Group {
 }
 const blocks=[];
 const clip=new T.Matrix4(),previous=new T.Matrix4(),frustum=new T.Frustum(),curved=new T.Box3();
+// Al mapa de sombras solo va lo que puede echar la suya dentro del encuadre: se
+// estira su bulto hacia donde da el sol, hasta el suelo, y se mira si entra.
+// Lo del fondo del obrador cerrado ya lo tapa el tejado; un alfiler de lejos no se nota.
+let solPlano=null;const NADA=new T.Vector3(),solD=new T.Vector3(),bola=new T.Sphere(),barre=new T.Box3(),corte=T.Mesh.prototype.intersectsFrustum;
+function echaSombra(b){
+  const t=Math.min(14,Math.max(0,b.max.y)/Math.max(.12,-solD.y)),dx=solD.x*t,dz=solD.z*t;
+  b.min.x+=Math.min(0,dx);b.max.x+=Math.max(0,dx);b.min.z+=Math.min(0,dz);b.max.z+=Math.max(0,dz);b.min.y=Math.min(b.min.y,0);
+  return onScreen(b,ojo.cz,ojo.ck);
+}
+T.Mesh.prototype.intersectsFrustum=function(f){
+  if(f!==solPlano||modo.todo)return corte.call(this,f);
+  const g=this.geometry;let s=this.boundingSphere;if(s===undefined){if(g.boundingSphere===null)g.computeBoundingSphere();s=g.boundingSphere;}else if(s===null){this.computeBoundingSphere();s=this.boundingSphere;}
+  if(!f.intersectsSphere(bola.copy(s).applyMatrix4(this.matrixWorld)))return false;const c=bola.center,r=bola.radius;
+  if(r<.11&&c.distanceTo(ojo)>12||asoma&&c.z+r<-.9&&Math.abs(c.x)+r<7.2&&c.y<4)return false;
+  return echaSombra(barre.setFromCenterAndSize(c,NADA).expandByScalar(r));
+};
 let lastZ,lastK;
 function blockScenery(scene,fixed){
   const cells=new Map(),center=new T.Vector3();
@@ -256,27 +304,35 @@ export function parcelas(m, sitios, ox, oz) {
   const lotes = [...partes.values()].map(({ box, ids }) => {
     const matrices = new Float32Array(ids.length * 16);
     ids.forEach((id, i) => matrices.set(src.subarray(id * 16, id * 16 + 16), i * 16));
-    return {box, matrices, visible: true};
+    return {box, matrices, visible: true, lejos: false, esc: Math.max(...ids.map(id => sitios[id][4]))};
   });
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  campos.push({m, lotes});
+  // Las parcelas del fondo van en una malla hermana, con la pieza corta.
+  const corta = deLejos(g); let lejos = null;
+  if (corta) {
+    lejos = new T.InstancedMesh(corta, m.material, sitios.length); lejos.count = 0; lejos.frustumCulled = false;
+    lejos.castShadow = m.castShadow; lejos.receiveShadow = m.receiveShadow; lejos.instanceMatrix.setUsage(T.DynamicDrawUsage); m.add(lejos);
+  }
+  campos.push({m, lotes, lejos});
   lastZ = null;
 }
-function encuadraCampo(z, k) {
-  for (const {m, lotes} of campos) {
+function encuadraCampo(camera, z, k) {
+  for (const {m, lotes, lejos} of campos) {
     let cambio = false;
     for (const p of lotes) {
-      const visible = onScreen(p.box, z, k);
-      if (p.visible !== visible) { p.visible = visible; cambio = true; }
+      const visible = onScreen(p.box, z, k), corta = visible && !!lejos && sobra(m.geometry.userData.ficha, p.box.distanceToPoint(camera.position), p.esc, p.lejos);
+      if (p.visible !== visible || visible && p.lejos !== corta) { p.visible = visible; if (visible) p.lejos = corta; cambio = true; }
     }
     if (!cambio) continue;
-    const attr = m.instanceMatrix;
-    let n = 0;
-    for (const p of lotes) if (p.visible) {
-      attr.array.set(p.matrices, n); n += p.matrices.length;
+    for (const malla of lejos ? [m, lejos] : [m]) {
+      const attr = malla.instanceMatrix;
+      let n = 0;
+      for (const p of lotes) if (p.visible && (!lejos || p.lejos === (malla === lejos))) {
+        attr.array.set(p.matrices, n); n += p.matrices.length;
+      }
+      malla.count = n / 16;
+      attr.needsUpdate = true;
     }
-    m.count = n / 16;
-    attr.needsUpdate = true;
   }
 }
 let aLaVista=null;
@@ -303,9 +359,8 @@ export function batchVillage(scene, renderer, zones) {
     const ids = new Map();
     let vertices = 0, indices = 0;
     for (const {geometry:g} of list) if (!ids.has(g)) {
-      ids.set(g, null);
-      vertices += g.attributes.position.count;
-      indices += g.index.count;
+      const c = material.userData.pieza ? deLejos(g) : null; ids.set(g, [g, c]);
+      for (const q of [g, c]) if (q) { vertices += q.attributes.position.count; indices += q.index.count; }
     }
     const m = material.clone();
     m.onBeforeCompile = material.onBeforeCompile;
@@ -318,12 +373,12 @@ export function batchVillage(scene, renderer, zones) {
     batch.receiveShadow = true;
     batch.visible = false;
     batch.onScreenCount = 0;
-    for (const g of ids.keys()) ids.set(g, batch.addGeometry(g));
+    for (const [g, [, c]] of ids) ids.set(g, [batch.addGeometry(g), c ? batch.addGeometry(c) : -1]);
     for (const o of list) {
-      const cell = o.parent, id = batch.addInstance(ids.get(o.geometry));
+      const cell = o.parent, [entera, corta] = ids.get(o.geometry), id = batch.addInstance(entera);
       batch.setMatrixAt(id, o.matrixWorld);
       batch.setVisibleAt(id, false);
-      (cell.piezas ||= []).push({ batch, id, fixedSphere: o.fixedSphere, fixedBounds: o.fixedBounds });
+      (cell.piezas ||= []).push({ batch, id, fixedSphere: o.fixedSphere, fixedBounds: o.fixedBounds, dentro: o.userData.dentro && o.fixedBounds.max.x - o.fixedBounds.min.x < 6, entera, corta, ficha: o.geometry.userData.ficha, esc: o.matrixWorld.getMaxScaleOnAxis(), lejos: false });
       o.removeFromParent();
     }
     scene.add(batch);
@@ -345,7 +400,19 @@ export function batchVillage(scene, renderer, zones) {
   };
   add(scene, null);
   for (const {o, k} of zones) if (!o.visible) add(o, k);
-  // El interior de las casas y el campo se cargan después del primer dibujo.
+  // El interior de las casas y el campo se cargan después del primer dibujo. Y La Percha, el puesto, el quiosco o los
+  // carteles llegan, cambian y se van con la partida en marcha: se recogen los que están quietos, y cada mañana (`entera`) se vuelve a empezar.
+  let espera = 0;
+  add.tardias = (entera) => {
+    const figura = o => { let si = false; o.traverse(q => { si ||= !!q.isSkinnedMesh; }); return si; }, quietos = new Map();
+    for (const o of scene.children) if (o.isGroup && o.visible && !o.bounds && !figura(o)) { o.updateMatrixWorld(); quietos.set(o, o.matrixWorld.clone()); }
+    clearTimeout(espera); espera = setTimeout(() => {
+      const antes = entera ? lotes.filter(l => l.tardia) : []; for (const l of antes) for (const e of l.entradas) taken.delete(e.o);
+      const n = lotes.length; add({ traverseVisible(f) { for (const [o, m] of quietos) if (o.parent === scene && o.visible) { o.updateMatrixWorld(); if (m.equals(o.matrixWorld)) o.traverseVisible(f); } } }, null);
+      for (const l of lotes.slice(n)) l.tardia = true;
+      for (const l of antes) { lotes.splice(lotes.indexOf(l), 1); scene.remove(l.lote); l.lote.dispose(); l.lote.material.dispose(); }
+    }, 900);
+  };
   return add;
 }
 // Cada pieza móvil conserva su sitio en el árbol, sus controles y sus
@@ -353,7 +420,7 @@ export function batchVillage(scene, renderer, zones) {
 function collectMobile(o, grupos, taken) {
   if (!o.isMesh || taken.has(o) || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh ||
       o.children.length || o.layers.mask !== 1 || o.renderOrder || o.customDepthMaterial ||
-      !o.frustumCulled || o.morphTargetInfluences || o.onBeforeRender !== T.Object3D.prototype.onBeforeRender) return;
+      !o.frustumCulled || o.morphTargetInfluences || Object.hasOwn(o, 'onBeforeRender')) return;
   const m = o.material, g = o.geometry;
   if (!m.isMeshStandardMaterial || m.transparent || m.side !== T.FrontSide || m.flatShading ||
       m.map || m.alphaMap || m.alphaTest || m.polygonOffset || !m.depthWrite || !m.colorWrite ||
@@ -390,31 +457,41 @@ function mobileBatch(piezas) {
         for (let j = 0; j < f.count; j++) f.setXYZ(j, mat.roughness, mat.metalness, rim);
         geo.setAttribute('surfaceFinish', f);
       }
-      formas.set(clave, geo);
-      nv += a.position.count; ni += g.index.count;
+      const c = liso ? null : deLejos(g), b = liso || !o.castShadow ? null : deSombra(g); formas.set(clave, [geo, c, b]);
+      for (const q of [g, c, b]) if (q) { nv += q.attributes.position.count; ni += q.index.count; }
     }
     entradas.push({ o, g, mat, clave, color: liso ? mat.color.clone() : null,
       metal: mat.metalness, rugoso: mat.roughness, matriz: new T.Matrix4(),
       materialVersion: mat.version, version: g.attributes.position.version,
-      normalVersion: g.attributes.normal.version });
+      normalVersion: g.attributes.normal.version, ficha: liso ? null : g.userData.ficha, lejos: false });
   }
   const lote = new T.BatchedMesh(piezas.length, nv, ni, m);
   lote.matrixAutoUpdate = lote.matrixWorldAutoUpdate = lote.frustumCulled = lote.sortObjects = false;
   lote.castShadow = piezas[0].castShadow; lote.receiveShadow = piezas[0].receiveShadow;
-  for (const [k, g] of formas) formas.set(k, lote.addGeometry(g));
+  for (const [k, [g, c, b]] of formas) formas.set(k, [lote.addGeometry(g), c ? lote.addGeometry(c) : -1, b ? lote.addGeometry(b) : -1]);
   for (const e of entradas) {
-    e.id = lote.addInstance(formas.get(e.clave));
+    [e.entera, e.corta, e.bulto] = formas.get(e.clave); e.id = lote.addInstance(e.entera);
     lote.setMatrixAt(e.id, e.matriz.copy(e.o.matrixWorld));
     if (liso) lote.setColorAt(e.id,e.color);
+  }
+  // En el mapa de sombras, cada una con su silueta.
+  if (entradas.some(e => e.bulto >= 0)) {
+    lote.onBeforeShadow = function (...a) {
+      for (const e of entradas) if (e.bulto >= 0 && this.getVisibleAt(e.id)) this.setGeometryIdAt(e.id, e.bulto);
+      T.BatchedMesh.prototype.onBeforeShadow.apply(this, a);
+    };
+    lote.onAfterShadow = function () { for (const e of entradas) if (e.bulto >= 0) this.setGeometryIdAt(e.id, e.lejos ? e.corta : e.entera); };
   }
   return {lote, entradas};
 }
 
 function bindBatches(scene, lotes) {
-  const ocultas = [];
+  const ocultas = [], sol = scene.children.find(o => o.isDirectionalLight && o.castShadow);
   // El renderer llama a este paso después de actualizar las matrices y
   // antes de calcular la visibilidad desde la cámara y desde el sol.
-  scene.onBeforeRender = () => {
+  scene.onBeforeRender = (r, s, camera) => {
+    midePlano(camera); abreDibujo(); mira(camera); if (asoma) aparta();
+    if (sol) { solPlano = sol.shadow.getFrustum(); solD.copy(sol.target.position).sub(sol.position).normalize(); }
     for (const {lote, entradas, zone} of lotes) {
       if (aLaVista !== zone) { lote.visible = false; continue; }
       let n = 0;
@@ -434,7 +511,12 @@ function bindBatches(scene, lotes) {
         }
         if (activo && !e.matriz.equals(o.matrixWorld)) {
           if (o.matrixWorld.determinant() <= 0) activo = false;
-          else lote.setMatrixAt(id, e.matriz.copy(o.matrixWorld));
+          else { lote.setMatrixAt(id, e.matriz.copy(o.matrixWorld)); e.esc = 0; }
+        }
+        if (activo && e.corta >= 0) {
+          const m = e.matriz.elements; e.esc ||= e.matriz.getMaxScaleOnAxis();
+          const lejos = sobra(e.ficha, Math.hypot(m[12] - ojo.x, m[13] - ojo.y, m[14] - ojo.z) - g.boundingSphere.radius * e.esc, e.esc, e.lejos);
+          if (lejos !== e.lejos) lote.setGeometryIdAt(id, (e.lejos = lejos) ? e.corta : e.entera);
         }
         lote.setVisibleAt(id, activo);
         if (!activo) continue;
@@ -445,10 +527,52 @@ function bindBatches(scene, lotes) {
     }
   };
   scene.onAfterRender = () => {
+    cierraDibujo(); solPlano = null; for (const o of apartadas) o.visible = true; apartadas.length = 0;
     for (const o of ocultas) o.visible = true;
     ocultas.length = 0;
   };
 }
+// ---------- lo que no sale en el encuadre no se recorre ----------
+// Un vecino, un carro o un puesto son decenas de huesos y mallas que Three visita de una en una aunque estén detrás de
+// la cámara. Si ni el bulto ni la sombra de un grupo entran en el encuadre, se salta entero mientras se dibuja.
+// Cada grupo se mide despacio, por turnos: recién llegado se dibuja siempre, y lo que se estira o vuela, también.
+export const grupos=new Map();const saltados=[],uno=new T.Box3(),todo=new T.Box3(),_c=new T.Vector3(),_h=new T.Vector3(),punto=new T.Vector3();let cola=[],turno=0;
+/** Mide el grupo en `todo` y cuenta lo que pesa; 0 si no se puede saltar: con una luz dentro cambiarían los sombreadores. */
+function pesa(o){
+  let n=0,si=true;todo.makeEmpty();o.updateMatrixWorld();
+  o.traverse(q=>{
+    n++;if(q.isLight||q.isPoints||q.isInstancedMesh&&!q.frustumCulled||q.isBatchedMesh)si=false;if(!si||!q.geometry)return;
+    // A una figura se le da sitio para levantar los brazos, saltar y llevar algo encima.
+    if(q.isSkinnedMesh){const e=q.matrixWorld.elements;todo.expandByPoint(punto.set(e[12]-1.2,e[13]-.3,e[14]-1.2));todo.expandByPoint(punto.set(e[12]+1.2,e[13]+2.6,e[14]+1.2));return;}
+    if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();todo.union(uno.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld));
+  });
+  return si&&!todo.isEmpty()?n:0;
+}
+function apunta(o){
+  const n=o.parent&&o.visible&&!o.isMesh&&!o.isLight&&!o.bounds&&o.children.length?pesa(o):0;if(n<4)return void grupos.delete(o);
+  todo.getCenter(_c).sub(o.position);todo.getSize(_h).multiplyScalar(.5);let g=grupos.get(o);
+  if(!g)grupos.set(o,g={c:_c.clone(),h:_h.clone(),q:o.quaternion.clone(),e:o.scale.clone(),suelto:1});
+  else{
+    // Si por dentro se ha movido mucho desde la última vez (pájaros, algo que crece), unas rondas sin saltárselo.
+    const mueve=Math.abs(_c.x-g.c.x)+Math.abs(_c.y-g.c.y)+Math.abs(_c.z-g.c.z)+Math.abs(_h.x-g.h.x)+Math.abs(_h.y-g.h.y)+Math.abs(_h.z-g.h.z),gira=Math.abs(g.q.dot(o.quaternion))<.9998;
+    g.suelto=mueve>(gira?2.4:.5)?4:Math.max(0,g.suelto-1);g.c.copy(_c);g.h.copy(_h);g.q.copy(o.quaternion);g.e.copy(o.scale);
+  }
+  // Girando, el bulto no se sale de un círculo alrededor de su sitio.
+  g.r=Math.hypot(Math.abs(_c.x)+_h.x,Math.abs(_c.z)+_h.z);
+}
+/** Justo antes de dibujar: aparta los grupos que no salen. `vuelve()` los deja como estaban. */
+export function salta(scene){
+  if(!blocks.length||modo.todo)return;
+  if(turno>=cola.length){turno=0;cola=[];for(const o of grupos.keys())if(!o.parent)grupos.delete(o);for(const o of scene.children)if(o.visible&&!o.isMesh&&!o.isLight&&!o.bounds&&o.children.length)cola.push(o);}
+  for(let i=Math.ceil(cola.length/90);i--&&turno<cola.length;)apunta(cola[turno++]);
+  for(const [o,g] of grupos){
+    if(!o.visible||g.suelto||g.e.x!==o.scale.x||g.e.y!==o.scale.y)continue;const p=o.position,m=.35;
+    if(Math.abs(g.q.dot(o.quaternion))<.9998){barre.min.set(p.x-g.r-m,p.y+g.c.y-g.h.y-m,p.z-g.r-m);barre.max.set(p.x+g.r+m,p.y+g.c.y+g.h.y+m,p.z+g.r+m);}
+    else{barre.min.set(p.x+g.c.x-g.h.x-m,p.y+g.c.y-g.h.y-m,p.z+g.c.z-g.h.z-m);barre.max.set(p.x+g.c.x+g.h.x+m,p.y+g.c.y+g.h.y+m,p.z+g.c.z+g.h.z+m);}
+    if(!echaSombra(barre)){o.visible=false;saltados.push(o);}
+  }
+}
+export function vuelve(){for(const o of saltados)o.visible=true;saltados.length=0;}
 /** Solo se dibujan los bloques de la zona en la que se está. */
 export function zonaALaVista(zona){aLaVista=zona;lastZ=null;}
 export function frameScenery(camera,z,k){
@@ -458,26 +582,32 @@ export function frameScenery(camera,z,k){
   if(lastZ===z&&lastK===k&&previous.equals(clip))return;
   lastZ=z;lastK=k;previous.copy(clip);
   frustum.setFromProjectionMatrix(clip);
-  if (aLaVista === 'molino') encuadraCampo(z, k);
+  midePlano(camera); mira(camera,z,k);
+  if (aLaVista === 'molino') encuadraCampo(camera, z, k);
   for(const block of blocks){
     const antes=block.visible;
     block.visible=block.zona===undefined?!aLaVista:block.zona===aLaVista;
     if(block.visible)block.visible=onScreen(block.bounds,z,k);
     if(block.piezas && (antes||block.visible))for(const o of block.piezas){
-      const show=block.visible&&frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k);
+      const show=block.visible&&frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k)&&!(asoma&&o.dentro&&tapado(o.fixedBounds));
       if (o.batch.getVisibleAt(o.id) !== show) {
         o.batch.setVisibleAt(o.id,show);
         o.batch.onScreenCount += show ? 1 : -1;
         o.batch.visible = o.batch.onScreenCount > 0;
       }
+      if (show && o.corta >= 0) {
+        const lejos = sobra(o.ficha, o.fixedSphere.center.distanceTo(camera.position) - o.fixedSphere.radius, o.esc, o.lejos);
+        if (lejos !== o.lejos) o.batch.setGeometryIdAt(o.id, (o.lejos = lejos) ? o.corta : o.entera);
+      }
     }
-    if(block.visible)for(const o of block.children)o.visible=frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k);
+    if(block.visible)for(const o of block.children)o.visible=frustum.intersectsSphere(o.fixedSphere)&&onScreen(o.fixedBounds,z,k)&&!(asoma&&o.userData.dentro&&tapado(o.fixedBounds));
   }
 }
 
 export function packScenery(scene,world,roots){
   const live=liveObjects(world),cells=new Map(),palettes=new Map();
   scene.updateMatrixWorld(true);
+  for(const root of [world.fermentadora,...world.manojos,...world.cortinas,...world.cazos])packProp(root,live);
   for(const root of [world.trasera,world.aparador,world.rodillo,world.boat,world.sails,world.fermDoor,world.logs,world.reg,world.regDrawer,world.up.puesto,...world.plots.map(p=>p.g)])packProp(root,live);
   scene.matrixAutoUpdate=false;
   const tiles=new Map(),fixed=[];

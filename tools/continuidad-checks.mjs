@@ -80,6 +80,22 @@ export async function firmaDedo({p,load,press,step,check}) {
   });
   await p.click('#hands.firma .vale');await step(14);
   await check('El corte queda guardado y la hogaza llega al horno',()=>game.S.firma?.length===1 && game.R.oven.some(b=>b?.id==='hogaza'));
+  // Quien no toca las flechas ni el ratón: solo la E.
+  await p.setViewportSize({width:1280,height:720});
+  await load('?test&rich&day=2&score');
+  await p.evaluate(()=>{game.S.firma=null;game.tp(4.35,-3.3);game.carry('hogaza','proofed');game.step(.2);});
+  await press('e');await step(2);
+  await check('El botón de cortar está a la vista antes del primer corte',()=>document.querySelector('#hands.firma .corta')?.getBoundingClientRect().width>40);
+  for(let i=0;i<3;i++){await p.keyboard.down('e');await step(.75);await p.keyboard.up('e');await step(.5);}
+  await check('Con la E sola salen tres cortes separados',()=>{const t=game.K.chef.trazos;return t.length===3&&t.every(l=>Math.hypot(l[0][0]-l.at(-1)[0],l[0][1]-l.at(-1)[1])>.4)&&Math.abs(t[0][0][1]-t[1][0][1])>.12;});
+  await press('Enter');await step(14);
+  await check('Y queda guardada igual',()=>game.S.firma?.length===3 && game.R.oven.some(b=>b?.id==='hogaza'));
+  // La primera masa deja un rato: se barre mientras sube.
+  await load('?test');await p.evaluate(()=>{game.S.tut=1;game.carry('barra','dough');game.tp(2.5,-4.2);game.step(.2);});
+  await press('e');await step(.4);await p.waitForTimeout(1200);await step(.4);
+  await check('Mientras sube la primera masa hay harina que barrer y la guía lleva a ella',async()=>{const {guidance}=await import('./src/walk.js');return game.S.tut===2&&game.R.dirt.length===3&&guidance(game.S,game.R)?.label==='Barrer';});
+  await step(13);
+  await check('En cuanto sube, la guía vuelve a la fermentadora',async()=>{const {guidance}=await import('./src/walk.js');return guidance(game.S,game.R)?.label==='Fermentadora';});
 }
 
 export async function trigal({load,p,step,check}) {

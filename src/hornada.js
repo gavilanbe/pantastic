@@ -24,9 +24,14 @@ import { NEIGH, DOMINGOS } from './data.js';
 import { FACIL } from './firma.js';
 import { sfx, note, music, recuerdoSonoro } from './audio.js';
 import { reduced } from './feel.js';
+import { COMPAS, K, mano, palma } from './anima.js';
+import { baila } from './cuerpo.js';
 
 const { sin, cos, min, max, PI, exp, random, abs, floor } = Math;
 const CZ = 5.35, DETRAS = CZ - .92, SITIOS = ['brinco', 'tejo', 'lana', 'pan', 'hogaza', 'pua', 'charca', 'ulular', 'zarza'], XS = (i) => -3.44 + i * .86, X = Object.fromEntries(SITIOS.map((id, i) => [id, XS(i)])), RX = [-3.3, -2.36, -1.42, -.48, .46, 1.40, 2.34, 3.28], TAPA = .765, ROSCA = 2;
+
+/** Cada cual baila a lo suyo, todos al mismo compás. */
+const BAILE = { pan: 'charanga', lana: 'swing', tejo: 'molino', brinco: 'charanga', charca: 'fonda', pua: 'migas', zarza: 'swing', ulular: 'abuela' };
 
 /**
  * o: { pan, S, char(id), otros:[personajes], miga, primera, foto(), fin() }
@@ -99,22 +104,34 @@ export function hornada(o) {
   function* corro(T, tira) {
     const cerca = ['tejo', 'lana', 'pan', 'pua'].map(id => id === 'pan' ? P : G[id]).filter(Boolean); extra = null; P.x = X.pan; P.z = DETRAS; P.root.position.y = walkingHeight(P.x, P.z); const cx = RX[ROSCA], cy = base + TAPA; cerca.forEach((c, i) => { c.x = cx + (i - 1.5) * .62; c.z = DETRAS + .06; c.teleporta = true; }); for (const c of vivos) if (c !== H) { c.action = null; c.yawTo = clamp((cx - c.x) * .22, -.6, .6); c.say('happy', 6); }
     vista(MESA());
-    cerca.forEach((c, i) => { c.manosA = [v3(), v3()]; c.goma = 1.3; c.k0 = i; }); let q = 0; const pas = T.paso; const pon = () => cerca.forEach((c, i) => { for (const m of [0, 1]) { const a = PI * (.62 + .76 * ((i * 2 + m) / 7)) + PI, r = .26 + .10 * tira.v + .012 * sin(t * 21 + i) * tira.v; c.manosA[m].set(cx - cos(a) * r * 1.0, cy + .15, CZ + .16 + sin(a) * r * .8); } }); pon();
-    T.paso = (dt) => { pas(dt); tira.step(dt); pon(); parte.forEach((p, i) => { if (!p.v) { const r = .06 * tira.v * (1 + .3 * sin(i * 3)); p.g.position.set(cx + cos(p.a) * r, TAPA + .02 * tira.v, CZ + .16 + sin(p.a) * r); p.g.rotation.z = .05 * sin(t * 24 + i) * tira.v; } }); };
-    return { cerca, cx, cy, suelta() { for (const c of cerca) { c.manosA = null; c.goma = 0; } T.paso = pas; } };
+    // Se tira con todo: el culo atrás, los talones clavados y la barbilla en el pecho, cada uno a su tirón.
+    cerca.forEach((c, i) => { c.manosA = [v3(), v3()]; c.goma = 1.3; c.k0 = i; c.guion = (p) => { const s = (i - 1.5) / 1.5, g = tira.v, b = sin(t * 7.6 + i * 2.2), y = sin(t * 1.9 + i * 1.7); p.lx -= (.40 + .16 * b) * g; p.lz -= (.22 * s + .06 * b) * g + .02 * y; p.cr += (.05 + .05 * b) * g; p.kx += (.10 + .16 * b) * g; p.kz += (.06 * sin(t * 19 + i * 2) - .22 * s) * g + .03 * y; p.pz -= (.10 + .05 * b) * g; p.o0 += .18 * g; p.o1 += .18 * g; p.puf += .5 * g; p.sq -= .04 * b * g; p.v0 += .3 * g; p.v1 += .3 * g; }; }); let q = 0, miga = 0; const pas = T.paso; const pon = () => cerca.forEach((c, i) => { for (const m of [0, 1]) { const a = PI * (.62 + .76 * ((i * 2 + m) / 7)) + PI, r = .26 + .20 * tira.v + .02 * sin(t * 7.6 + i * 2.2) * tira.v; c.manosA[m].set(cx - cos(a) * r * 1.0, cy + .15 + .09 * tira.v, CZ + .16 + sin(a) * r * .8); } }); pon();
+    T.paso = (dt) => { pas(dt); tira.step(dt); pon(); const v = reduced() ? 0 : tira.v; cosas.rotation.z = .0022 * sin(t * 37) * v; cosas.position.y = base + .004 * abs(sin(t * 31)) * v; if (tira.v > .35 && (miga -= dt * tira.v) < 0) { miga = .11; burst('steam', cx + (random() - .5) * .3, cy + .2, CZ + .12, 1, { tam: .45, spread: .3 }); burst('crumb', cx + (random() - .5) * .4, cy + .14, CZ + .2, 2, { tam: .7 }); } parte.forEach((p, i) => { if (!p.v) { const r = (.15 + .014 * sin(t * 23 + i * 2)) * tira.v * (1 + .3 * sin(i * 3)); p.g.position.set(cx + cos(p.a) * r, TAPA + .09 * tira.v * (1 + .3 * sin(i * 5)), CZ + .16 + sin(p.a) * r); p.g.rotation.z = .05 * sin(t * 24 + i) * tira.v; } }); };
+    return { cerca, cx, cy, suelta(cede) {
+      // Al partirse se van todos para atrás.
+      const t0 = t; cosas.rotation.z = 0; cosas.position.y = base; for (const [i, c] of cerca.entries()) { c.manosA = null; c.goma = 0; c.guion = !cede ? null : (p) => { const u = t - t0 - i * .02, e = u < 0 ? 0 : exp(-u * 4.6), a = K(u, 0, .4, .09, 1, .30, .2, .55, 0); p.lx -= .52 * e * cos(u * 8.5); p.kx -= .34 * e * cos(u * 7); p.y += .12 * a; p.p0 += .5 * a; p.o0 += .7 * a; p.o1 += .7 * a; p.e0 += .5 * a; p.e1 += .5 * a; }; } T.paso = pas;
+    } };
   }
   function* reparte(T, K) {
-    vista(MESA());    const tr = [...vivos].filter(c => c !== H).slice(0, 8); K.suelta(); for (const c of K.cerca) c.yawTo = 0; cam.shake = reduced() ? 0 : .22; sfx('cut'); sfx('split', { v: .8 }); golpe('¡CRAC!', al ? [0, .34] : [.05, .52], { alto: al ? .30 : .36, dura: .75 }); burst('crumb', K.cx, K.cy + .25, CZ + .2, 40, { spread: 1 }); burst('steam', K.cx, K.cy + .3, CZ, 10, { spread: .5 });
-    parte.forEach((p, i) => { const c = tr[i] || P, a = p.g.position.clone(), r0 = p.g.rotation.y; p.v = { d: .42 + i * .03, f: (q, e) => { D.set(c.x + sin(c.yaw) * .28, 1.02 * c.scale + (c.root.position.y - base), c.z + .30); q.g.position.lerpVectors(a, D, e); q.g.position.y += sin(e * PI) * .5; q.g.rotation.y = r0 + e * 3; q.g.scale.setScalar(lerp(1, .55, e)); if (e >= 1) q.g.visible = q.come ? false : true; } }; }); yield .5; for (const c of vivos) if (c !== H) c.act('muerde'); yield .42; for (const p of parte) p.come = true; sfx('cut', { pitch: 1.3 }); for (const c of tr) burst('crumb', c.x, 1.15, c.z + .3, 6, { spread: .5, tam: .8 }); golpe('¡ÑAM!', al ? [0, .30] : [-.42, .40], { alto: al ? .30 : .34, dura: .7 }); onda(0, CZ, 1); note(4, .14); note(7, .12); yield .95; for (const c of vivos) if (c !== H) { c.act('gozo'); c.say('happy', 3); } yield 1.0;
+    vista(MESA());    const tr = [...vivos].filter(c => c !== H).slice(0, 8); K.suelta(true); for (const c of K.cerca) { c.yawTo = 0; c.say('susto', .5); } cam.shake = reduced() ? 0 : .22; sfx('cut'); sfx('split', { v: .8 }); golpe('¡CRAC!', al ? [0, .34] : [.05, .52], { alto: al ? .30 : .36, dura: .75 }); burst('crumb', K.cx, K.cy + .16, CZ + .3, 34, { spread: 1, tam: .8 }); burst('steam', K.cx, K.cy + .02, CZ + .5, 2, { spread: 1.1, tam: .4 });
+    parte.forEach((p, i) => { const c = tr[i] || P, a = p.g.position.clone(), r0 = p.g.rotation.y; p.v = { d: .42 + i * .03, f: (q, e) => { D.set(c.x + sin(c.yaw) * .28, 1.02 * c.scale + (c.root.position.y - base), c.z + .30); q.g.position.lerpVectors(a, D, e); q.g.position.y += sin(e * PI) * .5; q.g.rotation.y = r0 + e * 3; q.g.scale.setScalar(lerp(1, .55, e)); if (e >= 1) q.g.visible = q.come ? false : true; } }; }); yield .5; for (const c of K.cerca) c.guion = null; for (const c of vivos) if (c !== H) c.act('muerde'); yield .42; for (const p of parte) p.come = true; sfx('cut', { pitch: 1.3 }); for (const c of tr) burst('crumb', c.x, 1.15, c.z + .3, 6, { spread: .5, tam: .8 }); golpe('¡ÑAM!', al ? [0, .30] : [-.42, .40], { alto: al ? .30 : .34, dura: .7 }); onda(0, CZ, 1); note(4, .14); note(7, .12); yield .95; for (const c of vivos) if (c !== H) { c.act('gozo'); c.say('happy', 3); } yield 1.0;
   }
-  function* baile(T, s) { alSitio(); vista(PLAZA()); for (const [i, c] of vivos.entries()) if (c !== H) { c.yawTo = 0; c.act('dance'); c.at = i * .4; } let r = 0; const e0 = extra; extra = (dt) => { if ((r -= dt) < 0) { r = .5; for (const c of vivos) if (c !== H && !c.action && !c.quieto) c.act('dance'); burst('crumb', (random() - .5) * 7, 1.5, CZ, 5, { spread: .8, tam: .8 }); } }; lleva(V({ x: 1.0, y: 1.9, z: 12.4, mx: .3, my: 1.5, mz: 4.6, ancho: 4.1, alto: 2.3 }, { x: .4, y: 3.0, z: 14.6, mx: .1, my: 1.8, mz: 4.6, ancho: 3.3, alto: 5.2 }), s); yield* FR.pausa(s); extra = e0; }
+  /** El baile: cada cual a su manera, y a mitad pasa la ola de punta a punta. */
+  function* baile(T, s) {
+    alSitio(); const cerca = (x) => V({ x: x * .92, y: 1.72, z: 9.5, mx: x, my: 1.22, mz: DETRAS, ancho: 1.62, alto: .92 }, { x: x * .96, y: 1.9, z: 10.2, mx: x, my: 1.24, mz: DETRAS, ancho: 1.05, alto: 1.86 }); vista(cerca(-2.7)); let lejos = 0; const quien = new Map([[P, 'pan'], ...Object.entries(G).map(([id, c]) => [c, id])]); let r = 0, bt = 0, bk = 0; const e0 = extra, OLA = s - 1.45;
+    const ola = (p, ch) => { const u = clamp((bt - OLA - (ch.x + 4) * .085) / .52, 0, 1), h = 4 * u * (1 - u); if (!h) return; p.y += .22 * h; p.sq += .08 * h; p.p0 += .5 * h; p.p1 += .3 * h; for (const i of [0, 1]) mano(p, ch, i, 'pecho', (i ? 1 : -1) * .24, ch.med.hombro[1] + .34, .08, sin(PI * u)); };
+    for (const [i, c] of vivos.entries()) { if (c === H) continue; c.yawTo = 0; const id = BAILE[quien.get(c)]; if (reduced()) { c.act('dance'); c.at = i * .4; } else if (id) { c.action = null; c.guion = (p, ch) => { baila(p, ch, id, bk); ola(p, ch); }; } else { c.act('dance'); c.at = i * .4; c.guion = ola; } c.say(i % 2 ? 'canta' : 'risa', s); }
+    // Ella, sentada, lleva el compás con las palmas.
+    if (H.sit) { H.say('risa', s); H.guion = (p, ch) => { const f = COMPAS.f, a = sin(f * .5), u = abs(sin(f * .5 + PI / 4)); p.lz += .08 * a * bk; p.cz += .05 * a * bk; p.kz += .17 * a * bk; p.y += .012 * (1 - u) * bk; for (const i of [0, 1]) { mano(p, ch, i, 'pecho', (i ? 1 : -1) * (.03 + .13 * u), ch.med.hombro[1] + .02, .27, bk); palma(ch, i, i ? -1 : 1, 0, .1, bk); } }; }
+    extra = (dt) => { bt += dt; if (!lejos && bt > OLA - .35) { lejos = 1; lleva(V({ x: .5, y: 1.9, z: 12.2, mx: 0, my: 1.5, mz: 4.6, ancho: 4.25, alto: 2.4 }, { x: .2, y: 3.0, z: 14.6, mx: 0, my: 1.8, mz: 4.6, ancho: 3.6, alto: 5.7 }), .55); } bk += ((bt < s - .25 ? 1 : 0) - bk) * (1 - exp(-dt * 7)); if ((r -= dt) < 0) { r = .5; for (const c of vivos) if (c !== H && !c.action && !c.quieto && (reduced() || !BAILE[quien.get(c)])) c.act('dance'); burst('crumb', (random() - .5) * 7, 1.5, CZ, 5, { spread: .8, tam: .8 }); } }; lleva(cerca(2.7), OLA - .30); yield* FR.pausa(s); extra = e0; for (const c of vivos) c.guion = null;
+  }
 
   // ---------- quien faltaba ----------
   function* llega(T) {
     const Z = o.char('zarza'); planta(Z, 9.6, 7.35, -PI / 2); G.zarza = Z; planta(H, 8.9, 7.75, -PI / 2); music(null); const cr = [...vivos].filter(c => c !== H && c !== Z).sort((a, b) => b.x - a.x);
-    vista(V({ x: 3.6, y: 1.55, z: 13.2, mx: 3.0, my: 1.18, mz: 6.2, ancho: 3.9, alto: 2.2 }, { x: 2.7, y: 1.7, z: 12.0, mx: 2.6, my: 1.62, mz: 6.2, ancho: 2.35, alto: 4.1 })); let p = 0, n = 0; Z.act(null);
-    extra = (dt) => { for (const c of cr) { if (!c.quieto && c.x > H.x - 6.2) { c.quieto = 1; c.action = null; c.say('wow', 2.4); } if (c.quieto) mira(c, H.x, H.z); } if ((p -= dt) < 0 && H.speed) { p = .52; sfx(n++ % 2 ? 'step_stone' : 'step_grass', { v: .7 }); } };
-    H.quieta = false; let fin = 0; const va = (c, x, v) => { const x0 = c.x; let q = 0; c.speed = v; return (dt) => { q = min(1, q + dt * v / abs(x - x0)); c.x = lerp(x0, x, q); c.root.position.y = walkingHeight(c.x, c.z); if (q >= 1) c.speed = 0; return q >= 1; }; }; const a = va(H, 2.5, 1.05), b = va(Z, 3.35, 1.0); yield (dt) => { const x = a(dt), y = b(dt); return x && y; }; for (const c of cr) { c.quieto = 1; c.action = null; mira(c, H.x, H.z); }
+    vista(V({ x: 3.6, y: 1.55, z: 13.2, mx: 3.0, my: 1.18, mz: 6.2, ancho: 3.9, alto: 2.2 }, { x: 2.7, y: 1.7, z: 12.0, mx: 2.6, my: 1.62, mz: 6.2, ancho: 2.35, alto: 4.1 })); Z.act(null); for (const [c, v] of [[H, .75], [Z, .4]]) c.alPisar = (i, x, z, y, k) => { if (k > 0) sfx(z < 6.2 ? 'step_stone' : 'step_grass', { v: v * (.6 + .4 * k), pitch: (c === H ? .92 : 1.08) + .05 * i }); };
+    extra = (dt) => { for (const c of cr) { if (!c.quieto && c.x > H.x - 6.2) { c.quieto = 1; c.action = null; c.say('wow', 2.4); } if (c.quieto) mira(c, H.x, H.z); } };
+    H.quieta = false; let fin = 0; const va = (c, x, v) => { const x0 = c.x; let q = 0; c.speed = v; return (dt) => { q = min(1, q + dt * v / abs(x - x0)); c.x = lerp(x0, x, q); c.root.position.y = walkingHeight(c.x, c.z); if (q >= 1) c.speed = 0; return q >= 1; }; }; const a = va(H, 2.5, 1.05), b = va(Z, 3.35, 1.0); yield (dt) => { const x = a(dt), y = b(dt); return x && y; }; H.alPisar = Z.alPisar = null; for (const c of cr) { c.quieto = 1; c.action = null; mira(c, H.x, H.z); }
     // Huele antes de mirar.
     H.yawTo = -PI * .62; vista(V({ x: 3.4, y: 1.45, z: 11.4, mx: 2.55, my: 1.12, mz: 7.75, ancho: 1.55, alto: .88 }, { x: 3.0, y: 1.6, z: 11.8, mx: 2.5, my: 1.15, mz: 7.75, ancho: .86, alto: 1.5 })); H.yawTo = -.35; yield* FR.pausa(.4); H.act('huele'); H.say('huele', 1.6); yield* FR.pausa(1.3); H.say('happy', 2); yield* FR.di('Qué bien huele aquí.', boca(H, 1.62), { lado: -1, pitch: .92 }); FR.calla();
     const N = G.lana; N.x -= .12; P.x += .34; vista(TRES(N)); N.quieto = 1; N.yaw = N.yawTo = .62; N.act('expect'); yield* FR.di('Hogaza. Soy yo.', boca(N), { lado: 1, pitch: NEIGH.lana.pitch }); FR.calla();
@@ -182,15 +199,15 @@ export function hornada(o) {
     function da(v) { if (bien || mal) { si = false; return; } if (v && !si) { P.say('sopla', 2); sfx('whoosh', { v: .6, pitch: .55 }); } if (!v && si) note(floor(hecho * 5), .08); si = v; }
   }
   function tiron(luego) {
-    const tira = new Spring(0, 120, 11); let K = null, F = null, si = false, n = 0, ya = 0; const T = { paso: null }; FR = { paso() {}, corta() {} }; paso(T); const g = corro(T, tira); let r = g.next(); K = r.value;
+    const tira = new Spring(0, 120, 11); let K = null, F = null, si = false, n = 0, ya = 0; const T = { paso: null }; FR = { paso() {}, corta() {} }; paso(T); const g = corro(T, tira); let r = g.next(); K = r.value; const a0 = [L.ancho, L.alto], cerca = () => { const e = 1 - .16 * max(0, tira.v); L.ancho = a0[0] * e; L.alto = a0[1] * e; };
     ponte({
       nombre: 'rosca', limpio: true, suelto: false, vivo: true, entra: .001, vista: L,
       empieza(f) { F = f; F.mezcla = 1; F.vista.mezcla = 1; asas([{ tx: 'Mantén y tirad', te: 'E', fn() {}, baja: () => da(true), sube: () => da(false) }], 'Mantén para tirar todos de la rosca'); },
       pulsa: () => da(true), suelta: () => da(false), tecla(_, k) { if (k === 'escape') { n = 1; return true; } return false; },
-      paso(_, dt) { n = clamp(n + dt * (si ? .95 : -.8), 0, 1); tira.t = n; if (si && random() < dt * 9) sfx('step_wood', { v: .25, pitch: .7 + n * .8 }); for (const c of K.cerca) c.say(n > .5 ? 'enfado' : 'focused', .2); T.paso(dt); if (n >= 1 && !ya) { ya = 1; sinAsas(); F.deja(true); } },
+      paso(_, dt) { n = clamp(n + dt * (si ? .95 : -.8), 0, 1); tira.t = n; if (si && random() < dt * 9) sfx('step_wood', { v: .25, pitch: .7 + n * .8 }); for (const c of K.cerca) c.say(!si && n > .12 ? 'risa' : n > .5 ? 'enfado' : 'focused', .2); T.paso(dt); if (!reduced()) cerca(); if (n >= 1 && !ya) { ya = 1; sinAsas(); F.deja(true); } },
       acaba() { sinAsas(); luego(K); },
     });
-    function da(v) { if (v && !si) sfx('squish', { v: .5, pitch: .7 }); si = v; }
+    function da(v) { if (v && !si) { sfx('squish', { v: .5, pitch: .7 }); for (const c of K.cerca) c.pop?.(-2); } if (!v && si && n > .25 && !ya) { sfx('squish', { v: .4, pitch: 1.4 }); for (const c of K.cerca) c.say('risa', .8); } si = v; }
   }
   let cerrado = false, alFoto = false, foto = null;
   /** Se enseña la copia y, al irse a dormir, se recoge todo detrás de la harina. */
@@ -205,7 +222,7 @@ export function hornada(o) {
   // ---------- el orden ----------
   monta(); music(null);
   const yo = { vivos };
-  if (o.primera) sigue('hornada', function* (T) { yield* sinHumo(T); yield* fuego(); }, () => sopla(() => sigue('humo', humo, () => tiron((K) => sigue('reparte', function* (T) { yield* reparte(T, K); yield* baile(T, 3.4); yield* llega(T); yield* sienta(T); yield* corte(T); yield* reconoce(T); yield* retrato(T); }, ensena)))));
-  else sigue('hornada', function* (T) { yield* sienta(T, true); garl.tu = garl.tuTo = 1; luz = luzTo = 1.2; M.sueno = false; M.fuera = 1; ponCalor(calorDe(S)); vista(PLAZA()); music('fiesta'); for (const c of vivos) { c.yawTo = 0; c.say('happy', 4); if (c !== H) c.act('clap'); } yield* FR.pausa(1.6); const D0 = DOMINGOS[(S.hornadas || 0) % DOMINGOS.length]; vista(cara(H, .3, -.14)); H.say('talk', 1); yield* FR.di(D0[0], boca(H, 1.45), { lado: 1, pitch: .92 }); FR.calla(); }, () => tiron((K) => sigue('reparte', function* (T) { yield* reparte(T, K); yield* baile(T, 4); yield* retrato(T); }, ensena)));
+  if (o.primera) sigue('hornada', function* (T) { yield* sinHumo(T); yield* fuego(); }, () => sopla(() => sigue('humo', humo, () => tiron((K) => sigue('reparte', function* (T) { yield* reparte(T, K); yield* baile(T, 4.4); yield* llega(T); yield* sienta(T); yield* corte(T); yield* reconoce(T); yield* retrato(T); }, ensena)))));
+  else sigue('hornada', function* (T) { yield* sienta(T, true); garl.tu = garl.tuTo = 1; luz = luzTo = 1.2; M.sueno = false; M.fuera = 1; ponCalor(calorDe(S)); vista(PLAZA()); music('fiesta'); for (const c of vivos) { c.yawTo = 0; c.say('happy', 4); if (c !== H) c.act('clap'); } yield* FR.pausa(1.6); const D0 = DOMINGOS[(S.hornadas || 0) % DOMINGOS.length]; vista(cara(H, .3, -.14)); H.say('talk', 1); yield* FR.di(D0[0], boca(H, 1.45), { lado: 1, pitch: .92 }); FR.calla(); }, () => tiron((K) => sigue('reparte', function* (T) { yield* reparte(T, K); yield* baile(T, 4.6); yield* retrato(T); }, ensena)));
   return yo;
 }

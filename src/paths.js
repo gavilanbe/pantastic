@@ -1,10 +1,55 @@
+// Lo que hay en medio en el pueblo, con los puestos y las obras que estén puestos hoy.
+let ahora={walls:[],trees:[],sello:''};
+// Pan salta por encima de lo que estorba poco; la gente lo rodea: las jardineras de la fachada, por ejemplo.
+const POCO={jardin:w=>(w.macetas||[]).map(m=>[m.position.x-.56,3.06,m.position.x+.56,3.44])};
+let deGente={sello:'',de:null};
+function tapiasGente(world){
+  const t=tapias(world),on=Object.keys(POCO).filter(k=>world.up[k]?.visible),sello=on.join();
+  if(deGente.de!==t||deGente.sello!==sello)deGente={de:t,sello,walls:t.walls.concat(on.flatMap(k=>POCO[k](world))),trees:t.trees};
+  return deGente;
+}
+function tapias(world){
+  const on=Object.keys(world.cond).filter(k=>world.up[k].visible), luces=world.up.farolillos.visible;
+  const sello=on.join()+luces+world.obstacles.length+'/'+world.circles.length;
+  if(sello!==ahora.sello||ahora.mundo!==world)ahora={mundo:world,sello,
+    walls:world.obstacles.concat(on.map(k=>world.cond[k])),trees:world.circles.concat(luces?world.condCircles.farolillos:[])};
+  return ahora;
+}
+/** ¿Se puede ir en línea recta entre dos puntos sin rozar nada? `r` es lo que ocupa quien pasa. */
+export function cabe(world,x0,z0,x1,z1,r=.30,otros){
+  const {walls,trees}=tapiasGente(world),dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz;
+  const choca=(x,z,q)=>{const t=l2?Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/l2)):0,a=x0+dx*t-x,b=z0+dz*t-z;return a*a+b*b<q*q;};
+  for(const [a,b,c,d] of walls){
+    let t0=0,t1=1;
+    for(const [p,v,lo,hi] of [[x0,dx,a-r,c+r],[z0,dz,b-r,d+r]]){
+      if(Math.abs(v)<1e-6){if(p<=lo||p>=hi)t0=2;continue;}
+      const u=(lo-p)/v,w=(hi-p)/v;t0=Math.max(t0,Math.min(u,w));t1=Math.min(t1,Math.max(u,w));
+    }
+    if(t0<t1)return false;
+  }
+  for(const [x,z,q] of trees)if(choca(x,z,q+r))return false;
+  if(otros)for(const [x,z,q] of otros)if(choca(x,z,q+r))return false;
+  return true;
+}
+/** Saca un punto de dentro de lo que haya en medio. Es el collide() del pueblo, sin límites y sin gastar memoria. */
+export function aparta(world,x,z,r){
+  const {walls,trees}=tapiasGente(world);
+  for(const o of walls){
+    const cx=Math.max(o[0],Math.min(x,o[2])),cz=Math.max(o[1],Math.min(z,o[3])),dx=x-cx,dz=z-cz,d=Math.hypot(dx,dz);
+    if(d>=r)continue;
+    if(d>.0001){x=cx+dx/d*r;z=cz+dz/d*r;continue;}
+    const l=x-o[0],q=o[2]-x,t=z-o[1],b=o[3]-z,m=Math.min(l,q,t,b);
+    if(m===l)x=o[0]-r;else if(m===q)x=o[2]+r;else if(m===t)z=o[1]-r;else z=o[3]+r;
+  }
+  for(const c of trees){const dx=x-c[0],dz=z-c[1],d=Math.hypot(dx,dz),m=r+c[2];if(d<m&&d>.0001){x=c[0]+dx/d*m;z=c[1]+dz/d*m;}}
+  return [x,z];
+}
 // Pasos de 25 cm. El mapa de colisiones se reconstruye al pedir una ruta,
 // así que los puestos temporales y las obras nuevas bloquean desde el primer día.
-export function route(world, zone, from, to) {
+// `otros` son estorbos de paso, [x, z, radio]: la gente que está parada en medio.
+export function route(world, zone, from, to, otros, gente) {
   const [left,right,north,bottom] = zone?.b || [-23.6,23.6,-5.6,13.8];
-  const walls = zone ? zone.obst : world.obstacles.concat(
-    Object.keys(world.cond).filter(k=>world.up[k].visible).map(k=>world.cond[k]));
-  const trees = zone ? [] : world.circles.concat(world.up.farolillos.visible ? world.condCircles.farolillos : []);
+  const {walls,trees} = zone ? {walls:zone.obst,trees:[]} : gente ? tapiasGente(world) : tapias(world);
   const step = .25, pad = .34;
   // El pasillo entre bancales solo admite el centro de una fila.
   const top=zone&&zone===world.zones?.huerta?Math.ceil(north/step)*step:north;
@@ -23,6 +68,7 @@ export function route(world, zone, from, to) {
   }
   for(const [x,z,x1,z1] of walls) block(x,z,x1,z1,pad);
   for(const [x,z,r] of trees) block(x,z,x,z,r+pad);
+  if(otros)for(const [x,z,r] of otros) block(x,z,x,z,r+pad);
   const nearest = ({x,z}) => {
     let best=-1, d=Infinity;
     for(let n=0;n<blocked.length;n++) if(!blocked[n]) {

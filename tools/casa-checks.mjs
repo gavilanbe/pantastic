@@ -151,7 +151,7 @@ export async function catalogoChecks({p,load,press,step,check}){
 /** El cartel de la puerta: girarlo, abrir antes de hora, dejarlo en pausa y cerrar el día. */
 export async function cartelChecks({p,load,press,step,check}){
   const est=()=>p.evaluate(()=>game.faena.a?.estado?.()||null),baja=k=>p.keyboard.down(k),hasta=async(m,s=6)=>{for(let i=0;i<s*10;i++){if((await est())?.modo===m)return true;await step(.1);}return false;},cara=async(k,s=5)=>{for(let i=0;i<s*10;i++){if((await est())?.cara===k)return true;await step(.1);}return false;};
-  const alCartel=async()=>{await p.evaluate(()=>{game.tp(-2.3,2.7);game.step(.2);});await press('e');assert.ok(await hasta('mano'),'Llega la mano');};
+  const alCartel=async()=>{await p.evaluate(()=>{game.tp(-2.3,2.7);game.step(.2);});for(let i=0;i<8&&await p.evaluate(()=>game.ui.dialogOpen);i++)await press('e');await press('e');assert.ok(await hasta('mano'),'Llega la mano');};
   await load('?test&rich&up&day=6');await p.evaluate(()=>{game.time(7.1);game.R.spawns=[];game.step(.5);});
   await check('Antes de las ocho dice Cerrado',()=>game.W.cartel.cara===2&&!game.R.open);
   await alCartel();assert.ok(await cara(2),'Cerrado de cara');await check('Cuelgan los encargos de hoy',()=>game.faena.a.estado().papeles===Math.min(3,game.R.orders.filter(o=>!o.done).length));

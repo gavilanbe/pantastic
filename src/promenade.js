@@ -1,7 +1,8 @@
 // Lugares de paso y luces de la tarde en Migas.
-import {THREE as T,mat,basic,G,mesh,scene,group,canvasTex,rnd,light} from './gfx.js';
+import {THREE as T,mat,G,mesh,scene,group,rnd} from './gfx.js';
 import {block,place,pot,rod,ball,rim,lantern,cream,red,honey,sea,dark,oak,cedar} from './still.js';
 import {Carving} from './grove.js';
+import {montaNoche,pasoNoche} from './noche.js';
 const {cos,sin,PI}=Math,tau=PI*2;
 
 export function parkSeat(parent){
@@ -112,59 +113,13 @@ function spring(W){
   beads.frustumCulled=false;beads.visible=false;g.add(beads);
   W.spouts={path,beads,mt:new T.Matrix4()};
 }
-function evening(W){
-  const fire=canvasTex(96,96,g=>{
-    const f=g.createRadialGradient(48,48,0,48,48,48);
-    for(const [k,c] of [[0,'#ffffe4'],[.11,'#fffed6'],[.19,'#ffec80cc'],[.42,'#ffd54655'],[1,'#ffbd2900']])f.addColorStop(k,c);
-    g.fillStyle=f;g.fillRect(0,0,96,96);
-  });
-  const lamp=canvasTex(96,96,g=>{
-    const f=g.createRadialGradient(48,48,0,48,48,48);
-    f.addColorStop(0,'#ffe2a8ad');f.addColorStop(.21,'#ffd275a3');f.addColorStop(1,'#ff912500');
-    g.fillStyle=f;g.fillRect(0,0,96,96);
-  });
-  const batch=(map,size)=>{
-    const m=basic('#fff',{transparent:true,map});m.depthWrite=false;m.blending=T.AdditiveBlending;
-    const part=new T.InstancedMesh(G.plane(1,1,1,4),m,size);
-    part.frustumCulled=false;part.renderOrder=3;scene.add(part);return part;
-  };
-  const pools=batch(lamp,28),lights=batch(fire,54),mt=new T.Matrix4(),r=rnd(956);
-  let i=0;
-  for(const [x,y,z,s] of [...W.lucesCalle.map(([x,z])=>[x,2.42,z,1]),[12.79,1,6.97,.65],[1.225,1.02,12.76,.66],[2.775,1.02,12.76,.66],[8,1.9,7,.71],[-10.2,1.55,7,.67],[-4.68,1.82,8.4,.75],[.19,1.8,8.9,.81],[13.07,1.68,-3,.72],[3.29,1.3,12.47,.65]]){
-    pools.setMatrixAt(i++,mt.makeRotationX(-PI*.5).scale(new T.Vector3(4.32*s,4.32*s,1)).setPosition(x,y===1?.146:.083,z+.22));
-    pools.setMatrixAt(i++,mt.makeRotationX(-.67).scale(new T.Vector3(1.63*s,1.63*s,1)).setPosition(x,y,z+.08));
-  }
-  const seeds=[];
-  for(const [x,z,radius,count] of [[12,8.6,2.88,17],[-12.6,8.89,3.47,11],[4.12,9.3,2.74,9],[-14.7,-2.61,3.17,8],[13,-4.32,2.87,9]]){
-    for(let k=0;k<count;k++){
-      const a=tau*r(),b=radius*(.54+r()*.57);
-      seeds.push([x+b*cos(a),z+b*sin(a),.28+r()*.93,tau*r(),.65+r()*.72]);
-    }
-  }
-  W.twilight={pools,lights,mt,seeds};
-}
-
 export function promenade(W){
-  riverWalk();haystack();spring(W);evening(W);
+  riverWalk();haystack();spring(W);montaNoche(W);
   for(const args of [[-12.14,-.452,3.41,0,5,1],[-16.11,-.448,2.8,0,9,3],[-13.73,7.061,2.35,1.52,8,2],[-8.48,10.15,2.275,.45,9,1],[-15.17,9.49,2.67,1.433,6,1],[-18.81,5.97,2.57,.15,9,3],[6.68,8.869,1.19,.47,7,2],[5.16,6.67,1.617,.05,12,1],[3.36,12.81,2.45,.02,3,1],[.19,12.88,1.714,.146,52,2],[15.673,7.61,2.394,1.56,36,2],[17.78,1.946,2.69,.176,93,1],[-6.371,10.735,2.16,-.1,43,1],[14.39,-2.31,1.968,.16,14,2],[7.976,1.219,1.18,1.61,3,3]])verge(...args);
 }
 
 export function updatePromenade(W,t,o){
-  const {pools,lights,mt,seeds}=W.twilight;
-  const night=T.MathUtils.smoothstep(light.night,.03,.64);
-  pools.visible=!o.zone&&night>.001;
-  lights.visible=pools.visible&&!o.rain;
-  if(pools.visible)pools.material.opacity=night*.602;
-  if(lights.visible){
-    lights.material.opacity=night;
-    const k=o.gentle?0:t;
-    for(let i=0;i<seeds.length;i++){
-      const [x,z,y,p,f]=seeds[i],w=.232+.29*(.5+.5*sin(p+f*k*2.16))**3;
-      mt.makeScale(w,w,1).setPosition(x+.334*sin(k*f+p),y+.219*cos(k*f*1.65+p),z+.271*sin(k+p));
-      lights.setMatrixAt(i,mt);
-    }
-    lights.instanceMatrix.needsUpdate=true;
-  }
+  pasoNoche(W,t,o);
   W.spouts.beads.visible=W.fountainWet.visible&&!o.zone&&!o.gentle;
   if(W.spouts.beads.visible){
     const {path,beads,mt}=W.spouts;
