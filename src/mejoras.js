@@ -7,6 +7,7 @@
 //                                    mostrador  la alfombra da otra vuelta; y una losa por hueco
 //                                    fama       un cartel más en el pilar de la puerta
 //                                    lena       el cesto crece (brazada.js)
+//                                    despensa   una tabla más en la pared (baldas.js)
 //   setOficio(id, si, estreno)       lenador    su gorra y su hacha, en la percha
 //                                    chispa     su bici, aparcada en la calle (pedales.js)
 //                                    brasa      su montón de leña al pie del horno: tres troncos de los que haya
@@ -24,10 +25,12 @@ import { bandejaGrande, esmalte } from './bandeja.js';
 import { rebota } from './manos.js';
 import { CESTO, tronco } from './brazada.js';
 import { hazBici, BICI } from './pedales.js';
+import { hazBaldas, ponBaldas, BALDA } from './baldas.js';
+import { hazHitos } from './hitos.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
 
-const { sin, cos, PI, min, max, floor, hypot, atan2, abs } = Math, TAU = PI * 2, MAX = { horno: 10, bandejas: 8, ferment: 10, mostrador: 10, fama: 12, lena: 8 };
+const { sin, cos, PI, min, max, floor, hypot, atan2, abs } = Math, TAU = PI * 2, MAX = { horno: 10, bandejas: 8, ferment: 10, mostrador: 10, fama: 12, lena: 8, despensa: 3 };
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), K = new THREE.Vector3(), COL = new THREE.Color();
 let W = null, T = null, dueño = null; const cola = [];
 const lista = (geo, m, n, parent, extra) => { const o = new THREE.InstancedMesh(geo, m, n); o.count = 0; o.frustumCulled = false; Object.assign(o, extra); parent.add(o); return o; };
@@ -59,7 +62,7 @@ const carteles = () => canvasTex(512, 640, g => {
 const AZ = (i) => [4.235 + .1715 * i, 1.150, -3.643], LATA = (i) => [2.76 + sin(i * 2.7) * .014, 2.214 + i * .044, -5.30 + sin(i * 1.9) * .014], LUZ = (i) => [2.482 + i * .1151, .207, -4.955];
 const LOSA = (z) => [-3.02, .1125, z];
 export function hazTaller(W_, B, Tr) {
-  W = W_; T = W.taller = { nivel: {}, oficio: {}, vivo: [], sitio, pon: puesto };
+  hazBaldas(W_, B); hazHitos(W_, B); W = W_; T = W.taller = { nivel: {}, oficio: {}, vivo: [], sitio, pon: puesto };
   T.azulejos = lista(geometria('azulejo').clone().scale(.160, .160, .160), materia('fresco'), MAX.horno, W.horno.g, { castShadow: false, receiveShadow: true }); T.azulejos.position.set(-5.1, -.1, 5.1);
   T.latas = lista(bandejaGrande(), esmalte(), MAX.bandejas, Tr, { castShadow: false, receiveShadow: true });
   T.pilotos = lista(G.sph(.021, 9, 7), basic('#ffffff', { toneMapped: false }), MAX.ferment, Tr, { castShadow: false }); T.pilotos.count = MAX.ferment; for (let i = 0; i < MAX.ferment; i++) { pon(T.pilotos, i, ...LUZ(i), [1, 1, .62]); T.pilotos.setColorAt(i, COL.set('#4a2413')); }
@@ -105,6 +108,7 @@ export function setTrack(id, nivel, estreno = false) {
   else if (id === 'ferment') { for (let i = 0; i < MAX.ferment; i++) T.pilotos.setColorAt(i, COL.set(i < n && !(estreno && i >= antes) ? '#ffb245' : '#4a2413')); T.pilotos.instanceColor.needsUpdate = true; if (estreno) for (let i = antes; i < n; i++) sale('ferment', i, .12 * (i - antes)); }
   else if (id === 'mostrador') { if (estreno) sale('mostrador', n, 0, antes); else { vuelta = n; alfombra(n); } }
   else if (id === 'fama') { T.carteles.geometry.setDrawRange(0, n * T.hoja); if (estreno) { sfx('hoja'); sfx('pegatina', { v: .7 }); } }
+  else if (id === 'despensa') ponBaldas(n, estreno);
   else if (id === 'lena' && estreno && W.cesto) { rebota(W.cesto, 4); sfx('tronco'); burst('dust', CESTO[0], CESTO[1] + .3, CESTO[2], 4, { tam: .7 }); }
 }
 /** Una losa por cliente a la que se puede atender a la vez. */
@@ -124,11 +128,12 @@ function sitio(id, i = 0) {
   if (id === 'mostrador') return { p: W.ovillo.position.toArray(), r: [0, W.ovillo.rotation.y, 0], k: OV * 2 };
   if (id === 'fama') return { p: h(min(i, MAX.fama - 1)), r: [0, 0, 0], k: .215 };
   if (id === 'lena') return { p: [...CESTO], r: [0, 0, 0], k: .42 };
+  if (id === 'despensa') return BALDA(min(i, MAX.despensa - 1));
   return null;
 }
 /** Lo ha puesto alguien con sus manos: se queda como está y sale de la cola de estrenos. */
 function puesto(id, n) { for (let i = cola.length - 1; i >= 0; i--) if (cola[i].id === id) cola.splice(i, 1); T.vivo = T.vivo.filter(v => v.que !== id); setTrack(id, n); }
-const DONDE = { horno: [5.1, -3.6, 1.1], bandejas: [3, -5.2, 2.3], ferment: [3, -4.9, .3], mostrador: [-4.3, -2.8, .2], losa: [-3, -1.2, .2], lena: [4.06, -4, 1.4], lenador: [6.4, -2.7, 1.9] };
+const DONDE = { horno: [5.1, -3.6, 1.1], bandejas: [3, -5.2, 2.3], ferment: [3, -4.9, .3], mostrador: [-4.3, -2.8, .2], losa: [-3, -1.2, .2], lena: [4.06, -4, 1.4], despensa: [6.2, -1.7, 1.6], lenador: [6.4, -2.7, 1.9] };
 function sale(que, i, espera, de) { T.vivo.push({ que, i, de, t: -espera, s: new Spring(0, 260, 13), y: 0 }); }
 
 export function visteTaller(S, ids, oficios) {

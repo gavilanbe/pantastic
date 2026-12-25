@@ -114,7 +114,8 @@ export function conjunto(lista, rol, o = {}) {
 const PUERTAS = { lana: [-.62, 1.86, 2.0], brinco: [0, 1.62, 1.75], pua: [0, 1.30, 1.95], zarza: [-.72, 1.42, 1.9], ulular: [0, 1.74, 1.85], propia: [-.6, 1.62, 1.9], molde: [0, 1.36, 1.6], molde2: [0, 1.36, 1.6], barras: [.1, .84, 2], bollo: [-.5, 1.52, 1.8], fonda: [0, 1.62, 2.4] };
 export function casa(W, id, x, z, rot = 0, o = {}) {
   const s = o.s || 1, [px, pz, r] = PUERTAS[id], c = Math.cos(rot), n = Math.sin(rot);
-  const m = pieza(id, { p: [x, 0, z], r: rot, s });
+  // Cada casa lleva su material: su luz va por su cuenta (casas.js), y el agrupado del arranque la deja suelta, que si no se queda sin puerta.
+  const L = W.caserio || Object.defineProperty(W, 'caserio', { value: [], enumerable: false }).caserio, nb = o.owner || id + L.length, m = pieza(id, { p: [x, 0, z], r: rot, s, rol: 'fachada ' + nb }); L.push({ id: o.owner || id, nb, m, x, z });
   const en = (lx, lz) => [x + (lx * c + lz * n) * s, z + (-lx * n + lz * c) * s];
   // La malla va escondida: así la casa sigue contando como decorado fijo.
   if (o.owner) W.homes[o.owner] = Object.defineProperty({ out: en(px, pz + 1.0), door: en(px, pz + .1), yaw: rot }, 'casa', { value: m, enumerable: false });

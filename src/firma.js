@@ -26,7 +26,7 @@ export const FACIL = [[[-.62, -.28], [-.2, -.42], [.3, -.42], [.66, -.26]], [[-.
 export function firmar(o) {
   const P = o.pan, k = { fase: 'telon', stage: 'firma', montado: false, trazos: [] }, H = [new THREE.Vector3(), new THREE.Vector3()], _v = new THREE.Vector3(), rayo = new THREE.Ray();
   let t = 0, tf = 0, actual = null, modo = '', g = null, p = null, hoja = null, desmonta = null, bots = [], quieta = 0, cayo = false, chasca = 0, rapido = 0, sello = null;
-  let sola = true, va = null; const q = { x: .55, z: .1, X: .55, Z: .1 }, baja = new Spring(0, 340, 26), ab = new Spring(-.6, 130, 9), sq = new Spring(1, 210, 9), cab = new Spring(0, 60, 12), teclas = new Set(), chispa = { x: 0, z: 0 };
+  let sola = true, va = null; const q = { x: -.55, z: .1, X: -.55, Z: .1 }, baja = new Spring(0, 340, 26), ab = new Spring(-.6, 130, 9), sq = new Spring(1, 210, 9), cab = new Spring(0, 60, 12), teclas = new Set(), chispa = { x: 0, z: 0 };
   const es = () => ancho / alto < .8;
   const L = { x: MX + .30, y: 3.52, z: -7.62, mx: MX, my: 1.42, mz: -4.80, ancho: 1.10, alto: .74, curva: .0092, luz: [5, 5, -7], luzK: .34 };
 
@@ -64,7 +64,7 @@ export function firmar(o) {
     if (!actual) return; const [x, z] = mete(q.x, q.z), a = actual.at(-1), d = hypot(x - a[0], z - a[1]); if (d < .022) return; actual.push([x, z]); if (actual.length > 160) actual.splice(1, 1); pintaCorte([...k.trazos, actual]); chasca += d; if (chasca > .20) { chasca = 0; const v = lugar(x, z, .02); burst('flour', v.x, v.y, v.z, 2, { tam: .22 }); sfx('trazo', { g: .20, rate: 1.7 + random() * .3 }); }
   }
   function acaba() {
-    if (!actual) return; sigue(); const l = limpia(actual), s0 = va?.s; va = null; actual = null; baja.t = 0; if (sola && l) { const n = k.trazos.length; q.X = (s0 || 1) * .56; q.Z = [.42, .72, -.22][n] ?? 0; } if (l) { k.trazos.push(l); ab.kick(2.4); sq.kick(2.2); sfx('cut', { g: .35, rate: 1.5 }); note(2 + k.trazos.length * 2, .10); const v = lugar(q.x, q.z, .03); burst('flour', v.x, v.y, v.z, 7, { tam: .34 }); P.pop?.(1.6); RIN?.M.pop(2); quieta = 0; } pintaCorte(k.trazos);
+    if (!actual) return; sigue(); const l = limpia(actual), s0 = va?.s; va = null; actual = null; baja.t = 0; if (sola && l) { const n = k.trazos.length; q.X = n > 1 ? -.56 : (s0 || 1) * .56; q.Z = [.42, .72, -.22][n] ?? 0; } if (l) { k.trazos.push(l); ab.kick(2.4); sq.kick(2.2); sfx('cut', { g: .35, rate: 1.5 }); note(2 + k.trazos.length * 2, .10); const v = lugar(q.x, q.z, .03); burst('flour', v.x, v.y, v.z, 7, { tam: .34 }); P.pop?.(1.6); RIN?.M.pop(2); quieta = 0; } pintaCorte(k.trazos);
   }
   function alisa() { if (k.fase !== 'dibuja' || !k.trazos.length) return; k.trazos = []; actual = null; baja.t = 0; pintaCorte([]); sq.v = .72; sq.kick(-2); sfx('forma'); sfx('base', { g: .5 }); burst('flour', MX, MY + .3, MZ, 16, { tam: .4 }); P.pop?.(-1); }
 
@@ -106,8 +106,8 @@ export function firmar(o) {
       if (sola && va && actual) { va.u += dt * 1.25; const n = mete(va.x + va.s * va.u, va.z + va.c * sin(min(1, va.u / 1.15) * PI)); q.X = n[0]; q.Z = n[1]; if (va.u > 1.35) { va = null; acaba(); } }
       const s = min(1, dt * (modo === 'mano' ? 38 : 20)); q.x += (q.X - q.x) * s; q.z += (q.Z - q.z) * s; sigue(); quieta += dt;
       if (!k.trazos.length && !actual && quieta > 2.6 && modo !== 'mano') { const a = t * .9; q.X = .5 * sin(a); q.Z = .16 * sin(a * 2.1); }
-      const v = lugar(q.x, q.z, lerp(.10 + .018 * sin(t * 2.4), -.026, clamp(baja.v, -.1, 1.1))); hoja.position.copy(v); const vx = q.X - q.x, vz = q.Z - q.z; hoja.quaternion.setFromUnitVectors(_y.set(0, 1, 0), _d.set(-.36 + vx * .6, -.80, -.42 - vz * .5).normalize());
-      // La punta manda; la mano va detrás del mango.
+      const v = lugar(q.x, q.z, lerp(.10 + .018 * sin(t * 2.4), -.026, clamp(baja.v, -.1, 1.1))); hoja.position.copy(v); const vx = q.X - q.x, vz = q.Z - q.z; hoja.quaternion.setFromUnitVectors(_y.set(0, 1, 0), _d.set(-.36 - .62 * clamp(q.x + .15, 0, .8) + vx * .6, -.80, -.42 - vz * .5).normalize());
+      // La punta manda; la mano va detrás del mango, que se tumba hacia su lado cuanto más cruza: así no se tapa la cara.
       const m = _d.clone().multiplyScalar(-.20); hoja.position.addScaledVector(_d, -.13); H[0].copy(hoja.position).add(m); H[1].set(MX - .47, MY + .10 + .01 * sin(t * 3), MZ + .20);
       P.mirada = [clamp(-q.x * .3, -.3, .3), .10, 0, -.5]; const f = sq.v; g.scale.set(T * (2 - f) ** .6, T * f, T * (2 - f) ** .6); p.abre = clamp(ab.v, -.6, .9);
       const n = es(); L.mx = lerp(L.mx, MX - q.x * .05, min(1, dt * 3)); L.ancho = n ? .56 : 1.12 - .06 * baja.v; L.alto = n ? .96 : .75 - .04 * baja.v; L.my = n ? 1.20 : 1.42; if (RIN) { const s = toScreen(v.x, v.y, v.z); RIN.fija = [s.x, s.y]; }

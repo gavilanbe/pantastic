@@ -41,7 +41,7 @@ export function dirige(o) {
   const P = G.pan, E = o.espino, M = P.morral, al = alta(), vis = (d, f, y, dist, alz, ancho, alto) => { const x = DCHA[0] * d + FONDO[0] * f, z = DCHA[1] * d + FONDO[1] * f; return { x: x - FONDO[0] * dist, y: y + alz, z: z - FONDO[1] * dist, mx: x, my: y, mz: z, ancho, alto }; };
   const V0 = al ? vis(16.56, .7, 1.02, 7.4, 3.0, 2.08, 3.3) : vis(16.02, .7, .98, 7.4, 2.45, 2.36, 1.33), V1 = al ? vis(16.56, .7, 1.0, 7.1, 2.8, 1.98, 3.12) : vis(16.04, .7, .95, 7.0, 2.3, 2.24, 1.26);
   const D = [0, 1, 2].map(i => ({ x: (al ? .95 : .80) + (i - 1) * (al ? .66 : .77), z: (al ? .42 : .32) + (i - 1) * (al ? .46 : .54), hop: new Spring(0, 260, 10), est: new Spring(0, 250, 13), cab: new Spring(0, 80, 14), hun: new Spring(0, 130, 11), rol: new Spring(0, 170, 7), dip: new Spring(0, 200, 15), voz: 0, onda: 0, ala: 0, mira: 0, pena: 0, come: 0, ahogo: 0 }));
-  const bat = { x: new Spring(0, 170, 16), y: new Spring(.4, 250, 15), i: 1, w: 0 }, c = { gi: new Spring(0, 120, 14), ag: new Spring(0, 230, 12), al: new Spring(0, 110, 13) }, lib = { p: v3(.46, .84, .24), t: v3(.46, .84, .24), b: v3(.46, .84, .24), v: v3() }, tap = new Spring(0, 320, 13), colin = pieza('colin', { sombra: true, s: 1.4 }), rastro = estela({ n: 12, color: '#fff3cf', fuerza: .34 });
+  const bat = { x: new Spring(0, 170, 16), y: new Spring(.4, 250, 15), i: 1, w: 0 }, c = { gi: new Spring(0, 120, 14), ag: new Spring(0, 230, 12), al: new Spring(0, 110, 13) }, lib = { p: v3(.46, .84, .24), t: v3(.46, .84, .24), b: v3(.46, .84, .24), v: v3() }, tap = new Spring(0, 320, 13), aguarda = { v: 0, n: 0 }, colin = pieza('colin', { sombra: true, s: 1.4 }), rastro = estela({ n: 12, color: '#fff3cf', fuerza: .34 });
   let F, fase = 'llega', t = 0, k = 0, limpio = true, ritmoBien = true, a = 0, prisa = 1, it = null, cobrado = false, pulso = 0, dado = false, ult = 0, ahora = 0, orejas = 0, orejasT = 0, boca = 0, salto = 0, espera = 0, Dv = V0, mira = null, pan = null, enMano = null, deE = null, manosE = null, fuera = false, aguanta = 0, volada = false;
   const cu = ocupa({ guion: cuerpo }), H = cu.H, q = v3(), q2 = v3(), bd = v3(-.25, .85, .45).normalize(), bt = v3(), b0 = v3(), pide = [null, null], di = (f) => { fase = f; t = 0; }, lleva = (i, x, y, z) => { pide[i] = v3(x, y, z); }; colin.visible = false;
   /** De las medidas de Pan (izquierda, arriba, delante) al mundo. */
@@ -136,14 +136,20 @@ export function dirige(o) {
   // ---------- los cuerpos ----------
   function cuerpo(p) {
     const g = c.gi.v, a = c.ag.v, u = c.al.v, baja = max(0, a), sube = max(0, -a); p.cr += baja * .34; p.y += sube * .10 + .06 * max(0, u); p.sq += sube * .16 - baja * .08; p.lx += .05 + .30 * baja - .16 * u - .10 * sube; p.kx += .16 * baja - .16 * u; p.cy += g * .5; p.ry += g * .24; p.px += g * .10; p.lz -= g * .16; p.hz -= g * .10; p.kz += .06 * sin(F.t * 2.2) - g * .08; if (fase === 'calderon') p.lz += .022 * sin(F.t * 40) * min(1, t);
+    // Mientras los patos esperan la entrada, el compás le baila en la cadera.
+    if (aguarda.v > .01) { const w = aguarda.v, s = sin(PI * aguarda.n), b = golpea(); p.px += .040 * s * w; p.hz += .10 * s * w; p.cz -= .11 * s * w; p.kz += .08 * s * w; p.sq -= .035 * b * w; p.cr += .022 * b * w; p.kx += .05 * b * w; p['v' + (s > 0 ? 0 : 1)] -= .34 * (1 - b) * abs(s) * w; }
     // Los talones: sube con el aire y pisa con el golpe, cada vez con el pie del lado al que va.
     const pie = g < -.4 ? 0 : 1; p['q' + pie] += .55 * sube; p['p' + pie] += .28 * sube; P.meta[0].puno = .92; P.meta[1].puno = fase === 'corte' || pan ? .7 : -.12; if (salto > 0) for (const i of [0, 1]) { p['p' + i] += .9 * salto; p['q' + i] += 1.2 * salto; }
   }
   if (E) E.guion = (p) => { const f = max(0, tap.v); p.p1 += .34 * f; p.q1 -= .55 * f; p.kx += .16 * f; p.lz += .04 * sin(F.t * 2) + .03 * f; p.sq += .03 * f; if (orejas > .02) { for (const i of [0, 1]) mano(p, E, i, 'cabeza', ...carita(E, i ? .98 : -.98, .16, .22), orejas); p.kx += .14 * orejas; p.lx += .10 * orejas; p.lz += .05 * orejas; } };
+  /** El golpe de cada compás, que cae de pronto y sube despacio. */
+  const golpea = () => { const u = aguarda.n % 1; return u < .16 ? sin(PI / 2 * u / .16) : exp(-(u - .16) * 4.2); };
   /** Las manos: una lleva la batuta; la otra acompaña, abierta. */
   function manos(dt) {
     const n = Math.ceil(dt / .012), h = dt / n; for (let i = 0; i < n; i++) { lib.v.addScaledVector(q.copy(lib.t).sub(lib.p), 260 * h).multiplyScalar(exp(-20 * h)); lib.p.addScaledVector(lib.v, h); } lib.t.lerp(lib.b, 1 - exp(-dt * 6)); bat.w *= exp(-dt * 1.6);
     const y = clamp(bat.y.v, -.45, 1.3), x = clamp(bat.x.v, -1.2, 1.2), orden = fase === 'orden', d = v3(); q2.set(...[0, 1, 2].map(j => lerp(entre(PO, x, j), PA[j], y))); d.set(...[0, 1, 2].map(j => lerp(entre(DI, x, j), DA[j], y))); q.copy(lib.p); q.y += .03 * sin(F.t * 2.6); q.x -= c.gi.v * .08;
+    // Con los brazos en cruz no se espera: la batuta marca a media altura y la otra mano cuenta abajo.
+    if (aguarda.v > .01) { const w = aguarda.v, b = golpea(), s = sin(PI * aguarda.n); q2.lerp(bt.set(-.40 + .05 * s, .80 - .12 * b, .47), w); d.lerp(bt.set(-.30 - .25 * s, .85 - 1.05 * b, .40), w); q.lerp(bt.set(.29 + .04 * s, .56 + .05 * b, .33), w * .94); }
     if (orden) { q2.set(-.26, .64 + y * .18, .48); d.set(.82, .16 + y * .8, .12); } if (pide[0]) { q2.copy(pide[0]); d.set(-.25, .92, boca ? .3 : .1); } if (boca === .5) d.set(1, .1, .25); if (pide[1]) q.copy(pide[1]);
     const e = 1 - exp(-dt * (pide[0] || pide[1] ? 26 : 34)); H[0].lerp(L(q2.x, q2.y, q2.z, bt), e); H[1].lerp(L(q.x, q.y, q.z, bt), e); if (volada) return;
     if (boca === 1) { P.root.updateMatrixWorld(); const f = carita(P, 0, -.40, 1.03), rr = P.med.reposo.cabeza; colin.position.set(f[0] - rr[0] - .02, f[1] - rr[1], f[2] - rr[2]).applyMatrix4(P.H.cabeza.matrixWorld); colin.quaternion.setFromUnitVectors(ARR, bd.set(cos(P.yaw), .06, -sin(P.yaw)).normalize()); return; }
@@ -180,12 +186,13 @@ export function dirige(o) {
       const dt = dt0 * prisa, d = min(dt, .033); t += dt; ahora += dt0; for (const e of [bat.x, bat.y, c.gi, c.ag, c.al, tap]) e.step(d);
       if (fase === 'toca') {
         // Don Espino lleva el compás con el pie: hasta que se entra, solo; después, al paso de quien manda.
-        espera += dt; pulso += dt / compas; if (!ult && pulso >= 1) { pulso = 0; late(.75); } if (ult && k) { const f = (ahora - ult) / (ritmo[k - 1] * compas); bat.y.t = f > .35 && f < 1.2 ? 1 : .55; c.ag.t = f > .35 && f < 1 ? -.35 : 0; if (f >= 1 && !dado) { dado = true; late(.7); } }
+        espera += dt; pulso += dt / compas; aguarda.n += dt / compas; if (!ult && pulso >= 1) { pulso = 0; late(.75); } if (ult && k) { const f = (ahora - ult) / (ritmo[k - 1] * compas); bat.y.t = f > .35 && f < 1.2 ? 1 : .55; c.ag.t = f > .35 && f < 1 ? -.35 : 0; if (f >= 1 && !dado) { dado = true; late(.7); } }
         // Si tarda, quien va levanta el ala.
         if (espera > 3.6) { espera = 1.4; D[frase[k]].ala = 1.1; sfx('quack', { rate: TONO[frase[k]] * 1.1, g: .16 }); if (ult) { ult = 0; pulso = 0; } }
       }
+      { const q = fase === 'toca' && !ult && t > .30; aguarda.v += ((q ? 1 : 0) - aguarda.v) * (1 - exp(-d * (q ? 5 : 20))); if (fase !== 'toca') aguarda.n = 0; }
       orejasT = max(0, orejasT - dt); orejas += ((orejasT > 0 ? 1 : 0) - orejas) * (1 - exp(-d * 16)); if (it?.(dt)) it = null; if (!F.viva) return; rastro.paso(d); P.goma = P.manosA ? .32 : 0;
-      if (P.manosA) { manos(d); pan?.pinta(dt); mirar(P, mira != null ? donde(mira) : fase === 'toca' && bat.w > .3 ? donde(bat.i) : ['reparte', 'corte', 'saluda'].includes(fase) ? donde(volada ? 2 : 1) : q.set(PX + .9, .7, PZ + .4), d, .40, c.gi.v * .5, FRENTE); }
+      if (P.manosA) { manos(d); pan?.pinta(dt); mirar(P, mira != null ? donde(mira) : fase === 'toca' && bat.w > .3 ? donde(bat.i) : aguarda.v > .5 ? donde([0, 1, 2, 1][floor(aguarda.n / 2) % 4]) : ['reparte', 'corte', 'saluda'].includes(fase) ? donde(volada ? 2 : 1) : q.set(PX + .9, .7, PZ + .4), d, .40, c.gi.v * .5, FRENTE); }
       if (E) {
         const j = [0, 1, 2].find(i => D[i].voz > 0 || D[i].pena > 0); mirar(E, orejas > .3 ? q.set(PX + 1, .3, PZ + 1.6) : j != null ? donde(j) : fase === 'reparte' && t < 1.1 ? L(0, 1.0, .3) : q.set(P.x - .5, 1.2, P.z + .5), d, .62, 0, FRENTE);
         if (manosE) { const A = E.manosA ||= [0, 1].map(i => v3(E.x - .2, E.root.position.y + .5, E.z + (i ? .2 : -.2))); E.goma = .22; for (const i of [0, 1]) A[i].lerp(manosE[i], 1 - exp(-d * 20)); } if (deE) { if (E.manosA) deE.position.lerpVectors(E.manosA[0], E.manosA[1], .5); else if (E.meta?.[0]?.mundo) deE.position.copy(E.meta[0].mundo); else deE.position.y += d * 1.2; }

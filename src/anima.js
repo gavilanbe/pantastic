@@ -2,7 +2,7 @@
 // hablar, actuar) en una pose, la pose tira de los huesos con muelles y al
 // final se sueltan orejas, pelo y colas. Las manos se colocan con su brazo
 // entero para que lleguen de verdad a lo que tocan.
-import { THREE, clamp, lerp } from './gfx.js';
+import { THREE, clamp, lerp, camera } from './gfx.js';
 import { andar, camina, tronco, piernas } from './pasos.js';
 /** Cómo lleva cada cual los brazos y la cabeza al andar, y lo que le pesa lo que lleva: lo pone andares.js. */
 export const MANERA = { f: null, c: null };
@@ -109,7 +109,7 @@ function brazo(ch, i, P) {
   // Al soltar algo del mundo, la mano se relaja desde donde estaba: ya no tiene adónde ir.
   if (g.mundo || g.w > 0) g.queda = !!g.mundo;
   if (g.mundo || !g.queda) {
-    if (g.mundo) _a.copy(g.mundo); else { const b = H[g.marco || 'pecho'], r = med.reposo[g.marco || 'pecho']; _a.set(g.x - r[0], g.y - r[1], g.z - r[2]).applyMatrix4(b.matrixWorld); }
+    if (g.mundo) _a.copy(g.mundo); else { const b = g.marco === 'anda' ? ch.carryAnchor : H[g.marco || 'pecho'], r = med.reposo[g.marco || 'pecho']; _a.set(g.x - r[0], g.y - r[1], g.z - r[2]).applyMatrix4(b.matrixWorld); }
     // Se persigue el punto en el espacio de la figura, para que la mano no salte.
     ch.root.worldToLocal(_a); if (!g.hay) g.p.copy(_a); else g.p.lerp(_a, g.paso);
   }
@@ -305,6 +305,8 @@ const HABLA = {
 export function prepara(ch) {
   const { F } = ch, H = F.H, rep = {};
   for (const h of F.f.huesos) rep[h.n] = h.x;
+  // Lo que se lleva en las manos también hace de hueso: así no se separan de ello.
+  rep.anda = [0, rep.brazo1[1] - .20, .57];
   const a = hypot(rep.mano1[0] - rep.brazo1[0], rep.mano1[1] - rep.brazo1[1], rep.mano1[2] - rep.brazo1[2]), b = hypot(rep.palma1[0] - rep.mano1[0], rep.palma1[1] - rep.mano1[1], rep.palma1[2] - rep.mano1[2]);
   const T = { pan: [.27, .25], isart: [.29, .27], hogaza: [.27, .27], oveja: [.30, .27], tejon: [.31, .28], liebre: [.21, .19], rana: [.32, .30], erizo: [.24, .22], zorro: [.24, .20], buho: [.30, .27], raton: [.24, .22] }[ch.tipo];
   ch.H = H; ch.med = { reposo: rep, a, b, hombro: rep.brazo1, vuelo: ch.L.sp === 'pan' ? .36 : 0, ancho: T[0], panza: T[1], asiento: { oveja: .27, tejon: .28, rana: .22, buho: .21, erizo: .25, zorro: .38, liebre: .44, raton: .28, hogaza: .25 }[ch.tipo] ?? .285 };
@@ -326,11 +328,14 @@ export function prepara(ch) {
 }
 
 const BULTO = [.130, .104, .088];
-/** Cuánto tiene que abrirse el delantal para que ni la rodilla ni el pie lo atraviesen: la tangente a cada uno desde la cintura. */
-function aparta(ch, b) {
-  const l = ch.pisada?.bulto, o = b.userData.p0; if (!l) return 0; let a = 0;
-  for (const p of l) for (let j = 0; j < 3; j++) { const y = o.y - p[j].y, z = p[j].z - o.z, d = max(.02, hypot(y, z)); if (d < .46) a = max(a, (atan2(z, y) + Math.asin(min(1, BULTO[j] / d)) - .26) * 1.14 * (1 - suave(.35, .46, d))); }
-  return clamp(a, 0, 1.45);
+/**
+ * Cuánto tiene que abrirse el delantal para que ni la rodilla ni el pie lo atraviesen: la tangente a cada uno desde
+ * la cintura. Lo abre la pierna que va delante; por el otro lado cuelga, y el paño se tuerce (`ch.abre`).
+ */
+function aparta(ch, b, dt) {
+  const l = ch.pisada?.bulto, o = b.userData.p0; if (!l) return 0; let a = 0, z0 = 0;
+  for (const i of [0, 1]) { const p = l[i]; let m = 0; for (let j = 0; j < 3; j++) { const y = o.y - p[j].y, z = p[j].z - o.z, d = max(.02, hypot(y, z)); if (d < .46) m = max(m, (atan2(z, y) + Math.asin(min(1, BULTO[j] / d)) - .26) * 1.14 * (1 - suave(.35, .46, d))); } m = clamp(m, 0, 1.45); if (i) { const z1 = sin(m), t = ch.abre = lerp(ch.abre || 0, clamp((z1 - z0) * 1.2, -.44, .44), 1 - exp(-dt * 34)), q = .46 * Math.tan(abs(t)); a = Math.asin(clamp(t > 0 ? max(z0 + q, z1 - q * .3) : max(z1 + q, z0 - q * .3), 0, .993)); } else z0 = sin(m); }
+  return a;
 }
 const LLEVA = .62, _w = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _iq = new THREE.Quaternion(), _pq = new THREE.Quaternion();
 function soltar(ch, dt, q) {
@@ -353,13 +358,15 @@ function soltar(ch, dt, q) {
     // Sentada, el delantal se tiende sobre los muslos y la falda lo acompaña.
     if (ch.sit && (m.tope > 0 || m.falda)) { const a = ch.tiende ?? (m.falda ? .70 : 1.17); _u.copy(m.p).sub(_w).normalize().applyQuaternion(_iq.copy(_pq).invert()); _u.set(_u.x * .4, -cos(a) + (_u.y + 1) * .15, sin(a)).normalize(); b.quaternion.setFromUnitVectors(m.dir, _u); b.updateMatrixWorld(true); continue; }
     _u.copy(m.p).sub(_w).normalize().applyQuaternion(_iq.copy(_pq).invert()); if (m.tope > 0) _u.z = max(_u.z, .02 + .62 * max(0, ch.P.p0, ch.P.p1) + ch.P.cr * 1.4 - (ch.sit ? .3 : 0)); else if (m.tope < 0) _u.z = min(_u.z, m.b.name === 'pelo1' ? .16 : .02);
-    const al = m.tope > 0 ? aparta(ch, b) : 0; if (m.tope > 0) _u.x = clamp(_u.x, -.13, .13); if (al > .01 && atan2(_u.z, -_u.y) < al) { const h = hypot(_u.y, _u.z) || 1; _u.y = -cos(al) * h; _u.z = sin(al) * h; } if (m.tope > 0) { b.position.z = b.userData.p0.z + .05 * sin(al); b.scale.x = 1 + .16 * sin(al); }
+    const al = m.tope > 0 ? aparta(ch, b, dt) : 0; if (m.tope > 0) _u.x = clamp(_u.x, -.13, .13); if (al > .01 && atan2(_u.z, -_u.y) < al) { const h = hypot(_u.y, _u.z) || 1; _u.y = -cos(al) * h; _u.z = sin(al) * h; } if (m.tope > 0) { b.position.z = b.userData.p0.z + .05 * sin(al); b.scale.x = 1 + .16 * sin(al); }
     // Un mechón rodea la cara; no la cruza.
     if (m.lado) { const l = m.lado * _u.x; if (l < -.05) _u.x = m.lado * (-.05 + (l + .05) * .12); if (_u.z > .30) _u.z = .30 + (_u.z - .30) * .35; }
     _u.normalize(); const c = _u.dot(m.dir), li = m.tope ? min(.80, cos(al + .2)) : m.li; if (c < li) { if (m.tope) _u.lerp(m.dir, .62).normalize(); else { const a = acos(clamp(c, -1, 1)), a0 = acos(li); _u.lerp(m.dir, 1 - (a0 + (a - a0) * .22) / a).normalize(); } }
     // La copa de un gorro baila, pero no se despega de la banda.
     if (m.copa) { const a = Math.acos(clamp(_u.dot(m.dir), -1, 1)); if (a > .11) _u.lerp(m.dir, 1 - (.11 + (a - .11) * .05) / a).normalize(); }
-    b.quaternion.setFromUnitVectors(m.dir, _u); b.updateMatrixWorld(true);
+    b.quaternion.setFromUnitVectors(m.dir, _u);
+    if (m.tope > 0 && abs(ch.abre || 0) > .004) b.quaternion.premultiply(_iq.setFromAxisAngle(_u, ch.abre));
+    b.updateMatrixWorld(true);
   }
 }
 
@@ -367,19 +374,28 @@ const rel = (a) => atan2(sin(a), cos(a));
 /** El azar del cuerpo es de cada uno: dos gemelas hacen lo mismo y nadie gasta el del juego. */
 export const dado = (ch) => azar((ch.semilla || 0) * 3.17 + (ch.nd = (ch.nd || 0) + 1) * 1.37);
 /** Nadie se queda de cera. Con las manos ocupadas, la mirada fija o un guion mandando, el cuerpo sigue vivo por debajo:
- *  se recoloca, se mece, ladea la cabeza y mueve los ojos. No cambia lo que hace, solo cómo está. */
-function late(ch, P, dt, mv) {
-  const manda = ch.guion || ch.mirada || ch.manosA || ch.sit || ch.sinManias || ch.posa, L = ch.late ||= { k: 0, t: 0, ev: 1.4, q: null, sx: 0, sy: 0, st: .4 };
-  L.k += ((manda ? 1 : .35) * (1 - .7 * min(1, mv)) - L.k) * (1 - exp(-dt * 5)); L.t += dt; const k = L.k, t = L.t + ch.semilla * 7.3 % 6.28; if (k < .02) return;
-  const a = sin(t * .83), b = sin(t * 1.31 + 1.7), c = sin(t * .57 + .6), d = sin(t * 2.3 + b), z = ch.sit ? .5 : 1;
-  P.lz += .016 * a * k * z; P.lx += .014 * b * k * z; P.cz += .026 * c * k; P.cx += .016 * d * k; P.cy += .030 * b * k; P.ky += (.055 * a + .030 * d) * k; P.kx += (.034 * c + .016 * d) * k; P.kz += (.050 * b - .022 * a) * k; P.o0 += .020 * d * k; P.o1 += .020 * d * k;
-  if (!ch.sit && !ch.peana) { P.px += .014 * c * k; P.hz += .024 * c * k; P.cr += .010 * (1 + d) * k; } else if (ch.sit) { P.hz += .02 * a * k; P.u0 += .10 * a * k; P.u1 -= .10 * b * k; }
-  // De tanto en tanto, algo más que un vaivén: se yergue, ladea la cabeza, encoge un hombro o cambia el peso.
-  if ((L.ev -= dt) < 0) { L.q = { n: floor(dado(ch) * 5), s: dado(ch) < .5 ? -1 : 1, t: 0, d: .7 + dado(ch) * .7 }; L.ev = L.q.d + 1.1 + 2.2 * dado(ch); }
-  if (L.q) { const e = L.q; e.t += dt; const u = e.t / e.d; if (u >= 1) L.q = null; else { const w = sin(PI * u) ** 1.3 * k, s = e.s; if (e.n === 0) { P.kz += .15 * s * w; P.ky += .08 * s * w; } else if (e.n === 1) { P.sq += .045 * w; P.cx -= .07 * w; P.kx -= .06 * w; P.puf += .35 * w; } else if (e.n === 2) { P['o' + (s > 0 ? 1 : 0)] += .17 * w; P.cz += .05 * s * w; P.kz += .07 * s * w; } else if (e.n === 3) { P.kx += .13 * w; P.cx += .03 * w; } else { P.px += .035 * s * w * z; P.hz += .08 * s * w; P.cz -= .07 * s * w; P.lz -= .02 * s * w; } } }
+ *  se recoloca, se mece, ladea la cabeza y mueve los ojos. No cambia lo que hace, solo cómo está. Cuanto más parada
+ *  la deja la faena, más se nota; mientras trabaja, casi nada. */
+const VIVOS = ['lx', 'lz', 'cx', 'cy', 'cz', 'kx', 'ky', 'kz', 'hz', 'px', 'y', 'cr', 'f0', 'f1'];
+function late(ch, P, dt, mv, q) {
+  const manda = ch.guion || ch.mirada || ch.manosA || ch.sit || ch.sinManias || ch.posa, L = ch.late ||= { k: 0, t: 0, ev: 1.4, q: null, sx: 0, sy: 0, st: .4, pa: new Float64Array(VIVOS.length), s: 1, sT: 0, w: 0, A: 1 };
+  // Lo que la faena la está moviendo de verdad: la pose y las manos, antes de añadir nada.
+  let m = mv > .05 || ch.action ? 9 : 0; const h1 = 1 / max(dt, .001); for (let i = 0; i < VIVOS.length; i++) { const x = P[VIVOS[i]]; m += abs(x - L.pa[i]) * h1; L.pa[i] = x; }
+  const Hm = ch.manosA; for (const i of [0, 1]) { const g = Hm?.[i] || ch.meta[i], o = L['h' + i] ||= { x: g.x, y: g.y, z: g.z }; if (Hm?.[i] || g.w > 0) m += (abs(g.x - o.x) + abs(g.y - o.y) + abs(g.z - o.z)) * h1 * 2; o.x = g.x; o.y = g.y; o.z = g.z; }
+  L.qt = m > .55 ? max(0, (L.qt || 0) - dt * 6) : min(2.6, (L.qt || 0) + dt);
+  L.A += (lerp(1, 2.1, suave(.35, 1.2, L.qt)) - L.A) * (1 - exp(-dt * 4)); L.k += ((manda ? 1 : .35) * (1 - .7 * min(1, mv)) - L.k) * (1 - exp(-dt * 5)); L.t += dt; const k = L.k * (q ? .5 : 1), t = L.t + ch.semilla * 7.3 % 6.28; if (k < .02) return;
+  const A = L.A * k, a = sin(t * .83), b = sin(t * 1.31 + 1.7), c = sin(t * .57 + .6), d = sin(t * 2.3 + b), z = ch.sit ? .8 : 1;
+  P.lz += .016 * a * A * z; P.lx += .014 * b * A * z; P.cz += .026 * c * A; P.cx += .016 * d * A; P.cy += .030 * b * A; P.ky += (.055 * a + .030 * d) * A; P.kx += (.034 * c + .016 * d) * A; P.kz += (.050 * b - .022 * a) * A; P.o0 += .020 * d * k; P.o1 += .020 * d * k;
+  if (!ch.sit && !ch.peana) { P.px += .014 * c * A; P.hz += .024 * c * A; P.cr += .010 * (1 + d) * k; } else if (ch.sit) { P.hz += .02 * a * A; P.u0 += .10 * a * k; P.u1 -= .10 * b * k; }
+  // De pie en una faena que espera, el peso va de una pierna a otra, con su paso, igual que fuera de ella.
+  const S = ch.pisada, pie = manda && !ch.sit && !ch.peana && !ch.posa && !ch.quieta && S.lib < .02 && !S.anda && L.qt > .8 ? 1 : 0; L.w += (pie - L.w) * (1 - exp(-dt * (pie ? 4 : 11)));
+  if (pie) { S.abT = max(S.abT, 1); if ((L.sT -= dt) < 0) { L.sT = 2.3 + 2.2 * dado(ch); L.s = -L.s; S.ab = L.s > 0 ? [[-.045, .07, -.32], [.01, -.01, .04]] : [[-.01, -.01, -.04], [.045, .07, .32]]; } } else if (L.pie) { S.ab = [[0, 0, 0], [0, 0, 0]]; L.sT = .3; } L.pie = pie;
+  if (L.w > .01) { L.sv = lerp(L.sv ?? L.s, L.s, 1 - exp(-dt * 6)); const w = L.w * L.sv * k; P.px += .050 * w; P.hz += .110 * w; P.cz -= .130 * w; P.kz += .060 * w; P.lz -= .020 * w; }
+  // De tanto en tanto, algo más que un vaivén: se yergue, ladea la cabeza, encoge un hombro o mira a otro lado.
+  if ((L.ev -= dt) < 0) { L.q = { n: floor(dado(ch) * 5), s: dado(ch) < .5 ? -1 : 1, t: 0, d: .7 + dado(ch) * .7 }; L.ev = L.q.d + .7 + 1.7 * dado(ch); }
+  if (L.q) { const e = L.q; e.t += dt; const u = e.t / e.d; if (u >= 1) L.q = null; else { const w = sin(PI * u) ** 1.3 * k * lerp(1, 1.45, L.A - 1), s = e.s; if (e.n === 0) { P.kz += .15 * s * w; P.ky += .08 * s * w; } else if (e.n === 1) { P.sq += .045 * w; P.cx -= .07 * w; P.kx -= .06 * w; P.puf += .35 * w; } else if (e.n === 2) { P['o' + (s > 0 ? 1 : 0)] += .17 * w; P.cz += .05 * s * w; P.kz += .07 * s * w; } else if (e.n === 3) { P.kx += .13 * w; P.cx += .03 * w; } else { P.px += .035 * s * w * z; P.hz += .08 * s * w; P.cz -= .07 * s * w; P.lz -= .02 * s * w; } } }
   // Si la faena espera a quien juega, el cuerpo lo dice: mira a cámara, marca el compás con el pie y se balancea.
-  const Hm = ch.manosA; let vm = mv > .05 || ch.action ? 9 : 0; if (Hm) for (const i of [0, 1]) if (Hm[i]) { const q = L['h' + i] ||= Hm[i].clone(); vm += q.distanceTo(Hm[i]) / max(dt, .001); q.copy(Hm[i]); }
-  L.qt = vm > .10 ? 0 : (L.qt || 0) + dt; const w = suave(1.3, 2.4, min(ch.ocio || 0, L.qt)) * k; if (w > .01) {
+  const w = q ? 0 : suave(1.3, 2.4, min(ch.ocio || 0, L.qt)) * k; if (w > .01) {
     const u = (L.oc = (L.oc ?? 0) + dt) % 5.2, m = suave(.5, .85, u) * (1 - suave(1.9, 2.3, u)), pie = suave(2.6, 2.9, u) * (1 - suave(4.3, 4.6, u)), q = sin(L.oc * 2.6); L.mira = m * w;
     P.lz += .022 * q * w; P.cz -= .030 * q * w; P.kz += .045 * q * w; P.sq += .012 * abs(q) * w; if (!ch.sit && !ch.peana) { P.px += .016 * q * w; P.hz += .035 * q * w; P.v1 -= .42 * max(0, sin(u * 11)) * pie * w; } P.kh += .012 * m * w; P.kx -= .05 * m * w;
   } else { L.oc = 0; L.mira = 0; }
@@ -388,19 +404,23 @@ function late(ch, P, dt, mv) {
 }
 export function anima(ch, dt, quieto) {
   const P = ch.pose, V = ch.P, { H } = ch, q = quieto, L = ch.L, S = camina(ch, dt);
+  // Tras un corte (el telón la cambia de sitio) empieza ya en la pose nueva: nada se arrastra de lo que estaba haciendo.
+  if (S.salto) { ch.listo = false; if (ch.estar) ch.estar.w = ch.estar.b = 0; if (ch.asienta) ch.asienta.t = 9; if (ch.late) Object.assign(ch.late, { qt: 0, A: 1, w: 0, q: null }); }
   for (let i = 0; i < n; i++) P[N[i]] = REP[i];
   ch.meta[0].w = ch.meta[1].w = 0; ch.meta[0].polo = ch.meta[1].polo = null; ch.meta[0].mundo = ch.meta[1].mundo = null; ch.meta[0].firme = ch.meta[1].firme = false; ch.meta[0].goma = ch.meta[1].goma = 0; ch.meta[0].puno = ch.meta[1].puno = 0; ch.meta[0].pw = ch.meta[1].pw = 0; ch.ojea = null;
-  ch.giro = ch.rueda = ch.cabezon = ch.sube = ch.croqueta = 0; ch.colea = lerp(ch.colea || 0, .25, 1 - exp(-dt * 3)); const coleaba = ch.colea; ch.colea = 0;
+  ch.giro = ch.rueda = ch.cabezon = ch.sube = ch.croqueta = 0; ch.eje = null; ch.colea = lerp(ch.colea || 0, .25, 1 - exp(-dt * 3)); const coleaba = ch.colea; ch.colea = 0;
   const mv = ch.mv = S.anda || S.v > .05 ? min(1.3, max(S.k, S.v / 2.2)) : 0, est = andar(ch);
   // Arrancar, frenar y girar se notan en el tronco: se echa hacia donde acelera.
   ch.empuje = S.az; const yw = rel(ch.yaw - (ch.yAnt ?? ch.yaw)) / max(dt, .001); ch.yAnt = ch.yaw; ch.vira = lerp(ch.vira || 0, clamp(yw, -9, 9), 1 - exp(-dt * 12));
   if (!q && !ch.sit) { P.lx += clamp(S.az * .011, -.26, .20); P.lz += clamp(-S.ax * .009, -.16, .16) + clamp(-ch.vira * .016 * min(1, mv), -.12, .12); P.cr += clamp(-S.az * .0022, 0, .055); P.sq -= abs(clamp(S.az * .003, -.05, .05)); }
-  if (mv > .01 && !est.salto) { const r = S.run; P.lx += (est.incl + .055 * r) * S.k; P.kx -= (est.incl + .055 * r) * .8 * S.k; if (ch.tipo === 'hogaza' && !ch.carry) mano(P, ch, 0, 'pecho', -.05, .50, -.20, S.k); }
+  if (mv > .01 && !est.salto) { const r = S.run; P.lx += (est.incl + .055 * r) * S.k; P.kx -= ((est.incl + .055 * r) * .8 + (est.barbilla || 0)) * S.k; if (ch.tipo === 'hogaza' && !ch.carry) mano(P, ch, 0, 'pecho', -.05, .50, -.20, S.k); }
   MANERA.f?.(P, ch, dt, q);
   // Respirar y cambiar el peso de pierna.
   const r = sin(ch.t * 2.1 + ch.semilla), re = 1 - min(1, mv), cad = ch.t * .23 + ch.semilla * 3.1, lado = (suave(.38, .46, cad % 1) - suave(.88, .96, cad % 1)) * 2 - 1;
-  P.sq += .012 * r * (q ? .4 : 1); P.cx -= .012 * r; P.o0 += .02 * r; P.o1 += .02 * r; P.puf += .06 * r;
-  if (!ch.sit && !q && !ch.quieta) { P.px += .018 * lado * re; P.hz += .05 * lado * re; P.cz -= .055 * lado * re; P.kz += .03 * lado * re + .02 * sin(ch.t * .9) * re; P.lz -= .012 * lado * re; if (lado > 0) P.v0 -= .1 * re; else P.v1 -= .1 * re; }
+  P.sq += (.012 + .009 * re) * r * (q ? .6 : 1); P.cx -= .012 * r + .014 * r * re; P.o0 += .02 * r + .016 * r * re; P.o1 += .02 * r + .016 * r * re; P.puf += .06 * r; P.kx += .022 * sin(ch.t * 2.1 + ch.semilla - .9) * re;
+  // De pie, cada cual tiene su postura (postura.js); mientras no la hay, cambia el peso de pierna.
+  const pw = 1 - (MANERA.p?.(P, ch, dt, q) || 0);
+  if (!ch.sit && !ch.quieta) { const v = re * pw * (q ? .6 : 1); P.px += .018 * lado * v; P.hz += .05 * lado * v; P.cz -= .055 * lado * v; P.kz += .03 * lado * v + .02 * sin(ch.t * .9) * v; P.lz -= .012 * lado * v; if (lado > 0) P.v0 -= .1 * v; else P.v1 -= .1 * v; }
   if (ch.tipo === 'hogaza') { P.cx += .16; P.kx -= .14; }
   // Al girar, la cabeza va por delante del cuerpo.
   if (!q && !ch.sit) { const g = clamp(rel(ch.yawTo - ch.yaw), -1.2, 1.2); P.ky += g * .42; P.cy += g * .16; }
@@ -408,14 +428,14 @@ export function anima(ch, dt, quieto) {
   // Sentarse: caderas al asiento, piernas colgando.
   if (ch.sit) { const c = q ? 0 : sin(ch.t * (ch.tipo === 'erizo' ? 5.2 : 2.6) + ch.semilla); const d = H.falda ? .07 : .2; P.p0 = P.p1 = H.falda ? 1.14 : 1.42; if (H.rodilla0 && !H.falda) { const col = ch.seatHeight ? 1 : .1; P.p0 += .05 * c; P.p1 -= .05 * c; P.r0 = (1.12 - .30 * c) * col; P.r1 = (1.12 + .30 * c) * col; } else { P.p0 += d * c; P.p1 -= d * c; } P.v0 = P.v1 = .15; if (H.falda) P.u0 = P.u1 = -.12; P.lx -= .02; P.f0 += .45; P.f1 += .45; P.e0 += .35; P.e1 += .35; P.o0 -= .05; P.o1 -= .05; }
   // En volandas detrás de un olor.
-  const fl = ch.flota = lerp(ch.flota || 0, ch.flotando ? 1 : 0, 1 - exp(-dt * 4));
+  const fl = ch.flota = lerp(ch.flota || 0, ch.flotando ? 1 : 0, 1 - exp(-dt * (ch.flotando ? 4 : 12))); // al posarse, los pies al suelo cuanto antes
   if (fl > .01) { const a = sin(ch.t * 3.1 + ch.semilla); P.y += (.24 + .035 * a) * fl; P.lx += .42 * fl; P.kx -= .62 * fl; P.p0 = lerp(P.p0, -.55 + .18 * a, fl); P.p1 = lerp(P.p1, -.42 - .18 * a, fl); P.v0 = lerp(P.v0, -.7, fl); P.v1 = lerp(P.v1, -.7, fl); P.u0 *= 1 - fl; P.u1 *= 1 - fl; mezclaBr(P, 0, fl, 1.05 + .12 * a, .3, 1.0); mezclaBr(P, 1, fl, 1.05 - .12 * a, .3, 1.0); P.lz += .07 * sin(ch.t * 1.9) * fl; P.puf += .4 * fl; }
   // Hablar.
   const charla = ch.talking && !ch.carry && !(ch.action && !['idle', 'cross'].includes(ch.action)) ? 1 : 0; ch.gesture = lerp(ch.gesture || 0, charla, 1 - exp(-dt * 8));
   if (ch.gesture > .02 && !q) { (HABLA[L.sp] || HABLA.pan)(P, ch, ch.t, ch.gesture); P.kx += .045 * sin(ch.t * 6.3) * ch.gesture; P.kz += .04 * sin(ch.t * 3.7) * ch.gesture; }
   if (ch.talking && ch.carry) P.kx += .05 * sin(ch.t * 6.3);
   // Con las manos ocupadas.
-  if (ch.carry) { const y = ch.med.hombro[1] - .19, x = min(.24, ch.med.ancho); mano(P, ch, 0, 'pecho', -x, y, .30, 1); mano(P, ch, 1, 'pecho', x, y, .30, 1); P.lx = P.lx * .35 - .045; P.cy *= .25; P.kx += .03; }
+  if (ch.carry) { const y = ch.med.hombro[1] - .19, x = min(.24, ch.med.ancho), T = ch.brazo == null && ch.porta; for (const i of [0, 1]) { const g = i ? 1 : -1, h = T ? T['h' + i] : 0, m = T ? clamp(T.m * g, 0, 1) : 0; mano(P, ch, i, T ? 'anda' : 'pecho', lerp(g * lerp(x, .355, h), -g * .34, m), y - .02 * m, lerp(lerp(.30, .37, h), .50, m), T ? 1 - T['l' + i] : 1); if (h > .05 || m > .05) ch.meta[i].goma = .09 * max(h, m); if (m > .05) dedos(P, i, .72, .35, m); } P.lx = P.lx * .35 - .045; P.cy *= T ? .45 : .25; P.kx += .03; }
   MANERA.c?.(P, ch, dt, q ? 0 : S.k);
   // Manías.
   const libre = !ch.action && !ch.carry && !ch.talking && mv < .05 && !ch.bag && !q && !ch.flotando && fl < .05;
@@ -432,14 +452,16 @@ export function anima(ch, dt, quieto) {
   // Actuar.
   if (ch.action) { const g = GESTOS[ch.action]; if (!g || g(P, ch, ch.at, q) === false) { ch.action = null; } }
   if (ch.cruce > 0) { ch.cruce -= dt; if (!ch.action && !ch.carry && !q) { const k = sin(PI * clamp(1 - ch.cruce / 1.13, 0, 1)) ** 2; const m = ch.bag ? 0 : 1, pe = ch.L.sp === 'pan' ? 1 : 0; mezclaBr(P, m, k, .4 + .75 * pe, 1.9 - .2 * pe + .3 * sin(ch.t * 14), .5 + .35 * pe); if (H.dedos1) { dedos(P, m, -.08, -.3, k); palma(ch, m, 0, .1, 1, k); } P.kz -= .12 * k; if (k > .6) ch.di('happy', .2); } }
+  // En una vuelta sobre la punta, el cuerpo va encima de esa punta.
+  if (S.eje) { P.px += S.eje.px * .92; P.pz += S.eje.pz * .92 - .02; }
   // Un guion manda sobre lo que estuvieran haciendo las manos (manos.js).
   if (ch.guion) { ch.guion(P, ch, dt); if (ch.tarea) { const a = ch.tarea; ch.tarea = null; a.corta?.(); } } else if (ch.tarea && ch.tarea(P, ch, dt) === false) ch.tarea = null;
   if (ch.carry && ch.sube) for (const i of [0, 1]) if (ch.meta[i].marco === 'pecho') ch.meta[i].y += ch.sube;
   if (ch.manosA) for (const i of [0, 1]) if (ch.manosA[i]) { const g = ch.meta[i]; g.mundo = ch.manosA[i]; g.w = 1; P['w' + i] = 1; }
-  if (ch.bag) { P.f1 = ch.sit ? 1.1 : .35 + P.f1 * .25; P.o1 = .3; P.e1 = ch.sit ? .5 : .75; if (ch.action !== 'gozo' && ch.action !== 'muerde') P.w1 = 0; }
+  if (ch.bag) { P.f1 = ch.sit ? 1.1 : .35 + P.f1 * .25; P.o1 = .3; P.e1 = ch.sit ? .5 : .75; if (ch.action !== 'gozo' && ch.action !== 'muerde' && !ch.tarea) P.w1 = 0; }
   if (H.dedos1) habloConLasManos(ch, P, S.run, dt);
   ch.colea = max(ch.colea, coleaba);
-  if (!q) late(ch, P, dt, mv);
+  late(ch, P, dt, mv, q);
   // Mirar: primero los ojos, luego la cabeza y un poco el pecho.
   let hy = 0, hx = 0, ojoX = 0, ojoY = 0; const a = ch.action;
   if (ch.ojea) {
@@ -452,14 +474,19 @@ export function anima(ch, dt, quieto) {
     const lx = ch.atento.x - ch.x, lz = ch.atento.z - ch.z, an = rel(atan2(lx, lz) - ch.yaw), di = hypot(lx, lz), al = (ch.atento.alto ?? (ch.atento.F?.f.talla || 1.55) * .68 * (ch.atento.scale || 1)) - (ch.F.f.talla || 1.5) * .68 * ch.scale;
     if (abs(an) < 2.1) { const f = mv > .05 ? .62 : .9; hy = clamp(an, -1, 1) * f; hx = clamp(-atan2(al, max(.6, di)), -.35, .5) * f; ojoX = clamp(an * 1.1 - ch.headYaw, -1, 1); ojoY = clamp(-hx * .8, -.6, .6); }
   } else if (!a && mv < .05 && !ch.sinManias) {
-    ch.fidT -= dt; if (ch.fidT < 0) { ch.fidT = 1.4 + 3.4 * random(); const v = random(); ch.fidYaw = v < .4 ? 0 : (random() - .5) * 1.15; ch.fidX = v < .4 ? 0 : (random() - .5) * .35; }
+    ch.fidT -= dt; if (ch.fidT < 0) { ch.fidT = 1.0 + 2.6 * random(); const v = random(); ch.fidYaw = v < .28 ? 0 : (random() - .5) * 1.25; ch.fidX = v < .28 ? 0 : (random() - .5) * .38; if (ch.carry && v > .82) { ch.fidYaw = (ch.porta?.fi || 0) * .9; ch.fidX = .42; } else if (ch.carry) ch.fidX = min(ch.fidX, .02); }
     hy = ch.fidYaw; hx = ch.fidX || 0; ojoX = clamp((ch.fidYaw - ch.headYaw) * 1.8, -1, 1); ojoY = -hx;
   }
   if (ch.sit && ch.seatedGaze != null) { hy = ch.seatedGaze; hx = 0; }
+  // Sin nada que mirar abajo, la barbilla va arriba: la cámara está en alto y de otro modo parece que mira al suelo.
+  if (est.barbilla && !ch.sit && !ch.ojea && !ch.lookAt && !ch.atento && !ch.guion && !ch.tarea && !a && !ch.mania) P.kx -= est.barbilla * .9 * max(0, 1 - S.k);
+  // De lado a la cámara, la cabeza se abre un poco hacia ella y los ojos siguen a lo suyo: si no, de perfil solo se le ve el pelo.
+  // Y lo que queda al otro lado se mira más con los ojos que con la nuca.
+  if (!ch.sit && !ch.guion && !ch.vuelve) { const c = rel(atan2(camera.position.x - ch.x, camera.position.z - ch.z) - ch.yaw), k = suave(.40, 1.15, abs(c)) * (1 - suave(1.95, 2.7, abs(c))); if (k > .001) { const g = Math.sign(c), fuera = hy * g < 0; if (fuera && !ch.ojea && !ch.lookAt) { ojoX = clamp(ojoX + hy * .6 * k, -1, 1); hy *= 1 - .75 * k; } const e = g * k * (ch.ojea || ch.lookAt || ch.talking ? .38 : 1.05) * (fuera ? .8 : 1 - min(1, abs(hy))); hy += e; ojoX = clamp(ojoX - e * .9, -1, 1); P.kz -= e * .09; } }
   if (ch.mirada) { hy = ch.mirada[0]; hx = ch.mirada[1]; ojoX = ch.mirada[2] ?? 0; ojoY = ch.mirada[3] ?? 0; }
   // Esperando, levanta la vista hacia quien juega.
   if (ch.late?.mira > .01 && ch.ojeaA && !q) { const lx = ch.ojeaA.x - ch.x, lz = ch.ojeaA.z - ch.z, an = clamp(rel(atan2(lx, lz) - (ch.yawV ?? ch.yaw)), -1.25, 1.25), m = ch.late.mira; hy = lerp(hy, an, m); hx = lerp(hx, -.16, m); ojoX = lerp(ojoX, clamp(an * .5, -.6, .6), m); ojoY = lerp(ojoY, .25, m); }
-  if (ch.late && !q) { ojoX = clamp(ojoX + ch.late.sx * ch.late.k, -1, 1); ojoY = clamp(ojoY + ch.late.sy * ch.late.k, -1, 1); }
+  if (ch.late) { ojoX = clamp(ojoX + ch.late.sx * ch.late.k, -1, 1); ojoY = clamp(ojoY + ch.late.sy * ch.late.k, -1, 1); }
   const an = ch.action === 'muerde' || ch.action === 'huele' ? .3 : 1; P.ky += hy * .74 * an; P.cy += hy * .20 * an; P.kx += hx * .8 * an;
   // --- muelles --- (a pasitos cortos: con uno de más de .019 el de la altura se desboca y el cuerpo sale volando)
   const pasos = max(1, min(12, Math.ceil(dt / .0085))), h = dt / pasos, v = ch.v, d = ch.d;
@@ -482,6 +509,10 @@ export function anima(ch, dt, quieto) {
   H.pecho.rotation.set(V.cx, V.cy, V.cz); const kb = H.cabeza; kb.position.copy(kb.userData.p0); kb.position.y += V.kh; kb.rotation.set(V.kx, V.ky + ch.cabezon, V.kz, 'YXZ');
   piernas(ch, V);
   if (H.pico) H.pico.rotation.x = -V.pico * .5;
+  // La bandeja va en las manos, con su propia inercia, y las manos van a ella: por eso se coloca antes.
+  { const cA = ch.carryAnchor, T = ch.porta || CERO_T, f = PI * 2 * S.pies[0].p, m = q || ch.brazo != null ? 0 : S.k, R = .57 - .05 * (ch.sube > 0 ? 1 : 0) + T.r, D = S.va || CERO_T, ni = ch.brazo != null ? 0 : .92, al = ch.med.hombro[1] - .20 + ch.sube + T.y;
+    // El cuerpo trabaja y la bandeja no se entera: lo que sube, baja y se ladea el paso se le descuenta.
+    cA.position.set(T.x + sin(T.fi) * R - (D.px - al * D.lz) * ni, al - (D.y + al * D.sq) * ni, T.z + cos(T.fi) * R); cA.rotation.set(-V.lx * .8 - clamp(ch.empuje * .010, -.2, .2) + T.rx, T.fi + .030 * sin(f) * m, clamp(ch.vira * .02, -.16, .16) - V.lz * .6 - D.lz * .4 * ni + T.rz); }
   ch.root.updateMatrixWorld(true);
   ch.teleporta = hypot(ch.x - (ch.xAnt ?? 1e3), ch.z - (ch.zAnt ?? 1e3)) > .45; ch.xAnt = ch.x; ch.zAnt = ch.z; if (ch.teleporta) ch.meta[0].hay = ch.meta[1].hay = false;
   const pr = 1 - exp(-dt * 26); for (const i of [0, 1]) { ch.meta[i].paso = ch.meta[i].firme ? 1 : pr; if (V['w' + i] < .004) ch.meta[i].hay = false; brazo(ch, i, V); H['brazo' + i].updateMatrixWorld(true); if (H.dedos1) { muneca(ch, i, V, dt); H['muneca' + i].updateMatrixWorld(true); } }
@@ -489,12 +520,10 @@ export function anima(ch, dt, quieto) {
   const ex = ch._ex; ch.tiesas = lerp(ch.tiesas || 0, ch.orejas ? ch.orejas[0] : ex === 'wow' || ex === 'susto' ? 1 : ex === 'happy' || ex === 'risa' ? .5 : 0, 1 - exp(-dt * 12)); ch.gachas = lerp(ch.gachas || 0, ch.orejas ? ch.orejas[1] : ex === 'sad' || ex === 'llora' ? 1 : ex === 'huele' || ex === 'sueno' ? .35 : 0, 1 - exp(-dt * 7));
   if (ex === 'happy' || ex === 'risa') ch.colea = max(ch.colea, 1.2);
   soltar(ch, dt, q);
-  // La bandeja va en las manos, con su propia inercia.
-  const cA = ch.carryAnchor; cA.position.set(0, ch.med.hombro[1] - .20 + ch.sube, .57 - .05 * (ch.sube > 0 ? 1 : 0)); cA.rotation.set(-V.lx * .8 - clamp(ch.empuje * .010, -.2, .2), 0, clamp(ch.vira * .02, -.16, .16) - V.lz * .6);
   if (ch.bag) { ch.bag.parent.getWorldQuaternion(_pq); ch.bag.quaternion.copy(_pq).invert().multiply(_iq.setFromEuler(_eu.set(.14 * cos(ch.phase) * min(1, mv) * (q ? 0 : 1), ch.yaw, (.16 * sin(ch.phase) * min(1, mv) - .03 * ch.vira) * (q ? 0 : 1), 'YXZ'))); }
   gesto(ch, dt, ojoX, ojoY, V, q);
 }
-const _eu = new THREE.Euler();
+const _eu = new THREE.Euler(), CERO_T = { x: 0, y: 0, z: 0, r: 0, fi: 0, rx: 0, rz: 0, m: 0, px: 0, lz: 0, sq: 0 };
 
 const VOCAL = [[.05, .8, 0], [.17, 1, .1], [.10, 1.15, 0], [.13, .55, .9], [.07, .45, 1], [.02, .8, 0], [.20, .9, .3]];
 /** Lleva la cara de una figura hacia su expresión. */

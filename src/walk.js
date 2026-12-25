@@ -7,8 +7,14 @@ import { sfx } from './audio.js';
 import { FUENTES, junto } from './olores.js';
 import { caracolaX, HZ as HUERTAZ } from './huerta.js';
 import { PISA } from './campana.js';
+import { CESTA } from './curruscos.js';
 import { tocaMolino, trigoEn } from './molino.js';
 import { SITIOS } from './suciedad.js';
+import { panesDe } from './mitades.js';
+import { marcas } from './carteles.js';
+import { marcaCubo } from './rollo.js';
+import { marcaHoja } from './leehoja.js';
+import { marcaZarza } from './redaccion.js';
 
 const hitSize = {
   mesa:[1.15, .95, .63], ferm:[.74, 1.24, 1.04], horno:[1.14, 1.35, 1.25],
@@ -24,10 +30,11 @@ export function guidance(S,R) {
     return {x:h.out[0],z:h.out[1],ox:h.door[0],oz:h.door[1],label:'Entregar'};
   }
   if(c?.stage==='wood')return {...station('horno'),label:'Leña al horno'};
-  if(c?.stage==='dough')return {...station('ferm'),label:'Fermentar'};
+  if(c?.stage==='dough')return R.ferm.every(Boolean)&&R.cart.some(x=>!x)
+    ? {...station('carro'),label:'Reservar'} : {...station('ferm'),label:'Fermentar'};
   if(c?.stage==='proofed')return R.fire<.12 || R.oven.filter(Boolean).length>=(S.up.horno2?2:1)
     ? {...station('carro'),label:'Reservar'} : {...station('horno'),label:'Hornear'};
-  if(R.orders.some(o=>!o.done && !o.out && (R.shelf[o.bread]?.length||0)+(o.bread===c?.id && !c.burnt ? c.n : 0)>=o.n))
+  if(R.orders.some(o=>!o.done && !o.out && (R.shelf[o.bread]?.length||0)+(c?.burnt ? 0 : panesDe(c,o.bread))>=o.n))
     return {x:-4,z:-.55,ox:W.boardPos[0],oz:W.boardPos[1],label:'Encargo'};
   if(c?.stage==='baked')return {...counter(-2.8),ox:-1.9,oz:-2.8,label:'Dejar el pan'};
   if(!c&&R.mix?.left<=0)return {...station('mesa'),ox:1.70,label:'Recoger la masa'};
@@ -115,7 +122,10 @@ export function pickTarget(R,x,y) {
   // El carro entero lleva hasta delante de Pipa.
   if(R.pipa){const [x,z]=W.pipaSpot,p={x:x-.1,z:z+1.08,activity:'pipa'};check(p,x,.8,z,.52,.82);check(p,7.95,1.25,6.95,1.3,1.3);}
   if(W.radio)check({x:W.radio.st[0],z:W.radio.st[1],activity:'radio'},W.radio.x,1.16,W.radio.z,.52,.72);
+  if(!R.carry){marcaCubo(check);marcas(check);marcaHoja(check);}
+  marcaZarza(check);
   if(!R.carry)check({x:PISA.x,z:PISA.z,activity:'campana'},1.92,1.95,2.12,.40,.78);
+  if(!R.carry)check({x:CESTA.x+.74,z:CESTA.z+.22,activity:'curruscos'},CESTA.x,CESTA.y+.22,CESTA.z,.42,.36);
   const home={x:W.homeSpot[0],z:W.homeSpot[1],activity:'visita'};
   check(home,14.57,1.71,-4.42,2.014,1.961);
   check(home,13.086,1.124,-2.937,.56,.45);

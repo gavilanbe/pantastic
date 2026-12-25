@@ -5,7 +5,7 @@ import { THREE, scene, cam, clamp, lerp, Spring, burst, toScreen } from './gfx.j
 import { W } from './world.js';
 import { ITEMS } from './data.js';
 import { pieza } from './pueblo.js';
-import { ponte } from './faena.js';
+import { ponte, faena } from './faena.js';
 import { G, v3, suave, alta, novato, golpe, consejo, calla, madre, asas, sinAsas, ocupa, anda, hilo, tactil } from './oficio.js';
 import { genero, moneda, banderita, etiqueta, vuelos, monedas, hilera, clava } from './zurron.js';
 import { dicho } from './repisa.js';
@@ -24,6 +24,7 @@ const SILBA = [4, 6, 7, 6, 9, 7, 6, 4];
 
 /** o: { ch, suyo() → [{id,p,n}], mio() → [{id,n,p}], dinero(), rebaja, cierra({ da:{id:n}, toma:{id:n}, L, R }), pillado(), acaba } */
 export function trueque(o) {
+  if (faena.a && !faena.a.viva) faena.a.recoge(); // si se vuelve sin haber acabado de irse, la manta tiene que estar como estaba
   const P = G.pan, C = o.ch, al = alta(), [X, Z] = W.evSpot, T = W.up.trasto, L = (x, y, z, v = v3()) => v.set(X + x, y, Z + z), M = P.morral;
   const vista = al ? { x: X + .1, y: 2.75, z: Z + 5.0, mx: X, my: .62, mz: Z + .10, ancho: .86, alto: 1.55 } : { x: X + .30, y: 2.15, z: Z + 5.0, mx: X + .22, my: .64, mz: Z - .10, ancho: 2.12, alto: 1.20 };
   const g = new THREE.Group(); g.position.set(X, 0, Z); const bal = new THREE.Group(); bal.position.set(0, .04, al ? -.12 : .02); g.add(bal); pieza('balanzapie', { parent: bal, rol: 'fresco', s: ESC }); const brazo = new THREE.Group(); brazo.position.set(0, .715 * ESC, 0); bal.add(brazo); pieza('balanzabrazo', { parent: brazo, rol: 'fresco', s: ESC });
@@ -90,7 +91,7 @@ export function trueque(o) {
   F = ponte({
     nombre: 'trueque', vista: { ...vista, luz: [X - 1.8, 3.6, Z + 4.4], luzA: [vista.mx, vista.my, vista.mz], luzK: .30 }, limpio: true, entra: .6,
     empieza(f) {
-      F = f; G.ui.prompt?.(null); escondo.forEach(c => { c.visible = false; }); muevo.forEach(m => { m.c.position.x += m.x; m.c.position.z += m.z; m.c.updateMatrix(); }); scene.add(g); Object.assign(C, { posa: true, cerca: true, sinManias: true, lookAt: P, yawTo: 0, x: X - .16, z: Z - .74 }); C.root.position.x = C.x; ov = anda([...(P.z - Z > .2 ? [[X + 1.62, Z + .62]] : P.x - X < .4 ? [[X + .75, Z - 1.45]] : []), [X + AQUI[0], Z + AQUI[1]]], .5, AQUI[2]); F.estado = () => ({ fase, foco, id: F2[foco].a?.d.id, L: suma()[0], R: suma()[1], dedo: !!falso, pillado, suyas: F2[0].n, mias: F2[1].n, ang: inc.v }); listas(); pinta(); if (!F2[0].n) foco = 1; botones();
+      F = f; G.ui.prompt?.(null); escondo.forEach(c => { c.visible = false; }); muevo.forEach(m => { m.c.position.x += m.x; m.c.position.z += m.z; m.c.updateMatrix(); }); scene.add(g); Object.assign(C, { posa: true, cerca: true, sinManias: true, lookAt: P, yawTo: 0, apea: true, x: X - .16, z: Z - .74 }); C.root.position.x = C.x; ov = anda([...(P.z - Z > .2 ? [[X + 1.62, Z + .62]] : P.x - X < .4 ? [[X + .75, Z - 1.45]] : []), [X + AQUI[0], Z + AQUI[1]]], .5, AQUI[2]); F.estado = () => ({ fase, foco, id: F2[foco].a?.d.id, L: suma()[0], R: suma()[1], dedo: !!falso, pillado, suyas: F2[0].n, mias: F2[1].n, ang: inc.v }); listas(); pinta(); if (!F2[0].n) foco = 1; botones();
     },
     tecla(f, k) {
       if (fase !== 'elige') return false; const d = { a: -1, arrowleft: -1, d: 1, arrowright: 1 }[k];
@@ -115,7 +116,8 @@ export function trueque(o) {
       gorra.step(d); const h = C.H.tope; if (h && abs(gorra.v) > .002) h.scale?.set(1 - gorra.v * .10, 1 + gorra.v * .22, 1 - gorra.v * .10); C.lookAt = mete ? L(-3, 2.4, 1, mira) : fase === 'elige' && F2[foco].a && tf % 5 < 2.2 ? F2[foco].donde(undefined, mira) : P; if (co) C.lookAt = P.lookAt = null; else { P.lookAt = null; mirar(P, echan[1].A ? echan[1].H : mete && dedo.v > .5 || b && !b.ya || !F2[foco].a || fase !== 'elige' ? C : abs(inc.v) > .05 && tf % 4 < 2 ? L(0, .8, 0, mir2) : F2[foco].donde(undefined, mir2), d, .62); } if (fase !== 'llega' && fase !== 'trato') P.speed = 0;
       F2[0].paso(dt, t, fase === 'elige' && foco === 0); F2[1].paso(dt, t, fase === 'elige' && foco === 1); banda(); if (b) { bv += dt; if (bv > b.dura + .4 && !b.ya) { b.ya = 1; b.fuera(); } if (b.paso(dt, t)) { b.tira(); b = null; } } if (it?.(dt)) it = null;
     },
-    acaba() { suelta(); sinAsas(); calla(); it = null; b?.tira(); b = null; Q.suelta(); tardan.length = 0; F2.forEach(h => h.suelta()); for (const p of plato) for (const w of p.l) w.m.removeFromParent(); g.removeFromParent(); B.suelta(); E.forEach(e => e.suelta()); M.abre(0); escondo.forEach(c => { c.visible = true; }); muevo.forEach(m => { m.c.position.copy(m.p); m.c.updateMatrix(); }); C.H.tope?.scale.set(1, 1, 1); Object.assign(C, { guion: null, manosA: null, goma: 0, posa: false, cerca: null, sinManias: false, lookAt: null, x: W.trastoSpot[0], z: W.trastoSpot[1] }); cu.deja(); mirar(P, null); P.lookAt = P.mirada = null; if (fase !== 'llega') { P.apea = true; P.x = X + 1.78; P.z = Z + .30; } o.acaba?.(tratos); },
+    acaba() { suelta(); sinAsas(); calla(); it = null; b?.tira(); b = null; Q.suelta(); tardan.length = 0; F2.forEach(h => h.suelta()); B.suelta(); E.forEach(e => e.suelta()); M.abre(0); C.H.tope?.scale.set(1, 1, 1); Object.assign(C, { guion: null, manosA: null, goma: 0, cerca: null, sinManias: false, lookAt: null }); cu.deja(); mirar(P, null); P.lookAt = P.mirada = null; if (fase !== 'llega') { P.apea = true; P.x = X + 1.78; P.z = Z + .30; } o.acaba?.(tratos); },
+    recoge() { for (const p of plato) for (const w of p.l) w.m.removeFromParent(); g.removeFromParent(); escondo.forEach(c => { c.visible = true; }); muevo.forEach(m => { m.c.position.copy(m.p); m.c.updateMatrix(); }); Object.assign(C, { posa: false, apea: true, x: W.trastoSpot[0], z: W.trastoSpot[1] }); },
   });
   return F;
 }

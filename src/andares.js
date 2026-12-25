@@ -2,6 +2,7 @@
 // aquí va lo que hace que a Tejo se le conozca por la espalda: las manos detrás,
 // la barriga por delante. Y lo que pesa lo que se lleva.
 import { MANERA, mano, dedos, palma } from './anima.js';
+import './postura.js';
 import { clamp, lerp } from './gfx.js';
 import { llevaAlBrazo } from './encargo.js';
 
@@ -58,7 +59,7 @@ function carga(p, ch, dt, k) {
   if (ch.brazo != null) return llevaAlBrazo(p, ch, dt, k);
   const f = ch.pisada?.pies[0].p || 0, c = cos(DOS * f), c2 = cos(2 * DOS * f), g = max(0, w - .3);
   // El cuerpo se echa atrás para hacer de contrapeso, la cadera va por delante y los brazos ceden en cada paso.
-  p.lx -= .15 * w; p.cx -= .10 * g; p.pz += .03 * w; p.cr += .04 * w + .022 * w * abs(c) * k; p.kx += .10 * w; p.sq -= .022 * w * c2 * k; p.kh -= .016 * w; ch.sube -= .05 * w + .026 * w * c2 * k;
+  p.lx -= .15 * w; p.cx -= .10 * g; p.pz += .03 * w; p.cr += .008 * w + .035 * g; p.kx += .02 * w * (1 - k) + .10 * g; p.kh -= .012 * w; ch.sube -= .05 * w + .020 * g * c2 * k;
   p.px -= .030 * g * c * k; p.lz += .055 * g * c * k; p.kz -= .05 * g * c * k; for (const i of [0, 1]) { p['v' + i] -= .06 * w; p['q' + i] += .06 * g; }
   if (w > .9) { const t = ch.t; p.lz += .02 * sin(t * 2.1); if (!ch.talking && !ch.action) ch.di('focused', .2); if (k > .4) p.puf += .5 * pulso(t * .8 % 1, 0, .4); }
 }

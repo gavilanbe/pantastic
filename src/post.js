@@ -93,11 +93,11 @@ export function postStep(S,R,pan,t){
 }
 export function postBake(S,R,b,bake,q){
   if(!bake)return;
-  if(!S.post.kinds.includes(b.id)){
-    S.post.kinds.push(b.id);postal(S,R,'variety');
+  for(const id of [b.id,b.otra?.id])if(id&&!S.post.kinds.includes(id)){
+    S.post.kinds.push(id);postal(S,R,'variety');
     if(R.air.rule==='pair'){
       S.ing.levadura=(S.ing.levadura||0)+1;
-      ui.toast(pic('levadura')+' Primera hornada de '+BREADS[b.id].n.toLowerCase()+' · +1 levadura','good');
+      ui.toast(pic('levadura')+' Primera hornada de '+BREADS[id].n.toLowerCase()+' · +1 levadura','good');
     }
   }
   if(bake===1){

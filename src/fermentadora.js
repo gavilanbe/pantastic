@@ -39,5 +39,5 @@ export function pasoFermentadora(dt, t, { ferm = [], abierta = false, mejora = f
   W0.fermGlow.emissiveIntensity = .30 + (.42 + (mejora ? .45 : 0)) * calor + (W0.fermGlow.mas || 0) + sin(t * 2) * (.04 + .06 * calor); W0.fermDial.rotation.z = -.9 - calor * .85 + sin(t * .7) * .06 + (listo ? sin(t * 13) * .07 : 0);
   if (calor > .12) { chorro -= dt * (listo ? 2.2 : 1) * (reduced() ? .4 : 1); if (chorro < 0) { chorro = .55 + random() * .6; burst('steam', 3.36, 2.32, -5.50, 1, { tam: .55 + .5 * calor, spread: .05 }); } }
   // Con la masa a punto, la nevera no se está quieta.
-  const F = W0.fermentadora, s = listo && !reduced() ? .0045 * max(0, sin(t * 2.6)) * sin(t * 31) : 0; F.rotation.z = s;
+  const F = W0.fermentadora, s = listo && !reduced() ? .0045 * max(0, sin(t * 2.6)) * sin(t * 31) : 0, g = F.golpe = max(0, (F.golpe || 0) - dt / .45); F.rotation.z = s + .016 * g * g * sin(t * 44); F.rotation.x = -.012 * g * g;
 }

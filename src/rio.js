@@ -326,9 +326,10 @@ function pasoGarza(U, dt, t, o, px, pz) {
 const salpicaU = (U, x, z, k, o) => salpica({ rio: U }, x, z, k, { sfx: o.lejos ? null : o.sfx, v: .16 });
 
 // ---------- la pata y los suyos ----------
+/** Los patitos, de cerca, crecen un poco: a tamaño de verdad, desde la orilla no se les ve la gracia. */
 function hazAnades(H) { const l = [0, 1, 2, 3].map(i => { const g = group({ parent: H }), c = i ? null : group({ parent: g, p: [0, .12, .15] }); if (i) pieza('patin', { parent: g }); else { pieza('anade', { parent: g }); pieza('anadecab', { parent: c }); } g.scale.setScalar(i ? 1.05 : 1.28); return { g, c, x: 5.4 - i * .4, z: -6.6, yaw: 0, v: 0, on: 0, zam: 0 }; }); return { l, a: 0, k: 0 }; }
 function pasoAnades(U, dt, t, o) {
-  const A = U.anades, hay = o.hora > 6 && o.hora < 13.2 && !o.invierno && !o.lluvia; A.k += ((hay ? 1 : 0) - A.k) * min(1, dt * .8); const ver = A.k > .02; for (const d of A.l) d.g.visible = ver; if (!ver) return; A.a += dt * .16;
+  const A = U.anades, hay = o.hora > 6 && o.hora < 13.2 && !o.invierno && !o.lluvia; A.k += ((hay ? 1 : 0) - A.k) * min(1, dt * .8); const ver = A.k > .02; for (const d of A.l) d.g.visible = ver; if (!ver) return; A.l.forEach((d, i) => { const k = clamp((d.z + 5.7) / 1.4, 0, 1); d.g.scale.setScalar(i ? 1.05 + .85 * k : 1.28 + .45 * k); }); if (A.manda) return void A.manda(dt, t); A.a += dt * .16;
   // Dan su vuelta; si hay migas, van a por ellas y luego siguen con lo suyo.
   const mi = U.sucesos.migas.find(m => m.t > .3 && !m.fin && m.x > -3.4), fuera = (1 - A.k) * 9; let ant = null; A.l.forEach((d, i) => {
     let tx, tz, vmax; if (!i) { tx = mi ? mi.x + .25 : 5.1 + 2.3 * cos(A.a) + fuera; tz = mi ? mi.z - .30 : -6.75 + 1.05 * sin(A.a) + .3 * sin(A.a * 3); vmax = mi ? 1.15 : .52; if (mi && hypot(mi.x - d.x - .25 * sin(d.yaw), mi.z - d.z - .25 * cos(d.yaw)) < .30) traga(U, mi, d); } else { const g = i === 1 ? .46 : .30; tx = ant.x - sin(ant.yaw) * g; tz = ant.z - cos(ant.yaw) * g; vmax = 1.5; }

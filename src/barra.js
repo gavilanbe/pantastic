@@ -9,7 +9,7 @@ const PI = Math.PI, { min, max, abs, sin } = Math, crema = '#fff0c9', tinta = '#
 const rect = (g, x, y, w, h, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 /** Los números de la caja. */
 export function tillTotal(W, amount) {
-  const g = W.regTex.userData.g; rect(g, 0, 0, 256, 96, '#173237'); rect(g, 5, 4, 246, 88, tinta, 14); const number = String(amount).padStart(3, '0');
+  W.regNum = amount; const g = W.regTex.userData.g; rect(g, 0, 0, 256, 96, '#173237'); rect(g, 5, 4, 246, 88, tinta, 14); const number = String(amount).padStart(3, '0');
   for (let i = 0; i < 3; i++) { const x = i * 68 + 72; rect(g, x - 30, 9, 60, 78, crema, 7); rect(g, x - 29, 9, 58, 14, '#e6c591', 6); g.textAlign = 'center'; g.fillStyle = tinta; g.font = '800 79px "Baloo 2", sans-serif'; g.fillText(number[i], x, 72, 56); rect(g, x - 30, 47, 60, 2, '#53302a44'); }
   W.regTex.needsUpdate = true;
 }

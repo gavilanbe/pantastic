@@ -5,6 +5,7 @@ export async function characterChecks({p,load,press,step,check}){
     game.R.spawns=[];game.tp(-.9,-3.3);
     game.R.migaT=90; // Evita que la ayudante cobre al cerrar el panel.
     for(const n of ['lana','tejo','brinco','charca','pua','zarza'])game.spawn(n);
+    for(const c of game.R.cust)game.stock(c.want,1); // Con su pan en la cesta nadie se apunta en el papel.
     game.step(23);
     for(const c of game.R.slots){
       game.S.met[c.nb]=false;game.stock(c.want,4);
@@ -72,7 +73,7 @@ export async function characterChecks({p,load,press,step,check}){
   await p.emulateMedia({reducedMotion:'reduce'});
   await load('?test&rich&day=2');
   await p.evaluate(()=>{
-    game.R.spawns=[];game.spawn('lana');game.step(23);
+    game.R.spawns=[];game.spawn('lana');game.stock(game.R.cust[0].want,1);game.step(23);
     const c=game.R.slots.find(Boolean);game.S.met[c.nb]=false;game.serve(c,false);
   });
   await check('Movimiento reducido muestra la frase entera y conserva los controles',()=>game.ui.dialogOpen&&!document.querySelector('#dialog.speaking') &&

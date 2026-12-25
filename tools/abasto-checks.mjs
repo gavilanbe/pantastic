@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const C=`window.C={E:()=>game.faena.a?.estado?.()||{fase:'nada'},n:()=>game.faena.a?.nombre||null,
  t(k,baja){dispatchEvent(new KeyboardEvent(baja?'keydown':'keyup',{key:k,bubbles:true}));},da(k){C.t(k,1);C.t(k,0);},
  anda(s){game.step(s,.05,false);},hasta(f,s=12){let n=0;while(n++<s*20&&!f())game.step(.05,.05,false);return f();},
- pipa:()=>game.vida.equipo().pipa,lleno(o={}){for(const k of C.A.GENERO)game.S.ing[k]=60;Object.assign(game.S.ing,o);},ing:()=>JSON.stringify(game.S.ing),
+ pipa:()=>game.vida.equipo().pipa,lleno(o={}){game.S.tr.despensa=3;for(const k of C.A.GENERO)game.S.ing[k]=36;Object.assign(game.S.ing,o);},ing:()=>JSON.stringify(game.S.ing),
  suma:l=>Object.values(l).reduce((a,b)=>a+b,0),espera:ms=>new Promise(r=>setTimeout(r,ms)),
  /** Sin visitas ni avisos: el primer encargo se explica hablando a los cinco segundos de reloj, y cae donde le da la gana. */
  solo(h=9.6){game.S.ordTip=1;game.R.spawns=[];game.R.stroll=[];game.R.migaT=1e9;game.time(h);game.step(.3,.05,false);},
@@ -64,9 +64,9 @@ export async function mercadoChecks(o){
   await p.evaluate(()=>{game.tp(8.9,9.2,3);C.anda(.6);C.haz(/cesta/);C.hasta(()=>C.E().fase==='echa',5);C.t('e',1);C.hasta(()=>!game.faena.a,9);C.t('e',0);C.anda(.5);});
   await check('Llena, ya no caben más',()=>C.F.huecosCesta(game.S)===0&&!game.R.carry&&!game.pan.carry||JSON.stringify([game.S.fuera,game.R.carry]));await check('Nada por medio tras la cesta',LIMPIO);
   await p.evaluate(()=>{C.d=game.S.money;C.t0=game.S.fuera.t;delete game.S.pedido;game.vida.next();});
-  await check('Por la mañana está cobrado una vez y vienen dos de allí',()=>{const {S,R}=game;return S.money===C.d+C.t0&&!S.fuera&&R.today.reparto===C.t0&&R.spawns.filter(s=>s.fuera).length===2||JSON.stringify([S.money-C.d,C.t0,S.fuera,R.today.reparto]);});
+  await check('Por la mañana está cobrado una vez y vienen dos de allí',()=>{const {S,R}=game;return S.money===C.d+C.t0&&!S.fuera&&R.today.pipa===C.t0&&R.spawns.filter(s=>s.fuera).length===2||JSON.stringify([S.money-C.d,C.t0,S.fuera,R.today.pipa]);});
   await p.evaluate(()=>{const s=game.R.spawns.find(s=>s.fuera);game.R.spawns=[{...s,t:game.R.time+1}];game.R.open=true;game.stock(s.want,4);C.hasta(()=>game.R.cust.some(c=>c.fuera),12);});
-  await check('Y se les conoce por el sombrero',()=>{const c=game.R.cust.find(c=>c.fuera);return !!c&&c.ch.F.H.cabeza.children.some(x=>x.children.length===2)&&['rana','oveja','erizo','buho','tejon'].includes(c.ch.L.sp)||JSON.stringify(c?.ch.L);});
+  await check('Y viene de un pueblo con nombre, vestido como se viste allí',()=>{const c=game.R.cust.find(c=>c.fuera);return !!c&&c.pueblo==='puerto'&&c.ch.pueblo==='puerto'||JSON.stringify([c?.pueblo,c?.want,c?.ch.L]);});
 
   // ---- el pedido de noche ----
   await p.evaluate(()=>{const {S}=game;C.solo();C.lleno({harina:1,levadura:0,nueces:0});S.tope={harina:2,levadura:1,nueces:1};S.money=400;S.debe=7;S.fuera=null;C.P.apuntaPedido(S);C.p=JSON.parse(JSON.stringify(S.pedido));});
@@ -117,6 +117,6 @@ export async function mercadoDedo(o){
   await baja(195,300);await p.evaluate(()=>C.hasta(()=>C.E().puestos>=2,4));await sube();await p.evaluate(()=>C.hasta(()=>C.E().caidos>=C.E().puestos,3));await check('Mantener el dedo echa panes, y al soltar para',()=>game.S.fuera?.l.barra===C.E().puestos&&game.R.carry.n===4-C.E().puestos&&C.E().puestos<4||JSON.stringify([C.E(),game.S.fuera]));
   const y=await boton('Ya está');await p.mouse.click(y[0],y[1]);await step(1);await check('Nada por medio tras la cesta',LIMPIO);
   // ---- la subasta ----
-  await abre(o,'?test&rich&up&day=12');await p.evaluate(async()=>{for(const id of ['zarza','brinco','ulular','lana'])game.S.met[id]=1;game.S.money=500;await C.ve(/Pujar/);C.hasta(()=>C.E().fase==='cae',8);});await boton('¡Mía!');await p.evaluate(()=>C.hasta(()=>C.E().aviso,5));
+  await abre(o,'?test&rich&up&day=12');await p.evaluate(async()=>{for(const id of ['zarza','brinco','ulular','lana'])game.S.met[id]=1;game.S.money=500;for(const k in game.S.ing)game.S.ing[k]=4;await C.ve(/Pujar/);C.hasta(()=>C.E().fase==='cae',8);});await boton('¡Mía!');await p.evaluate(()=>C.hasta(()=>C.E().aviso,5));
   await baja(200,420);await sube();await check('Un toque en cualquier parte es levantar la mano',()=>C.E().fase==='mia'&&game.S.money===500-C.E().precio||JSON.stringify([C.E(),game.S.money]));
 }

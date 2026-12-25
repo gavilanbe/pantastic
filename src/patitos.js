@@ -66,8 +66,8 @@ function pose(q, dt) {
   }
   ring.visible = false; const s = q.sc, v = min(1, q.v / .5), an = q.t * 2.1 + q.i, bote = q.suelo ? abs(q.roll) * .10 * s : 0, z = clamp(q.sq.v, -.5, .5);
   g.position.set(d.x, q.y + (.142 + bote) * s * (1 + z * .3), d.z); q.inc += ((q.suelo ? q.corre ? .20 : .02 : clamp(-q.vy * .16, -.5, .6)) + (q.sienta || 0) - q.inc) * (1 - exp(-dt * 11)); g.rotation.set(q.inc, q.yaw + (q.rabo || 0), q.roll + (q.sacude ? .34 * sin(q.t * 46) * q.sacude : 0)); g.scale.set(s * (1 - z * .5), s * (1 + z), s * (1 - z * .5));
-  body.rotation.x = .02 * sin(an); const pica = q.pica || 0; neck.rotation.x = .14 * v * sin(q.t * 11 + q.i) - (q.inc || 0) * .7 + pica * 1.25; neck.position.z = .144 + .035 * v * sin(q.t * 11 + q.i) + .10 * pica; neck.position.y = .295 - .16 * pica; neck.scale.y = 1 + .10 * (q.mira ? 1 : 0) + (q.pio > 0 ? .07 : 0);
-  q.cab += ((q.mira ? clamp(vuelta(q.yaw, atan2(q.mira.x - q.x, q.mira.z - q.z)), -1.9, 1.9) : .34 * sin(an * .7)) - q.cab) * min(1, dt * 7); head.rotation.y = q.cab; head.rotation.x = (q.pio > 0 ? -.35 * sin(q.pio / .26 * PI) : 0) + pica * .5; head.rotation.z = .08 * sin(an * 1.3);
+  body.rotation.x = .02 * sin(an); const pica = q.pica || 0; neck.rotation.x = .14 * v * sin(q.t * 11 + q.i) - (q.inc || 0) * .7 + pica * 1.25; neck.position.z = .144 + .035 * v * sin(q.t * 11 + q.i) + .10 * pica; neck.position.y = .295 - .16 * pica; neck.scale.y = 1 + .10 * (q.mira ? 1 : 0) + (q.pio > 0 ? .07 : 0) + .30 * (q.alza || 0);
+  q.cab += ((q.mira ? clamp(vuelta(q.yaw, atan2(q.mira.x - q.x, q.mira.z - q.z)), -1.9, 1.9) : .34 * sin(an * .7)) - q.cab) * min(1, dt * 7); head.rotation.y = q.cab; head.rotation.x = (q.pio > 0 ? -.35 * sin(q.pio / .26 * PI) : 0) + pica * .5 - .55 * (q.alza || 0); head.rotation.z = .08 * sin(an * 1.3);
   const a = q.suelo ? max(q.corre ? .55 : 0, q.sacude || 0, q.ala) : 1; for (let k = 0; k < 2; k++) wings[k].rotation.z = (k ? 1 : -1) * (-.23 + a * (.67 + .50 * sin(q.t * 34)));
 }
 /** Los pies de todos, de una vez. */
@@ -92,10 +92,12 @@ function* sacude(q) { let t = 0, n = 0; yield (dt) => { t += dt; q.sacude = sin(
 /** Por el agua hasta un punto. */
 const nada = (q, x, z, v) => (dt) => { const dx = x - q.x, dz = z - q.z, l = hypot(dx, dz); q.yaw += vuelta(q.yaw, atan2(dx, dz)) * min(1, dt * 5); q.v = min(v, l * 3); const n = min(l, q.v * dt); q.x += dx / (l || 1) * n; q.z += dz / (l || 1) * n; return l < .07; };
 const mama = () => F[0], cola = () => F.at(-1);
+/** A la altura del pan colgado en la fachada: un día el de un lado y otro el del otro. */
+const anteElPan = (c) => { const x = dado(X.S.day * 1.9) < .5 ? 4.5 : -4.2; let i = 0; while (i < c.n && c.l[i].z > 6 || i < c.n && c.l[i].x > x) i++; return c.L * i / c.n; };
 /** Sigue el camino. La madre marca el paso y espera; cada pequeño va detrás del de delante, y si se queda atrás corre.
  *  o: { hasta: en qué metro se para; sola: sin esperar a nadie } */
 const sigueLa = (q, c, ini = 0, o = {}) => {
-  q.s = ini; q.c = c; const fin = o.hasta ?? c.L, lejos = c.L * (.34 + .3 * dado(X.S.day * 1.9)), meta = c === X.ida ? 2 : 5;
+  if (q.c !== c) q.o = q.ov = 0; q.s = ini; q.c = c; const fin = o.hasta ?? c.L, lejos = c === X.ida ? anteElPan(c) : c.L * (.34 + .3 * dado(X.S.day * 1.9)), meta = c === X.ida ? 2 : 5;
   return (dt) => {
     let v; if (!q.i) {
       const u = cola(), atras = o.sola ? 0 : u.c === c ? q.s - u.s - .14 - .36 * u.i : 9, P = X.pan, dx = P.x - q.x, dz = P.z - q.z; v = atras > 1.2 ? 0 : .95 - .4 * clamp(atras, 0, 1);
@@ -104,15 +106,21 @@ const sigueLa = (q, c, ini = 0, o = {}) => {
     } else {
       const u = F[q.i - 1], d = (u.paso >= meta ? c.L : u.c === c ? u.s - (q.i === 1 ? .50 : .36) : 0) - q.s; v = clamp(d * 3.4, 0, 2.3);
       // El último siempre encuentra algo por el camino, y a la vuelta alguno se va de morros.
-      if (q === cola() && !q.visto && c === X.ida && q.s > lejos) { q.visto = c; q.bobo = 2.1; q.mira = { x: q.x + 1.2 * cos(q.yaw), z: q.z - 1.2 * sin(q.yaw) }; }
+      if (q === cola() && !q.visto && c === X.ida && q.s > lejos) { q.visto = c; q.bobo = 4.4; q.mira = { x: q.x, z: 1.8 }; }
       if (q.i === min(2, F.length - 1) && !q.cae && c === X.vuelve && q.s > lejos && q.suelo) { q.cae = .85; q.sienta = 1.0; q.sq.kick(-6); burst('dust', q.x + .1, .06, q.z, 4, { tam: .6 }); }
       if (q.cae > 0) { q.cae -= dt; v = 0; if (q.cae < .45 && q.sienta) { q.sienta = 0; q.sq.kick(4); dice(q, .34); } if (q.cae <= 0) q.cae = -1; }
-      if (q.bobo > 0) { q.bobo -= dt; v = 0; q.pica = max(0, sin(q.bobo * 5.2)) * (q.bobo < 1.5 ? 1 : 0); if (q.bobo <= 0) { q.pica = 0; q.mira = null; dice(q, .3); q.sq.kick(4); } }
+      if (q.bobo > 0) {
+        // Un pan más grande que él. Se queda delante con el cuello estirado hasta que lo llaman.
+        const a = q.bobo; q.bobo -= dt; v = 0; if (a > .6) q.yaw += vuelta(q.yaw, PI) * min(1, dt * 6); q.alza = (q.alza || 0) + ((a > 1.1 ? 1 : 0) - (q.alza || 0)) * min(1, dt * 7); if (a > 1.9 && q.bobo <= 1.9) q.sq.kick(2.5); if (a > 1.1 && q.bobo <= 1.1) { dice(mama(), .4); mama().llama = 1.7; } if (a > .8 && q.bobo <= .8) { q.sq.kick(6); q.ala = 1; dice(q, .34); q.mira = mama(); }
+        if (q.bobo <= 0) { q.alza = q.ala = 0; q.mira = null; }
+      }
       const corre = v > 1.3; if (corre && !q.corre) dice(q, .22); q.corre = corre;
     }
     q.va += (v - q.va) * min(1, dt * (v > q.va ? 5 : 9)); q.s = min(fin, q.s + q.va * dt); const t = en(c, q.s), k = min(1, q.s * 2, (c.L - q.s) * 2), x = t.x + t.tz * q.o * k, z = t.z - t.tx * q.o * k, dx = x - q.x, dz = z - q.z, l = hypot(dx, dz);
     q.t9 = t; q.x = x; q.z = z; q.v += (l / max(dt, .001) - q.v) * min(1, dt * 12); if (l > .0015 && q.v > .08) q.yaw += vuelta(q.yaw, atan2(dx, dz)) * min(1, dt * 9); const y = walkingHeight(x, z);
-    if (q.suelo) q.y = y; else { q.vy -= 9 * dt; q.y += q.vy * dt; if (q.y <= y) { q.y = y; q.vy = 0; q.suelo = true; q.sq.kick(-2.4); planta(q); } } if (q.s < fin - .02) return false; q.v = q.va = 0; q.corre = false; return true;
+    if (q.suelo) q.y = y; else { q.vy -= 9 * dt; q.y += q.vy * dt; if (q.y <= y) { q.y = y; q.vy = 0; q.suelo = true; q.sq.kick(-2.4); planta(q); } } if (q.s < fin - .02) return false;
+    // Parado no se deja empujar: lo que se acumulara lo daría de golpe al echar a andar.
+    q.v = q.va = 0; q.corre = false; q.t9 = null; return true;
   };
 };
 /** La madre se adelanta lo que ocupa la fila, se vuelve y espera a que estén todos. */

@@ -9,6 +9,7 @@
 //   W.grada[id].cae(f)  algo acaba de aterrizar: bote de lo que hay y polvo de lo suyo
 //   W.grada[id].raya(n) la raya de tiza del «que no falte»; null la borra
 //   W.grada[id].falta() no queda: el plato vacío repiquetea para que mires ahí
+//   W.grada[id].suspira(s, k) se desinfla (o se hincha, con k > 1) y, al cabo de `s` segundos, vuelve a su ser. false si no hay nada
 //
 // Quien compra solo suma en S.ing: la grada se entera sola y lo nuevo cae del aire.
 // Si trae su propio fardo volando, que llame a `trae()` al lanzarlo: lo nuevo espera
@@ -25,7 +26,7 @@ const Z = i => -.80 + .41 * i, H = i => .66 - .11 * i, X = k => (k - .5) * .47;
 export const FILAS = [['harina', 'integral'], ['centeno', 'azucar'], ['levadura', 'mantequilla'], ['semillas', 'nueces'], ['aceitunas', 'chocolate']];
 const NOMBRE = { harina: 'harina', integral: 'integral', centeno: 'centeno', azucar: 'azúcar', levadura: 'levadura', mantequilla: 'mantequilla', semillas: 'semillas', nueces: 'nueces', aceitunas: 'aceitunas', chocolate: 'chocolate' };
 /** Escala, alto a esa escala, color del polvo y cómo se amontonan: al lado, encima o detrás. */
-const COSA = {
+export const COSA = {
   harina: [.370, 1.19, '#fff8ea', 'saco'], integral: [.352, 1.38, '#d9b27e', 'saco'], centeno: [.352, 1.07, '#b08a62', 'saco'], azucar: [.262, 1.09, '#ffffff', 'corro'], levadura: [.292, .96, '#f0dcb4', 'pila'],
   mantequilla: [.238, 1.05, '#ffe07a', 'corro'], semillas: [.338, 1.05, '#8a6a3c', 'corro'], nueces: [.300, 1.12, '#b07a44', 'corro'], aceitunas: [.252, 1.31, '#8fae46', 'corro'], chocolate: [.310, 1.30, '#6a3a24', 'corro'],
 };
@@ -47,7 +48,7 @@ export function hazGrada(W, B) {
     const [s, alto, polvo, monton] = COSA[id], im = new THREE.InstancedMesh(geometria('g' + id), materia('fresco'), 3); im.castShadow = monton === 'saco'; im.receiveShadow = true; im.frustumCulled = false; D.add(im);
     const g = { id, i, k, s, a: alto * s, polvo, im, x: X(k), y: H(i) + .012, z: Z(i) - .035, n: 0, hay: 0, monton: MONTON[monton], v: [0, 1, 2].map(() => ({ s: new Spring(0, 230, 13), y: 0, vy: 0, t: -1 })), sq: new Spring(1, 260, 11), baila: 0, vivo: true };
     L.push(g); const w = [SITIO[0] + g.x, SITIO[1] + g.y, SITIO[2] + g.z];
-    W.grada[id] = { get n() { return g.n; }, plato: w, boca: [w[0], w[1] + .55, w[2]], canto: [w[0], SITIO[1] + H(i) - .04, SITIO[2] + Z(i) + .165], ancho: .42, malla: im, trae: () => trae(id), cae: (f) => cae(id, f), raya: (n) => raya(id, n), falta: () => falta(id) };
+    W.grada[id] = { get n() { return g.n; }, plato: w, boca: [w[0], w[1] + .55, w[2]], canto: [w[0], SITIO[1] + H(i) - .04, SITIO[2] + Z(i) + .165], ancho: .42, malla: im, trae: () => trae(id), cae: (f) => cae(id, f), raya: (n) => raya(id, n), falta: () => falta(id), suspira: (s = 2.2, k = .56) => { if (!g.n) return false; g.sus = s; g.sk = k; g.sq.kick(k < 1 ? -2 : 2); g.vivo = true; return true; } };
   }));
   pizarra(D); pinta(); W.obstacles.push([5.45, -3.10, 6.5, -.86]);
 }
@@ -99,7 +100,7 @@ export function pasoGrada(dt, ing) {
 }
 function pinta(dt = 0) {
   const calma = reduced(); L.forEach((g, i) => {
-    if (!g.vivo) return; let quieto = true, ven = 0; if (g.viene) { g.viene = max(0, g.viene - dt); quieto = false; } g.sq.step(dt); const sq = clamp(g.sq.v, .72, 1.25); if (abs(g.sq.v - 1) > .003 || abs(g.sq.vel) > .02) quieto = false;
+    if (!g.vivo) return; let quieto = true, ven = 0; if (g.viene) { g.viene = max(0, g.viene - dt); quieto = false; } if (g.sus > 0) { g.sus -= dt; quieto = false; } g.sq.t = g.sus > 0 ? g.sk : 1; g.sq.step(dt * (g.sus > 0 ? .55 : 1)); const sq = g.sus > 0 ? clamp(g.sq.v, .5, 1.5) : clamp(g.sq.v, .72, 1.25); if (abs(g.sq.v - 1) > .003 || abs(g.sq.vel) > .02) quieto = false;
     // Con una sola pieza, se ve lo llena que está.
     const lleno = g.n === 1 ? .84 + .055 * min(3, g.hay) : 1;
     g.v.forEach((v, j) => {

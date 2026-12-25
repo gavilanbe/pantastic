@@ -23,11 +23,12 @@ const llueve = () => X.R?.weather === 'lluvia' && !X.R.zone, sopla = () => X.R?.
 const oye = (n, x, z, o) => { const d = cerca(x, z); if (d < 10 && !X.R.zone) sfx(n, { ...o, v: o.v * (1 - d / 12), pan: max(-.8, min(.8, (x - X.pan.x) / 11)) }); };
 /** Bajo los toldos de la fachada, en la tienda y al lado del género del puesto y del carro no se moja nadie. */
 const entro = (x, z) => z < .85 && abs(x) < 6.6;
-export const techo = (x, z) => entro(x, z) || z < 2.2 && (abs(x + 4.35) < 1.75 || abs(x - 3.9) < 1.75) || X.R?.pipa && x > 7.4 && x < 9.4 && z > 5.95 && z < 7.6;
+export const techo = (x, z) => entro(x, z) || z < 2.2 && abs(x + 4.35) < 1.75 || z < 2.75 && abs(x - 3.9) < 1.85 || X.R?.pipa && x > 7.4 && x < 9.4 && z > 5.95 && z < 7.6;
 
 // ---------- paraguas ----------
 const DE = { lana: 4, pua: 1, ulular: 2, espino: 3 }, SIN = new Set(['charca', 'tejo', 'zarza', 'brinco']), agua = new Map();
-const cual = (ch) => { const p = ch.L.persona; return p ? DE[p] || 0 : dado(ch.semilla * 3.3 + X.S.day) < .66 ? 1 + floor(dado(ch.semilla + 9) * 4) : 0; };
+/** `ch.paraguas` manda: 0, sin él; de 1 a 4, ése. `ch.seco`: va debajo del de otro. */
+const cual = (ch) => { const p = ch.L.persona; if (ch.manoOcupada) return 0; return ch.paraguas ?? (p ? DE[p] || 0 : dado(ch.semilla * 3.3 + X.S.day) < .66 ? 1 + floor(dado(ch.semilla + 9) * 4) : 0); };
 const vale = (ch) => { const p = ch.L.persona; return !p || !!NEIGH[p] || p === 'espino'; };
 let cesta = null, gC = null; const sitiosC = Array(7).fill(null), CESTA = [-2.12, 1.60];
 const enCesta = (i) => { const w = i * 2.4 + .5, r = i ? .045 : 0, a = i ? .15 : .02; return { p: [CESTA[0] + cos(w) * a * 1.25, 1.22 + .02 * (i % 3), CESTA[1] + sin(w) * a * 1.25], hacia: [cos(w) * r - cos(w) * a * 1.25, -1, sin(w) * r - sin(w) * a * 1.25], giro: w * 3 }; };
@@ -35,7 +36,7 @@ const ARRIBA = new THREE.Vector3(0, 1, 0);
 /** Solo manda en las manos mientras hace falta: dentro de la tienda cada cual vuelve a ser quien era. */
 function pon(A, si) { const { ch } = A; if (A.on === si && (!si || ch.guion || ch.manosA)) return; A.on = si; ch.cubre = si ? A.cubre : null; reparte(ch); }
 function nuevo(ch, n) {
-  const g = lleva(ch, 'palopar', { i: 0 }), tela = pieza('paraguas' + n, { parent: g }), A = { ch, g, tela, n, q: 0, v: 0, donde: 'mano', k: 0, t: dado(ch.semilla) * 9, ix: 0, o: { mano: 0, q: 0 }, gota: 0 }, f = conParaguas(A.o); tela.position.y = 1.17;
+  const g = lleva(ch, 'palopar', { i: 0 }), tela = pieza('paraguas' + n, { parent: g }), A = { ch, g, tela, n, q: 0, v: 0, donde: 'mano', k: 0, t: dado(ch.semilla) * 9, ix: 0, al: 0, o: { mano: 0, q: 0, atras: 0, alto: 0 }, gota: 0 }, f = conParaguas(A.o); tela.position.y = 1.17;
   A.cubre = (p, c, dt) => { A.t += dt; A.k += (((A.donde === 'mano' || A.vuelve) && !c.carry ? 1 : 0) - A.k) * (1 - exp(-dt * 9)); if (A.k > .01) f(p, ch, A.t, A.k, dt); };
   pon(A, true); return A;
 }
@@ -47,8 +48,9 @@ function pasoPara(A, dt) {
   if (abre !== A.abre) { if (A.abre != null) { oye('whoosh', ch.x, ch.z, { v: abre ? .30 : .2, pitch: abre ? 1.15 : 1.5 }); if (!abre && A.q > .5) burst('rain', ch.x, 1.25, ch.z, 12, { tam: 1.1 }); if (abre) ch.di('blink', .2); } A.abre = abre; }
   A.v += ((abre ? 1 : 0) - A.q) * (abre ? 190 : 260) * dt; A.v *= exp(-dt * (abre ? 11 : 19)); A.q += A.v * dt; const k = A.q, kk = clamp(k, 0, 1); A.o.q = kk;
   A.tela.scale.set(max(.09, lerp(.10, 1, k)), lerp(2.0, 1, min(1.1, k)), max(.09, lerp(.10, 1, k))); g.pieza.position.y = -.52 * (1 - kk); A.tela.position.y = 1.17 + g.pieza.position.y;
-  // Abierto va derecho y se cimbrea con la marcha; cerrado se lleva por la mitad, con la punta por delante.
-  if (A.donde === 'mano') { A.ix += ((ch.speed || 0) * .045 - A.ix) * (1 - exp(-dt * 4)); g.gira[0] = lerp(1.92, .05 + A.ix + .022 * sin(A.t * 2.3), kk); g.gira[2] = lerp(.10, -.06 + .035 * sin(A.t * 1.7) + (A.v > 0 ? .02 * A.v : 0), kk); }
+  // Abierto va derecho y se cimbrea con la marcha; cerrado se lleva por la mitad, con la punta por delante. Con `ch.alAire` (segundos) merece verse la cara: se echa al hombro; o se sube, si el hombro es el de este lado y la tela lo taparía.
+  ch.alAire = max(0, (ch.alAire || 0) - dt); A.al += ((ch.alAire > 0 ? 1 : 0) - A.al) * (1 - exp(-dt * 7)); const sube = clamp((sin(ch.yaw) - .3) / .4, 0, 1), a = A.o.atras = A.al * (1 - sube); A.o.alto = max(A.al * sube, ch.toca ? .5 : 0); // con sombrero, un palmo más arriba
+  if (A.donde === 'mano') { A.ix += ((ch.speed || 0) * .045 - A.ix) * (1 - exp(-dt * 4)); g.gira[0] = lerp(1.92, .05 + A.ix + .022 * sin(A.t * 2.3) - .62 * a, kk); g.gira[2] = lerp(.10, -.06 + .035 * sin(A.t * 1.7) + (A.v > 0 ? .02 * A.v : 0) + .22 * a, kk); }
   ch.gachas = kk > .5 ? 1 : 0;
   if (kk > .8 && (A.gota -= dt) < 0) { A.gota = .16 + .1 * dado(A.t); if (cerca(ch.x, ch.z) < 13) { const w = A.t * 7.3; palmaDe(ch, 0, V); burst('rain', V.x + cos(w) * .62, 1.32, V.z + sin(w) * .62, 1, { tam: .8, v: [0, -.6, 0] }); } }
   if (A.donde === 'vuela') {
@@ -65,7 +67,7 @@ function pasoPara(A, dt) {
 }
 /** Sin paraguas: la mano de visera si corre y encogido si espera. */
 function tapado(ch) {
-  const B = { ch, k: 0, t: 0 }; B.cubre = (p, c, dt) => { const moja = !techo(ch.x, ch.z) && !ch.estorbo && !ch.carry; B.t += dt; B.k += ((moja ? 1 : 0) - B.k) * (1 - exp(-dt * 7)); if (B.k < .01) return; const v = clamp((ch.speed || 0) / 1.2, 0, 1); if (B.k * v < .1) B.i = ch.bag || sin(ch.yaw) > 0 ? 0 : 1; if (v > .02) seTapa(p, ch, B.t, B.k * v, B.i); const e = B.k * (1 - v); p.kh -= .03 * e; p.kx += .13 * e; p.sq += .02 * e; p.kz += .03 * sin(B.t * 27) * e * (sin(B.t * 1.3) > .5 ? 1 : 0); ch.gachas = B.k > .5 ? 1 : 0; };
+  const B = { ch, k: 0, t: 0 }; B.cubre = (p, c, dt) => { const moja = !ch.seco && !techo(ch.x, ch.z) && !ch.estorbo && !ch.carry; B.t += dt; B.k += ((moja ? 1 : 0) - B.k) * (1 - exp(-dt * 7)); if (B.k < .01) return; const v = clamp((ch.speed || 0) / 1.2, 0, 1); if (B.k * v < .1) B.i = ch.manoOcupada ? ch.manoOcupada === 2 ? 0 : 1 : ch.bag || sin(ch.yaw) > 0 ? 0 : 1; if (v > .02) seTapa(p, ch, B.t, B.k * v, B.i); const e = B.k * (1 - v); p.kh -= .03 * e; p.kx += .13 * e; p.sq += .02 * e; p.kz += .03 * sin(B.t * 27) * e * (sin(B.t * 1.3) > .5 ? 1 : 0); ch.gachas = B.k > .5 ? 1 : 0; };
   pon(B, true); return B;
 }
 
@@ -152,7 +154,7 @@ export function* persigue(st) {
 }
 function viento(dt) {
   if (!sopla()) { tV = 6; return; } if (volando || (tV -= dt) > 0) return; tV = 3;
-  const L = X.R.stroll.filter(st => st.plan && !st.compra && !st.acaba && !(st.quieto > 0) && !st.ch.sit && !st.ch.estorbo && !(st.trastos?.length && st.ch.L.persona !== 'zarza') && (GORRO[st.nb] && st.ch.F.mallas.has(st.nb) || st.nb === 'zarza' && st.trastos?.length) && seVe(st.ch.x, st.ch.z, -.1) && abs(st.ch.x) < 9 && st.ch.z > 3.4);
+  const L = X.R.stroll.filter(st => st.plan && !st.prestado && !st.compra && !st.acaba && !(st.quieto > 0) && !st.ch.sit && !st.ch.estorbo && !(st.trastos?.length && st.ch.L.persona !== 'zarza') && (GORRO[st.nb] && st.ch.F.mallas.has(st.nb) || st.nb === 'zarza' && st.trastos?.length) && seVe(st.ch.x, st.ch.z, -.1) && abs(st.ch.x) < 9 && st.ch.z > 3.4);
   const st = L[floor(dado(reloj) * L.length)]; if (!st) return; tV = 24 + 14 * dado(reloj + 3); interrumpe(st, persigue(st));
 }
 

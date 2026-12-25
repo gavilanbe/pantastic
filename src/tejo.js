@@ -221,9 +221,9 @@ function elige() {
   D.n++; const k = D.lista.shift(); if (k === 'saco' && !W.molino.sacos.some(s => !s.en)) return elige(); D.que = k; return MENU[k]();
 }
 /** Suelta ahora mismo lo que tenga entre manos; cada cosa acaba en su sitio. */
-export function corta() { const g = D.g, c = D.ch; D.g = null; D.trote = null; D.alto = null; D.fijo = false; D.para = 0; g?.return(); if (!c) return; if (c.sit) levanta(); c.speed = 0; c.guion = null; c.manosA = null; c.goma = 0; c.brinco = null; c.peana = 0; }
+export function corta() { const g = D.g, c = D.ch; D.g = null; D.trote = null; D.alto = null; D.fijo = false; D.para = 0; g?.return(); if (!c) return; if (c.sit) levanta(); c.speed = 0; c.guion = null; c.manosA = null; c.goma = 0; c.brinco = null; D.escalon = c.peana || 0; }
 /** Otra faena lo necesita: deja lo suyo y no lo retoma hasta que se lo devuelvan. */
-export function prestaTejo() { corta(); D.pide = null; D.prestado = true; return D.ch; }
+export function prestaTejo() { corta(); D.pide = null; D.prestado = true; D.vez = (D.vez || 0) + 1; return D.ch; }
 export function devuelveTejo() { D.prestado = false; D.trote = null; D.toca = 'casa'; if (D.ch) { D.ch.speed = 0; D.ch.posa = true; } }
 /** Se queda un rato a la mesa y se baja solo. */
 export function dejaMesa(s = 1.5) { arranca((function* () { const c = D.ch; D.que = 'mesa'; D.alto = () => {}; try { yield* espera(s); } finally { D.alto = null; levanta(); } yield* baja(); })()); }
@@ -256,6 +256,7 @@ export function saleTejo() { corta(); tarde.sale?.(); apagaFarol(); D.ch = null;
 /** Antes de mover a Tejo, cada fotograma. o: { pan, hora, tiempo, suave, sfx } */
 export function pasoTejo(dt, o) {
   const c = D.ch, U = W.molino; if (!c || !U?.sacos || dt <= 0) return; Object.assign(D, o); const Z = W.zones.molino, d = min(dt, .05), l = lejos();
+  if (D.escalon > 0) c.peana = D.escalon = max(0, D.escalon - d * .6);
   if (D.trote) { if (D.trote.next(d).done) { D.trote = null; c.speed = 0; } }
   else if (!D.prestado) {
     // Con Pan al lado se para, si lo que hace se deja, y la mira. Hasta que se cansa.

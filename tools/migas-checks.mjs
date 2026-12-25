@@ -21,7 +21,7 @@ export async function migasChecks({p,load,press,step,check}){
   await ir('fonda');await p.evaluate(()=>{game.time(14.5);game.carry('barra');game.openFonda();for(let i=0;i<60;i++)game.step(1/30);});
   await check('Las barcas y la fonda pujan por la misma bandeja',()=>['Para la fonda','A la barca'].every(t=>document.querySelector(`#hands [aria-label="${t}"]`))||document.querySelector('#hands')?.innerHTML||'sin asas');
   await press('b');await step(2.4);
-  await check('Una sola entrega cambia la cena y la caja',()=>!game.R.carry&&game.R.today.dinner.includes('puerto')&&game.S.money===3000+game.R.today.reparto+(game.R.today.prizes||0));
+  await check('Una sola entrega cambia la cena y la caja',()=>!game.R.carry&&game.R.today.dinner.includes('puerto')&&game.S.money===3000+game.R.today.fonda+(game.R.today.prizes||0));
   await press('q');await step(.6);await p.evaluate(()=>{game.stock('hogaza',1);game.R.shelf.hogaza[0].old=true;game.openFonda();for(let i=0;i<60;i++)game.step(1/30);});
   await press('e');await step(2.4);
   await check('El pan de ayer sale de la cesta y da una única sopa',()=>!game.R.shelf.hogaza.length&&!!game.R.today.soup||JSON.stringify([game.R.shelf.hogaza.length,game.R.today.soup,game.faena.a?.estado?.()]));
@@ -35,8 +35,10 @@ export async function migasChecks({p,load,press,step,check}){
 }
 export async function migasReservas({p,load,press,step,check}){
   await p.setViewportSize({width:1280,height:720});
-  await load('?test&rich&day=2');
-  await p.evaluate(()=>{game.R.spawns=[];game.spawn();Object.assign(game.R.cust[0],{want:'barra',wish:null});game.step(18);game.serve(game.R.cust[0]);});
+  // Con el papel de «Avisadme» lleno no cabe nadie más: se guarda el turno en el mostrador, que es lo que se prueba aquí.
+  const lleno=()=>p.evaluate(()=>{game.R.hoy.ap=[0,1,2,3].map(i=>({i,st:0,want:'rosca',L:{sp:'oveja',fur:'#ffffff'}}));});
+  await load('?test&rich&day=2');await lleno();
+  await p.evaluate(()=>{game.R.spawns=[];game.spawn();Object.assign(game.R.cust[0],{want:'barra',wish:null});for(let i=0;i<80&&game.R.cust[0].st!=='wait';i++)game.step(.5);game.serve(game.R.cust[0]);});
   await atiende(p,{hasta:'elige'});await press('q');await step(.6);
   await check('Sin pan se puede guardar turno',()=>game.R.cust[0].deferred||JSON.stringify([game.R.cust.map(c=>c.st),game.faena.a?.nombre,game.S.tut]));
   const extended=await p.evaluate(()=>{const c=game.R.cust[0];game.serve(c);return c.max});
@@ -44,7 +46,7 @@ export async function migasReservas({p,load,press,step,check}){
   assert.equal(extended,await p.evaluate(()=>game.R.cust[0].max),'Solo se extiende una vez');
   await check('El pedido sin pan conduce a la mesa',()=>!!document.querySelector('.rcard[data-id="barra"]'));
 
-  await load('?test&rich&day=2');
+  await load('?test&rich&day=2');await lleno();
   await p.evaluate(()=>{
     game.R.spawns=[];game.stock('caracola',1,2);game.S.prices.caracola=2;
     game.spawn();Object.assign(game.R.cust[0],{want:'barra',wish:null});

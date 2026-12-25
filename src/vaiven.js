@@ -2,6 +2,7 @@
 // largo. Lo mueven quien pasa por debajo, los portazos y el viento.
 //
 //   const v = cuelga(objeto, { x, z, largo, pesa })   gira `objeto` sobre su origen, que es de donde cuelga
+//   mece(objeto, vx, vz)                               un empujón a uno solo; devuelve su péndulo
 //   portazo(x, z, fuerza)                              un golpe cerca: todo lo colgado da un respingo
 //   v.ax, v.az                                         lo inclinado que está ahora, en radianes
 import { reduced } from './feel.js';
@@ -12,6 +13,8 @@ export function cuelga(o, { x, z, largo = .8, pesa = 1, alcance = .85, tope = .4
   const v = { o, x, z, w2: 9.8 / max(.2, largo) * 1.5, pesa, alcance, tope, eje, r: reposo || { x: o.rotation.x, z: o.rotation.z }, ax: 0, az: 0, vx: 0, vz: 0, f: random() * 9 };
   L.push(v); return v;
 }
+/** El péndulo de ese objeto, para empujarlo a él solo. */
+export const mece = (o, vx = 0, vz = 0) => { const v = L.find(q => q.o === o); if (v) { v.vx += vx; v.vz += vz; } return v; };
 export function portazo(x, z, f = 1) { if (reduced()) f *= .3; for (const v of L) { const d = hypot(v.x - x, v.z - z), k = f * exp(-d * .30) / v.pesa, s = v.x < x ? -1 : 1; v.vz += k * .8 * s * (.7 + random() * .6); v.vx += k * .7 * (random() - .3); } }
 /** gente: [{x,z}] de quienes andan dentro. viento: 0..1. */
 export function pasoVaiven(dt, t, gente, viento = 0) {

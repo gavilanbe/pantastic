@@ -18,7 +18,7 @@ export const hayComarca = () => !!L;
 export const deLibro = (k) => L?.extra?.[k];
 
 // Dónde apoya un tocado en cada cabeza: alto, adelante, tamaño e inclinación.
-const CORONA = { liebre: [.525, .115, .74, .20], tejon: [.548, .0, .98, 0], zorro: [.522, .02, .86, .04], raton: [.548, .0, .86, 0], oveja: [.772, .02, .98, 0], rana: [.408, .0, .92, 0], erizo: [.668, .05, .92, .08], buho: [.548, .0, .98, 0], hogaza: [.70, 0, .9, 0], pan: [.68, 0, .95, 0] };
+export const CORONA = { liebre: [.525, .115, .74, .20], tejon: [.548, .0, .98, 0], zorro: [.522, .02, .86, .04], raton: [.548, .0, .86, 0], oveja: [.772, .02, .98, 0], rana: [.408, .0, .92, 0], erizo: [.668, .05, .92, .08], buho: [.548, .0, .98, 0], hogaza: [.70, 0, .9, 0], pan: [.68, 0, .95, 0] };
 const LADO = { liebre: [.0, .50, .20, .62], tejon: [.20, .53, .10, .72], zorro: [.02, .55, .13, .80], raton: [.02, .56, .10, .84], oveja: [.17, .76, .16, .86], rana: [.0, .43, .08, .84], erizo: [.16, .66, .20, .80], buho: [.17, .53, .14, .82], hogaza: [.2, .66, .1, .8], pan: [.2, .62, .12, .8] };
 /** Le pone en la cabeza lo de su pueblo. Si el libro aún no ha llegado, se lo pone al llegar. */
 export function tocado(ch, id) {

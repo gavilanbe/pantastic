@@ -28,14 +28,14 @@ export function presta(P) {
  */
 export function asoma(o) {
   const { V, al } = o, X = al ? -.06 : .915, ARRIBA = al ? .96 : 1.02, P = o.quien, vuelve = presta(P), V0 = { my: V.my, y: V.y, ancho: V.ancho, alto: V.alto }, Q = vuelos(), H = [v3(), v3()], saca = [0, 0], bote = new Spring(0, 210, 11), q = v3();
-  const y = new Spring(ABAJO, 230, 13), k = new Spring(0, 95, 17), piezas = []; let t = 0, llegan = 0, fase = 0, voz = null, dijo = 0, tx = 0, incl = 0, ojo = null, fin = false, rodillo = 0; const S = { listo: false };
+  const y = new Spring(ABAJO, 230, 13), k = new Spring(0, 95, 17), piezas = []; let t = 0, llegan = 0, fase = 0, voz = null, dijo = 0, tx = 0, incl = 0, ojo = null, fin = false, rodillo = 0; const S = { listo: false }, calladas = new Set();
   // Escribe profundidad después de la gradilla y antes que ella: por debajo del alféizar no se la ve.
   tapa ||= new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.75), new THREE.MeshBasicMaterial({ colorWrite: false })); tapa.renderOrder = 5; tapa.position.set(X, ALF + (al ? .085 : .040) - .875, TAPA); scene.add(tapa);
   const suyas = []; P.root.traverse(m => { if (m.isMesh) { suyas.push([m, m.renderOrder, m.castShadow]); m.renderOrder = 6; m.castShadow = false; } }); if (P.sombra) P.sombra.visible = false;
   Object.assign(P, { x: X, z: Z, yaw: -.16, yawTo: -.16, manosA: H }); P.root.position.set(X, ABAJO, Z);
   P.guion = (p) => { p.lx += incl * (.20 + .13 * (saca[0] + saca[1])); p.kx -= incl * (.10 + .04 * bote.v); p.kz += .09 * sin(t * 4.4) + .15 * (saca[1] - saca[0]); p.cy += .34 * (saca[0] - saca[1]); p.sq += .05 * bote.v; };
   const boca = (i) => v3(X + (i ? .24 : -.24), ALF + .40, TAPA - .02);
-  const habla = (tx) => { voz?.fuera(); dijo++; const n = dijo; voz = dicho(tx, () => toScreen(X + (al ? .28 : -.46), P.root.position.y + 1.10, -5.6), { lado: al ? -1 : 1, pitch: 1.45 }); voz.n = n; };
+  const habla = (tx) => { if (voz) { voz.fuera(); calladas.add(voz); } dijo++; const n = dijo; voz = dicho(tx, () => toScreen(X + (al ? .28 : -.46), P.root.position.y + 1.10, -5.6), { lado: al ? -1 : 1, pitch: 1.45 }); voz.n = n; };
   const n = o.falta.length, T0 = .34, cada = n > 4 ? .10 : .13, sale = o.falta.map((_, i) => T0 + .16 + i * cada);
   /** Cuánto se agacha la mano `j` a por lo siguiente: baja por detrás del alféizar y sube con ello. */
   const busca = (j) => { let m = 0; for (let i = j; i < n; i += 2) { const u = (t - sale[i] + .17) / .17; if (u > 0 && u < 1) m = max(m, sin(u * Math.PI)); } return m; };
@@ -64,7 +64,7 @@ export function asoma(o) {
       }
       if (fase === 3 && t > tx + (o.adios ? 1.5 : .42)) { fase = 4; tx = t; sfx('creak', { pitch: 1.2, v: .28 }); }
       if (fase === 4) { voz?.fuera(); if (t > tx + .62) { this.suelta(); return o.fin?.(); } }
-      updateChar(P, dt); if (voz && voz.paso(dt, t)) { voz.tira(); voz = null; }
+      updateChar(P, dt); for (const v of calladas) if (v.paso(dt, t)) { v.tira(); calladas.delete(v); } if (voz && voz.paso(dt, t)) { voz.tira(); voz = null; }
     },
     /** Cuánto se vuelve Pan hacia la ventana. */
     giro() { return fin ? 0 : (al ? .10 : -.34) * suave(clamp(t / .22, 0, 1) * (fase >= 4 ? 1 - clamp((t - tx) / .5, 0, 1) : 1)); },
@@ -79,7 +79,7 @@ export function asoma(o) {
     },
     /** Lo que añade al cuerpo de Pan: se encoge para gritar, salta al llamar y bota con cada cosa que cae. */
     cuerpo(p) { if (fin) return; const a = t < .10 ? -t / .10 : t < .42 ? sin((t - .10) / .32 * Math.PI) * 1.2 : 0; p.sq += .10 * a; p.y += .10 * max(0, a); p.lz += .05 * a; p.lx -= .06 * max(0, a) + .02; p.sq -= .05 * rodillo; },
-    suelta() { if (fin) return; fin = true; voz?.tira(); voz = null; Q.suelta(); for (const m of piezas) m.removeFromParent(); for (const [m, r, c] of suyas) { m.renderOrder = r; m.castShadow = c; } tapa.removeFromParent(); Object.assign(V, V0); vuelve(); },
+    suelta() { if (fin) return; fin = true; for (const v of calladas) v.tira(); voz?.tira(); voz = null; Q.suelta(); for (const m of piezas) m.removeFromParent(); for (const [m, r, c] of suyas) { m.renderOrder = r; m.castShadow = c; } tapa.removeFromParent(); Object.assign(V, V0); vuelve(); },
   });
 }
 

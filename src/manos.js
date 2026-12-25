@@ -2,6 +2,7 @@
 // cuerpo ayuda: se arrima, se agacha, se pone de puntillas o se vuelve lo justo.
 // La cosa se mueve con la mano, no al revés. Todo esto se ve, pero no decide nada.
 import { THREE, scene, clamp, lerp, angLerp, Spring } from './gfx.js';
+import { sfx } from './audio.js';
 
 const { sin, cos, min, max, hypot, PI, abs, atan2, random, sign } = Math, V3 = () => new THREE.Vector3();
 const sua = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, bache = (u) => u <= 0 || u >= 1 ? 0 : sin(PI * u);
@@ -18,7 +19,7 @@ export function arrima(P, ch, T, k = 1) {
 /** Lleva la mano i a un punto del mundo. `firme`: va clavada a él, sin perseguirlo. */
 export function alcanza(P, ch, i, T, k = 1, firme = false) { const g = ch.meta[i]; g.mundo = T; g.w = k; g.firme = firme; P['w' + i] = max(P['w' + i], k); }
 
-/** Lo que las manos se traen entre manos. Si algo lo corta a medias, `corta` lo deja como tenía que quedar. */
+/** Lo que las manos se traen entre manos. Si algo lo corta a medias, `corta` lo deja como tenía que quedar. `ch.afloja`: las manos ya vuelven, y el cuerpo puede ir a lo siguiente. */
 export function pon(ch, f, corta) { const a = ch.tarea; ch.tarea = null; a?.corta?.(); f.corta = corta; ch.tarea = f; }
 
 /** El canto de una bandeja por el lado de quien la coge: un punto para cada mano. */
@@ -38,7 +39,7 @@ export function viaje(ch, slot, dir, done) {
   pon(ch, (P, ch, dt) => {
     canto(ch, o.position, ANCHO * o.scale.x, FONDO * o.scale.x, o.rotation.y, w.H);
     if (dir > 0) {
-      if (w.t > .84) w.suelta += dt / .26; const k = 1 - sua(w.suelta); if (k <= 0) return false;
+      if (w.t > .84) w.suelta += dt / .26; ch.afloja = w.suelta > .30; const k = 1 - sua(w.suelta); if (k <= 0) return false;
       alcanza(P, ch, 0, w.H[0], k, w.suelta === 0); alcanza(P, ch, 1, w.H[1], k, w.suelta === 0); arrima(P, ch, medio(w.H), sua(w.t * 2.2) * k);
       // El empujón final sale de la cadera, y al soltar el cuerpo vuelve.
       const e = bache((w.t - .42) / .58); P.hz += .05 * e; P.sq += .03 * e; P.lx -= .10 * bache(w.suelta); P.kx -= .10 * bache(w.suelta); return true;
@@ -50,13 +51,14 @@ export function viaje(ch, slot, dir, done) {
 }
 function colocaEnManos(ch, w) { const o = w.slot.holder; ch.carryAnchor.getWorldPosition(o.position); o.rotation.y = casi(ch.yaw, w.slot.giro); o.scale.setScalar(EN_MANO); }
 /** ¿Aún va de camino? Ninguna espera pasa de un instante. */
-const lejos = (ch, esp) => { const g = ch.goto; return !!g && esp < ESPERA && hypot(g.x - ch.x, g.z - ch.z) > .24; };
+const lejos = (ch, esp, r = .24) => { const g = ch.goto; return !!g && esp < ESPERA && hypot(g.x - ch.x, g.z - ch.z) > r; };
 /** Media vuelta no se le nota a una bandeja: elige la más corta. */
 const casi = (a, b) => { const d = atan2(sin(a - b), cos(a - b)); return abs(d) > PI / 2 ? a - PI * sign(d) : a; };
 /** Avanza el viaje; devuelve true al llegar. Espera a que Pan esté delante, pero nunca más de un instante. */
 export function avanza(ch, w, dt) {
   const { slot: s, dir } = w, o = s.holder; w.esp += dt;
-  if (w.t <= 0 && lejos(ch, w.esp)) { if (dir > 0) colocaEnManos(ch, w); return false; }
+  // Llega con las manos por delante: lo que tarda en dar el último paso ya no se espera.
+  if (w.t <= 0 && lejos(ch, w.esp, dir > 0 ? .46 : .24)) { if (dir > 0) colocaEnManos(ch, w); else w.t = min(-.02, w.t + dt / .56); return false; }
   w.t = min(1, w.t + dt / (w.t < 0 ? .56 : dir > 0 ? .40 : .36)); const u = max(0, w.t), k = dir > 0 ? sua(u) * .35 + (1 - (1 - u) ** 3) * .65 : 1 - sua(u) * .5 - u * u * .5, [ex, ez] = s.eje || [0, 1], p = s.p;
   // El camino llega recto al hueco: primero delante de la boca y luego hacia dentro.
   ch.carryAnchor.getWorldPosition(w.hp); const a = (1 - k) ** 2, b = 2 * k * (1 - k), c = k * k, y1 = p[1] + .05;
@@ -80,7 +82,7 @@ export function recoge(ch, x, y, z, ya, { sep = .17, peso = 1, baja = .20 } = {}
 /** Una mano va a un sitio, toca y vuelve. `ya()` al tocar. */
 export function toca(ch, x, y, z, ya, { mano = 1, va = .16, queda = .06, vuelve = .22, fuerza = 1 } = {}) {
   const T = new THREE.Vector3(x, y, z); let t = 0, dado = false;
-  pon(ch, (P, ch, dt) => { t += dt; if (t >= va && !dado) { dado = true; ya?.(); } const k = t < va ? sua(t / va) : 1 - sua((t - va - queda) / vuelve); alcanza(P, ch, mano, T, k); arrima(P, ch, T, k); P.sq -= .05 * bache((t - va + .04) / .16) * fuerza; return t < va + queda + vuelve; }, () => { if (!dado) { dado = true; ya?.(); } });
+  pon(ch, (P, ch, dt) => { t += dt; if (t >= va && !dado) { dado = true; ya?.(); } const k = t < va ? sua(t / va) : 1 - sua((t - va - queda) / vuelve); alcanza(P, ch, mano, T, k); arrima(P, ch, T, k); P.sq -= .05 * bache((t - va + .04) / .16) * fuerza; ch.afloja = t > va + queda + vuelve * .4; return t < va + queda + vuelve; }, () => { if (!dado) { dado = true; ya?.(); } });
 }
 
 // ---------- lo que vuela de la mano ----------
@@ -90,14 +92,14 @@ const vuelos = [];
  */
 export function lanza(obj, o) {
   const de = V3(); if (Array.isArray(o.de)) de.set(...o.de); else de.copy(o.de); if (obj.parent !== scene) scene.add(obj); obj.position.copy(de); obj.visible = !o.espera; const s = o.talla ? null : obj.scale.x;
-  vuelos.push({ obj, de, a: o.a, t: -(o.espera || 0) / (o.dura || .36), dura: o.dura || .36, alto: o.alto ?? .5, gira: o.gira ?? 4, talla: o.talla || [s, s], cae: o.cae, sale: o.sale });
+  vuelos.push({ obj, de, a: o.a, t: -(o.espera || 0) / (o.dura || .36), dura: o.dura || .36, alto: o.alto ?? .5, gira: o.gira ?? 4, talla: o.talla || [s, s], cae: o.cae, sale: o.sale, plato: o.plato });
 }
 export function pasoVuelos(dt) {
   for (let i = vuelos.length - 1; i >= 0; i--) {
     const f = vuelos[i], t0 = f.t; f.t = min(1, f.t + dt / f.dura); if (f.t <= 0) continue; if (t0 <= 0) { f.obj.visible = true; f.sale?.(f.obj); }
-    const k = f.t, a = typeof f.a === 'function' ? f.a(_p) : Array.isArray(f.a) ? _p.set(...f.a) : f.a; f.obj.position.lerpVectors(f.de, a, k); f.obj.position.y += 4 * k * (1 - k) * f.alto; f.obj.rotation.x += dt * f.gira; f.obj.rotation.z += dt * f.gira * .6;
+    const k = f.t, a = typeof f.a === 'function' ? f.a(_p) : Array.isArray(f.a) ? _p.set(...f.a) : f.a; f.obj.position.lerpVectors(f.de, a, k); f.obj.position.y += 4 * k * (1 - k) * f.alto; if (f.plato) { f.obj.rotation.x *= 1 - min(1, dt * 9); f.obj.rotation.y += dt * f.plato; } else { f.obj.rotation.x += dt * f.gira; f.obj.rotation.z += dt * f.gira * .6; }
     // Se estira al salir y al caer, como cualquier masa.
-    const e = 1 + .16 * abs(1 - 2 * k), s = lerp(f.talla[0], f.talla[1], k); f.obj.scale.set(s / e ** .5, s * e, s / e ** .5);
+    const e = f.plato ? 1 : 1 + .16 * abs(1 - 2 * k), s = lerp(f.talla[0], f.talla[1], k); f.obj.scale.set(s / e ** .5, s * e, s / e ** .5);
     if (f.t >= 1) { vuelos.splice(i, 1); f.obj.removeFromParent(); f.cae?.(f.obj); }
   }
 }
@@ -120,12 +122,28 @@ export function vuelca(ch, g, o) {
   g.scale.setScalar(EN_MANO * ch.scale); g.rotation.order = 'YXZ'; scene.add(g);
   const coloca = () => { const k = sua(t / .16), s = sua((t - tot) / .24), f = lerp(.52, .60, k) - .22 * s, c = cos(ch.yaw), n1 = sin(ch.yaw); g.position.set(ch.x + n1 * f * ch.scale, ch.root.position.y + (lerp(.60, .74, k) - .42 * s + .012 * sin(t * 70) * k * (1 - s)) * ch.scale, ch.z + c * f * ch.scale); g.rotation.set(.52 * k * (1 - s), ch.yaw, 0); g.updateMatrixWorld(true); };
   coloca();
+  // Si se va con prisa, la bandeja vacía vuelve a su hueco sin mirar: la pasa por el costado con una mano y la manda, de revés, debajo del mostrador.
+  const ALZA = .14; let de = null, ida = 0, y0 = 0, lado = 1; const hueco = () => [lerp(de.x, T.x, .72), ch.root.position.y + .32, lerp(de.z, T.z, .2)];
+  const vuela = () => { ida = max(ida, ALZA); lanza(g, { de: g.position, a: hueco(), dura: .26 + .05 * hypot(g.position.x - de.x, g.position.z - de.z), alto: .20, plato: 11 * lado, cae: () => sfx('tray', { pitch: 1.2, v: .45 }) }); };
+  const reves = (P, dt) => {
+    const c = cos(ch.yaw), n = sin(ch.yaw), i = lado > 0 ? 1 : 0, antes = ida; ida += dt;
+    if (antes < ALZA) {
+      const u = sua(ida / ALZA), fi = 2.05 * u * lado, r = lerp(.42, .66, u) * ch.scale, x = sin(fi) * c + cos(fi) * n, z = cos(fi) * c - sin(fi) * n, m = r - .27 * ch.scale;
+      g.position.set(ch.x + x * r, ch.root.position.y + lerp(y0, .72 * ch.scale, u), ch.z + z * r); g.rotation.set(0, ch.yaw + fi, .30 * lado * u); H[i].set(ch.x + x * m, g.position.y + .03, ch.z + z * m); if (ida >= ALZA) vuela();
+    }
+    const b = bache(ida / .34); alcanza(P, ch, i, H[i], 1 - sua((ida - ALZA) / .18), ida < ALZA); P.cy += .55 * lado * b; P.hy += .20 * lado * b; P.lz -= .10 * lado * b; P.sq += .04 * b; ch.afloja = true; return ida < ALZA + .20;
+  };
   let esp = 0;
   pon(ch, (P, ch, dt) => {
-    if (lejos(ch, esp += dt)) { t = 0; coloca(); } else t += dt; coloca(); while (n < it.length && t > .12 + n * cada) { const i = n++, p = it[i]; p.getWorldPosition(_q); const s = p.scale.x * EN_MANO; p.removeFromParent(); p.rotation.set(0, random() * 6, 0); lanza(p, { de: _q, a: [T.x + (random() - .5) * .26, T.y, T.z + (random() - .5) * .26], dura: .30, alto: .30, gira: 5, talla: [s, s * .95], cae: () => { o.cae?.(caen++); if (caen === it.length) o.fin?.(); } }); }
+    if (ida) return reves(P, dt);
+    if (lejos(ch, esp += dt)) { t = 0; coloca(); } else t += dt; coloca(); while (n < it.length && t > .12 + n * cada) { const i = n++, p = it[i]; p.getWorldPosition(_q); const s = p.scale.x * EN_MANO; p.removeFromParent(); p.rotation.set(0, random() * 6, 0); const id = p.userData.bread, A = o.de?.(id) || o.a; T.set(...A); lanza(p, { de: _q, a: [T.x + (random() - .5) * .26, T.y, T.z + (random() - .5) * .26], dura: .30, alto: .30, gira: 5, talla: [s, s * .95], cae: () => { o.cae?.(caen++, id); if (caen === it.length) o.fin?.(); } }); }
+    if (t && !de) de = V3().set(ch.x, 0, ch.z);
+    if (t > tot && t < tot + .24 && hypot(ch.x - de.x, ch.z - de.z) > .32) { ida = .001; y0 = g.position.y - ch.root.position.y; const [hx, , hz] = hueco(); lado = (hx - ch.x) * cos(ch.yaw) - (hz - ch.z + .8) * sin(ch.yaw) > 0 ? 1 : -1; return reves(P, dt); }
     const s = sua((t - tot) / .24), k = 1 - sua((t - tot - .20) / .16); canto(ch, g.position, .46 * EN_MANO, .30 * EN_MANO, ch.yaw, H); for (const i of [0, 1]) alcanza(P, ch, i, H[i], k, k > .98); P.lx += .10 * sua(t / .16) * (1 - s) + .20 * s * k; P.cr += .06 * s * k; P.kx += .10 * k; P.sq += .02 * sin(t / cada * PI * 2) * (n < it.length ? 1 : 0); ch.ojea = T;
-    if (s >= 1) g.removeFromParent(); return t < tot + .40;
-  }, () => { g.removeFromParent(); if (n < it.length) o.fin?.(); });
+    // Sin el peso, el cuerpo sube solo.
+    { const u = bache((t - tot + .04) / .34); P.sq += .055 * u; P.y += .025 * u; P.kh += .012 * u; }
+    if (s >= 1) g.removeFromParent(); ch.afloja = t > tot + .18; return t < tot + .40;
+  }, () => { if (ida < ALZA) { if (de && n >= it.length && t < tot + .20) vuela(); else g.removeFromParent(); } if (n < it.length) o.fin?.(); });
   if (!it.length) o.fin?.();
 }
 /** Coge un pan de la cesta y se lo pasa a quien espera. a(v) dice dónde tiene las manos. */

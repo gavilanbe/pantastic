@@ -19,9 +19,12 @@ export function dealPrice(S,R,id,loaf,priceOf,toqueK){
 /** Se atiende siempre en el centro del mostrador: quien ocupe ese sitio da un paso atrás, lo rodea y ocupa el que queda libre. */
 function alCentro(R, c) {
   const Z = W.slots.map(s => Math.abs(s.z + 3.3)), k = Z.indexOf(Math.min(...Z)), i = c.slot; if (i === k || i < 0) return W.slots[k].z;
-  const q = R.slots[k]; R.slots[k] = c; c.slot = k; R.slots[i] = q || null; if (q) { q.slot = i; if (q.st === 'toSlot') { const p = W.slots[i]; q.path = [...(q.ch.z > 1.2 ? q.path.slice(0, -2) : []), [-4.2, p.z], [p.x, p.z]]; } /* venía de camino: va a su sitio nuevo */ if (q.st === 'wait') { const p = W.slots[i]; ui.unanchor(q.bub); q.bub = null; Object.assign(q, { st: 'toSlot', timbre: true, path: [[-3.66, q.ch.z], [-3.66, p.z], [p.x, p.z]] }); q.ch.pop?.(3); } }
+  const q = R.slots[k]; R.slots[k] = c; c.slot = k; R.slots[i] = q || null; if (q) { q.slot = i; if (q.st === 'toSlot') { const p = W.slots[i]; q.path = [...(q.ch.z > 1.2 ? q.path.slice(0, -2) : []), [-4.2, p.z], [p.x, p.z]]; } /* venía de camino: va a su sitio nuevo */ if (q.st === 'wait') { const p = W.slots[i]; ui.unanchor(q.bub); q.bub = null; Object.assign(q, { st: 'toSlot', timbre: true, path: [[-3.66, q.ch.z], [-3.66, p.z], [p.x, p.z]] }); q.ch.pop?.(3); } /* ya tenía lo suyo y se lo estaba celebrando: que siga, al lado */ if (q.st === 'served' || q.st === 'linger') { const p = W.slots[i]; q.aparta = [[-3.66, q.ch.z], [-3.66, p.z], [p.x, p.z]]; } }
   return W.slots[k].z;
 }
+
+/** Quien ya tiene lo suyo y sigue ahí se hace a un lado: si no, el siguiente se le pone encima. */
+const estorban = (R, c, z) => R.cust.filter(x => x !== c && !x.aparta && (x.st === 'served' || x.st === 'linger') && Math.abs(x.ch.z - z) < .7 && x.ch.x > -3.5).map(x => x.ch);
 
 /** sell(res) cobra; prepare(hornear) le guarda el turno. */
 export function takeOrder(S, R, c, relax, quote, sell, prepare, pan, otraVez) {
@@ -42,7 +45,7 @@ export function takeOrder(S, R, c, relax, quote, sell, prepare, pan, otraVez) {
     ofrece: E => ofrecer(E, lista, { pide: original, limite: c.limit, desea: D.wish, dulce: D.sweet, guardado: c.deferred, sabe: S.recipes.includes(original), semilla, espera: h => { luego = h; E.vete(); } }),
   }; let luego = null;
   ui.unanchor(c.bub); c.bub = null;
-  return mostrador({ c, pan, id, z, relax, tipo, gente: R.cust.map(x => x.ch), vacio: !stock.length, hogaza: k => R.shelf[k]?.at(-1) || {}, guion: HACE[tipo],
+  return mostrador({ c, pan, id, z, relax, tipo, estorban: estorban(R, c, z), gente: R.cust.map(x => x.ch), vacio: !stock.length, hogaza: k => R.shelf[k]?.at(-1) || {}, guion: HACE[tipo],
     fin(r) { sell({ id: r.id, extra: r.ok ? r.fallos ? 1 : 2 : r.quick && exact && n >= 3 ? 1 : 0, perfect: !!r.ok && !r.fallos, gift: r.tipo === 'ata', quick: !!r.quick, sub: r.id !== original, bulto: r.bulto }); },
     nada() { if (c.st === 'wait') otraVez(c); if (luego != null) prepare(luego); } });
 }
@@ -52,6 +55,6 @@ export function elegirPieza(S, R, c, { id, grupos, relax, pan, otraVez, da }) {
   const D = desire(S, R, c), z = alCentro(R, c), vale = ({ l }) => l.burnt ? -1 : l.old ? 0 : D.wish && styleOf(l) === D.wish ? 3 : l.q === 3 ? 2 : 1;
   const lista = grupos.map(g => { const p = vale(g); return { ...g, loaf: g.l, ok: true, puntos: p, porque: ['quemado', 'ayer', 'vale', 'bonito', 'textura'][p + 1] }; });
   ui.unanchor(c.bub); c.bub = null;
-  return mostrador({ c, pan, id, z, relax, tipo: 'pieza', gente: R.cust.map(x => x.ch), hogaza: k => R.shelf[k]?.at(-1) || {}, guion: E => ofrecer(E, lista, { pide: id, desea: D.wish, piezas: 1 }),
+  return mostrador({ c, pan, id, z, relax, tipo: 'pieza', estorban: estorban(R, c, z), gente: R.cust.map(x => x.ch), hogaza: k => R.shelf[k]?.at(-1) || {}, guion: E => ofrecer(E, lista, { pide: id, desea: D.wish, piezas: 1 }),
     fin(r) { da(R.shelf[id].indexOf(r.loaf), !!r.regalo, { id, quick: true, extra: r.fallos ? 0 : 1, bulto: r.bulto }); }, nada() { if (c.st === 'wait') otraVez(c); } });
 }

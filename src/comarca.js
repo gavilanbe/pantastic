@@ -27,6 +27,7 @@
 // S.bolsas = { dia, n: { id: monedas } } (lo que cuelga del poste) y
 // S.carro = { dia, id, cestas: [{ id, n }], olor, tarro, gasto }: a dónde se va, y solo hasta que se vuelve.
 import { BREADS } from './data.js';
+import { sale } from './hucha.js';
 
 export const MASA = {
   blanca: ['barra', 'hogaza', 'chapata'], tierna: ['mollete', 'lazo', 'margarita'],
@@ -167,7 +168,7 @@ export function cargaCesta(s, pan, precio) {
 /** Acaba la feria: el dinero, lo que no se ha vendido, y quien venía de mañana, que viene después de comer. */
 export function asienta(s, R, res) {
   const { id, gasto } = s.carro, t = R.today, saca = res.caja + res.propina; let n = 0; for (const b in res.vendidos) { n += res.vendidos[b]; t.by[b] = (t.by[b] || 0) + res.vendidos[b]; }
-  s.money += saca; s.total.earned += saca; s.total.sold += n; t.sold += n; t.feria = (t.feria || 0) + saca; if (gasto) { t.spent += gasto; if (t.opening != null) t.opening += gasto; }
+  s.money += saca; s.total.earned += saca; s.total.sold += n; t.sold += n; t.feria = (t.feria || 0) + saca; if (gasto) { sale(R, 'carga', gasto); if (t.opening != null) t.opening += gasto; }
   for (const q of res.quedan) for (let i = 0; i < q.n; i++) (R.shelf[q.id] ||= []).push({ q: 2 });
   s.pueblos[id].fui = s.day; s.carro = null; aMediaManana(R); return { saca, n };
 }

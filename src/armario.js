@@ -4,6 +4,7 @@ import { THREE, scene, clamp, lerp, burst, mesh, mat, G, Spring, canvasTex, toSc
 import { trozo, deTela } from './figura.js';
 import { vestir, reviste } from './ropero.js';
 import { mano, palma, dedos, carita, K } from './anima.js';
+import { foco, daVuelta, VUELTA } from './cuerpo.js';
 import { una } from './alma.js';
 import { pieza, geometria } from './pueblo.js';
 import { ponte } from './faena.js';
@@ -19,7 +20,7 @@ import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
 import { W } from './world.js';
 
-const { sin, cos, abs, min, max, PI, round, random, hypot, sign, exp } = Math;
+const { sin, cos, abs, min, max, PI, round, random, hypot, sign, exp, atan2 } = Math;
 const sua = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, bache = (t, a, b) => t <= a || t >= b ? 0 : sin(PI * (t - a) / (b - a)) ** 2;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 /** Dónde está la ropa y hacia dónde mira. En estas coordenadas, x va a la derecha de quien mira y z hacia el espejo. */
@@ -193,7 +194,11 @@ function guion(p, ch) {
   // Delante de un espejo nadie se está quieto: el peso va de una pierna a la otra.
   p.px += .028 * b * q; p.hz += .075 * b * q; p.cz -= .085 * b * q; p.kz += .06 * b * q; p.cr += .010 * abs(b);
   const v = a.v; if (v) { v.m.pose(p, ch, v.t); v.m.suena?.(ch, v.t); return; }
-  if (a.da) { const g = a.da.t; ch.giro = reduced() ? 0 : K(g, 0, 0, .12, -.35, .62, 2 * PI, 9, 2 * PI); p.y += .12 * bache(g, .12, .56); p.sq += .09 * bache(g, .12, .46) - .10 * bache(g, .54, .74); const c = bache(g, .06, .66); p.o0 += 1.0 * c; p.o1 += 1.0 * c; p.cr += .06 * bache(g, -.05, .16); return; }
+  if (a.da) {
+    // La vuelta es de pasos: la falda y el pelo llegan tarde y la cabeza, antes.
+    const g = a.da.t, w = daVuelta(g), im = bache(g, -.06, .26), m = bache(g, .10, 1.24), fin = bache(g, 1.02, 1.44); ch.mirada = null; p.cy -= .34 * im; p.cr += .05 * im + .035 * fin; p.sq += .035 * m - .035 * fin; p.y += .022 * m; p.ky += (reduced() ? 0 : foco(w)) * min(1, m * 3); p.kz += .09 * m; p.lz += .06 * sin(w) * m; p.hz += .10 * fin;
+    for (const i of [0, 1]) { p['o' + i] += .34 * im + .92 * m + .3 * fin; p['e' + i] += .22 * m; p['f' + i] += (i ? -.3 : .3) * im; } return;
+  }
   const c = a.sel, nada = !c.partes.length, puesta = c.puesta, f = nada ? NADA[id] || LUCE[id] : puesta ? LUCE[id] : COGE[id], h = f(T), w = K(a.cam, 0, 0, .07, 1, .13, 1, .27, 0), d = a.dir, pa = a.pago ? 1 : 0;
   if (d && w > 0) { const g = d > 0 ? 1 : 0, o = 1 - g, R = [d * .50, .96, .02], L = [-d * .44, .84, .10]; for (let i = 0; i < 3; i++) { h[g * 3 + i] = lerp(h[g * 3 + i], R[i], w); h[o * 3 + i] = lerp(h[o * 3 + i], L[i], w * .8); } p.ry += d * .30 * w; p.ky += d * .42 * w; p.lz -= d * .10 * w; p.hz += d * .06 * w; ch.mirada = [d * .55, -.05, d * .7, .2]; }
   if (pa) { h[3] = .40; h[4] = .72 + .05 * sin(T * 40); h[5] = .10; p.ry += .22; ch.mirada = [.5, .15, .7, -.2]; }
@@ -264,7 +269,7 @@ function ristra() {
   const a = A; a.mi = a.caj.map(() => { const g = new THREE.Group(); a.rig.add(g); return { g, s: new Spring(.2, 170, 11), z: new Spring(0, 60, 4) }; }); a.cor = pieza('tiralino', { parent: a.rig, rol: 'casero' }); a.caj.forEach(mini);
 }
 function pasoRistra(dt) {
-  const a = A, al = alta(), n = a.mi.length, k = a.ab.v, x0 = al ? -.68 : -1.24, y0 = al ? 2.50 : 1.80, z0 = al ? a.s.pan - .55 : a.s.fondo + .86, L = n * .205 + .03; a.cor.position.set(x0 * k, y0, z0); a.cor.rotation.set(0, al ? 0 : .22, al ? PI / 2 : .02 * sin(a.T * 1.1)); a.cor.scale.set(k, max(.01, (al ? 1.36 : L) / 1.53), k); a.cor.visible = k > .05;
+  const a = A, al = alta(), n = a.mi.length, k = a.ab.v, x0 = al ? -.68 : -1.24, y0 = al ? a.o.tienda ? 2.03 : 2.50 : 1.80, z0 = al ? a.s.pan - .55 : a.s.fondo + .86, L = n * .205 + .03; a.cor.position.set(x0 * k, y0, z0); a.cor.rotation.set(0, al ? 0 : .22, al ? PI / 2 : .02 * sin(a.T * 1.1)); a.cor.scale.set(k, max(.01, (al ? 1.36 : L) / 1.53), k); a.cor.visible = k > .05;
   a.mi.forEach((m, i) => {
     const on = a.caj[i] === a.c; m.s.t = on ? 1.5 : 1; m.s.step(dt); m.z.t = 0; m.z.step(dt); const u = n > 1 ? i / (n - 1) : .5; al ? m.g.position.set(lerp(-.58, .58, u) * k, y0, z0 + .06) : m.g.position.set(x0 * k + (on ? .03 : 0), y0 - .11 - i * .205, z0 + .07);
     m.g.rotation.set(0, .25 * sin(a.T * 1.3 + i * 1.7) + (on ? .35 * sin(a.T * 2.6) : 0), m.z.v + .05 * sin(a.T * 1.9 + i)); m.g.scale.setScalar(max(.001, m.s.v * m.k * k)); m.g.getWorldPosition(_v); const p = toScreen(_v.x, _v.y, _v.z); if (a.dom.isConnected) tacto(a.dom.querySelector(`[data-sl="${a.caj[i].id}"]`), p.x, p.y, 54 * KE + 10, al ? 58 : 52 * KE + 4);
@@ -293,7 +298,7 @@ export function abreArmario(o) {
       if (a.fase === 'llega') { const z = s.abre || s.pan, [x, zz] = mundo(s, 0, z), ya = acude(P, x, zz, s.abre ? s.g + PI : s.g, dt, 9, 4.6); if (ya || a.t > .9) { if (!ya) { P.x = x; P.z = zz; P.teleporta = true; } a.fase = s.abre ? 'abre' : 'mira'; a.t = 0; if (s.abre) sfx('agarra', { v: .5 }); else { abre(); if (!P.sinDelantal) quita(); dice(); } } }
       else if (a.fase === 'abre') { if (a.t > .12 && !a.abierto) { abre(); if (!P.sinDelantal) quita(); } if (a.t > .22) acude(P, ...a.pp, s.g, dt, 9, 3); else P.speed = 0; if (a.t > .50) { a.fase = 'mira'; a.t = 0; dice(); P.di?.('happy', 1.4); if (!a.sel.puesta) a.sel.kt = 1; if (novato(o.tienda ? 'percha' : 'armario', 2)) { madreEn(alta() ? alto - 176 * KE : 0); consejo(`${tactil ? 'Desliza para pasar perchas' : 'Las flechas pasan perchas'}. Arriba y abajo, <b>de la gorra a los zapatos</b>.`, 5); } } }
       else if (a.fase === 'sale') { const [x, zz] = mundo(s, 0, s.abre || s.pan + .35); acude(P, x, zz, s.abre ? s.g + PI : s.g, dt, 9, 3.4); if (s.abre && a.t > .20) cierra(); if (a.t > (s.abre ? .46 : .16)) return F.deja(); }
-      else { acude(P, ...a.pp, s.g, dt, 9, 3); if (a.v) { const v = a.v; v.t += dt; if (v.t >= v.m.en && !v.ya) ponla(); pasoMete(v); if (v.t >= v.m.T) acabaMete(); } if (a.da && (a.da.t += dt) > .82) a.da = null; pasoPago(dt, F); }
+      else { acude(P, ...a.pp, s.g + (a.da && !seco ? daVuelta(a.da.t) : 0), dt, 9, 3); if (a.v) { const v = a.v; v.t += dt; if (v.t >= v.m.en && !v.ya) ponla(); pasoMete(v); if (v.t >= v.m.T) acabaMete(); } if (a.da && (a.da.t += dt) > VUELTA) { a.da = null; P.yaw = atan2(sin(P.yaw), cos(P.yaw)); } pasoPago(dt, F); }
       if (toque && F.mano && !toque.fue && F.ha > .24 && !a.pago && paraPagar()) { toque.fue = 1; actua(F); }
     },
     pulsa(F) { if (A.fase !== 'mira') return A.fase === 'sale' ? null : 'luego'; if (F.dedo != null) { toque = { x: F.px, y: F.py, dx: 0, dy: 0 }; return; } toque = null; actua(F); },

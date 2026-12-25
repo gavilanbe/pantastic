@@ -1,6 +1,8 @@
 /* La papelería de Migas. La ayuda del mundo descansa al abrir un panel. */
 :root{--ink:#582f21;--nut:#865235;--honey:#f9b743;--leaf:#267562;--sheet:#fff3d7;--fold:#e6c499;--crease:#c38b543f}
 body.panel-open :is(#world,#prompt,#hud,#touch){visibility:hidden}
+/* Con la interfaz recogida, lo que no se ve tampoco se toca: el reloj se quedaba con el dedo y un toque perdido abría la Libreta encima. */
+body.faena-limpia #hud{visibility:hidden}
 body.panel-open #modal{background:radial-gradient(ellipse at 50% 45%,#45251b45,#32190eb3);overscroll-behavior:contain}
 .sheet:focus{outline:none}
 

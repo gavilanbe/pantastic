@@ -12,13 +12,13 @@ import { makeItem } from './items.js';
 import { COMPAS } from './anima.js';
 import { sfx, note, nivelRadio } from './audio.js';
 
-const { sin, cos, abs, min, max, PI, exp, floor, round } = Math, TIERRA = [0x6b4630, 0x8a5f42, 0x54361f], VALE = .32;
+const { sin, cos, abs, min, max, PI, exp, floor, round, sign } = Math, TIERRA = [0x6b4630, 0x8a5f42, 0x54361f], VALE = .32;
 /** o: { sitio, item, papel (el sobre que se ha elegido), sembrado(bien), acaba } */
 export function hunde(o) {
   const P = G.pan, p = o.sitio, B = p.y || 0, al = alta(), cu = ocupa(), H = cu.H, X = [-.34, 0, .34], ZH = p.z - .10, YS = X.map(x => tierraEn(p, x, -.10) - .006), S = B + max(...YS), Y1 = tierraEn(p, 0, -.24) - .012;
   const D = { ...encuadre(p, .1), x: p.x + .55, y: B + 1.62, z: p.z + 3.0, my: B + .66, mz: p.z - .30, ancho: al ? .86 : 1.62, alto: al ? 1.52 : .94, ver: [p.x, B + .45, p.z + .40, 1.05] }, D2 = { ...D, my: B + .88, alto: al ? 1.62 : 1.14, ancho: al ? .92 : 1.96 }, V = { ...D };
   const palo = pieza('colin', { sombra: true, s: 1.25 }), sob = sobre(o.item, o.papel), hoyos = [], tierra = new THREE.MeshStandardMaterial({ color: 0x34201a, roughness: 1 }), monton = new THREE.MeshStandardMaterial({ color: 0xa06a45, roughness: 1 }); scene.add(sob.g);
-  let fase = 'llega', t = 0, k = 0, r = -1.6, f0 = null, pide = false, buenas = 0, pica = 9, torcida = 0, pisa = 9, vaiven = 0, mira = 0, ay = 0; const sale = delZurron(.26), va = rodea(p.x + .10, p.z - .78, 0), di = (f) => { fase = f; t = 0; }, punta = v3(p.x + X[0], S + .3, ZH), q = v3(), d = v3(), up = v3(0, 1, 0), bota = new Spring(0, 170, 12);
+  let fase = 'llega', t = 0, k = 0, r = -1.6, f0 = null, pide = false, buenas = 0, pica = 9, torcida = 0, pisa = 9, vaiven = 0, mira = 0, ay = 0; const brinco = { a: null, de: 0, t: 1, ya: true }; const sale = delZurron(.26), va = rodea(p.x + .10, p.z - .78, 0), di = (f) => { fase = f; t = 0; }, punta = v3(p.x + X[0], S + .3, ZH), q = v3(), d = v3(), up = v3(0, 1, 0), bota = new Spring(0, 170, 12);
   for (const x of X) { const g = new THREE.Group(); g.position.set(p.x + x, B + YS[hoyos.length], ZH); const h = new THREE.Mesh(BOLA, tierra), m = new THREE.Mesh(BOLA, monton), a = new THREE.Mesh(ROSCO, monton), s = makeItem(o.item); a.rotation.x = PI / 2; m.castShadow = a.castShadow = true; m.receiveShadow = a.receiveShadow = h.receiveShadow = true; for (const z of [h, m, a, s]) z.scale.setScalar(.001); g.add(h, a, m, s); scene.add(g); hoyos.push({ g, h, m, a, s, x, abre: 0, cae: -1, tapa: 0, mal: false, ap: new Spring(0, 260, 14) }); }
   /** Cuánto falta (o ha pasado) para que la mano toque la tierra, en golpes. */
   const fuera = () => r - round(r), T = () => .46;
@@ -59,7 +59,10 @@ export function hunde(o) {
   /** Todo el cuerpo lleva el compás: baja con la mano, sube con el pie y se balancea entre golpe y golpe. */
   function cuerpo(F, dt) {
     const kk = min(2, k), hx = p.x + X[kk], sal = abs(sin(PI * r)), dentro = fase === 'tapa' || fase === 'remata2', K = 1 - exp(-dt * 14), marca = fase === 'marca' || fase === 'remata' || fase === 'llega';
-    if (fase !== 'llega') { const u = fase === 'sube' ? clamp(t / (T() * .95), 0, 1) : fase === 'baja' ? 1 - clamp(t / .42, 0, 1) : dentro ? 1 : 0; if (fase === 'sube' || fase === 'baja') { if (vaiven !== fase) { vaiven = fase; mira = P.x; } const w = suave(u), v = fase === 'baja' ? 1 - w : w; P.x = lerp(mira, fase === 'sube' ? p.x + X[0] - .07 : p.x, v); P.z = lerp(p.z - .78, p.z - .24, w); P.peana = Y1 * w + .30 * sin(PI * u); P.flotando = u > .06 && u < .94; } else if (dentro) { P.flotando = false; P.peana = Y1; P.x += (hx - (kk % 2 ? -.07 : .07) - P.x) * K; P.z += (p.z - .24 - P.z) * K; } else { P.flotando = false; P.peana = 0; P.x += (p.x + X[kk] * .55 + .12 - P.x) * (1 - exp(-dt * 9)); } P.yawTo = 0; }
+    if (fase !== 'llega') { const u = fase === 'sube' ? clamp(t / (T() * .95), 0, 1) : fase === 'baja' ? 1 - clamp(t / .42, 0, 1) : dentro ? 1 : 0; if (fase === 'sube' || fase === 'baja') { if (vaiven !== fase) { vaiven = fase; mira = P.x; } const w = suave(u), v = fase === 'baja' ? 1 - w : w; P.x = lerp(mira, fase === 'sube' ? p.x + X[0] - .07 : p.x, v); P.z = lerp(p.z - .78, p.z - .24, w); P.peana = Y1 * w + .30 * sin(PI * u); P.flotando = u > .06 && u < .94; } else if (dentro) {
+      // De hoyo a hoyo, un saltito con los dos pies: a rastras no se cruza un bancal.
+      const x = hx - (kk % 2 ? -.07 : .07); if (brinco.a !== x) { brinco.de = P.x; brinco.a = x; brinco.t = 0; } brinco.t += dt; const u = clamp(brinco.t / .21, 0, 1), lejos = abs(x - brinco.de) > .05; P.x = lerp(brinco.de, x, suave(u)); P.z += (p.z - .24 - P.z) * K; P.peana = Y1 + (lejos ? .085 * 4 * u * (1 - u) : 0); P.flotando = lejos && u > .04 && u < .93; if (lejos && u >= 1 && !brinco.ya) bota.kick(-2.4); brinco.ya = u >= 1;
+    } else { P.flotando = false; P.peana = 0; P.x += (p.x + X[kk] * .55 + .12 - P.x) * (1 - exp(-dt * 9)); } P.yawTo = 0; }
     // El colín, a un palmo y abajo con el golpe. Luego, detrás de la oreja: las manos, a la cintura.
     const y = marca ? B + YS[kk] - .05 + .19 * sal + (pica < .12 ? -.05 : 0) + (fase === 'llega' ? .25 : 0) : S + .5; q.set(hx + (torcida ? .05 : 0), y, ZH); punta.lerp(q, 1 - exp(-dt * (marca ? 34 : 10))); d.set(P.x - .02 - punta.x + (torcida && torcida < .4 ? .35 : 0), 1.0, P.z - punta.z - .06).normalize(); if (torcida) torcida += dt;
     palo.visible = true; palo.quaternion.setFromUnitVectors(up, d); palo.position.copy(punta).addScaledVector(d, .27); if (!marca) { const c = fase === 'sube' ? suave(t / .2) : 1; q.set(P.x - .30, P.root.position.y + 1.02, P.z + .02); palo.position.lerp(q, c); palo.rotation.z = lerp(palo.rotation.z, -1.2, c); palo.visible = c < .98; } else sale(palo, dt, 1.25);
@@ -74,6 +77,7 @@ export function hunde(o) {
     if (marca) { g.lx += .20 + .07 * bj; g.cr += .16 + .06 * bj; g.kx -= .06; g.pz -= .06; g.cz += .05 * sin(PI * r * .5); g.hz += .03 * sin(PI * r); if (torcida && torcida < .5) { const w = sin(torcida * 40) * exp(-torcida * 8); g.kz += .16 * w; g.kx -= .10 * exp(-torcida * 6); } }
     else if (fase === 'sube' || fase === 'baja') { const w = sin(PI * clamp(t / .42, 0, 1)); g.p0 += .75 * w; g.p1 += .55 * w; g.sq += .06 * w; g.lx += .10 * w; }
     else if (fase === 'tapa' || fase === 'remata2') {
+      if (P.flotando) { const w = sin(PI * clamp(brinco.t / .21, 0, 1)); g.p0 += .42 * w; g.p1 += .34 * w; g.q0 += .5 * w; g.q1 += .4 * w; g.lz += sign(brinco.a - brinco.de) * .07 * w; g.sq += .04 * w; }
       // El pie que toca se prepara arriba y cae con el golpe.
       const i = min(2, k) % 2, f = r - floor(r), arriba = fase === 'tapa' ? suave(clamp((f - .25) / .4, 0, 1)) * (1 - clamp((f - .90) / .10, 0, 1)) : 0; g['u' + i] += .13 * arriba; g['p' + i] += .55 * arriba; g['v' + i] += .25 * arriba; g.px += (i ? -1 : 1) * .035 * arriba; g.lz += (i ? 1 : -1) * .07 * arriba; g.cz -= (i ? 1 : -1) * .09 * arriba; g.lx += .05 + .06 * bj;
       if (ay) { const w = abs(sin(ay * 16)) * exp(-ay * 3); g.y += .07 * w; g['u' + i] += .10; g['p' + i] += .5; g.kz += .12 * sin(ay * 30) * exp(-ay * 5); }

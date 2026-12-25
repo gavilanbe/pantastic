@@ -15,6 +15,8 @@ import { sienta, levanta, asiento, asientos, SITIOS, recogeTodo } from './esceni
 import { abre, parte, come, convida, desmiga, recoge, pica, limpia } from './meriendas.js';
 import { ademan, suelta, cabizbajo, cuenta, alBolsillo } from './ademanes.js';
 import { para } from './citas.js';
+import { coge as cogeAyer } from './ayer.js';
+import { presume } from './presume.js';
 import { sfx } from './audio.js';
 
 const { hypot, atan2, sin, cos, abs, min, max, PI } = Math, SIGUE = { sigue: true };
@@ -52,6 +54,9 @@ export function llegan(c, dt, o = {}) {
     if (!c.path.length || recorre(c, c.path, dt, 2.5 * brio(ch), { yaw: PI / 2 - .55 })) if (!o.habla) X.atiende(c);
   }
 }
+
+/** Quien sigue en el centro del mostrador cuando le toca a otra persona se pasa al sitio que ha quedado libre. */
+export function haceSitio(c, dt) { if (c.aparta && recorre(c, c.aparta, dt, 2.7 * brio(c.ch), { yaw: PI / 2 - .55 })) c.aparta = null; }
 
 // ---------- después ----------
 function* hastaLaCalle(c, v) {
@@ -91,15 +96,17 @@ const PLANES = {
   *huele(c) { pica(c); },
 };
 function elige(c) {
-  const { R, S } = X, u = azar(c, 3), ch = c.ch, seco = R.weather !== 'lluvia'; if (!seco || R.time > 19 * 60) return null; if (lleno()) return PLANES.huele(c);
+  // Con los suyos esperando en la calle no se sienta nadie: sale con el pan y se van todos.
+  if (c.esperan) return null; const { R, S } = X, u = azar(c, 3), ch = c.ch, seco = R.weather !== 'lluvia'; if (!seco || R.time > 19 * 60) return null; if (lleno()) return PLANES.huele(c);
   if (S.up.terraza && azar(c, 4) < .5) { const b = asiento('terraza', ch.x, ch.z); if (b) return PLANES.sienta(c, b); }
   if (u < .28) { const b = asiento(u < .14 ? 'banco' : 'fuente', ch.x, ch.z) || asiento('banco', ch.x, ch.z); if (b) return PLANES.sienta(c, b); }
   if (u < .52) { const q = R.stroll.find(q => q.nb !== c.nb && q.plan && !q.compra && !(q.quieto > 0) && !q.acaba && !(q.ch.speed > .2) && !q.ch.posa && hypot(q.ch.x + 5, q.ch.z - 4) < 15); if (q) return PLANES.lleva(c, q); }
   if (u < .66) return PLANES.patos(c); return PLANES.huele(c);
 }
 function* conPan(c) {
-  const ch = c.ch; yield* hastaLaCalle(c, 2.3 * brio(ch)); if (azar(c, 9) < .45) mira(ch, X.pan, 1.1); const p = elige(c); if (p) yield* p;
-  yield* aCasa(c, boca(azar(c, 10), c.de), 2.3 * brio(ch));
+  const ch = c.ch; yield* hastaLaCalle(c, 2.3 * brio(ch)); if (azar(c, 9) < .45) mira(ch, X.pan, 1.1); const p = elige(c), b = boca(azar(c, 10), c.de); if (p) yield* p;
+  // Pasadas las siete se va derecho: ya no hay a quién enseñársela, y el que dejó algo fuera tiene que llegar a recogerlo.
+  if (X.R.time < 19 * 60) yield* presume(c, c.nb && W.homes[c.nb] ? W.homes[c.nb].out[0] < -4 ? 'oeste' : 'este' : b); yield* aCasa(c, b, 2.3 * brio(ch));
 }
 /** Un vecino vuelve a lo que tuviera hoy, o a su casa; el que venía de lejos, por donde le venga bien. */
 function* aCasa(c, b, v) {
@@ -118,7 +125,9 @@ function* sinPan(c) {
 }
 /** La fila llega a la esquina: se para, la cuenta y se va; dentro de una hora prueba otra vez. */
 function* vuelveLuego(c) {
-  const ch = c.ch, b = boca(azar(c, 12)); ch.lookAt = null; ch.speed = 0; ch.yawTo = atan2(2 - ch.x, 2.7 - ch.z); yield .3; ademan(ch, cuenta, 2.9); yield 2.75; X.luego(c); X.say(c, ['Uy. Vuelvo luego.', 'Vengo cuando baje la fila.', 'Con esto me da tiempo a un recado.'][Math.floor(azar(c, 13) * 3)], 2000); yield .5;
+  const ch = c.ch, b = boca(azar(c, 12)), x = ch.x, z = 3.95 + azar(c, 14) * .5; ch.lookAt = null;
+  // Si la fila se ha llenado con él ya encima, sale un paso a la calle: se cuenta desde fuera, no desde el puesto de nadie.
+  if (ch.z < z - .2) yield (dt) => paso(c, x, z, dt, 2.3 * brio(ch), SIGUE); ch.speed = 0; ch.yawTo = atan2(2 - ch.x, 2.7 - ch.z); yield .3; ademan(ch, cuenta, 2.9); yield 2.75; X.luego(c); X.say(c, ['Uy. Vuelvo luego.', 'Vengo cuando baje la fila.', 'Con esto me da tiempo a un recado.'][Math.floor(azar(c, 13) * 3)], 2000); yield .5;
   yield (dt) => seVa(c, b, dt, 2.3 * brio(ch), c.carril);
 }
 /** Púa, un día de lluvia, se queda un rato al calor del horno. */
@@ -127,9 +136,9 @@ function* calentita(c) {
   Object.assign(ch, { sit: true, seatHeight: 0, speed: 0 }); c.st = 'sit'; c.t = 0; ch.say('happy', 3); X.say(c, X.R.weather === 'lluvia' ? 'Con el crujir del horno casi no oigo los truenos.' : 'Aquí se está de maravilla.', 3400); sfx('heart'); yield 6;
   yield* merienda(c, 3); yield (dt) => c.t > 38; ch.sit = false; c.st = 'leave'; yield .3; const v2 = [...dentro].reverse(); yield (dt) => recorre(c, v2, dt, v, SIGUE);
 }
-function* despedida(c) { if (c.seat?.warm) yield* calentita(c); yield* c.bought ? conPan(c) : sinPan(c); }
+function* despedida(c) { if (c.seat?.warm) yield* calentita(c); const q = cogeAyer(c); if (q) yield* q; yield* c.bought || c.deAyer ? conPan(c) : sinPan(c); }
 export function acaba(c) { corta(c); limpia(c); if (c.seat && !c.seat.warm || c.trastos?.length) recogeTodo(c, true); if (c.ch.ademan) suelta(c.ch); c.ch.atento = null; }
-export function despide(c) { c.st = 'leave'; c.path = []; c.ch.lookAt = null; c.ido = true; actua(c, despedida(c)); }
+export function despide(c) { c.st = 'leave'; c.path = []; c.aparta = null; c.ch.lookAt = null; c.ido = true; actua(c, despedida(c)); }
 export function seVan(c, dt) {
   if (!c.ido && c.plan) corta(c); if (c.plan) return sigue(c, dt); if (c.st === 'sit') return false;
   // Sin plan, sigue los puntos que le hayan puesto.

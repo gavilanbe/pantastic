@@ -233,15 +233,24 @@ export const RATOS = {
 };
 
 // Mejoras por niveles (coste = base · g^nivel) y equipo que automatiza (precio de alta + jornal diario).
+// Los niveles suman poco a poco; lo que cambia la manera de trabajar llega cada tres (hitos.js).
 export const TRACKS = {
-  horno: { n: 'Horno', base: 50, g: 1.6, max: 10, d: 'Cada nivel: el pan llega al dorado un 8 % antes.' },
-  bandejas: { n: 'Las bandejas', base: 80, g: 1.8, max: 8, d: 'Cada dos niveles: una pieza más por hornada.' },
-  ferment: { n: 'La fermentadora', base: 40, g: 1.6, max: 10, d: 'Cada nivel: la masa sube un 7 % más rápido.' },
-  mostrador: { n: 'El mostrador', base: 60, g: 1.65, max: 10, d: 'Cada nivel: la clientela espera un 8 % más y suelta algo más de propina. En los niveles 4 y 8, un hueco más para atender.' },
+  horno: { n: 'Horno', base: 50, g: 1.32, antes: 1.6, max: 10, d: 'Cada nivel: el pan llega al dorado un 8 % antes.' },
+  bandejas: { n: 'Las bandejas', base: 80, g: 1.42, antes: 1.8, max: 8, d: 'Cada dos niveles: una pieza más por hornada.' },
+  ferment: { n: 'La fermentadora', base: 40, g: 1.32, antes: 1.6, max: 10, d: 'Cada nivel: la masa sube un 7 % más rápido.' },
+  mostrador: { n: 'El mostrador', base: 60, g: 1.36, antes: 1.65, max: 10, d: 'Cada nivel: la clientela espera un 8 % más y suelta algo más de propina. En los niveles 4 y 8, un hueco más para atender.' },
   fama: { n: 'Carteles por el pueblo', base: 45, g: 1.6, max: 12, d: 'Cada nivel: un cliente más al día.' },
-  lena: { n: 'La leñera', base: 35, g: 1.55, max: 8, d: 'Cada nivel: el fuego aguanta un 12 % más.' },
+  lena: { n: 'La leñera', base: 35, g: 1.35, antes: 1.55, max: 8, d: 'Cada nivel: el fuego aguanta un 12 % más.' },
+  despensa: { n: 'La despensa', base: 70, g: 1.7, max: 3, d: 'Cada balda: doce más de cada cosa.' },
 };
-export const TRACK_ORDER = ['horno', 'bandejas', 'ferment', 'mostrador', 'fama', 'lena'];
+/** Lo que se vende. `fama` ya no está: los carteles se encargan y se pegan. Quien la compró sigue sumando. */
+export const TRACK_ORDER = ['horno', 'bandejas', 'ferment', 'mostrador', 'despensa', 'lena'];
+/** Los niveles con guinda, que traen algo nuevo; qué trae cada uno está en hitos.js. */
+export const GUINDA = { horno: [3, 6, 9], bandejas: [3, 6], ferment: [3, 6], mostrador: [3, 4, 6, 8], lena: [3, 6] };
+/** Los de arriba son un lujo: del séptimo en adelante, cada uno se encarece más que el anterior. */
+const LUJO = (n) => 1 + 1.3 * Math.max(0, n - 5);
+/** Lo que cuesta el siguiente nivel, teniendo `n`. La guinda se paga, y más cuanto más arriba: es para lo que se ahorra. Ninguno pasa de lo que costaba cuando crecían a `antes`. */
+export const costeNivel = (id, n) => { const { base, g, antes = 9 } = TRACKS[id]; return Math.round(base * Math.min(g ** n * LUJO(n) * (GUINDA[id]?.includes(n + 1) ? 1 + .12 * (n + 1) : 1), antes ** n) / 5) * 5; };
 export const STAFF = {
   lenador: { n: 'Roble, el leñador', p: 140, wage: 12, lvl: 1, d: 'Cada mañana deja cinco troncos en la leñera.', look: { persona: 'lenador', capC: '#8b3637', sp: 'tejon', fur: '#a98467', skin: '#f3e3c8', shirt: '#b8483a', pat: 'cuadros', acc: 'gorra', brow: 'serio' } },
   amasadora: { n: 'La amasadora', p: 300, wage: 0, lvl: 1, d: 'Los panes en los que ya tienes maestría se pueden amasar a máquina: sin minijuego y con masa correcta, no de campeonato.' },

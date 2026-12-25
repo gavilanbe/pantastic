@@ -139,7 +139,7 @@ function cuerpo(a, P, ch, dt) {
     else if (f === 'toma') { P.lx -= .10 + .12 * sua(u); P.cr += .05 + .05 * sua(u); P.pz -= .05 * sua(u); P.cy -= .34; P.sq -= .05 * sua(u); P.kz += .08; }
     else if (f === 'empuja') { const k = u * u; P.lx += lerp(-.18, .34, k); P.pz += .10 * k; P.cy -= .34 - .10 * k; P.sq += .06 * k; P.cr += .06 * (1 - k) + .05 * k; P.kx -= .20 * k; P.kz += .10; P.u0 += .10 * k; }
     else if (f === 'tira') { const k = sale(u); P.lx += lerp(.34, -.26, k); P.pz += lerp(.10, -.08, k); P.cy -= .30 * (1 - k); P.sq += lerp(.06, -.06, k); P.cr += .07 * k; P.kx += .10 * k; P.kz += .10 * (1 - k); }
-    else { const k = 1 - sua(u * 1.8); P.lx -= .26 * k * (1 - u); P.cy += .30 * bache(u); P.sq += .05 * bache(u * 1.6); P.cr += .05 * k; }
+    else { ch.afloja = a.mia < .4; const k = 1 - sua(u * 1.8); P.lx -= .26 * k * (1 - u); P.cy += .30 * bache(u); P.sq += .05 * bache(u * 1.6); P.cr += .05 * k; }
   } else {
     if (f === 'coge') { P.cy += .16 * sua(u); }
     else if (f === 'entra') { P.cy += lerp(.16, -.30, sua(u)); P.lx += .06 * sua(u); }

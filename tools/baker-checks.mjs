@@ -47,11 +47,12 @@ export async function bakerChecks({p,load,press,step,check}){
   await check('La melena acompaña los giros sin saltar al pasar de π a −π',async()=>{
     const {makeChar,PAN_LOOK,updateChar}=await import('./src/chars.js');
     const ch=makeChar(PAN_LOOK),pelo=ch.muelles.filter(m=>/^pelo/.test(m.b.name));
-    ch.sinManias=true;ch.yaw=ch.yawTo=Math.PI-.001;for(let i=0;i<150;i++)updateChar(ch,.02);
+    // Quieta del todo: de pie cambia el peso de pierna y la melena la acompaña, y aquí se mide el cruce.
+    ch.sinManias=ch.quieta=true;ch.yaw=ch.yawTo=Math.PI-.001;for(let i=0;i<150;i++)updateChar(ch,.02);
     const q0=pelo.map(m=>m.b.quaternion.clone()),giro=()=>Math.max(...pelo.map((m,i)=>m.b.quaternion.angleTo(q0[i])));
     ch.yaw=ch.yawTo=-Math.PI+.001;updateChar(ch,.03);
     if(!pelo.length||giro()>.06)return false;
-    ch.cinta=true;ch.yawTo=-1.4;ch.speed=2.6;let mas=0;
+    ch.quieta=false;ch.cinta=true;ch.yawTo=-1.4;ch.speed=2.6;let mas=0;
     for(let i=0;i<14;i++){updateChar(ch,.02);mas=Math.max(mas,giro());}
     return mas>.03&&mas<1.3;
   });
@@ -67,7 +68,7 @@ export async function bakerChecks({p,load,press,step,check}){
   await p.emulateMedia({reducedMotion:'no-preference'});
   await p.evaluate(()=>{game.tp(-1.71,9.52,.5);game.step(.04);game.key('e');game.step(1)});
   await step(.8);await check('El espejo la enseña de cara y entera',()=>{const F=game.faena.a;return F?.nombre==='armario'&&Math.abs(Math.sin(F.estado().cara))<.12&&!!game.cam.libre;});
-  await press('e');let dio=0;for(let i=0;i<10;i++){await step(.08);dio=Math.max(dio,await p.evaluate(()=>Math.abs(game.pan.giro||0)));}await check('Una vuelta deja verle la espalda',`()=>${dio}>2.5||'${dio}'`);await step(.6);
+  const da0=await p.evaluate(()=>game.pan.yaw+(game.pan.giro||0));await press('e');let dio=0;for(let i=0;i<15;i++){await step(.08);dio=Math.max(dio,await p.evaluate(y0=>{const y=game.pan.yaw+(game.pan.giro||0)-y0;return Math.abs(Math.atan2(Math.sin(y),Math.cos(y)));},da0));}await check('Una vuelta deja verle la espalda',`()=>${dio}>2.5||'${dio}'`);await step(.6);
   await p.evaluate(()=>document.querySelector('#ropero [data-sl="head"]').click());await step(.5);const din=await p.evaluate(()=>game.S.money),va=async(id)=>{for(let i=0;i<9&&await p.evaluate(id=>game.faena.a.estado().id!==id,id);i++){await press('ArrowRight');await step(.25);}await step(.3);await press('e');for(let i=0;i<20;i++){await step(.1);if(await p.evaluate(()=>!game.faena.a.estado().metiendo))break;}};
   await va('nada');await check('Pan puede quitarse la diadema',()=>!game.pan.L.acc);
   await va('diadema');await check('La diadema se recupera gratis',`()=>game.pan.L.acc==='diadema'&&game.S.money===${din}`);

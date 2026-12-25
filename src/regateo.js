@@ -11,7 +11,7 @@ import { genero, vuelos, monedas, etiqueta, banderita } from './zurron.js';
 import { dicho } from './repisa.js';
 import { acude } from './porte.js';
 import { carro, PUESTOS } from './carropipa.js';
-import { azar, GENERO, faltan, precioPaquete, nivelDe, casaDe, mercadoDel, mete } from './abasto.js';
+import { azar, GENERO, faltan, precioPaquete, nivelDe, casaDe, mercadoDel, mete, cabenPaquetes } from './abasto.js';
 import { ING, BREADS } from './data.js';
 import { sfx, note, blip } from './audio.js';
 import { reduced } from './feel.js';
@@ -23,8 +23,8 @@ export const MARGEN = [.88, .70];
 export const lote = (S, R, id) => { const p = precioPaquete(S, R, id); return p >= 9 ? 1 : p >= 5 ? 2 : 3; };
 /** El trato de ahora mismo: { id, n: paquetes, p0: lo que pone, pm: lo menos que acepta, N: los tirones que aguanta }. Sin mover ningún otro azar. */
 export function trato(S, R, id) {
-  const n = lote(S, R, id), p0 = precioPaquete(S, R, id) * n, k = R.today.tratos || 0, r = azar(S.day * 131 + GENERO.indexOf(id) * 17 + k * 7 + 3); r();
-  const f = R.today.pipaCome ? MARGEN[1] : min(.92, lerp(MARGEN[0], MARGEN[1], r()) - .015 * nivelDe(S, casaDe(id)) + .02 * k), pm = max(1, min(p0 - 2, round(p0 * f))), N = min(6, max(1, p0 - pm)); return { id, n, p0, pm, N };
+  const cabe = cabenPaquetes(S, id), n = min(lote(S, R, id), max(1, cabe)), p0 = precioPaquete(S, R, id) * n, k = R.today.tratos || 0, r = azar(S.day * 131 + GENERO.indexOf(id) * 17 + k * 7 + 3); r();
+  const f = R.today.pipaCome ? MARGEN[1] : min(.92, lerp(MARGEN[0], MARGEN[1], r()) - .015 * nivelDe(S, casaDe(id)) + .02 * k), pm = max(1, min(p0 - 2, round(p0 * f))), N = min(6, max(1, p0 - pm)); return { id, n, p0, pm, N, cabe: cabe > 0 };
 }
 /** Lo que pone la etiqueta después de `k` tirones. */
 const tras = (q, k) => k >= q.N ? q.pm : round(q.p0 - (q.p0 - q.pm) * k / q.N);
@@ -73,7 +73,7 @@ export function regateo(o) {
   const FILA = Object.keys(PUESTOS).sort((x, y) => PUESTOS[x][0] - PUESTOS[y][0]);
   const punto = (id, y = .16) => { cosa(id).g.getWorldPosition(a); return toScreen(a.x, a.y + y, a.z); };
   function elige(id, callado) { if (sel === id || !cosa(id)) return; sel = id; q = null; cosa(id).y.kick(2.4); if (!callado) { ojea = .75; sfx('tick', { v: .45, pitch: 1.2 }); T.act('senala'); } rotula(); }
-  function rotula() { const w = trato(S, R, sel), u = w.n * ING[sel].pack; B.pon({ n: ING[sel].n, fila: [['p', w.p0, w.pm > o.dinero() ? '#c23b2c' : undefined], ['x', u]] }); botones(); }
+  function rotula() { const w = trato(S, R, sel), u = w.n * ING[sel].pack; B.pon({ n: ING[sel].n, fila: [['p', w.p0, w.pm > o.dinero() || !w.cabe ? '#c23b2c' : undefined], ['x', u]] }); botones(); }
   function botones() {
     const pa = pan0(), f = [fase, pa].join(); if (f === firma) return; firma = f; if (fase !== 'elige') return sinAsas();
     asas([{ tx: 'Tirar', te: 'E', baja: () => F.pulsa(), sube: () => F.suelta(), fn: () => {} }, ...(pa ? [{ tx: 'Convidarla', te: 'F', claro: 1, fn: daPan }] : []), { tx: 'Irse', te: 'Q', claro: 1, fn: () => F.deja() }], 'El carro de Pipa. Se elige con las flechas y se regatea manteniendo E.');
@@ -93,7 +93,7 @@ export function regateo(o) {
   }
   const PER = () => tope ? G.relax ? 1e9 : aire : n ? .46 : .10;
   function agarra() {
-    if (fase !== 'elige' || !sel) return; calla(); q = trato(S, R, sel); if (q.pm > o.dinero()) { q = null; cosa(sel).y.kick(1.2); sfx('no'); B.mueve(4); T.act('niega'); return di('Eso se te va del <b>monedero</b>.', 'duda'); }
+    if (fase !== 'elige' || !sel) return; calla(); q = trato(S, R, sel); if (!q.cabe) { q = null; cosa(sel).y.kick(1.2); sfx('no'); B.mueve(4); T.act('niega'); return di('De eso no te cabe <b>ni una miga más</b>.', 'risa'); } if (q.pm > o.dinero()) { q = null; cosa(sel).y.kick(1.2); sfx('no'); B.mueve(4); T.act('niega'); return di('Eso se te va del <b>monedero</b>.', 'duda'); }
     for (const v of voces) v.fuera(); fase = 'ata'; botones(); cede = !!R.today.pipaCome; n = 0; tope = 0; precio = q.p0; pide = true; B.en(-999, 0, false); firma = '';
     // Salta del mostrador ya atada, y cada una por su punta.
     const w = cosa(sel); m = atado(q); scene.add(m); w.g.getWorldPosition(b); w.e.v = .02; w.e.t = 1; w.y.kick(2); sfx('pick', { v: .6 }); sfx('whoosh', { v: .3, pitch: 1.4 }); T.pop(3); T.di('happy', .8); T.lookAt = P; P.lookAt = T; E.pon(q.p0, {}); const de = b.clone(); let u = 0; sal.set(0, 0, 0);

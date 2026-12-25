@@ -3,6 +3,7 @@
 import { THREE, scene, cam, burst, clamp, lerp, Spring } from './gfx.js';
 import { W } from './world.js';
 import { ZONAS, onda, ponCalor } from './pueblo.js';
+import { alumbra, espera } from './casas.js';
 import { calorDe } from './lumbre.js';
 import { rueda, telon } from './tomas.js';
 import { makeBread, releaseSprinkles } from './breads.js';
@@ -46,7 +47,7 @@ export function anochece(g) {
   let cuenta = 0, caen = 0, listo = false, num = null, hora = 18.55;
   const lejos = ap ? { x: 0, y: 1, z: 3, zoom: 1.72, pitch: .12, yaw: 0 } : { x: 0, y: 3.4, z: .4, zoom: 1.62, pitch: .06, yaw: 0 };
   const cae = (p) => {
-    caen++; const [x, , z] = [p.b.x, 0, p.b.z], id = p.quien; onda(x, z, id ? .9 : .5); burst('flour', x, .5, z, id ? 9 : 5, { spread: 1.1, tam: 1.5 }); if (id) { m[id] = m1[id]; const ch = gente.get(id); if (ch) { ch.pop(3); ch.act('gozo'); ch.say('happy', 3); } burst('steam', x, 1.6, z, 4, { spread: .8, tam: 1.4 }); }
+    caen++; const [x, , z] = [p.b.x, 0, p.b.z], id = p.quien; onda(x, z, id ? .9 : .5); burst('flour', x, .5, z, id ? 9 : 5, { spread: 1.1, tam: 1.5 }); if (id) { m[id] = m1[id]; const ch = gente.get(id); if (ch) { ch.pop(3); ch.act('gozo'); ch.say('happy', 3); } alumbra(id); burst('steam', x, 1.6, z, 4, { spread: .8, tam: 1.4 }); }
     const k = caen / max(1, lista.length); for (const q of ['plaza', 'estanque', 'casa', 'fondo']) m[q] = lerp(m0[q] || 0, m1[q] || 0, k); ponCalor(m);
     cuenta = caen >= lista.length ? total : max(cuenta + 1, round(total * k)); num.pon(cuenta); note(min(11, 1 + round(k * 9)), .09); if (caen % 3 === 1) sfx('place', { g: .45, pitch: 1.1 + k * .5 });
   };
@@ -66,7 +67,7 @@ export function anochece(g) {
       yield* T.telon(() => {
         g.despeja?.(); ponCalor(m0, true); T.plano({ x: 3.4, y: 2.6, z: -1.6, zoom: .92, pitch: .06, yaw: -.08, fuera: 1, hora: 18.55, corte: true });
         for (const x of lista) if (x[1] && !gente.has(x[1])) { const ch = g.vecino?.(x[1]), z = ZONAS[x[1]], h = W.homes?.[x[1]]; if (!ch || !z) continue; ch.x = h?.out ? h.out[0] : z[0]; ch.z = h?.out ? h.out[1] : z[1] + 2; ch.yaw = ch.yawTo = clamp(-ch.x * .03, -.6, .6); ch.speed = 0; ch.sit = false; ch.action = null; ch.root.position.y = walkingHeight(ch.x, ch.z); ch.lookAt = null; ch.teleporta = true; gente.set(x[1], ch); scene.add(ch.root); updateChar(ch, .016); ch.teleporta = false; }
-        num = cifra(); if (total) { num.pon(0); }
+        espera(gente.keys()); num = cifra(); if (total) { num.pon(0); }
       }, 1, 1.05);
       yield .30; T.hora = hora; T.plano(lejos); if (total) num.entra(); sfx('fire', { g: .6 });
       yield .25; for (let i = 0; i < lista.length; i++) { lanza(lista[i], i); yield max(.085, .27 - i * .016); }
@@ -74,7 +75,7 @@ export function anochece(g) {
       while (hora < 20.25 && !T.prisa) yield .05; hora = T.hora = 20.3; ponCalor(m1); if (total && !reduced()) { onda(0, 3, 1); sfx('heart', { g: .7 }); }
       if (g.gran && total) { g.gran([...gente.values()]); yield 1.5; }
       yield total ? 1.0 : 1.4;
-    } finally { for (const p of vuelan) { releaseSprinkles(p.o); p.o.removeFromParent(); } vuelan.clear(); ponCalor(m1); }
+    } finally { for (const p of vuelan) { releaseSprinkles(p.o); p.o.removeFromParent(); } vuelan.clear(); espera(); ponCalor(m1); }
     T.prisa = false; T.saltable = false; num.sale(); g.al(); T.hora = 20.3; if (!ap) T.plano({ x: 0, y: -5.2, z: .4, zoom: 1.74, pitch: .02 }); T.paso = (dt) => { for (const ch of gente.values()) updateChar(ch, dt); };
     yield () => listo;
   }, { nombre: 'anochece', prisa: true, fin() { num?.quita(); for (const ch of gente.values()) ch.root.removeFromParent(); gente.clear(); } });

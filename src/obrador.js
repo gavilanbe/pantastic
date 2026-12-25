@@ -11,24 +11,31 @@ import { visteNave, pasoNave, cargaHuella, guardaHuella, encendidas } from './na
 import { pasoResol } from './resol.js';
 import { pasoVaiven, portazo } from './vaiven.js';
 import { pasoBarra } from './barra.js';
-import { ponGrada, pasoGrada, ponRayas, reclama } from './despensa.js';
+import { ponGrada, pasoGrada, ponRayas, raya, reclama } from './despensa.js';
+import { rayasDe, GENERO } from './abasto.js';
+import { pasoBaldas } from './baldas.js';
+import { pasoHitos, abreHitos } from './hitos.js';
 import { ponRejilla, pasoRejilla } from './rejilla.js';
 import { pasoFermentadora } from './fermentadora.js';
 import { pasoFrente, ponCuerda } from './frente.js';
+import { carta } from './cartahoy.js';
 import { visteTaller, pasoTaller } from './mejoras.js';
 import { pasoVivos } from './vivos.js';
 import { pasoCristal } from './cristal.js';
 import { pasoVista, aPosar } from './vista.js';
-import { TRACK_ORDER, STAFF_ORDER } from './data.js';
+import { TRACKS, STAFF_ORDER } from './data.js';
 import { reduced } from './feel.js';
 import { sfx } from './audio.js';
 
 const { min, max } = Math;
 
 const CIELO = { lluvia: 1, nubes: .62, viento: .25 }, GRIS = { lluvia: .46, nubes: .14 };
-export function visteObrador(S) { visteNave(W, S); visteTaller(S, TRACK_ORDER, STAFF_ORDER); aPosar(); }
+export function visteObrador(S) { abreHitos(S); visteNave(W, S); visteTaller(S, Object.keys(TRACKS), STAFF_ORDER); aPosar(); }
 let ultima = null;
-export function abreObrador(S, R) { if (S !== ultima) { ultima = S; cargaHuella(S.huella, S.day); } ponGrada(S.ing); ponRayas(S.tope || {}); ponRejilla(R.cart); ponCuerda(R.shelf); aPosar(); }
+export function abreObrador(S, R) { if (S !== ultima) { ultima = S; cargaHuella(S.huella, S.day); } ponGrada(S.ing); ponRayas(rayasDe(S)); tiza = deTiza(S); ponRejilla(R.cart); ponCuerda(R.shelf, carta()); aPosar(); }
+// La raya de la grada se vuelve a trazar cuando cambia de sitio: otra balda, otra receta, o lo que se dejó dicho en la caja de noche.
+let tiza = '', mira = 0; const deTiza = (S) => [S.tr?.despensa || 0, S.recipes.length, JSON.stringify(S.tope || 0)].join();
+function pasoRayas(dt, S) { if ((mira -= dt) > 0) return; mira = .5; const f = deTiza(S); if (f === tiza) return; tiza = f; const o = rayasDe(S); for (const id of GENERO) raya(id, o[id] ?? null); }
 export const recuerdaObrador = (S) => { S.huella = guardaHuella(); };
 let ferm = false, t = 0, casa = 0, luces = 0;
 const YEMA = new THREE.Color('#ffc98c'), CORTEZA = new THREE.Color('#a8603a');
@@ -43,7 +50,7 @@ function aliento(fuego) { sfx('vapor', { v: .10 + .14 * fuego, pitch: .8 }); con
 export function pasoObrador(dt, hora, { S, R, gente = [], viento = 0, libre = false } = {}) {
   t += dt; const c = W.corteza, abierta = !c || c.a > .02 || !!cam.libre, fuera = !!R?.zone; secano.v = !fuera && !!c && c.a > .5;
   if (c && c.abierta === tapada) { tapada = !c.abierta; if (c.abierta && c.a < .6 && !fuera && R) aliento(R.fire || 0); }
-  if (!fuera && S && R) pasoFrente(dt, t, { shelf: R.shelf, fuego: R.fire, abierto: !!R.open && !R.brb, seVe: (c?.b ?? 1) > .5 });
+  if (!fuera && S && R) pasoFrente(dt, t, { shelf: R.shelf, carta: carta(), fuego: R.fire, abierto: !!R.open && !R.brb, seVe: (c?.b ?? 1) > .5 });
   if (!fuera && abierta) amansa();
   // Antes de que la casa tiña la luz: el pueblo posa con la suya.
   if (R && !fuera) pasoVista(dt, t, { hora, tiempo: R.weather, gente, sails: W.sails, posa: libre && abierta });
@@ -57,7 +64,7 @@ export function pasoObrador(dt, hora, { S, R, gente = [], viento = 0, libre = fa
   if (!R || !S) return;
   pasoTaller(dt, { libre, S, pan: gente[0], slots: W.slots });
   pasoVivos(dt, { R, pan: gente[0], libre });
-  if (libre) reclama(dt, gente[0], S.recipes); pasoGrada(dt, S.ing); pasoRejilla(dt, t, R.cart); pasoFermentadora(dt, t, { ferm: R.ferm, abierta: R.fermOpen > 0, mejora: !!S.up.fermenta });
+  if (libre) reclama(dt, gente[0], S.recipes); pasoGrada(dt, S.ing); pasoRayas(dt, S); pasoBaldas(dt, S.ing); pasoHitos(dt, { R, noche: luces }); pasoRejilla(dt, t, R.cart); pasoFermentadora(dt, t, { ferm: R.ferm, abierta: R.fermOpen > 0, mejora: !!S.up.fermenta });
   if ((R.fermOpen > 0) !== ferm) { ferm = R.fermOpen > 0; portazo(3.4, -4.8, ferm ? .8 : 1.5); }
 }
 

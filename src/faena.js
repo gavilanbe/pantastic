@@ -12,11 +12,12 @@ const max = Math.max, rayo = new THREE.Ray(), v = new THREE.Vector3(), v2 = new 
  * Pone a quien juega manos a la obra. o:
  *  vista: cámara suelta (ver cam.libre), entra y sale fundida con la de juego.
  *  empieza(F), paso(F, dt), pulsa(F), suelta(F, t), mueve(F), tecla(F, k) → true si la ha usado, acaba(F).
+ *  recoge(F): deshace el montaje cuando la cámara ya va de vuelta, que de cerca se vería cambiar de golpe.
  *  limpio: recoge la interfaz. suelto: se puede dejar en cualquier momento (por defecto, sí).
  */
 export function ponte(o) {
   // Si aún se está mirando otra faena de al lado, la cámara va de una a otra sin volver a casa.
-  const va = faena.a?.vista, D = o.vista, de = va && D && va.mezcla > .5 && !reduced() && Math.hypot(va.mx - D.mx, va.mz - D.mz) < 14 ? { ...va } : null; faena.a?.deja(true);
+  const va = faena.a?.vista, D = o.vista, de = va && D && va.mezcla > .5 && !reduced() && Math.hypot(va.mx - D.mx, va.mz - D.mz) < 14 ? { ...va } : null; faena.a?.deja(true); faena.a?.recoge();
   // La anterior aún estaba devolviendo la cámara: si la nueva no la usa, se devuelve ya.
   if (va && cam.libre === va) cam.libre = null;
   const F = {
@@ -25,7 +26,8 @@ export function ponte(o) {
     en(y = 0, x = F.px, z = F.py) { v.set(x / innerWidth * 2 - 1, 1 - z / innerHeight * 2, .5).unproject(camera); rayo.origin.copy(camera.position); rayo.direction.copy(v).sub(camera.position).normalize(); const t = (y - rayo.origin.y) / rayo.direction.y; return t > 0 ? v2.copy(rayo.origin).addScaledVector(rayo.direction, t).clone() : null; },
     /** Punto del plano que mira a la cámara y pasa por p. */
     frente(p) { v.set(F.px / innerWidth * 2 - 1, 1 - F.py / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize(); const n = v2.set(0, 0, -1).applyQuaternion(camera.quaternion).clone(), t = n.dot(p.clone().sub(camera.position)) / n.dot(v); return camera.position.clone().addScaledVector(v, t); },
-    deja(ya) { if (!F.viva) return; F.viva = false; F.mano = false; document.body.classList.remove('en-faena', 'faena-limpia'); o.acaba?.(F); if (ya || !F.vista || reduced()) { if (cam.libre === F.vista) cam.libre = null; if (faena.a === F) faena.a = null; } },
+    recoge() { if (F.viva || F.recogida) return; F.recogida = true; o.recoge?.(F); },
+    deja(ya) { if (!F.viva) return void (ya && F.recoge()); F.viva = false; F.mano = false; document.body.classList.remove('en-faena', 'faena-limpia'); o.acaba?.(F); if (ya || !F.vista || reduced()) { F.recoge(); if (cam.libre === F.vista) cam.libre = null; if (faena.a === F) faena.a = null; } },
     pulsa() { if (!F.viva || F.mano) return; F.mano = true; F.ha = 0; F.pend = o.pulsa?.(F) === 'luego'; }, suelta() { if (!F.viva || !F.mano) return; F.mano = false; F.pend &&= alterna(); o.suelta?.(F, F.ha); },
     tecla(k, baja, rep) {
       if (!F.viva) return; if (!baja) { F.teclas.delete(k); if (ACCION.has(k)) F.suelta(); return; } if (rep) return; F.teclas.add(k); if (o.tecla?.(F, k)) return;
@@ -38,7 +40,7 @@ export function ponte(o) {
       if (F.dedo != null && e.pointerId !== F.dedo) return; F.dx = e.clientX - F.px; F.dy = e.clientY - F.py; F.px = e.clientX; F.py = e.clientY; if (tipo === 'move') o.mueve?.(F); else { F.dedo = null; F.suelta(); }
     },
     tick(dt) {
-      F.t += dt; F.dt = dt; if (F.mano) F.ha += dt; F.ocio = F.mano || F.pend ? 0 : F.ocio + dt; if (F.vista) { F.mezcla = clamp(F.mezcla + (F.viva ? dt / (o.entra ?? .55) : -dt / .45), 0, 1); const m = F.mezcla; F.vista.mezcla = reduced() ? (F.viva ? 1 : 0) : m * m * (3 - 2 * m); if (F.de && F.viva) { const u = clamp(F.t / max(.01, o.entra ?? .55), 0, 1), s = u * u * (3 - 2 * u); for (const k of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto', 'curva', 'luzK']) if (Number.isFinite(F.de[k]) && Number.isFinite(D[k] ?? F.vista[k])) F.vista[k] = lerp(F.de[k], D[k] ?? F.vista[k], s); F.mezcla = F.vista.mezcla = 1; if (u >= 1) F.de = null; } if (F.vista.mezcla > .999 && o.fija) F.vista.mezcla = 1; if (!F.viva && F.mezcla <= 0) { if (cam.libre === F.vista) cam.libre = null; if (faena.a === F) faena.a = null; return; } }
+      F.t += dt; F.dt = dt; if (F.mano) F.ha += dt; F.ocio = F.mano || F.pend ? 0 : F.ocio + dt; if (F.vista) { F.mezcla = clamp(F.mezcla + (F.viva ? dt / (o.entra ?? .55) : -dt / .45), 0, 1); const m = F.mezcla; F.vista.mezcla = reduced() ? (F.viva ? 1 : 0) : m * m * (3 - 2 * m); if (F.de && F.viva) { const u = clamp(F.t / max(.01, o.entra ?? .55), 0, 1), s = u * u * (3 - 2 * u); for (const k of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto', 'curva', 'luzK']) if (Number.isFinite(F.de[k]) && Number.isFinite(D[k] ?? F.vista[k])) F.vista[k] = lerp(F.de[k], D[k] ?? F.vista[k], s); F.mezcla = F.vista.mezcla = 1; if (u >= 1) F.de = null; } if (F.vista.mezcla > .999 && o.fija) F.vista.mezcla = 1; if (!F.viva && F.mezcla < .42) F.recoge(); if (!F.viva && F.mezcla <= 0) { if (cam.libre === F.vista) cam.libre = null; if (faena.a === F) faena.a = null; return; } }
       if (F.viva) o.paso?.(F, dt); if (F.viva && F.pend && (F.mano || alterna())) { F.pend = o.pulsa(F) === 'luego'; if (!F.pend) F.ha = 0; }
     },
   };

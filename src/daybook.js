@@ -10,6 +10,7 @@ import {BAKE} from './batches.js';
 import {SUENO} from './antojos.js';
 import {OLORES} from './olores.js';
 import {tacha} from './notas.js';
+import {cadaPan, panesDe} from './mitades.js';
 
 // La hoja solo existe mientras está abierta. Todos los destinos se calculan
 // desde la misma partida que usa la panadería, nunca a partir del texto del HUD.
@@ -32,16 +33,16 @@ export function daybook(S,R,{nav,post,book,thread,basket,ordHave,ordPay,hhmm,foc
   let now='',visit='',tickets='',town='';
   if(R.zone)now+=row({cosa:'plano'},'Ruta de la zona','Busca un destino cercano','Ver ruta',explore,'priority');
   if(carry&&doing&&carry.stage!=='order'&&doing.label!=='Encargo')
-    now+=row(BREADS[carry.id]?{pan:carry.id,crudo:['dough','proofed'].includes(carry.stage)}:{cosa:'pala'},doing.label,BREADS[carry.id]?.n||'Tronco en las manos','Ir',walk(doing),'priority');
+    now+=row(BREADS[carry.id]?{pan:carry.id,crudo:['dough','proofed'].includes(carry.stage)}:{cosa:'pala'},doing.label,BREADS[carry.id]?cadaPan(carry).map(b=>BREADS[b.id].n).join(' · '):'Tronco en las manos','Ir',walk(doing),'priority');
   const batches=R.oven.filter(Boolean),ferments=R.ferm.filter(Boolean);
   if(!carry&&batches.length){
     const hot=batches.some(b=>b.t>=BAKE.gold0);
     now+=row({pan:batches[0].id,crudo:!hot},hot?'Saca el pan del horno':'En el horno',
-      batches.map(b=>BREADS[b.id].n).join(' · '),'Ir',station('horno'),hot?'urgent':'');
+      batches.flatMap(cadaPan).map(b=>BREADS[b.id].n).join(' · '),'Ir',station('horno'),hot?'urgent':'');
   }
   if(!carry&&ferments.length){
     const ready=ferments.some(b=>b.t>=b.need);
-    now+=row({pan:ferments[0].id,crudo:1},ready?'Masa lista':'Fermentando',ferments.map(b=>BREADS[b.id].n).join(' · '),'Ir',station('ferm'));
+    now+=row({pan:ferments[0].id,crudo:1},ready?'Masa lista':'Fermentando',ferments.flatMap(cadaPan).map(b=>BREADS[b.id].n).join(' · '),'Ir',station('ferm'));
   }
   if(R.fire<.24&&!R.spare&&!carry)now+=row({cosa:'pala'},'El horno se enfría',S.wood?'Recoge un tronco':'Corta más leña','Ir',station(S.wood?'lena':'tocon'),'urgent');
   if(!now&&doing&&S.tut<7&&['mesa','despensa'].includes(doing.station))
@@ -65,7 +66,7 @@ export function daybook(S,R,{nav,post,book,thread,basket,ordHave,ordPay,hhmm,foc
   }
   for(const list of group.values()){
     const [c]=list,id=c.want,missing=!c.wish&&S.recipes.includes(id)&&!R.shelf[id]?.length;
-    const baking=[...batches,...ferments,...R.cart].some(b=>b?.id===id&&!b.burnt);
+    const baking=[...batches,...ferments,...R.cart].some(b=>panesDe(b,id)&&!b.burnt);
     const label=list.length>1?list.length+' en la cola':NEIGH[c.nb]?.n||'En el mostrador';
     const make=missing&&!baking;
     now+=row(c.wish||!BREADS[id]?{cosa:'bocanada',cara:NEIGH[c.nb]&&portrait(c.nb)}:{pan:id,crudo:missing,cara:NEIGH[c.nb]&&list.length<2&&portrait(c.nb)},label,c.wish?'Pregunta por una receta':BREADS[id].n+(missing?(baking?' · en preparación':' · sin existencias'):''),

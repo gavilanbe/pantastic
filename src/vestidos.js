@@ -6,6 +6,7 @@ import { cartaCuerpo } from './carta.js';
 import { caja, charola, tarroLata, barra, interruptor, palillo, flecha } from './muebles.js';
 import { cielo, panecillos, clavada, lunita, pila, solapa } from './notas.js';
 import { postal } from './postales.js';
+import { trofeo } from './trofeos.js';
 import { figurita } from './muestrario.js';
 
 const si = (s) => (el) => el.matches(s) ? 1 : 0, dentro = (s, d) => (el) => el.closest(s)?.matches(d) ? 1 : 0;
@@ -105,7 +106,9 @@ export const VESTIDOS = [
     ['.cestas', { ...KRAFT, z: -13, comba: 2, quieto: 1, m: [6, 5], con: (w, h) => celo(w, h, .05) }], ['.in-stock i', { t: 'pan', id: (el) => el.closest('[data-inspect]').dataset.inspect, z: 4, k: 1.15 }], ['.in-stock b', { ...NOTA, r: 5, comba: 1, z: 2, m: [6, 2], quieto: 1 }]] },
   // El cierre: la hoja de hoy y la postal de mañana, colgadas sobre el pueblo de noche.
   { de: '.air-panel.night', sinFondo: 1, giro: .8, piezas: [
-    ['.dia', { ...NOTA, z: -28, comba: 14, quieto: 1, m: [6, 6], con: (w, h) => pinzas(w, h, { n: 1, s: 32 }) }], ['.neto', { ...TIT, z: -14, k: 1.1 }], ['.vp .pz', { t: 'pan', id: (el) => el.dataset.pan, z: -2, k: 1.12, quieto: 1 }], ['.cuenta summary', { ...BOTON, r: 10, g: 6, tueste: .1 }], ['.pila i', { t: 'haz', haz: pila, z: -14, quieto: 1 }],
+    ['.dia', { ...NOTA, z: -28, comba: 14, quieto: 1, m: [6, 6], con: (w, h) => pinzas(w, h, { n: 1, s: 32 }) }], ['.neto', { ...TIT, z: -14, k: 1.1 }], [':is(.vp,.paso) .pz', { t: 'pan', id: (el) => el.dataset.pan, z: -2, k: 1.12, quieto: 1, crudo: (el) => el.dataset.crudo ? 1 : 0 }], ['.paso .cz', { t: 'cosa', id: (el) => el.dataset.cosa, z: -6, k: .95, giro: [.08, -.2, .05], quieto: 1 }],
+    ['.razon', { ...NOTA, c1: '#fff6dc', c2: '#f2d79c', z: -24, comba: 10, m: [7, 7], pende: .9, con: (w, h) => pinzas(w, h, { n: 2, s: 30 }) }], ['.razon .pz', { t: 'pan', id: (el) => el.dataset.pan, z: 0, k: 1.15, crudo: (el) => el.dataset.crudo ? 1 : 0 }], ['.razon .tz', { t: 'haz', haz: trofeo, z: 0 }], ['.razon .cz', { t: 'cosa', id: (el) => el.dataset.cosa, z: 0, k: .64, giro: [.10, -.25, .06] }],
+    ['.cuenta summary', { ...BOTON, r: 10, g: 6, tueste: .1 }], ['.pila i', { t: 'haz', haz: pila, z: -14, quieto: 1 }],
     ['.postal', { t: 'haz', haz: postal, z: -14, quieto: 1 }], ['.viene', { ...KRAFT, z: -26, comba: 2, m: [8, 6], quieto: 1 }], ['.avisos span', { ...NOTA, c1: '#fdf0c0', c2: '#eccf7c', z: -20, comba: 2, m: [3, 2], pende: .8, con: (w, h, el) => chincheta(-w / 2 + 9, h / 2 - 7, orden(el), 0, 4.4) }],
     ['.thread-card', { ...NOTA, z: -22, comba: 3, m: [2, 2], quieto: 1, con: (w, h) => servilleta(w, h) }], ['.two-tastes button', { ...BOTON, r: 14, g: 9 }], ['.air-controls .btn', { ...BOTON, z: 0, g: 16, m: [4, 3] }],
   ] },

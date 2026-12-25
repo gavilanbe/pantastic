@@ -28,7 +28,8 @@
 //   seVe(x, z)                     ¿lo coge la cámara ahora mismo?
 //   lleno()                        ¿hay ya bastante gente a la vista? Pregúntalo antes de traer a nadie que solo venga
 //                                  a pasear o a sentarse. turno(): ¿puede asomar otro ahora? (llegan de uno en uno).
-//   hueleAPan(x, z)                el olor sale de ahí y va levantando narices por la calle.
+//   hueleAPan()                    sale una hornada: el olor va de nariz en nariz por la calle (respuesta.js). A quien
+//                                  tenga ch.alOler se le avisa cuando lo alcanza.
 //   ch.corre                       multiplica la velocidad de todo lo que ande esa figura (cuando llueve y no hay paraguas).
 //   gente()                        a quién hay que esquivar en este fotograma: [{ ch, r, vx, vz, sit }]. Quien empuje algo
 //                                  por delante lo dice con ch.estorbo = { d: a qué distancia, r: cuánto ocupa }.
@@ -63,17 +64,13 @@ export function pasoCalle(dt) {
   const h = ctx.habla?.(); if (h && !ctx.R.zone && h.z > 1.2) { const dx = camera.position.x - h.x, dz = camera.position.z - h.z, l = hypot(dx, dz) || 1; for (let k = .9; k < min(l, 3.6); k += .8) lista.push({ de: h, ch: { x: h.x + dx / l * k, z: h.z + dz / l * k }, r: .5, vx: 0, vz: 0 }); }
   const P = ctx.pan; if (!ctx.R.zone && !P.sit) { const [vx, vz] = vel(P); lista.push({ ch: P, r: .33, vx, vz, pan: 1 }); }
   for (const { ch, pan, de } of lista) if (!pan && !de && ch.miraT > 0 && (ch.miraT -= dt) <= 0) ch.atento = null;
-  saludos(dt); pasoOlor(dt);
+  saludos(dt);
 }
 export function mira(ch, foco, seg = 1.4) { ch.atento = foco; ch.miraT = seg; }
 /** Quien se cruza con un conocido lo mira, y a veces levanta la mano. */
 const pares = new Map(); let saT = 0, reloj = 0, olor = null;
-/** Se ha abierto el horno: el olor sale por la puerta y va alcanzando a la gente, que levanta la nariz. */
-export function hueleAPan(x = -4.4, z = .9) { if (!olor || olor.r > 5) olor = { x, z, r: .5, ya: new Set() }; }
-function pasoOlor(dt) {
-  if (!olor || ctx.R.zone) return; olor.r += 2.9 * dt; for (const ch of ctx.enCalle()) if (!olor.ya.has(ch) && ch.z > -.5 && hypot(ch.x - olor.x, ch.z - olor.z) < olor.r) { olor.ya.add(ch); if (ch.talking || ch.action || ch.posa || ch.vuelo) continue; mira(ch, { x: olor.x, z: olor.z, alto: 1.2 }, 1.7); ch.di('huele', 1.5); if (!(ch.speed > .3) && !ch.ademan && !ch.guion && !ch.carry && !ch.sit) ch.act('huele'); }
-  if (olor.r > 14) olor = null;
-}
+/** Se ha abierto el horno: el olor sale por la puerta y va alcanzando a la gente. Quién lo lleva, lo pone respuesta.js. */
+export const hueleAPan = () => { olor?.(); }, llevaElOlor = (f) => { olor = f; };
 function saludos(dt) {
   reloj += dt; if ((saT -= dt) > 0) return; saT = .2;
   for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
@@ -95,7 +92,9 @@ const REPARTO = [['oeste', .38], ['este', .36], ['puente', .15], ['arco', .11]];
 export function boca(a, menos) { const l = REPARTO.filter(([n]) => n !== menos), t = l.reduce((s, [, w]) => s + w, 0); let k = a * t; for (const [n, w] of l) if ((k -= w) <= 0) return n; return l.at(-1)[0]; }
 export const bocaCerca = (x, z) => Object.keys(BOCAS).reduce((a, b) => hypot(BOCAS[a].p[0] - x, BOCAS[a].p[1] - z) <= hypot(BOCAS[b].p[0] - x, BOCAS[b].p[1] - z) ? a : b);
 export function seVe(x, z, m = .08) {
-  if (!ctx?.R || ctx.R.zone) return false; if (z > camera.position.z - 1.2) return false;
+  if (!ctx?.R || ctx.R.zone) return false;
+  // Lo que queda detrás de la cámara no cuenta, mire hacia donde mire: desde la campana se ve la calle a lo largo.
+  const e = camera.matrixWorld.elements; if ((e[12] - x) * e[8] + (e[13] - 1) * e[9] + (e[14] - z) * e[10] < 1.2) return false;
   const a = toScreen(x, 0, z), b = toScreen(x, 2, z), w = innerWidth, h = innerHeight; return a.vis && max(a.x, b.x) > -w * m && min(a.x, b.x) < w * (1 + m) && b.y < h * (1 + m) && a.y > -h * m;
 }
 /** Con la plaza llena, quien compra no se sienta y quien venía tarda un poco más. En pantallas pequeñas se llena antes. */
@@ -180,7 +179,7 @@ export function paso(c, x, z, dt, v = 2.3, o = NADA) {
   m.vel += tope(min(v, sqrt(5.2 * resta)) * tope(cos(err) * 1.25 - .12, 0, 1) * freno - m.vel, -8 * dt, 5 * dt);
   const di = ult && !o.sigue ? tope(1 - d / .5, 0, 1) : 0, n = min(m.vel * dt, ult ? d : 9), pe = min(1, 1.6 * dt / (hypot(ax, az) * dt + 1e-6));
   ch.x += (sin(m.rum) * (1 - di) + dx / (d || 1) * di) * n + ax * dt * pe; ch.z += (cos(m.rum) * (1 - di) + dz / (d || 1) * di) * n + az * dt * pe;
-  if (!o.libre && dentro(ch.x, ch.z) && ch.z > 1.25) { const p = aparta(W, ch.x, ch.z, .22); ch.x = p[0]; ch.z = p[1]; }
+  if (!o.libre && dentro(ch.x, ch.z) && ch.z > 1.25) { const p = aparta(W, ch.x, ch.z, .22), ex = p[0] - ch.x, ez = p[1] - ch.z, w = min(1, (3.2 * dt + .01) / (hypot(ex, ez) + 1e-6)); ch.x += ex * w; ch.z += ez * w; }
   // Las piernas siguen lo que de verdad se avanza: si algo lo frena, se le paran los pies.
   m.real = (m.real ?? m.vel) + (hypot(ch.x - x0, ch.z - z0) / dt - (m.real ?? m.vel)) * min(1, dt * 16);
   m.px = ch.x; m.pz = ch.z; ch.speed = min(m.vel, m.real * 1.1 + .1); ch.yawTo = ult && o.yaw != null && d < .42 ? o.yaw : m.rum; return false;

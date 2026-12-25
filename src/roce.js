@@ -136,9 +136,9 @@ function bombillas(W, R, l, s, pasos, m, t, aire, o) {
     const w = aire * .06, ra = racha(b.x, b.z) * .20; for (let j = 0; j < pasos; j++) { b.vx += (fx - (b.ax - w * .6 * sin(t * 1.1 + i * 2)) * 18 - b.vx * .9) * s; b.vz += (fz - (b.az - w * sin(t * 1.4 + i) - ra) * 18 - b.vz * .9) * s; b.ax += b.vx * s; b.az += b.vz * s; }
     b.ax = clamp(b.ax, -.42, .42); b.az = clamp(b.az, -.42, .42);
     const alza = b.s < 1 ? 1 : levanta(b.px, b.pz), hay = b.de?.(W)?.visible !== false, s1 = hay ? b.s : 0; B.m.setMatrixAt(i, mt.compose(v.set(b.x, b.y * alza, b.z), q.setFromEuler(e.set(b.ax, b.giro, b.az, 'XZY')), k3.set(s1, s1 * alza, s1)));
-    // Se encienden de una en una, con su titubeo.
-    const on = light.night > b.enc; if (on !== b.on) { b.on = on; if (on) { b.fallo = .75; const d = hypot(b.x - o.pan.x, b.z - o.pan.z); if (d < 12 && light.night < .9) sfx('glass', { v: .22 * (1 - d / 12), pitch: 1.5 + i * .04 }); } }
-    let k = on ? 1 : 0; if (b.fallo > 0) { b.fallo -= s * pasos; if (on) k = o.suave ? 1 : .35 + .65 * (.5 + .5 * sin(b.fallo * 61) * sin(b.fallo * 23 + 1)); if (b.fallo <= 0) k = on ? 1 : 0; }
+    // Se encienden de una en una, con su titubeo; las de la calle esperan al farolero, si viene (farolero.js).
+    const on = W.farolero?.(b, i) ?? light.night > b.enc; if (on !== b.on) { b.on = on; if (on) { b.fallo = .75; const d = hypot(b.x - o.pan.x, b.z - o.pan.z); if (d < 12 && light.night < .9) sfx('glass', { v: .22 * (1 - d / 12), pitch: 1.5 + i * .04 }); } }
+    let k = on ? 1 : 0; if (b.fallo > 0) { b.fallo -= s * pasos; if (on || b.prueba) k = o.suave ? 1 : .35 + .65 * (.5 + .5 * sin(b.fallo * 61) * sin(b.fallo * 23 + 1)); if (b.fallo <= 0) { k = on ? 1 : 0; b.prueba = 0; } }
     if (!hay) k = 0; b.k = k; if (B.luz.array[i] !== k) { B.luz.array[i] = k; luz = true; }
   });
   B.m.instanceMatrix.needsUpdate = true; if (luz) B.luz.needsUpdate = true;

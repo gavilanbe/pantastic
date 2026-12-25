@@ -240,7 +240,7 @@ function outside() {
   pieza('quiosco', { p: [17.7, 0, -1.5], r: -.12, s: 1.0 }); W.circles.push([17.7, -1.5, 1.85]);
   // El molino de Tejo, con aspas de barquillo.
   const mill = group({ parent: scene, p: [-25.2, 0, -9.4], r: [0, .42, 0], s: 1.28 });
-  pieza('molino', { parent: mill });
+  W.caserio.push({ id: 'molino', nb: 'molino', m: pieza('molino', { parent: mill, rol: 'fachada molino' }), x: -25.2, z: -9.4 });
   W.sails = group({ parent: mill, p: [0, 4.72, 1.92] });
   for (let i = 0; i < 4; i++) pieza('aspa', { parent: W.sails, r: [0, 0, i * Math.PI / 2], s: .92, rol: 'aspas' });
   W.obstacles.push([-27.9, -12, -22.5, -6.8]);
@@ -458,7 +458,7 @@ export function updateWorld(dt, hour, o = {}) {
   W.gallo.rotation.y = Math.sin(t * .31) * .5 + (o.wind ? Math.sin(t * 1.9) * .5 : 0) + 2.2;
   updateRooms(W,o,t,n,dt);
   W.home.light.intensity = W.home.light.fijo ?? (o.zone === 'home' ? 1.0 + n * 5.2 + (W.home.mas || 0) : 0); W.fondaLight.intensity = W.fondaLight.fijo ?? (o.zone === 'fonda' ? 1.2 + n * 5.0 : 0); if(o.zone==='fonda')W.fondaOlla.paso(dt,t);
-  W.fermDoor.rotation.y += ((o.fermOpen ? 1.75 : 0) - W.fermDoor.rotation.y) * (1 - Math.exp(-dt * 12));
+  { const d = W.fermDoor, q = d.tope; d.rotation.y += ((q ? q.a : o.fermOpen ? 1.75 : 0) - d.rotation.y) * (1 - Math.exp(-dt * (q?.w ?? 12))); }
   for (const l of W.llamas) { const co = o.baking?.[l.lower ? 1 : 0], br = (o.fire ?? .6); l.m.visible = br > .04; l.f.value = (.30 + .95 * br) * (co ? .74 : 1); }
   const f = 1.1 + Math.sin(t * 9) * 0.18 + Math.sin(t * 23) * 0.1;
   const fl = 0.04 + (o.fire ?? 0.6) * 1.54;

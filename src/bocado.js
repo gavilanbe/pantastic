@@ -10,6 +10,7 @@ import { capa } from './capa.js';
 import { rotulo } from './masa.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { dura as gracias } from './propinas.js';
 import { updateChar } from './chars.js';
 import { recuerda } from './recuerdos.js';
 import { devuelve, planoRepisa, ponRepisa } from './repisa.js';
@@ -19,7 +20,7 @@ const { min, max, sin, PI } = Math;
 /** Lo que está listo para probar viaja con el cliente en `c.mordisco`. */
 export const sirve = (c, o) => { c.mordisco = { paso: 0, f: 1, ...o }; };
 /** Segundos que tarda en probarlo antes de irse. */
-export const dura = (c) => c.mordisco ? c.mordisco.recuerdo ? 99 : c.mordisco.largo ? 5.2 : 2.55 : 1.1;
+export const dura = (c) => c.mordisco ? c.mordisco.recuerdo ? 99 : c.mordisco.largo ? 5.2 : 2.55 : gracias(c);
 export const probado = (c) => !c.mordisco || c.mordisco.paso > 2 && c.t > 2.4;
 
 export function prueba(c, g) {

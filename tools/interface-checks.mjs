@@ -44,8 +44,8 @@ export async function interfaceChecks({p,load,press,step,check}){
   await press('Escape');await step(1.6);
   await check('Cancelar el cierre deja el cartel y el día como estaban',()=>!game.faena.a&&!game.R.ended&&game.mode==='play'&&game.W.cartel.cara===(game.R.open?0:2));
   await p.evaluate(()=>{game.S.tut=7;game.R.orders=[];game.tp(-4,-.54);game.step(.1);});
-  await press('e');
-  await step(.6);await p.evaluate(()=>document.querySelector('#oferta .rcard[data-id=hogaza]').click());
+  await press('e');await step(2.4);await press('q');await step(1.8);
+  await p.evaluate(()=>document.querySelector('#oferta .rcard[data-id=hogaza]').click());
   await check('La oferta se puede revisar antes de anunciarla',()=>!game.R.oferta&&game.faena.a?.estado().id==='hogaza');
   await press('e');await step(.2);await press('e');await step(.2);await press('e');await step(2.4);
   await check('La pizarra aplica la oferta y añade dos visitas',()=>game.R.oferta==='hogaza'&&game.R.spawns.length===2);

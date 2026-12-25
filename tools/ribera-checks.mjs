@@ -98,7 +98,7 @@ export async function riberaChecks({p,load,press,step,check}){
   // ---------- en invierno ----------
   await rio('day=23');
   await check('En invierno se nieva la orilla y se retiran los nenúfares',async()=>{const {calorU}=await import('./src/gfx.js');return game.W.rio.es==='invierno'&&calorU.nieve.value===1&&calorU.pisa.value>0&&game.W.rio.hojas.every(h=>!h.g.visible)||JSON.stringify([game.W.rio.es,calorU.nieve.value,calorU.pisa.value,game.W.rio.hojas.filter(h=>h.g.visible).length]);});
-  const huellas=()=>p.evaluate(async()=>(await import('./src/huellas.js')).cuantas(60)),paseo=(x,z)=>p.evaluate(([x,z])=>{const g=game,k=t=>window.dispatchEvent(new KeyboardEvent(t,{key:'d',code:'KeyD',bubbles:true}));g.tp(x,z,Math.PI/2);g.step(.3);k('keydown');for(let i=0;i<24;i++)g.step(.05);k('keyup');g.step(.2);},[x,z]);
+  const huellas=()=>p.evaluate(async()=>(await import('./src/huellas.js')).cuantas(60,game.pan)),paseo=(x,z)=>p.evaluate(([x,z])=>{const g=game,k=t=>window.dispatchEvent(new KeyboardEvent(t,{key:'d',code:'KeyD',bubbles:true}));g.tp(x,z,Math.PI/2);g.step(.3);k('keydown');for(let i=0;i<24;i++)g.step(.05);k('keyup');g.step(.2);},[x,z]);
   await paseo(-6,95);const pisa=await huellas();assert.ok(pisa>3,'En la nieve quedan las pisadas: '+pisa);
   await check('Y la cámara las ve, que en el río no mira la capa del pueblo',async()=>{const {camera}=await import('./src/gfx.js');let q=false;game.scene.traverse(o=>{q||=!!(o.isInstancedMesh&&o.geometry.attributes.aPisa&&o.visible&&o.layers.test(camera.layers));});return q;});
   await step(56);assert.equal(await huellas(),0,'Y se van tapando solas');

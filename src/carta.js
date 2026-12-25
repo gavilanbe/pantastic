@@ -10,6 +10,7 @@ import { XI } from './ui.js';
 import { sfx } from './audio.js';
 import { reduced } from './feel.js';
 import { retrato } from './fotos.js';
+import { pegaRecorte } from './hoja.js';
 
 const { sin, cos, min, max, PI, floor, exp, hypot, abs } = Math;
 const seco = (() => { const q = new URLSearchParams(location.search); return q.has('test') && !q.has('tomas'); })();
@@ -100,17 +101,17 @@ function escribe(g, w, h, o, otra) {
 const limpio = (t) => t.replace(/<[^>]*>/g, '');
 /**
  * `l`: párrafos; cada uno, texto o { t, dib, firma, apreta }.
- * `o`: { papel, titulo, accion, foto, pie, sello, corte }.
+ * `o`: { papel, titulo, accion, foto, pie, sello, corte, recorte: uno de S.hoja.recortes }.
  */
 export function cartaHTML(l, o) {
   const P = l.map(p => typeof p === 'string' ? { t: p } : p), d = (k) => P.map(p => p[k] || '').join(',');
-  return `<div class="pliego p-${o.papel}${o.foto ? ' con-foto' : ''}${P.reduce((n, p) => n + limpio(p.t).length + (p.dib ? 34 : 0), 0) < 290 ? ' corta' : ''}" data-papel="${o.papel}" data-dib="${d('dib')}" data-firma="${d('firma')}" data-apreta="${d('apreta')}" ${o.sello ? `data-sello="${o.sello}"` : ''} ${o.foto ? `data-foto="${o.foto}" data-pie="${o.pie || ''}"` : ''} ${o.corte ? `data-corte='${JSON.stringify(o.corte)}'` : ''}>
+  return `<div class="pliego p-${o.papel}${o.foto ? ' con-foto' : ''}${!o.recorte && P.reduce((n, p) => n + limpio(p.t).length + (p.dib ? 34 : 0), 0) < 290 ? ' corta' : ''}" data-papel="${o.papel}" data-dib="${d('dib')}" data-firma="${d('firma')}" data-apreta="${d('apreta')}" ${o.sello ? `data-sello="${o.sello}"` : ''} ${o.foto ? `data-foto="${o.foto}" data-pie="${o.pie || ''}"` : ''} ${o.corte ? `data-corte='${JSON.stringify(o.corte)}'` : ''} ${o.recorte ? `data-recorte='${JSON.stringify(o.recorte).replace(/'/g, '&#39;')}'` : ''}>
     <div class="letter" tabindex="0" aria-label="${o.titulo}">${P.map(p => `<p>${p.t}</p>`).join('')}</div></div><div class="mando"><button class="btn main">${o.accion}</button>${o.pila ? '<button class="btn otra" data-va="-1" aria-label="Carta anterior">‹</button><button class="btn otra" data-va="1" aria-label="Carta siguiente">›</button>' : ''}</div>`;
 }
 /** Pieza para el vestidor. */
 export function cartaCuerpo(w, h, el) {
-  const D = el.dataset, lee = (k) => (D[k] || '').split(','), dib = lee('dib'), fi = lee('firma'), ap = lee('apreta'), o = { papel: D.papel, sello: D.sello, corte: D.corte ? JSON.parse(D.corte) : null, P: [...el.querySelectorAll('.letter p')].map((p, i) => ({ t: limpio(p.textContent), dib: dib[i], firma: fi[i], apreta: ap[i] })) };
-  const tex = tinta(w, h, (g, W, H) => escribe(g, W, H, o, () => tex?.pinta())), rev = tinta(w, h, (g, W, H) => { const A = papelDe(o.papel); recorte(g, 2, 2, W - 4, H - 4, 4, 1.2, 3); g.fillStyle = A.b; g.fill(); granos(g, W, H, .06); }), F = new Hoja(w, h, tex, rev), R = new THREE.Group(), g = new THREE.Group(); F.o.traverse(q => { q.castShadow = q.receiveShadow = true; }); R.add(F.o); g.add(R); document.fonts?.load?.('400 20px "Patrick Hand"').then(() => tex.pinta());
+  const D = el.dataset, lee = (k) => (D[k] || '').split(','), dib = lee('dib'), fi = lee('firma'), ap = lee('apreta'), o = { papel: D.papel, sello: D.sello, corte: D.corte ? JSON.parse(D.corte) : null, P: D.recorte ? [] : [...el.querySelectorAll('.letter p')].map((p, i) => ({ t: limpio(p.textContent), dib: dib[i], firma: fi[i], apreta: ap[i] })) };
+  const tex = tinta(w, h, (g, W, H) => { escribe(g, W, H, o, () => tex?.pinta()); if (D.recorte) pegaRecorte(g, W, H, JSON.parse(D.recorte), () => tex?.pinta()); }), rev = tinta(w, h, (g, W, H) => { const A = papelDe(o.papel); recorte(g, 2, 2, W - 4, H - 4, 4, 1.2, 3); g.fillStyle = A.b; g.fill(); granos(g, W, H, .06); }), F = new Hoja(w, h, tex, rev), R = new THREE.Group(), g = new THREE.Group(); F.o.traverse(q => { q.castShadow = q.receiveShadow = true; }); R.add(F.o); g.add(R); document.fonts?.load?.('400 20px "Patrick Hand"').then(() => tex.pinta());
   let polaroid = null; if (D.foto) {
     const al = innerWidth < innerHeight, a = w * (al ? .50 : .52), b = a * 1.17, t = tinta(a, b, (c, W, H) => { recorte(c, 1, 1, W - 2, H - 2, 4, .8, 2); c.fillStyle = '#fff9ea'; c.fill(); const m = W * .055, im = foto(retrato(D.foto), () => t?.pinta()); c.fillStyle = '#8a5a3a'; c.fillRect(m, m, W - m * 2, W - m * 2); if (im) c.drawImage(im, m, m, W - m * 2, W - m * 2); letra(c, D.pie, W / 2, H - W * .075, W * .095, { mano: 1, p: 400, c: '#2c4d80' }); granos(c, W, H, .04); });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(a, b, 8, 8), new THREE.MeshStandardMaterial({ map: t, roughness: .55, transparent: true, premultipliedAlpha: true, alphaTest: .3 })), p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) / a) ** 2 * 16 + (p.getY(i) / b) ** 2 * 8); m.geometry.computeVertexNormals(); m.castShadow = m.receiveShadow = true; m.position.y = -b / 2 + 8;

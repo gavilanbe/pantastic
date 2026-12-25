@@ -10,17 +10,45 @@ Pan e Isart heredan el obrador, una carta y un tarro de masa madre que tiene och
 
 Cada mañana Pan escribe el día con el dedo en la harina de la mesa: un dibujo, un título y un soplido. Madre dice qué tiene de particular. Con cualquier tecla se pasa.
 
-1. **Amasa.** Coge una muestra del tablero de la abuela: el pan baja a la mano, lo que lleva salta a la tabla y la cara clavada es de quien lo espera. Estira la masa y suelta antes de que se rompa. Cada pan tiene su forma y sus gestos.
-2. **Sal mientras duerme.** Hay leña, molino, huerta, colmena, río, patos y un gato. Y olores.
-3. **Corta y hornea.** El corte lo dibujas tú el primer día y es tuyo para siempre: sale en tus panes, en el papel y en el tejado. Desde dentro del horno mueves la pala, echas vapor y sacas la bandeja en su punto.
-4. **Que huela.** El olor sale por la chimenea y trae a quien le gusta. Nadie dice cuál es el suyo: hay que escucharles y probar.
-5. **Escribe la pizarra.** Elige pan y reclamo: más barato, recién hecho o el segundo a mitad. Pan lo dibuja con tiza y tú pintas encima lo que quieras.
+1. **Escribe qué hay hoy.** Rodea con tiza los panes del día y ponles precio: con pocos se acierta, con muchos viene más gente. Uno va en grande, con su reclamo: más barato, recién hecho o el segundo a mitad. Pan lo dibuja y tú pintas encima lo que quieras.
+2. **Amasa.** Coge una muestra del tablero de la abuela: el pan baja a la mano, lo que lleva salta a la tabla y la cara clavada es de quien lo espera. Son dieciséis panes y dieciséis maneras: se estira, se golpea, se trenza o se lanza por el aire, y siempre se suelta antes de que se rompa. Algunos días la masa hace de las suyas.
+3. **Sal mientras duerme.** Hay leña, molino, huerta, colmena, río, patos y un gato. Y olores.
+4. **Corta y hornea.** El corte lo dibujas tú el primer día y es tuyo para siempre: sale en tus panes, en el papel y en el tejado. Desde dentro del horno mueves la pala, echas vapor y sacas la bandeja en su punto.
+5. **Que huela.** El olor sale por la chimenea y trae a quien le gusta. Nadie dice cuál es el suyo: hay que escucharles y probar.
 6. **Vende y cierra.** Atiende el mostrador, haz caja y mira por la ventana cuánto pueblo hay hecho.
 7. **Deja un pan en el banco.** Quien venga a por él te dejará algo hecho para mañana.
 
 ### El mostrador
 
 Unos lo quieren a rebanadas, otros untado y otros para regalo. Corta a ritmo, adivina el cuenco o haz el lazo; si no estás para eso, **Tal cual**. Si no queda lo que piden, enséñales otra cosa y mírales la cara. En una cesta propia, Pan golpea cada pan con los nudillos: el de ayer es para los patos.
+
+Si no queda el suyo, hay quien se apunta en la hoja, con su cara y su pan dibujados, y se va a esperar a un banco. Cuando sale del horno, el olor se lo trae volando.
+
+### Lo que hace falta
+
+No hay tienda. Los ingredientes llegan, se cogen y se ven en su sitio: cada hueco de la alacena tiene su raya de tiza y hasta ahí se llena.
+
+- **Al cerrar** se bajan los cascos a la caja de la puerta, y **de madrugada** Pipa lanza el pedido. Al vuelo cae una pieza más.
+- **A media mañana** basta con silbar, o con dejar que se asome a la ventana si falta algo a mitad de la masa.
+- **En su carro** se regatea mirándole las orejas. Los viernes, el precio cae hasta que alguien levanta la mano.
+- **Sin monedas** también se hornea: lo apunta con tiza.
+
+### Que te conozcan
+
+Por la calle pasa gente que no sabe que el horno ha vuelto a encenderse. Se la gana con algo en la mano.
+
+- **Carteles.** Se pintan con tiza, se pegan con engrudo y tres brochazos, y al día siguiente piden lo que anuncian. La lluvia los moja, el tiempo los despega y Púa les pinta bigote.
+- **La cesta de curruscos.** Un pan en bocados para quien pasa. A quién le va qué se lee en la ropa.
+- **De boca en boca.** Quien se va contento lo cuenta y mañana viene alguien de su parte. Quien se va sin nada, también lo cuenta.
+- **La radio, la Hoja de Zarza y el coche de línea.** Se manda un pan, se posa para la portada o se espera en la parada: se oye antes de verse.
+
+### La comarca
+
+Desde la calle se ven cuatro pueblos sobre la loma, crudos todavía: El Puerto, Las Eras, Villaseca y Valdemolla. Se van haciendo cuanto más pan tuyo comen. Por la mañana se puede cargar el carro e ir a la feria de uno, y a cada uno se le puede llevar algo que le falta.
+
+### El equipo
+
+Brasa cuida el fuego, Leva amasa, Miga despacha y Chispa reparte. Cobran la mitad fija y la mitad a partes, y un día a la semana cada cual libra: ese día lo haces tú, y a media mañana entran ellos a comprar.
 
 ### Cazar olores
 
@@ -46,7 +74,7 @@ Con ocho roscas de aceite y la tarde cayendo, sal a la puerta y llama a todo el 
 | Colmena | Meter la cuchara y sacar la miel antes de que las abejas se enteren. |
 | Río | Esperar a que se hunda la boya y pelearse con el pez. |
 | Estanque | Los patos cantan. Se les contesta. |
-| Obrador | Barrer la harina. |
+| Obrador | Barrer a escobazos: cada golpe, un paso, y el montón sale por la puerta. |
 | Puerta | Un gato, si no llueve. |
 
 Con tres oficios distintos en un día ganas una papeleta para la Verbena.
@@ -156,7 +184,7 @@ npm run perf       # tiempo por fotograma, llamadas de dibujo y triángulos por 
 ROUNDS=9 QUALITY=media DPR=2 npm run perf
 node tools/audio.mjs  # mezcla, radio y sala de escucha
 node tools/saves.mjs   # las partidas publicadas se abren y se juegan
-node tools/sim.mjs 20  # veinte días de economía
+node tools/sim.mjs 28  # cuatro semanas de cuentas, jugadas de tres maneras
 ```
 
 Para mirar, además de comprobar:

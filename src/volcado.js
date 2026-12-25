@@ -83,8 +83,8 @@ export function volcado(X, o) {
   }
   function cuerpo(p) {
     let lado = 0, k = 0; if (o.primera) for (const l of L) { const u = (t - l.t0) / pt, a = u < 0 ? tramo(-.42, 0, u) : 1 - tramo(.9, 1.5, u); if (a > 0) { lado += l.s * a * (u < .2 ? 1.2 : .45); k = max(k, u > .2 && u < 1 ? bache((u - .2) / .8) : 0); } }
-    p.kx += .16; if (t < TP) { p.lz += lado * .11; p.ry -= lado * .14; p.cy -= lado * .10; p.px += lado * .03 + (X.caza || 0) * .5; p.lz += (X.caza || 0) * .9; p.y += .06 * k; p.lx += .02 - .05 * k; p.kz += lado * .06; if (!o.primera) { const a = 1 - tramo(TP - .2, TP, t); p.kx -= .34 * a; p.y += .03 * a; } X.mira(-lado * .12, o.primera ? .14 : -.12, lado * .4, o.primera ? -.35 : .3); }
-    else if (t < T1) { const w = (t - TP) / .22, a = w * 4 * PI, z = tramo(.40, 1, w); p.hz += .07 * sin(a); p.lz -= .05 * sin(a); p.lx += .03 + .04 * cos(a) - .19 * z; p.kx -= .05 + .30 * z; p.kz += .05 * cos(a); X.mira(0, .16); }
+    p.kx += .16; if (t < TP) { p.lz += lado * .11; p.ry -= lado * .14; p.cy -= lado * .10; p.px += lado * .03 + (X.caza || 0) * .5; p.lz += (X.caza || 0) * .9; p.y += .06 * k; p.lx += .02 - .05 * k; p.kz += lado * .06; if (!o.primera) { const a = 1 - tramo(TP - .2, TP, t); p.kx -= .34 * a; p.y += .03 * a; } { const a = tramo(TP - .22, TP - .04, t); p.lx -= .10 * a; p.kx -= .14 * a; } X.mira(-lado * .12, o.primera ? .14 : -.12, lado * .4, o.primera ? -.35 : .3); }
+    else if (t < T1) { const w = (t - TP) / .22, a = w * 4 * PI, z = tramo(.40, 1, w); p.hz += .07 * sin(a); p.lz -= .05 * sin(a); p.lx += -.07 + .04 * cos(a) - .10 * z; p.kx -= .19 + .17 * z; p.kz += .05 * cos(a); X.mira(0, .16); }
     else if (t < T2) { const v = (t - T1) / .18; p.y += .13 * bache(v); p.lx += lerp(-.18, .02, sua(v)); p.kx += lerp(-.36, -.20, v); X.mira(0, .1); }
     else { const w = (t - T2) / .27, a = tramo(.14, .5, w), b = tramo(.38, 1, w); p.lx += .06 - .22 * a + .20 * b; p.kx += -.26 + .22 * b; p.cr += .06 * (1 - a); p.y += .06 * bache(w * 1.4); p.ry += .16 * bache(b); p.lz += .10 * bache(b); X.mira(.05, .14); }
   }

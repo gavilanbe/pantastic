@@ -14,8 +14,8 @@ export const SUELO = { alto: null, huella: null };
 // zan: lo que recorre el cuerpo mientras un pie apoya. ancho: separación al andar.
 // alza: lo que levanta el pie. talon: lo que lo recoge detrás al correr.
 export const PASO = {
-  pan: { cad: 1, zan: .45, ancho: .078, alza: .056, talon: .165, bote: .027, lado: .036, giro: .20, brazo: .78, codo: .70, incl: .07, ap: .040, ab: .17 },
-  isart: { cad: .95, zan: .47, ancho: .086, alza: .050, talon: .115, bote: .024, lado: .046, giro: .17, brazo: .68, codo: .75, incl: .05, ap: .042, ab: .2 },
+  pan: { cad: .88, zan: .48, ancho: .078, alza: .062, talon: .195, bote: .032, lado: .040, giro: .24, brazo: .82, codo: .72, incl: .07, ap: .044, ab: .17, meneo: 1.25, barbilla: .10, flota: .50 },
+  isart: { cad: .88, zan: .48, barbilla: .08, ancho: .086, alza: .050, talon: .115, bote: .024, lado: .046, giro: .17, brazo: .68, codo: .75, incl: .05, ap: .042, ab: .2 },
   hogaza: { cad: 1.34, zan: .26, ancho: .092, alza: .020, talon: .03, bote: .007, lado: .055, giro: .11, brazo: .26, codo: .5, incl: .13, ap: .014, ab: .16 },
   oveja: { cad: 1.12, zan: .34, ancho: .086, alza: .046, talon: .07, bote: .024, lado: .040, giro: .15, brazo: .35, codo: 1.0, incl: .02, ap: .036, ab: .28 },
   tejon: { cad: .86, zan: .42, ancho: .118, alza: .048, talon: .06, bote: .016, lado: .085, giro: .15, brazo: .55, codo: .35, incl: .05, ap: .055, ab: .22 },
@@ -63,7 +63,7 @@ export function planta(ch) {
   const s = ch.pisada; for (const i of [0, 1]) { const F = s.pies[i]; sitio(ch, i, ch.yaw, abs(ch.med.reposo['pie' + i][0]), 0, _s); Object.assign(F, { x: _s.x, z: _s.z, yaw: _s.yaw, aire: false, alto: 0, th: 0, p: .8, t: 9 }); }
   s.vx = s.vz = s.v = 0; s.anda = false; s.x = ch.x; s.z = ch.z;
 }
-function despega(s, F, T, alza, amp = 1) { F.aire = true; F.u = 0; F.amp = amp; F.x0 = F.x; F.z0 = F.z; F.w0 = F.yaw; F.th0 = F.th; F.T = T; F.alza = alza; F.tx = null; }
+function despega(s, F, T, alza, amp = 1) { F.a0 = 0; F.aire = true; F.u = 0; F.amp = amp; F.x0 = F.x; F.z0 = F.z; F.w0 = F.yaw; F.th0 = F.th; F.T = T; F.alza = alza; F.tx = null; }
 function posa(ch, i, k) { const s = ch.pisada, F = s.pies[i]; F.aire = false; F.alto = 0; F.t = 0; F.thc = F.th; s.turno = 1 - i; if (!s.ox && !s.oz) { ch.alPisar?.(i, F.x, F.z, F.yaw, k); SUELO.huella?.(ch, i, F.x, F.z, F.yaw, k); } }
 
 /** Con `ch.cinta`, quien «anda» sin moverse del sitio (un retrato, una prueba) pisa sobre un suelo que corre debajo. */
@@ -80,13 +80,14 @@ export function camina(ch, dt) {
 function pisa(ch, dt) {
   const e = andar(ch), esc = ch.scale, s = ch.pisada ||= { x: ch.x, z: ch.z, vx: 0, vz: 0, v: 0, ax: 0, az: 0, dv: 0, fr: 1.4, be: .6, anda: false, k: 0, run: 0, turno: 0, pausa: 0, ab: [[0, 0, 0], [0, 0, 0]], abT: 5, lib: 0, ox: 0, oz: 0, esp: 0, rx: ch.x, rz: ch.z, pies: [pie(), pie()], listo: false };
   const mx = ch.x - s.x, mz = ch.z - s.z, d = hypot(mx, mz), h = max(dt, 1e-3); s.x = ch.x; s.z = ch.z;
-  const libre = ch.sit || !!ch.arco || ch.flotando || (ch.flota || 0) > .06 || !!ch.rueda || !!ch.giro; s.lib += ((libre ? 1 : 0) - s.lib) * (1 - exp(-dt * (libre ? 22 : 16))); if (s.lib < .004) s.lib = 0; else if (s.lib > .996) s.lib = 1;
-  const salta = !s.listo || d > .45 * max(1, h * 45);
-  if (salta || (ch.sit || s.lib === 1)) { planta(ch); s.listo = true; s.k += (0 - s.k) * (1 - exp(-dt * 12)); if (salta) { s.k = 0; s.lib = libre ? 1 : 0; } s.ax = s.az = s.dv = 0; return s; }
+  const eje = ch.giro && ch.eje != null && !ch.sit, libre = ch.sit || !!ch.arco || ch.flotando || (ch.flota || 0) > .06 || !!ch.rueda || !!ch.giro && !eje; s.lib += ((libre ? 1 : 0) - s.lib) * (1 - exp(-dt * (libre ? 22 : 16))); if (s.lib < .004) s.lib = 0; else if (s.lib > .996) s.lib = 1;
+  const salta = !s.listo || d > .45 * max(1, h * 45); s.salto = salta && !ch.arco;
+  if (salta || (ch.sit || s.lib === 1)) { planta(ch); s.listo = true; s.eje = null; s.k += (0 - s.k) * (1 - exp(-dt * 12)); if (salta) { s.k = 0; s.lib = libre ? 1 : 0; } s.ax = s.az = s.dv = 0; return s; }
   const a = 1 - exp(-dt * 30), ovx = s.vx, ovz = s.vz; s.vx += (mx / h / esc - s.vx) * a; s.vz += (mz / h / esc - s.vz) * a; const v = s.v = hypot(s.vx, s.vz);
   const sy = sin(ch.yaw), cy = cos(ch.yaw), b = 1 - exp(-dt * 16);
   // Aceleración en los ejes de la figura: de ella salen la inclinación y el derrape.
   { const gx = clamp((s.vx - ovx) / h, -40, 40), gz = clamp((s.vz - ovz) / h, -40, 40); s.az += (gx * sy + gz * cy - s.az) * b; s.ax += (gx * cy - gz * sy - s.ax) * b; s.dv += (clamp((v - hypot(ovx, ovz)) / h, -60, 60) - s.dv) * (1 - exp(-dt * 40)); }
+  if (eje) return pirueta(ch, s, dt); if (s.eje) baja(s);
   if (!s.anda && v > .46) arranca(ch, s, e, v); else if (s.anda && v < .26) { s.anda = false; s.pausa = 0; for (const F of s.pies) if (F.aire) { F.T = max(.05, min(.13, (1 - F.u) * .16)); F.u0 = F.u; F.q = 0; } }
   s.brio = ch.brio || 0;
   s.k += ((s.anda ? suave(.15, 1.0, v) : 0) - s.k) * (1 - exp(-dt * (s.anda ? 18 : 13))); if (s.k < .003) s.k = 0;
@@ -106,7 +107,7 @@ function arranca(ch, s, e, v) {
 function marcha(ch, s, e, v, dt, sy, cy) {
   const esc = ch.scale, dx = s.vx / v, dz = s.vz / v, de = dx * sy + dz * cy, de2 = de * de, a = 1 - exp(-dt * 24);
   // De lado y hacia atrás los pasos son más cortos: los pies no se cruzan.
-  const zan = e.zan * lerp(.40, de > 0 ? 1 : .70, de2) * (ch.carry ? .90 - .17 * (ch.pesa ?? .35) : 1), fr = e.salto ? e.cad * (.62 + .46 * v ** .75) : e.cad * cadencia(v) * (ch.carry ? 1.02 + .08 * (ch.pesa ?? .35) : 1) * lerp(1.18, 1, de2);
+  const zan = e.zan * lerp(.40, de > 0 ? 1 : .70, de2) * (ch.carry ? 1 - .20 * (ch.pesa ?? .35) : 1), fr = e.salto ? e.cad * (.62 + .46 * v ** .75) : e.cad * cadencia(v) * (ch.carry ? .96 + .10 * (ch.pesa ?? .35) : 1) * lerp(1.18, 1, de2);
   s.fr += (fr - s.fr) * a; s.be += (clamp(zan * s.fr / v, APOYO_MIN, e.salto ? .42 : APOYO_MAX) - s.be) * a; s.de = de;
   const aire = 1 - s.be, largo = v * s.be / s.fr, [A, B] = s.pies, av = s.fr * dt;
   // Los dos pies van a contrapié; si uno se desfasa, vuelve poco a poco.
@@ -134,10 +135,23 @@ function marcha(ch, s, e, v, dt, sy, cy) {
 /** Un pie en el aire, con u de 0 a 1. */
 function mueve(ch, s, F, u, e) {
   const k = u * u * (3 - 2 * u), r = s.run, de = max(0, s.de ?? 1) * (F.amp ?? 1); F.x = lerp(F.x0, F.tx ?? F.x0, k); F.z = lerp(F.z0, F.tz ?? F.z0, k); F.yaw = F.w0 + rel((F.tx == null ? F.w0 : F.tw) - F.w0) * k;
-  const hu = 1 + (s.brio > 0 ? .75 : .45) * s.brio, an = (F.alza || e.alza) * hu * sin(PI * u ** .85), co = e.talon * (1 + .25 * s.brio) * sin(PI * u ** .66) ** 1.15; F.alto = e.salto && s.anda ? e.salto * 4 * u * (1 - u) * (1 + .25 * suave(1.8, 4, s.v)) + .13 * sin(PI * u ** .8) : lerp(an, max(an * .8, co), r * de);
+  const hu = 1 + (s.brio > 0 ? .75 : .45) * s.brio, an = (F.alza || e.alza) * hu * sin(PI * u ** .85), co = e.talon * (1 + .25 * s.brio) * sin(PI * u ** .66) ** 1.15; F.alto = (e.salto && s.anda ? e.salto * 4 * u * (1 - u) * (1 + .25 * suave(1.8, 4, s.v)) + .13 * sin(PI * u ** .8) : lerp(an, max(an * .8, co), r * de)) + (F.a0 || 0) * (1 - u) ** 2;
   // Punta abajo al salir, recogida detrás y punta arriba justo antes de caer.
   const w = u < .28 ? lerp(F.th0, lerp(.62, 1.22, r) * de, suave(0, .28, u)) : u < .62 ? lerp(lerp(.62, 1.22, r) * de, lerp(.05, .28, r) * de, suave(.28, .62, u)) : lerp(lerp(.05, .28, r) * de, lerp(-.36, -.10, r) * de, suave(.62, .92, u)); F.th = w;
 }
+/** Una vuelta sobre la punta de un pie (`ch.eje`, cuál), con el otro recogido: la punta no se mueve del sitio y el talón gira a su alrededor. */
+function pirueta(ch, s, dt) {
+  const esc = ch.scale, i = ch.eje, g = i ? 1 : -1, F = s.pies[i], O = s.pies[1 - i], a = ch.yaw + ch.giro, c = cos(a), n = sin(a); let E = s.eje;
+  if (!E || E.i !== i) { const x = F.x + sin(F.yaw) * BOLA * esc, z = F.z + cos(F.yaw) * BOLA * esc, dx = O.x - x, dz = O.z - z; E = s.eje = { i, x, z, k: 0, w: rel(F.yaw - a), lx: dx * c - dz * n, lz: dx * n + dz * c, oy: O.alto, ow: rel(O.yaw - a), th: O.th }; F.aire = false; F.alto = 0; O.aire = true; O.t = F.t = 0; }
+  E.k = min(1, E.k + dt / .15); const k = suave(0, 1, E.k), lx = lerp(E.lx, -g * .052 * esc, k), lz = lerp(E.lz, -.050 * esc, k);
+  F.yaw = a + E.w * (1 - k); F.th += (.58 - F.th) * (1 - exp(-dt * 22)); F.x = E.x - sin(F.yaw) * BOLA * esc; F.z = E.z - cos(F.yaw) * BOLA * esc;
+  O.x = E.x + lx * c + lz * n; O.z = E.z - lx * n + lz * c; O.yaw = a + lerp(E.ow, g * -.30, k); O.alto = lerp(E.oy, .16, k); O.th = lerp(E.th, .80, k);
+  // Dónde cae la punta visto desde la figura: el cuerpo se pone encima.
+  const dx = E.x - ch.x, dz = E.z - ch.z, cy = cos(ch.yaw), sy = sin(ch.yaw); E.px = (dx * cy - dz * sy) / esc; E.pz = (dx * sy + dz * cy) / esc;
+  s.anda = false; s.k += (0 - s.k) * (1 - exp(-dt * 13)); s.run *= exp(-dt * 12); s.brio = ch.brio || 0; s.abT = max(s.abT, 1); return s;
+}
+/** Acaba la vuelta: el pie recogido baja a su sitio. */
+function baja(s) { const O = s.pies[1 - s.eje.i], y = O.alto; s.eje = null; despega(s, O, .16, .02, .3); O.a0 = y; O.u = O.u0 = O.q = 0; }
 function quieta(ch, s, e, dt) {
   const esc = ch.scale; let vuela = -1; for (const i of [0, 1]) { const F = s.pies[i]; F.t += dt; if (F.aire) vuela = i; else { F.th *= exp(-dt * 24); F.alto = 0; } }
   // De pie mucho rato, cambia un poco de postura.
@@ -160,18 +174,19 @@ export function tronco(ch, V, quieto) {
   const s = ch.pisada, e = andar(ch), [A, B] = s.pies, q = quieto ? .35 : 1;
   // Al recolocarse, el peso pasa al otro pie.
   if (!s.anda) for (const i of [0, 1]) { const F = s.pies[i]; if (!F.aire) continue; const w = sin(PI * F.u) * (1 - s.lib) * q, g = i ? 1 : -1; V.px -= g * .020 * w; V.hz -= g * .045 * w; V.y += .010 * w; V.cz += g * .03 * w; }
-  const m = s.k * (1 - s.lib); if (m < .003) return;
+  const D = s.va ||= { y: 0, px: 0, lz: 0, sq: 0 }, y0 = V.y, p0 = V.px, l0 = V.lz, q0 = V.sq; D.y = D.px = D.lz = D.sq = 0; const m = s.k * (1 - s.lib); if (m < .003) return;
   if (e.salto) return bota(ch, V, s, e, m, q);
-  const hu = s.brio, viva = 1 + (hu > 0 ? .85 : .4) * hu, r = s.run, be = s.be, f = A.p + vuelta(B.p - A.p - .5) / 2, t = DOS * (f + be / 2), c = cos(t), c2 = cos(2 * t), si = abs(sin(t)), mk = m * q, de = clamp(s.de ?? 1, -1, 1), h = DOS * (f - 1 + be), ca = cos(h), carga = ch.carry ? 1 : 0;
+  const hu = s.brio, viva = 1 + (hu > 0 ? .85 : .4) * hu, r = s.run, be = s.be, f = A.p + vuelta(B.p - A.p - .5) / 2, t = DOS * (f + be / 2), c = cos(t), c2 = cos(2 * t), si = abs(sin(t)), mk = m * q, de = clamp(s.de ?? 1, -1, 1), h = DOS * (f - 1 + be), ca = cos(h), carga = ch.carry ? 1 : 0, pe = carga ? min(1.2, ch.pesa ?? .35) : 0;
   // Andando se está más alto a mitad del apoyo; corriendo, a mitad del vuelo.
-  V.y += e.bote * viva * lerp(.62 * c2, (2 * si - 1) * .62 - .5 * c2, r) * mk * (carga ? max(.25, .6 - .3 * (ch.pesa ?? .35)) : 1); V.cr += lerp(.010, .034, r) * m; V.sq += -e.ap * lerp(.35, .85, r) * c2 * mk * (carga ? .5 : 1);
+  V.y += e.bote * viva * lerp(.62 * c2, (2 * si - 1) * .62 - .5 * c2, r) * mk * (1 - .30 * pe); V.cr += (lerp(.010, .034, r) + .026 * pe * max(0, c2)) * m; V.sq += -e.ap * lerp(.35, .85, r) * c2 * mk;
   V.px -= lerp(.024, .012, r) * c * mk; V.lz += e.lado * c * mk; const hz = -lerp(.060, .050, r) * c * mk * e.meneo, cz = lerp(.062, .078, r) * c * mk - e.lado * .5 * c * mk; V.hz += hz; V.cz += cz;
-  const hy = e.giro * lerp(.75, 1, r) * ca * de * m * (carga ? .5 : 1), cy = -hy * (carga ? 1 : 1.72); V.hy += hy; V.cy += cy;
+  const hy = e.giro * lerp(.75, 1, r) * ca * de * m * (carga ? .8 : 1), cy = -hy * (carga ? 1 : 1.72); V.hy += hy; V.cy += cy;
   // La cabeza flota: deshace lo que hace el tronco y asiente un poco después.
-  V.ky -= (hy + cy) * .85; V.kz -= (hz + cz + e.lado * c * mk) * (e.quieta ? 1 : .72); V.kx += lerp(.018, .030, r) * cos(2 * t - 1.1) * mk * viva; V.kz += .055 * max(0, hu) * c * mk; V.cx += lerp(.010, .026, r) * cos(2 * t - .4) * mk; if (e.quieta) V.kh -= V.y * .8;
+  V.ky -= (hy + cy) * .85; V.kz -= (hz + cz + e.lado * c * mk) * (e.quieta ? 1 : e.flota ?? .72) - (e.flota ? .030 * cos(t - .6) * mk : 0); V.kx += lerp(.018, .030, r) * cos(2 * t - 1.1) * mk * viva; V.kz += .055 * max(0, hu) * c * mk; V.cx += lerp(.010, .026, r) * cos(2 * t - .4) * mk; if (e.quieta) V.kh -= V.y * .8;
   const oc = (carga || ch.manosA ? 0 : ch.action || ch.cruce > 0 ? .4 : 1) * (1 + (hu > 0 ? .22 : .30) * hu);
   for (const i of [0, 1]) { const b = cos(h + i * PI - .42), g = -b * de; V['f' + i] += (e.brazo * lerp(.62, 1, r) * g + (e.manos || 0) + .14 * r) * m * oc; V['e' + i] += (e.codo * lerp(.45, 1.35, r) + .34 * max(0, g) * lerp(.6, 1, r)) * m * oc; V['o' + i] += ((e.ab - .16) + .07 * r - .05 * g * r) * m * oc; V['t' + i] += -.18 * r * max(0, g) * m * oc; }
   if (ch.tipo === 'oveja') V.puf += .4 * (1 + c2) * .5 * m;
+  D.y = V.y - y0; D.px = V.px - p0; D.lz = V.lz - l0; D.sq = V.sq - q0;
 }
 function bota(ch, V, s, e, m, q) {
   // Salto: recoger, volar, aterrizar. El tronco se estira subiendo.

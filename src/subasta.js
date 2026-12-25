@@ -10,7 +10,7 @@ import { vuelos, monedas, etiqueta } from './zurron.js';
 import { dicho } from './repisa.js';
 import { carro } from './carropipa.js';
 import { fajo } from './reparto.js';
-import { azar, GENERO, pideMasa, precioPaquete } from './abasto.js';
+import { azar, GENERO, pideMasa, precioPaquete, cabenPaquetes } from './abasto.js';
 import { ING, NEIGH } from './data.js';
 import { sfx, note, blip } from './audio.js';
 import { reduced } from './feel.js';
@@ -31,8 +31,8 @@ const SENAS = {
 const RUIDO = { zarza: ['sweep', 1.3], brinco: ['step_wood', 1.5], ulular: ['tela', .7], lana: ['squish', 1.4], charca: ['squish', .7], pua: ['hoja', 1.5], tejo: ['creak', .8] };
 /** Los tres lotes de un viernes: { id, n: paquetes, p0: lo que vale, a: de cuánto parte, b: hasta cuánto baja, k: en qué punto puja alguien (0-1) o null, q: quién, amago }. */
 export function lotes(S, R, cuantos = 3) {
-  const r = azar(S.day * 191 + 7), usa = GENERO.filter(id => S.recipes.some(x => pideMasa(x)[id])), l = []; r(); while (usa.length < 3) usa.push(GENERO.find(id => !usa.includes(id)));
-  for (let i = 0; i < 3; i++) { const id = usa.splice(floor(r() * usa.length), 1)[0], p = precioPaquete(S, R, id), n = clamp(round((i === 2 ? 42 : 25) / p), 1, 6), p0 = p * n, nadie = i > 0 && r() < .22; l.push({ id, n, p0, a: round(p0 * CAE[0]), b: max(1, round(p0 * CAE[1])), k: nadie || !cuantos ? null : .40 + r() * .46, q: (i + floor(r() * 2) * 2) % max(1, cuantos), amago: i > 0 && cuantos > 1 && r() < .7 ? .16 + r() * .16 : null }); }
+  const r = azar(S.day * 191 + 7), cabe = (id) => cabenPaquetes(S, id), usa = GENERO.filter(id => cabe(id) && S.recipes.some(x => pideMasa(x)[id])), l = []; r(); while (usa.length < 3) usa.push(GENERO.find(id => !usa.includes(id) && cabe(id)) || GENERO.find(id => !usa.includes(id)));
+  for (let i = 0; i < 3; i++) { const id = usa.splice(floor(r() * usa.length), 1)[0], p = precioPaquete(S, R, id), n = min(clamp(round((i === 2 ? 42 : 25) / p), 1, 6), max(1, cabe(id))), p0 = p * n, nadie = i > 0 && r() < .22; l.push({ id, n, p0, a: round(p0 * CAE[0]), b: max(1, round(p0 * CAE[1])), k: nadie || !cuantos ? null : .40 + r() * .46, q: (i + floor(r() * 2) * 2) % max(1, cuantos), amago: i > 0 && cuantos > 1 && r() < .7 ? .16 + r() * .16 : null }); }
   return l;
 }
 

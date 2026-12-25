@@ -117,6 +117,12 @@ Object.assign(GESTOS, {
   },
 });
 
+// ---------- dar una vuelta ----------
+/** La cabeza de quien gira: se queda mirando donde estaba hasta que el cuello no da más, y llega antes que el cuerpo. */
+export function foco(a) { a = ((a % (PI * 2)) + PI * 2) % (PI * 2); return a < 2.1 ? -min(1.05, a * .85) : a < 3.7 ? -1.05 + 2.1 * ((x) => x * x * (3 - 2 * x))((a - 2.1) / 1.6) : min(1.05, (PI * 2 - a) * .85); }
+/** Una vuelta entera de pasitos, para enseñar lo que se lleva puesto: lo que lleva girado a los `t` segundos. */
+export const VUELTA = 1.45, daVuelta = (t) => { const u = clamp((t - .12) / 1.12, 0, 1); return PI * 2 * u * u * (3 - 2 * u); };
+
 // ---------- ganar, fallar, animar ----------
 Object.assign(GESTOS, {
   /** Se alisa el delantal con dos pasadas. */
@@ -125,8 +131,12 @@ Object.assign(GESTOS, {
   palmea(p, ch, t) { const i = ch.ofrece ?? 1, k = K(t, 0, 0, .2, 1, 1.25, 1, 1.5, 0), b = max(0, sin(t * 11)); mano(p, ch, i, 'cadera', signo(i) * (ch.med.ancho + .20), cadera(ch) - .02 + .10 * b, .06, k); palma(ch, i, 0, -1, 0, k); p.lz += signo(i) * -.08 * k; p.kz -= signo(i) * .12 * k; p.ky += signo(i) * .3 * k; if (t < .05) ch.di('happy', 1.6); return t < 1.5; },
   /** Los dos puños arriba y un bote con ganas: lo ha conseguido. */
   toma(p, ch, t, q) { const a = K(t, 0, 0, .16, 1, .24, 0), v = clamp((t - .20) / .40, 0, 1), h = 4 * v * (1 - v) * (t < .60 ? 1 : 0), k = K(t, .16, 0, .28, 1, .95, 1, 1.25, 0); p.cr += .10 * a; p.lx += .16 * a; p.sq += -.08 * a + .14 * pulso(t, .18, .36) - .13 * pulso(t, .58, .80); p.y += (q ? .04 : .32) * h; for (const i of [0, 1]) { mano(p, ch, i, 'pecho', signo(i) * (.13 + .10 * k), lerp(hombro(ch) - .22, hombro(ch) + .30, k), .15, max(a, k)); dedos(p, i, 1, .8, max(a, k)); } p.kx -= .20 * k; p.cx -= .08 * k; p.u0 += .07 * h; p.u1 += .07 * h; p.puf += .5 * k; if (t < .05) ch.di('risa', 1.4); return t < 1.25; },
-  /** Media vuelta entera de alegría, con los brazos abiertos. */
-  gira(p, ch, t, q) { const u = clamp((t - .12) / .56, 0, 1), s = u * u * (3 - 2 * u), k = K(t, .05, 0, .22, 1, .62, 1, .95, 0); if (!q) ch.giro += PI * 2 * s; p.cr += .06 * K(t, 0, 0, .10, 1, .18, 0); p.y += .06 * sin(u * PI); for (const i of [0, 1]) { p['o' + i] += 1.15 * k; p['e' + i] += .2 * k; } p.kz += .10 * k; p.kx -= .1 * k; if (t < .05) ch.di('risa', 1.2); return t < .95; },
+  /** Una vuelta entera de alegría sobre la punta de un pie: coge impulso, abre los brazos, los recoge para ir más deprisa y los abre para parar. */
+  gira(p, ch, t, q) {
+    if (q) { const k = K(t, 0, 0, .15, 1, .7, 1, .95, 0); p.lz += .08 * sin(t * 9) * k; p.kz += .10 * k; if (t < .05) ch.di('risa', 1.2); return t < .95; }
+    const u = clamp((t - .16) / .66, 0, 1), s = PI * 2 * u * u * (3 - 2 * u), a = K(t, 0, 0, .15, 1, .27, 0), k = K(t, .04, 0, .20, 1, .40, .55, .62, .55, .84, 1, 1.12, 0), m = sin(PI * u); if (u > 0 && u < 1) { ch.giro += s; ch.eje = 1; }
+    p.cy -= .55 * a; p.ky += .30 * a; p.cr += .075 * a + .06 * K(t, .80, 0, .90, 1, 1.08, 0); p.sq += -.05 * a + .045 * m; p.y += .055 * m; for (const i of [0, 1]) { p['o' + i] += 1.15 * k; p['f' + i] += (i ? -.5 : .5) * a + .22 * m; p['e' + i] += .30 * k + .30 * m; } p.ky += foco(s) * m; p.kz += .10 * m; p.kx -= .08 * m; if (t < .05) ch.di('risa', 1.3); return t < 1.12;
+  },
   /** Se lleva las manos a la cabeza: por qué poco. */
   casi(p, ch, t) { const k = K(t, 0, 0, .13, 1, .85, 1, 1.2, 0); for (const i of [0, 1]) aCara(p, ch, i, signo(i) * .72, .52, .36, k); p.kx += .16 * k - .34 * K(t, .3, 0, .5, 1, .85, 1, 1.1, 0); p.cr += .05 * k; p.kz += .10 * sin(t * 9) * k; p.lx += .06 * k; if (t < .05) ch.di('susto', .9); return t < 1.2; },
   /** Se desinfla: los hombros abajo, un soplido, y se le pasa. */

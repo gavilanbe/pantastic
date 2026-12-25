@@ -11,13 +11,14 @@
 //   continua(nb, ch, c)  alguien que ya anda por la calle (viene de comprar) sigue con su día desde donde está, con lo que llevara.
 //   rutinas(lista, nivel) añade a los que aún no se conocen: también tienen vida.
 //   limpiaCalle()        se lleva a todos (cambio de día, la Hornada).
+//   presta(nb, guion)    lo que pasa solo (casualidades.js) se lo lleva un rato; al acabar el guion, sigue con su día. prestable(nb): si se deja.
 //   pasoCitas(dt, o)     una vez por fotograma. o: { habla, fuera: Set de figuras que mueve otro }
 //
 // La gente que mueve esto está en R.stroll: { nb, ch, plan, cita, quieto, pos }. Vaciar R.routine lo apaga.
 import { scene } from './gfx.js';
 import { W, walkingHeight } from './world.js';
 import { updateChar } from './chars.js';
-import { paso, sigue, corta, actua, asoma, seVa, seVe, saleDeCasa, entraEnCasa, portal, brio, dado } from './calle.js';
+import { paso, sigue, corta, actua, interrumpe, asoma, seVa, seVe, saleDeCasa, entraEnCasa, portal, brio, dado } from './calle.js';
 import { GUIONES, recogeTodo, recogeDejados, pendiente, colocado, montaEscenitas } from './escenitas.js';
 import { quita, reparte } from './ademanes.js';
 import { saleAAbrir } from './casas.js';
@@ -104,6 +105,17 @@ export function recibe(rt) {
   const nb = rt.nb, st = sale(nb); st.devuelta = rt.state === 'back'; rt.state = 'out';
   saleAAbrir(nb, st.ch, portal(nb)); st.pos = [W.homes[nb].out[0], 2.1, W.homes[nb].out[1]]; st.quieto = 5; actua(st, vida(st)); return st;
 }
+/** ¿Se le puede prestar ahora? Con `lejos`, también si anda en su zona o por ella. */
+export function prestable(nb, lejos) {
+  if (X.R.zone || compra(nb)) return false; const st = en(nb), rt = ruta(nb);
+  if (st) return !(!st.plan || st.prestado || st.compra || st.acaba || st.fuera || st.umbral || st.quieto > 0 || st.ch.sit || st.ch.estorbo || st.trastos?.length || !st.ch.root.visible);
+  return !!rt && (rt.state === 'home' || rt.state === 'back' || lejos && rt.state === 'zona') && (lejos || casaDe(nb) === 'casa');
+}
+/** Prestado: manda `g` hasta que acaba y luego sigue con lo que hacía. Si está en casa sin nada que hacer, sale; con `pone(ch)`, aparece donde diga aunque viniera de su zona. null si está en algo que no se deja a medias. */
+export function presta(nb, g, pone) {
+  if (!prestable(nb, !!pone)) return null; let st = en(nb); const suyo = (function* () { st.prestado = true; try { if (casa) yield* saleDeCasa(st, nb); yield* g; } finally { st.prestado = false; } })(), casa = !st && !pone;
+  if (!st) { st = entra(ruta(nb)); st.umbral = null; pone?.(st.ch); } st.prestado = true; return interrumpe(st, suyo);
+}
 export function para(st, s) { st.quieto = Math.max(st.quieto || 0, s); st.ch.speed = 0; }
 export function alEntrar(zona, nb) {
   const { R } = X; for (const st of [...R.stroll]) if (st.nb === nb) { quitaDeLaCalle(st); st.ch.root.removeFromParent(); if (st.compra) X.luego(st.compra); }
@@ -140,13 +152,13 @@ function mueve(st, dt, o) {
   const ch = st.ch, P = X.pan; st.t -= dt; st.pos[0] = ch.x; st.pos[1] = 2.1 + (ch.sit ? -.1 : 0); st.pos[2] = ch.z;
   if (o.fuera?.has(ch)) return;
   // Le toca ir a por el pan: acaba lo que tiene entre manos y va.
-  if (st.compra) { st.acaba = true; if ((st.espera = (st.espera || 0) + dt) > (seVe(ch.x, ch.z) ? 16 : 5)) { corta(st); recogeTodo(st, true); } }
+  if (st.compra) { st.acaba = true; if ((st.espera = (st.espera || 0) + dt) > (seVe(ch.x, ch.z) ? st.prestado ? 36 : 16 : 5)) { corta(st); recogeTodo(st, true); } }
   if (st.quieto > 0) { st.quieto -= dt; ch.speed = 0; }
   else if (st.plan) { if (sigue(st, dt) && st.fuera) return quitaDeLaCalle(st); if (st.compra && !st.plan) return X.spawn({ ...st.compra, ya: 1 }); }
   else if (st.compra) return X.spawn({ ...st.compra, ya: 1 });
   else if (st.t < 0) actua(st, vida(st));
   if (!(st.quieto > 0)) st.tarea?.(dt);
   // Un vistazo a Pan; el primero del día, con la mano.
-  const cerca = !ch.action && hypot(P.x - ch.x, P.z - ch.z) < 2.6; if (cerca && !st.cerca && !ch.posa) { X.visto(st); } st.cerca = cerca; if (cerca && !ch.talking && !ch.posa) { ch.atento = P; ch.miraT = .3; }
+  const cerca = !ch.action && hypot(P.x - ch.x, P.z - ch.z) < 2.6; if (cerca && !st.cerca && !ch.posa) { X.visto(st); } st.cerca = cerca; if (cerca && !ch.talking && !ch.posa && !st.saborea) { ch.atento = P; ch.miraT = .3; }
   if (!ch.sit && !ch.posa) ch.root.position.y = walkingHeight(ch.x, ch.z) + (st.alto || 0); updateChar(ch, dt);
 }

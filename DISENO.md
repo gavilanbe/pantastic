@@ -100,14 +100,15 @@ abuela sabía a tormenta. Pan de esa persona + su olor = su recuerdo.
    primero que hace depende de ayer: se frota las manos si se vendió todo, se da dos
    cachetes si fue mal. Si quien juega ya quiere otra cosa, se lo ata de golpe y sin parar.
 1. Madre se despierta y come. En la cuerda cuelgan los antojos de hoy (tres como
-   mucho).
+   mucho). En la pizarra se escribe qué hay hoy, o vale lo de ayer.
 2. Se coge una muestra del tablero de la abuela y, si hay, un olor. Se amasa entre
    seis y diez segundos, se forma y se corta.
 3. Mientras la masa duerme, se sale: olores, huerta, río, recados, charla. El primer
    día todavía no hay a dónde ir: se barre lo que se ha puesto perdido, y al acabar la
    masa ya ha subido. Las esperas del primer día se acortan; las de los demás, no.
 4. Horno. El pan se hincha, se abre por tu corte y canta.
-5. El olor llama. Llega quien tiene que llegar. Bocado, reacción, calor.
+5. El olor llama. Llega quien tiene que llegar. Bocado, reacción, calor. El primer día vienen repartidos:
+   nunca pasa un minuto sin que entre nadie, y después de comer empieza a pasar gente por la calle.
 6. Al cerrar, Pan se quita el delantal, lo cuelga en su gancho, da dos palmadas para
    apagar las lámparas y se despide del horno: un beso, la mano o los hombros caídos,
    según el día. Luego, recuento corto y el pueblo desde arriba.
@@ -121,9 +122,14 @@ no han vuelto dejan la silueta en la madera, y así se ve lo que falta sin decir
 - Elegir es coger. El pan baja a la mano y lo que lleva salta a la tabla, contado. Lo que
   no hay sale en fantasma, con cuánto falta en la etiqueta.
 - Tostado, se puede hacer. Pálido, le falta algo.
-- La cara clavada en un pan es de quien lo espera: encargo, cola o visita. El corazón es
-  el antojo.
-- Baja solo lo más urgente. Si nadie espera nada, lo último que se amasó: E, E y a la masa.
+- La cara clavada en un pan es de quien lo espera: encargo, cola, visita o papel. Quien ha
+  venido de paso sale como se ha dibujado. El corazón es el antojo.
+- El aro dice cómo va: rojo, nadie se lo hace; verde y con su tic, ya viene de camino; tostado,
+  no corre prisa. Lo que está amasado, subiendo o en el horno cuenta, y por orden de llegada.
+- Baja solo lo que más falta hace. Los demás panes con aro rojo se adelantan un dedo y dan
+  saltitos: F va de uno a otro. Si nadie espera nada, lo último que se amasó: E, E y a la masa.
+- **Media y media.** Con las bandejas a medio mejorar, M baja una segunda muestra de la misma
+  masa y las dos comparten palma. La etiqueta dice cuántos salen de cada una.
 - Exprés, Clásica y De autor son dos, cuatro y cinco tirones. Lo dicen las bolas de la
   ficha.
 - La amasadora tiene cara y sitio en la mesa. Si trabaja ella, abre la cabeza, los
@@ -137,7 +143,15 @@ Por la mañana dice el día, lo que apetece y lo que pasa en el pueblo. A la pat
 pinchados los encargos, en papel, y se quitan al entregarlos. Lo que se dibujó ayer se
 adivina debajo.
 
-- La oferta se hace a mano: Pan borra con un currusco, dibuja el pan y tú pintas encima.
+- **Primero, qué hay hoy.** Pan llega, coge el currusco de la repisa, la borra y salen todos los
+  panes que se saben hacer. E lo rodea con tiza y 1, 2 o 3 le ponen los palitos: popular, justo o de
+  capricho. Lo de ayer sale ya rodeado. Para darla por buena se aparta, la mira y asiente, resopla,
+  se cruza de brazos o se pone en jarras, según lo que haya escrito. Menos de quince segundos.
+- **Hasta que haya oferta, se puede cambiar** (R): se borra y se vuelve a elegir, con lo de hoy ya
+  rodeado. Sin rodear nada no hay carta: pide cada cual lo suyo y la pizarra sigue por escribir.
+- **Y uno, en grande.** La oferta es el remate, no otro trámite: se escoge entre lo rodeado o
+  se deja así. El resto de la carta se queda debajo, en pequeño.
+- La oferta se hace a mano: Pan dibuja el pan y tú pintas encima.
   Lo que pintes se queda todo el día, y se puede volver a pintar cuando no hay nadie.
 - Tres reclamos, y ninguno es el bueno siempre:
   - **Más barato.** Menos dinero por pan y dos clientes más.
@@ -190,6 +204,10 @@ Es una rebanada de pan de molde sobre una banqueta, en el rincón de los cliente
 - **Detrás de cada emisora hay un vecino**, y dice una cosa al día que sirve: Brinco, el tiempo de mañana; Tejo, qué hay hoy en el monte y dónde; Pipa, la contraseña de su puesto; Charca, dos pistas de un guiso; Zarza, una carta sin firmar con un gusto por descubrir; Don Ulular, el tema del domingo. En los discos de la abuela no hay nadie al micrófono: habla Madre, que se acuerda.
 - **Cada cual tiene su música y no la dice: se le nota en los pies.** Quien la oye mientras espera la baila y no mira el reloj. Una vez al día alguien se atreve con el dial, pone la suya, la baila en la alfombra y lo deja como estaba. Si quien juega ya lo ha tocado hoy, nadie se lo cambia.
 - **Un disco al día para quien se quiera.** Se escribe el papelito, se echa por arriba como en una tostadora y lo lee quien esté al micrófono, aunque le toque leer su propio nombre. Si era su música, el cariño sube el triple. Al entrar en la tienda, lo cuenta.
+- **O un pan.** Un disco o un pan: uno de los dos al día. Se encaja de canto en la ranura, el muelle lo
+  devuelve, se le da con la palma y el locutor lo mastica en directo. Según cruje, así vale. Al día siguiente
+  viene alguien «por lo de la radio», y en el pueblo de esa emisora se acuerdan. Uno quemado también se
+  prueba. Se oye.
 - **A Hogaza se le dedica uno solo**, y con sus discos. Contesta por carta: lo cantó entero, con el salto y todo.
 - En la fonda y en el molino suena lo que emiten desde allí. En casa, la gramola pasa de un disco a otro de los que ya se conocen.
 
@@ -200,11 +218,35 @@ Se juega mirando a Pan, así que lo primero es ella.
 - **Los pies pisan.** Cada pie se queda donde cae hasta que le toca levantarse. Nadie se
   desliza, nadie anda en el sitio y nadie cambia de lugar sin andar, saltar o que lo lleven.
 - **Nada aparece en la mano.** Se va hasta la cosa, se coge con las manos, pesa y se deja en
-  su hueco. Lo que viaja, viaja a la vista.
+  su hueco. Lo que viaja, viaja a la vista. Y nada se esfuma: si se marcha con la bandeja recién
+  vaciada en la mano, la manda de revés debajo del mostrador, sin mirar.
 - **Primero el cuerpo, luego la cosa.** Todo gesto se anuncia, pega y se recoge. Se tiene que
   saber qué está haciendo mirando solo la silueta.
 - **Nadie se queda de cera.** Quien espera, espera de alguna manera: se balancea, mira, se
-  rasca, tiene frío. Pan lleva el humor del día en los hombros.
+  rasca, tiene frío. Pan lleva el humor del día en los hombros y nunca espera dos veces seguidas
+  igual: el peso en una pierna, la bandeja en la cadera, la palma fuera a ver si escampa. El pan
+  bueno lo huele; al quemado le vuelve la cara y le sopla el tizne. Dentro de una faena que la espera
+  a ella, también.
+- **Pararse es asentarse.** Hinca el pie, lo que lleva quiere seguir, los brazos lo frenan, y
+  entonces sube el cuerpo y levanta la cara. Con la bandeja trabajan la cadera y las rodillas; la
+  bandeja va a nivel.
+- **Al acabar, se vuelve.** Nada de quedarse mirando a la pared: cierra la fermentadora con la
+  cadera, suelta la pala y se pone a pasitos a tres cuartos de quien juega. Si ya está andando, ni
+  empieza.
+- **Las vueltas se pisan.** Sobre la punta de un pie o a pasitos. Nadie gira como una peonza.
+- **Lo que lleva no entra en los muebles.** Al llegar a uno se pasa la bandeja al costado. Y de
+  espaldas a quien juega la lleva un poco a un lado, por donde quepa: se tiene que ver.
+- **Lo que no se mueve, se empuja.** Contra un mueble o una pared, con la tecla apretada, arrima el
+  hombro dos veces, un pie atrás, y se planta a mirarlo. Al final del pueblo no hay nada que empujar: de
+  puntillas, a ver qué hay más allá.
+- **Tras un corte ya está en ello.** Cuando el telón cambia de sitio, la postura llega puesta.
+- **Nadie cambia de sitio de golpe.** Si algo la pilla en medio, se quita de un salto; y quien ya
+  tiene su pan se aparta para que pase el siguiente.
+- **A nadie se le atraviesa.** Si hay alguien en medio, Pan lo rodea con la tecla apretada y sin perder
+  paso; el otro se ladea y la mira. Con quien viene de cara, cada una por su derecha. Miga, que vive
+  en el paso, arrima el carrete. Donde no se cabe se pasa igual: nadie hace de pared.
+- **Las esquinas se doblan solas.** Empujando contra un canto a un palmo de su esquina, Pan la dobla sin
+  que haya que corregir. Más lejos no: quien se arrima a la mesa es que quiere amasar.
 - **Llegar y marcharse se ve.** Se sale por una puerta o por una boca de la calle. Nada de
   nubes de polvo.
 - **Llegar es hacer algo.** Al cruzar una puerta Pan entra andando, se vuelve a tres cuartos y
@@ -263,9 +305,13 @@ rodillo, hundir los dedos, espolvorear.
   gira. Los aciertos seguidos suben de nota y al final cierran la frase.
 - **Romperla se ve y se arregla.** Se queda una mitad en cada mano y se vuelven a juntar de una
   palmada.
+- **Media y media se parte.** Una sola masa y, al final, la rasqueta: Pan la hace girar en la mano,
+  un golpe seco y quedan dos bolas que botan cada una por su lado. Una se vuelve barra; la otra,
+  hogaza. Los acabados van a juego y, si se rompe, sale el cachito que se había escapado.
 - **Antes del horno, el corte.** Con la bandeja en el brazo y delante de la lumbre: se mantiene, la
   hoja va de pan en pan y se suelta en el último. Los que no se cortan se pintan de huevo, se
-  riegan de aceite, se azucaran o se siembran de pipas. Con un toque, o sin hacer nada, sale solo.
+  riegan de aceite, se azucaran o se siembran de pipas. En una bandeja a medias se cambia de
+  herramienta por el camino. Con un toque, o sin hacer nada, sale solo.
 - **Hacerlo bien se nota en el pan.** Más alto, la greña más abierta, el canto más largo. Y quien
   se lo come lo dice.
 
@@ -283,7 +329,8 @@ el derecho es lo que entra y lo que sale, y el centro es el escenario de Pan.
   En vertical sigue a Pan mirando desde más arriba: manda el suelo y no el techo.
 - **Lo que hay se ve.** La despensa es una grada baja con cada ingrediente a la vista: cero es
   un plato vacío, luego una pieza, dos y tres. En la rejilla el pan se enfría y canta. En la
-  cuerda del toldo cuelga lo que hay hoy en las cestas, y se descuelga cuando se vende.
+  cuerda del toldo cuelga lo que hay hoy en las cestas, y se descuelga cuando se vende. De lo
+  que pone en la pizarra y aún no ha salido cuelga su pizarrín, hasta que sale.
 - **La ventana es el marcador.** Por ella se ve Migas como está: en una hoja el molino, el trigo y
   la casa de Lana; en la otra, las casas de levante. Crudas o hechas, con su hora, su lluvia y su
   nieve. Si alguien prueba su pan mientras estás en la mesa, ves tostarse su casa. Las aspas giran,
@@ -299,6 +346,11 @@ el derecho es lo que entra y lo que sale, y el centro es el escenario de Pan.
 - **Vive aunque nadie juegue.** El horno bosteza y te mira, lo colgado se mece cuando pasas,
   la masa sube y empaña el cristal, y al levantar la tapa sale el aliento del pan. El plato de lo
   que se ha acabado repiquetea cuando pasas por delante, una vez y se calla.
+- **Y tiene sus cosas.** El horno ronca si la lumbre anda baja y persigue una mosca con los ojos; Miga
+  y la amasadora se sostienen la mirada; un cazo le da al de al lado y, cuando Pan se vuelve, ninguno
+  ha sido. Van con la hora, con el tiempo y con lo que haya entre manos: con lluvia los cazos cogen
+  goteras y les sale una canción; la caja se abre sola, y si aún no se ha vendido nada, sale una
+  polilla. La misma, dos veces al día como mucho.
 - **Cuando llueve, dentro se está mejor.** Se encienden las lámparas aunque sea mediodía, corren
   las gotas por la ventana y el gato duerme encima de la fermentadora.
 - **La luz pasa.** El sol cruza el suelo como un reloj y, cuando toca la roseta, es mediodía. De
@@ -341,15 +393,23 @@ cajón para ver, la tabla se tiende encima de las cestas y el reloj del día se 
 - **Atar.** Un paño del color de su casa, tres dobleces y dos orejas. Se suelta
   cuando están tiesas.
 - **¿No queda?** Se le enseñan tres panes y su cara dice cuál. Si no hay ninguno,
-  de la cesta sale una polilla.
+  de la cesta sale una polilla. Y si espera a lo suyo, se apunta en el papel.
 - **¿Cuál me das?** De una misma cesta, pan a pan. Regalarlo es arrancarle el precio.
 - **La cesta, a solas.** Pan llama al pan con los nudillos y pone cara: el de ayer
   va al saco de los patos (la blanca vive dentro) y el quemado al cubo.
 - **La campana** cuelga junto a la puerta y se toca con una cuerda que pesa: se tira
   cuando te levanta del suelo. Cada badajazo trae a una persona de las que ya iban a
   venir (tres seguidos cuentan como uno) y, cuanto más a tiempo, más lejos se oye y
-  más cabezas se giran. A destiempo suena a cazuela y Pan acaba de culo; vienen igual.
-  Sin llamadas que gastar, se toca por gusto.
+  más cabezas se giran: con un tirón flojo, los de la puerta; con uno bueno, quien ya iba
+  por el puente se para en vilo y vuelve la oreja. A quien estaba dudando, lo decide.
+  A destiempo suena a cazuela y Pan acaba de culo; vienen igual. Sin llamadas que gastar,
+  se toca por gusto.
+- **Ninguna moneda cae porque sí.** Cada propina tiene su porqué y se le nota a quien paga: se
+  sopla los dedos si aún quema, se lo arrima a la oreja si cruje, pega un brinco si ni ha llegado a
+  esperar. El papelito cae con ella en la orza y lo dice. Lo que pone la casa (las flores, la música,
+  el suelo limpio) se va juntando venta a venta y cae entero. No hay suerte: lo mismo deja lo mismo.
+- **Quien se va sin lo suyo vuelve** al día siguiente, a por eso y no a por otra cosa. La noche lo
+  avisa, su cara está en el tablero de muestras y, si lo encuentra, se nota.
 
 **Regla**: fallar no pierde la venta, solo la propina. «Tal cual» siempre está.
 Atender no pasa de nueve segundos.
@@ -360,11 +420,23 @@ Antes de abrir se rodean con tiza los panes que hay hoy. Es una decisión sobre 
 sobre el almacén.
 
 - **Carta corta**: se acierta y no sobra. **Carta larga**: viene más gente y es más fácil no
-  tener lo suyo.
+  tener lo suyo. Caben tres panes al empezar y seis cuando la casa ya tiene nombre; de tres para
+  arriba, cada uno trae a una persona más.
+- **Lo que no está, casi no se pide.** Lo rodeado manda en la cola, en lo que hornea Leva y en lo
+  que cuelga del toldo. Quien nunca la ha escrito juega como siempre.
+- **Con lo justo.** Una de cada cuatro personas de paso trae lo justo. Si hay algo sencillo, pide
+  eso. Si no, da un paso dentro, mira la pizarra, se cuenta las monedas en la palma y sigue calle
+  abajo con las manos en los bolsillos. No se enfada nadie; se ve.
 - Las dieciséis recetas salen de **cuatro masas**: blanca, tierna, oscura y dulce. Con bandejas
-  grandes, de una misma masa salen dos panes: media y media.
-- **Apúntame uno.** Si no queda lo que quiere, no se planta delante: se apunta en el papel de la
-  caja y se va a esperar a un banco. Cuando ese pan sale del horno, el olor lo trae.
+  grandes, de una misma masa salen dos panes: **media y media**. Lleva lo que lleva cada uno,
+  pero lo que comparten se echa una vez. Mitad y mitad; si no cuadra, el que sobra es del
+  primero. Van juntos hasta la cesta, y ahí cada pan salta a la suya.
+- **Apúntame uno.** Si no queda lo que quiere, no se planta delante: coge el lápiz, se dibuja con
+  su pan en la hoja del mostrador y se va a esperar a un banco, a la fuente o de pie; si llueve,
+  debajo de los toldos. Cuando ese pan sale del horno, el olor lo levanta y lo trae volando: la fila
+  le hace sitio delante, y se tacha. Deja algo más. Si se le han adelantado, otra vez al papel.
+  Caben cuatro; con la hoja llena se guarda el turno en el mostrador, y cuando ya hay tachones,
+  quien llega la arranca y estrena otra. Si el pan no sale, al cerrar se dice de quién era.
 - **La fila** va por la fachada, uno detrás de otro, y avanza a pasitos. Quien se cansa se va, y al
   cerrar se cuenta. Si ya hay doce, quien llega los cuenta con el dedo y vuelve luego. En modo
   tranquilo no se cansa nadie.
@@ -374,7 +446,11 @@ sobre el almacén.
 El género no se compra en ninguna ventana: llega, se coge y se ve en su sitio.
 
 - **La alacena dice la verdad.** Lo que hay es lo que se ve. Cada hueco tiene su raya de tiza, y
-  hasta ahí se llena.
+  hasta ahí se llena. Caben dos docenas de cada cosa y, por cada balda que se clava encima, otra más.
+  Lo regalado se apretuja; solo comprar tiene tope, y a quien ya tenía de más nadie se lo quita.
+- **Una bandeja más grande lleva más harina.** La receta de la abuela da para cinco. El tablero y la
+  ficha dicen siempre lo que se va a llevar de verdad. A quien ya tenía bandejas pagadas cuando la masa no
+  pedía más, su receta le sigue cundiendo igual: solo pide más lo que ponga de nuevas.
 - **De noche se sacan los cascos.** Al dar la vuelta al cartel, lo que falta baja a la caja de la
   puerta, con su precio colgando.
 - **De madrugada llega Pipa.** Lanza y hay que tener las manos puestas. Al vuelo cae una pieza más;
@@ -385,14 +461,24 @@ El género no se compra en ninguna ventana: llega, se coge y se ve en su sitio.
 - **En el carro se regatea con la cara.** Las orejas dicen hasta dónde. Llegar con el pan que le
   apetece es trato hecho.
 - **Los viernes, a la baja.** El precio cae y alguien levanta la mano.
-- **Se va a las dos,** empujando el carro, y se lleva lo que le des para el pueblo de al lado. Los
-  panes van a su cesta uno a uno; de madrugada lanza la bolsa con lo que han dado, y a veces viene
-  a verte alguien de allí, con su sombrero de paja. Desde la una, su pizarra ya dice lo que
-  mañana baja de precio.
+- **Se va a las dos,** empujando el carro, y se lleva lo que le des para los pueblos. Los panes van
+  a su cesta uno a uno, y cada uno acaba donde lo quieren: la cesta lo dice antes de soltarlo. De
+  madrugada lanza la bolsa con lo que han dado, y a veces viene a verte alguien de allí, vestido
+  como se viste allí. Desde la una, su pizarra ya dice lo que mañana baja de precio.
 - **Sin monedas también se hornea.** La harina y la levadura las apunta con tiza en el carro, y se
   pagan con el siguiente pedido o en cuanto vas a verla.
 
 **Regla**: quedarse sin algo no para nunca el horno. Prever sale más barato, no obligatorio.
+
+## El equipo
+
+Contratar no es sumar un número: es que alguien está ahí, y que un día a la semana no está.
+
+- **Cobran la mitad fija y la mitad a partes.** Un día flojo cuesta menos; uno bueno lo celebran todos.
+- **Libran de lunes a jueves, de uno en uno.** Su sitio está vacío y ese día lo haces tú: el fuego, el
+  reparto, el mostrador o la masa. Pero no se van sin dejar algo hecho: Brasa, el horno encendido y dos
+  leños a mano; Leva, una masa subida. Quien acaba de entrar no libra hasta que lleva unos días.
+- **Y a media mañana entran a comprar**, de paisano, y opinan.
 
 ## El zurrón
 
@@ -427,23 +513,87 @@ Fuera del obrador nadie abre una tienda; cada cual tiene su manera de quedársel
 Fuera de Migas hay gente que no sabe que el horno ha vuelto a encenderse. Se la gana en la calle,
 con algo en la mano, y se la ve venir.
 
-- **Los que pasan de largo.** Cruzan la calle de punta a punta y no entran. Son los clientes de
-  mañana. Se paran si huele a lo suyo, si ven fila, si un dibujo les dice algo o si les das a probar.
+- **Los que pasan de largo.** Cruzan la calle de punta a punta y no entran: con prisa, de dos en
+  dos, con los críos detrás o detrás de un perro. Son los clientes de mañana. Se paran si huele a lo
+  suyo, si ven fila, si un dibujo les dice algo o si les das a probar. Lo que deciden se les ve
+  antes en el cuerpo: aflojan, levantan la nariz, miran la hora, un pie quiere entrar y el otro no.
+  Quien hoy se va dudando vuelve mañana con más ganas. Nadie se enfada por no entrar. Tres esperando
+  animan; ocho, no: así quien juega despacio no se encuentra media calle esperando.
 - **Carteles con engrudo.** Se pinta el pan con tiza, se enrolla, se sale, tres brochazos al poste y
   se alisa. La lluvia los moja y el tiempo los despega. Lo que se anuncia es lo que piden.
-- **La cesta de curruscos.** Un pan partido en bocados para quien pasa. A quién le va qué se lee en
-  la ropa.
-- **Lo que dicen.** Quien sale contento lo cuenta y mañana viene alguien de su parte. Quien sale con
-  las manos vacías también lo cuenta. Barato siembra; caro cosecha.
+- **La cesta de curruscos.** Un pan partido en bocados para quien pasa, y el de ayer también vale. Se
+  tira de las dos puntas hasta que cruje, cuatro pellizcos, y la cesta al brazo. En la calle no hay
+  que pulsar nada: la mano va sola hacia quien se tiene cerca, también andando, y si ya se le ha
+  dejado atrás, el bocado va al vuelo. Lo huele, lo muerde, se queda callado con los ojos cerrados, y
+  ahí se decide. A quién le va qué se lee en la ropa. Si es lo suyo, brinca y va derecho a la fila; si
+  no, se lo acaba por educación y sigue. Los que andan cerca se acercan al verlo. Acertar varias veces
+  seguidas se le nota a Pan en el paso. A los vecinos, a los patos y a los perros también les toca. Y a
+  quien ya hace fila, si Pan se para a su lado: no compra más por eso, pero la espera se le pasa. Si no
+  pasa nadie, unas migas al suelo y bajan los gorriones; y vacía, se sacude para ellos.
+- **Quien compra, anuncia.** Sale con la bolsa por delante y por en medio de la calle. A quien se le
+  van los ojos detrás se la deja oler y le señala la puerta.
+- **El coche de línea.** Media barra con ruedas de galleta que se oye antes de verse. Sábado y domingo
+  viene dos veces; entre semana, cuando en algún pueblo ya vienen a por pan. La calle se aparta, para
+  delante de la tienda con hipo y bajan tres o cuatro, estirándose. Si en su pueblo te conocen, traen
+  la bolsa vacía en la mano y no preguntan nada: si Pan les da a probar, compran igual, les guste o no.
+- **Lo que dicen.** Quien sale contento lo cuenta, y mañana viene alguien de su parte, con el recado
+  por delante y a por ese mismo pan. Dos al día como mucho. Quien sale con las manos vacías también lo
+  cuenta: por cada dos, uno menos. Barato siembra; caro cosecha.
 - **Un pan para la radio, la hoja de Zarza y el carro a las ferias.** Cada uno cuesta una cosa
   distinta: un buen pan, una semana, una mañana.
 - **Cuatro pueblos, uno por cada masa.** El Puerto, la blanca. Las Eras, la tierna. Villaseca, la
   oscura. Valdemolla, la dulce, que es donde está ella. Están crudos, como estuvo Migas, y se van
-  haciendo cuanto más pan tuyo comen.
+  haciendo cuanto más pan tuyo comen. Todo el que viene de fuera, viene de uno de los cuatro.
 - **A cada pueblo se le puede llevar algo**: una balda, un camino con farol, un horno con un trozo de
   Madre en un tarro, una mesa larga. Lo último que piden no da dinero.
 
 **Regla**: nadie ofrece nada que no lleve en la mano, y lo ganado no se enfría.
+
+### Los carteles
+
+Al pie de la pizarra esperan un cubo de engrudo, una brocha y tres pliegos enrollados. En la calle hay
+tablas vacías: tres al principio y hasta ocho según se va conociendo el obrador.
+
+- **Pintarlo** es pasar hojas de un bloc hasta dar con el pan y ponerle tiza encima. Pan lo dibuja
+  grande; lo que añada quien juega es suyo, y es lo que se ve desde la otra acera. No lleva letras.
+- **Va bajo el brazo**, con el cubo en la otra mano. Si hacen falta las manos, Pan lo posa donde esté y lo
+  recoge al acabar.
+- **Pegarlo es de cuerpo entero.** Tres brochazos que chorrean, el pliego se desenrolla y se agarra de un
+  lado, un manotazo cuando está derecho y el rodillo detrás de las burbujas, que hacen plop. Bien hecho
+  queda tenso y se lleva dos palmaditas. Torcido o con bultos también se queda, y se nota. Con viento
+  tira de Pan; con lluvia resbala.
+- **Viven en la calle.** Se comban y se mecen. Si llueve, la tiza se corre hasta que el cartel anuncia una
+  nube. Se les suelta una esquina, luego otra, y una tarde se caen planeando.
+- **La gente se para.** Uno ladea la cabeza, otro mide el pan con las manos, Púa le pinta un bigote, que ahí se
+  queda, y Don Ulular corrige una falta que no existe. Al perro le da igual el pan: olisquea el palo, que
+  el engrudo es harina. Después lo piden, y dicen por qué.
+- **Del revés también anuncia.** Al día siguiente viene más gente: a avisar.
+- **La tiza de Púa.** Cuando hay cartel nuevo lo copia en el suelo de la calle, enorme y a la carrera, con
+  los mismos trazos de quien juega. Quien lo pisa se lleva el color en las suelas, hay quien intenta
+  recogerlo del suelo y la lluvia lo echa por el desagüe. Si Pan se le planta encima, espera con los
+  brazos en jarras.
+- **Llueven panes.** Con un cartel puesto, alguna tarde el globo del correo baja hasta asomar la cesta sobre la
+  calle y Zarza suelta por la borda el mismo dibujo en papeles pequeños. Caen haciendo eses. El primero va a
+  la cara de Pan, que lo echa de un estornudo; quien pasa coge uno, lo enseña y entra a pedirlo. El resto se
+  queda en el suelo, y sale volando si alguien corre por encima. El último pato de la fila se lleva uno de
+  sombrero.
+- **Los tablones** se encargan en el Taller, de uno en uno, y los clava Roble a la vista de todos. El primer
+  martillazo es para el dedo. Con tablón, el cartel no se moja y dura el doble.
+
+### La Hoja de Zarza
+
+Sale los lunes y se lee de pie, apoyada en el quiosco. Es una hoja: quien quiera más, que haga algo.
+
+- **Todo lo que cuenta ha pasado.** El pan más vendido, dibujado; lo que ocurrió esa semana en el obrador
+  y en la calle, contado con una seriedad que no tuvo; una fe de erratas de Don Ulular, que corrige lo que
+  estaba bien, y un anuncio por palabras. Zarza la vocea, y si llueve la usa de tejado. Desde el obrador
+  no se la oye: los dos primeros lunes lo cuenta Madre.
+- **Se recorta con el dedo**, siguiendo la línea, y el recorte va a la libreta.
+- **El domingo por la tarde busca portada.** Zarza planta en el prado una cámara de fuelle y retrata una
+  col. Si se le deja un pan, posa: la mano dice hacia dónde girarlo, salta la harina del flash y, al irse la
+  nube, falta un bocado. Así sale el lunes, y durante tres días lo piden.
+
+**Regla**: lo que pasa se apunta (`apunta` en `hoja.js`) y una noticia no explica nada que no se haya visto.
 
 ## La comarca
 
@@ -463,8 +613,9 @@ Más allá de Migas el pan se cuece igual: de dentro afuera y porque alguien lo 
 - **Lo que calienta un pueblo**: venderle a alguien de allí, más si es su masa y sale redondo; que
   vaya Chispa; una mañana de feria; una obra. Mientras aún no les suena, también cada pan de su masa
   que vendas en casa, porque alguien se lo lleva a alguien. Al pasar de escalón, Madre lo dice.
-- **Quien viene de fuera viene vestido de allí** y con su andar. No viene más gente: es la que iba a
-  venir, que ahora tiene de dónde. El primero de cada sitio tiene nombre y no entra callado.
+- **Quien viene de fuera viene vestido de allí** y con su andar. En la fila no hay más gente: es la que
+  iba a venir, que ahora tiene de dónde. Los que son más pasan de largo, y a esos hay que ganárselos.
+  El primero de cada sitio tiene nombre y no entra callado.
 
 **Ir a la feria** cuesta una mañana y un asiento: esa noche no se invita a nadie.
 
@@ -497,7 +648,8 @@ seguir el día en casa.
   tres vueltas, Lana riega y luego teje al borde de la fuente. Si alguien está en el molino, no está
   en la plaza.
 - **Las casas saben quién hay dentro.** Las contraventanas se abren por la mañana, la chimenea echa
-  humo cuando hay alguien y la puerta se abre y se cierra con cada uno que sale.
+  humo a la hora de guisar si hay quien guise, y la puerta se abre y se cierra con cada uno que sale.
+  Detrás de la puerta hay un recibidor, no un agujero.
 - **Lo que no cabe en el bolsillo se queda donde pille.** Si a Tejo le entra hambre con la carretilla
   a cuestas, la aparca, compra, se come el pan y vuelve a por ella. Nada se esfuma en la mano.
 - **Quien compra hace algo con el pan**: se sienta, se lo lleva a otro, echa migas a los patos. Quien
@@ -509,6 +661,50 @@ seguir el día en casa.
 - **Quien pasa de largo no estorba.** Que alguien cruce no le quita a Pan lo que tiene delante: se le
   puede parar si está al lado o si no hay nada más a mano.
 - El cielo, la luna, las luciérnagas y la niebla están en todos los sitios que tienen cielo.
+
+### Lo que pasa solo
+
+Migas no está esperando a que Pan toque algo. A alguien se le va el sombrero con el viento, una barra
+no cabe en la calle, dos se ceden el paso y acaban bailando.
+
+- **Principio, chiste y final**, en unos veinte segundos y con una palabra como mucho. Si desde
+  donde se juega no se entiende, fuera.
+- **No piden nada.** Ni icono, ni premio, ni aviso. Alguna enseña sin decirlo: tres perdidos con un
+  mapa enorme llegan cuando les da el olor en la nariz, y una masa a punto llama desde dentro de la
+  fermentadora.
+- **Pasan donde Pan las ve**, y se apartan de ella. Quien viene de fuera entra y sale por una boca de
+  la calle. Si hace falta un vecino se le pide prestado, y luego sigue con lo suyo.
+- **Con cuentagotas.** Ninguna se repite en el mismo día, a la de ayer se la deja descansar, hay dos a
+  la vez como mucho y entre una y otra se respira. A media mañana han pasado una o dos; al cerrar,
+  entre cinco y ocho. El primer día, hasta que se vende el primer pan, todo va a medio paso: la que
+  habla es la guía.
+- **Cada una es de su hora, su tiempo y su estación.** Con lluvia, charcos y cuatro bajo un toldo donde
+  caben tres. En otoño, el montón de hojas de Tejo. En invierno crece un muñeco de nieve, una pieza
+  al día, y el primer día de primavera es un charco con sombrero. Los domingos hay organillo.
+- **Se cortan sin dejar nada por medio** al viajar, al cerrar o al empezar una escena. Se queda solo lo
+  que tiene que quedarse: la tiza de Púa aguanta en el suelo hasta que llueve.
+- **El farolero pasa todas las tardes**, menos los domingos. Las farolas se encienden de una en una, por
+  donde va él. Si no hay quien lo vea no viene, y se van encendiendo solas, también de una en una.
+- **Fuera de la plaza también.** En la huerta asoma un topo y los girasoles cotillean. En el río, tres
+  hogazas hacen de barco. En el molino, la gorra de Tejo se va con un aspa y hay que esperar a que dé
+  la vuelta. En la fonda, a Charca se le olvida que es una rana hasta que pasa una mosca. En casa, las
+  zapatillas se acercan de puntillas; si Pan se vuelve, aquí no se ha movido nadie.
+
+**Regla**: lo que pasa solo no se cobra ni se apunta. Quien se lo pierde no ha perdido nada: mañana
+hay otra cosa.
+
+### La calle le contesta
+
+- **Se la ve venir.** Quien la tiene cerca la mira, y quien la conoce la saluda con lo que lleve en la
+  mano: la regadera, la labor, la bolsa del pan.
+- **Con la bandeja, paso.** Se apartan un poco, encogen la tripa y, cuando ha pasado, vuelven a su
+  sitio.
+- **Un tropezón tiene público.** Primero el susto; después, la risa.
+- **Correr con la bandeja a rebosar se aplaude.**
+- **El olor va de nariz en nariz.** Al sacar una hornada se levantan las cabezas de la calle una detrás
+  de otra, desde la puerta hacia fuera.
+- **Los críos la siguen** un trecho cuando lleva pan caliente, con una bandeja que no hay en las manos.
+  Si se vuelve, están mirando al cielo.
 
 ## El campo
 
@@ -589,6 +785,9 @@ De noche el pueblo le devuelve los panes. De día no lo admite nadie.
   material espera en su sitio. Si Pan deja allí un pan tapado, se lo comen y dejan
   las vueltas. Por la mañana la obra está debajo de un mantel y del mantel tiras tú.
   Cada una despierta a su manera.
+- **La luz dice quién ha vuelto.** Una ventana se enciende cuando alguien entra en su casa, y detrás
+  del cristal se le ve pasar. Donde no hay nadie, no hay luz. Se van apagando de una en una, y la
+  última es siempre la de Don Ulular.
 - **Alguien se deja algo.** La primera noche que trabajan, unos se olvidan las gafas,
   otros la gorra o el lazo. Ese día van por el pueblo sin ello. Se les devuelve y
   disimulan fatal. Pan, al encontrarlo, no puede evitar probárselo: con las gafas se marea,
@@ -609,6 +808,14 @@ De noche el pueblo le devuelve los panes. De día no lo admite nadie.
 - **Acostarse en casa.** Quien cierra el día desde la cama la ve tirar el delantal, encasquetarse el
   gorro hasta las narices y soplar la vela. Y entonces se acuerda del pan del banco: por eso sale a
   dejarlo con el gorro puesto.
+
+- **La hoja de la noche cuenta el día, no lo suma.** Lo que ha entrado, los panes que se han ido y, como
+  mucho, tres cosas con su dibujo: lo mejor, quién se fue sin lo suyo (por su nombre) y qué se quedó.
+  Las cuentas enteras están detrás de «De dónde sale», al céntimo y cada cosa por su nombre.
+- **Y una razón para mañana. Una.** La más de verdad de todas: alguien que vuelve a por su pan, una obra
+  que se destapa, un cumpleaños, la masa que ya duerme, o lo que le falta a la hucha para eso que ya se
+  tiene visto. Va colgada encima de «A dormir», con su dibujo, y no se repite dos noches seguidas si hay
+  otra que contar.
 
 **Regla**: Pan no los pilla nunca trabajando y nadie da las gracias en voz alta.
 
@@ -734,7 +941,23 @@ termómetro, echa caramelos al cuenco. Cada pulsación es un golpe; si no se pul
 
 - Quien busca trabajo entra por la puerta y se le contrata chocando la mano.
 - Con un rato libre, junto al horno frío, la fermentadora o el carro, la oferta sale allí.
+- Los tablones de los carteles se encargan aquí y se ven poner en la calle. No sube ningún número.
 - La etiqueta dice qué es, qué cambia, cuánto lleva y cuánto cuesta. Nada más.
+- **Cada tres niveles, una cosa nueva que cambia cómo se trabaja,** y se ve puesta. La etiqueta la llama
+  por su nombre, los bollitos del nivel llevan una guinda donde toca y al clavarla entra de un salto.
+  La guinda cuesta más que su nivel, y más cuanto más arriba: es para lo que se ahorra, y la noche dice
+  cuánto falta. Los últimos niveles son un lujo y se pagan como tal; ninguno pasa de lo que costaba antes.
+  - *El horno*: una ventanilla de latón para ver el pan mientras se amasa; un cubrefuego, y la brasa
+    dura hasta mañana; una lengua que saca el pan cuando está en su punto.
+  - *Las bandejas*: media y media; un rodete, y la segunda bandeja va en la cabeza.
+  - *La fermentadora*: una luna, y la masa de anoche está lista a las siete; después, sube mientras se
+    amasa otra.
+  - *El mostrador*: un tarro de caramelos para quien se cansa; una cesta donde el pan de ayer se vende
+    solo, a mitad de precio.
+  - *La leña*: una rama de naranjo al día, que perfuma una hornada; tres troncos de un viaje.
+  - *La despensa*: una balda más.
+- Los niveles de antes valen todos, y los carteles que se pagaron siguen llamando a gente aunque ya no
+  se vendan aquí.
 
 ### El papel
 
@@ -776,7 +999,8 @@ masa y lo justo debajo. Las caras son las de la calle y las cosas, las del puebl
   y el girasol. En masa cruda hasta que se visitan.
 - **La mesa de Migas** es el mantel: quién viene, con su cara, y el pan que espera. Lo apartado
   lleva su pinza.
-- **El traspaso** enseña lo que cabe en la maleta, y tres carteles clavados en el corcho.
+- **El traspaso** enseña lo que cabe en la maleta, y tres carteles clavados en el corcho. Es empezar otra
+  vez con mejor mano, no con la panadería hecha: la segunda vuelta también tiene que costar.
 - **La pausa** es un paño con lo que se tiene a mano: el cartel, la radio y la tostadora de fotos.
   Con el dedo no habla de teclas.
 
@@ -810,4 +1034,9 @@ Se celebra con el cuerpo y con lo que hay en un obrador, y nunca se espera a que
 - Texto legible y con aire. Poco texto: no se explica lo que ya se ve.
 - Toda escena se puede saltar. Nada importante dura más de diez segundos seguidos.
 - `prefers-reduced-motion` y «modo tranquilo» quitan sacudidas, no información.
-- Las partidas publicadas se siguen abriendo.
+- Las partidas publicadas se siguen abriendo, y a nadie le va peor mañana que ayer: ni dinero, ni nivel, ni
+  nada que ya hubiera pagado.
+- Los números no se ponen a ojo. `tools/sim.mjs` juega semanas enteras de tres maneras, y lo que se busca a
+  28 días es: el nivel 7 entre el día 12 y el 18, la harina cerca de una cuarta parte de lo que se vende las
+  dos primeras semanas y no menos de una séptima después, siempre algo a la vista que cueste más de lo que
+  hay en la hucha y ningún día con más de uno de cada cinco fuera; yendo sin prisa, alguno suelto.

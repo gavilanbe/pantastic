@@ -365,23 +365,28 @@ export const masaCruda = (id) => id === 'trenza' ? '#f8e2a0' : DOUGH_TINT[id] ||
 const TRIGO = new THREE.Color('#f8ecd2');
 export function tinteMasa(id) { const c = new THREE.Color(masaCruda(id)); return new THREE.Vector3(c.r / TRIGO.r, c.g / TRIGO.g, c.b / TRIGO.b); }
 
-/** Bandeja de madera con n piezas (masa, masa fermentada o pan). */
-export function makeTray(id, n, stage, tone = 0, finish = null, vol = 1) {
-  const g = group();
+/** Dos masas en la misma bandeja, cada una con su color y su remate, y un solo punto de horno para las dos. */
+const alaPar = (a, b) => { const o = { par: [a, b], u: a.u, get masa() { return a.masa; }, suelta() { a.suelta(); b.suelta(); } }; for (const k of ['v', 'leva', 'abre', 'vaho']) Object.defineProperty(o, k, { get: () => a[k], set(x) { a[k] = b[k] = x; } }); return o; };
+/** Bandeja de madera con n piezas (masa, masa fermentada o pan). A medias, `otra` = { id, n, finish } y cada pan va a su lado. */
+export function makeTray(id, n1, stage, tone = 0, finish = null, vol = 1, otra = null) {
+  const g = group(), n = n1 + (otra?.n || 0);
   if (n > 5) mesh(bandejaGrande(), esmalte(), { parent: g }); else mesh(G.box(0.92, 0.035, 0.6, 0.015), mat('#c9a06a', { rough: 0.7 }), { parent: g, p: [0, 0.018, 0] });
   mesh(G.box(0.88, 0.012, 0.56, 0.005), mat('#f1e6d2', { rough: 0.95 }), { parent: g, p: [0, 0.04, 0] });
-  const cols = n > 6 ? 4 : n > 4 ? 3 : 2, rows = n > 8 ? 3 : 2;
-  const largo = id === 'barra' || id === 'trenza' || id === 'semillas' || id === 'nueces' || id === 'chapata', talla = n > 8 ? 0.34 : n > 6 ? 0.4 : n > 4 ? 0.5 : 0.62, crudas = stage === 'baked' ? null : group({ parent: g });
+  const cols = n > 6 || otra && n > 4 ? 4 : n > 4 ? 3 : 2, rows = n > 8 ? 3 : 2;
+  const talla = n > 8 ? 0.34 : n > 6 ? 0.4 : n > 4 ? otra ? 0.44 : 0.5 : 0.62, media = cols / 2, crudas = stage === 'baked' ? null : [group({ parent: g }), ...(otra ? [group({ parent: g })] : [])], items = [];
   for (let i = 0; i < n; i++) {
-    const cx = (i % cols - (cols - 1) / 2) * (0.84 / cols), cz = (Math.floor(i / cols) - (rows - 1) / 2) * (0.54 / rows);
+    const de = i < n1 ? 0 : 1, q = de ? otra.id : id, j = de ? i - n1 : i, largo = q === 'barra' || q === 'trenza' || q === 'semillas' || q === 'nueces' || q === 'chapata';
+    // A medias, uno a cada lado. Lo largo y fino se pone codo con codo, que en dos filas se monta.
+    const [co, fi] = !otra ? [i % cols, Math.floor(i / cols)] : [j % media + de * media, Math.floor(j / media)], m = de ? otra.n : n1, codo = otra && (q === 'barra' || q === 'trenza');
+    const cx = codo ? (de ? .21 : -.21) + (j - (m - 1) / 2) * (.40 / m) : (co - (cols - 1) / 2) * (0.84 / cols), cz = codo ? 0 : (fi - (Math.ceil(otra ? m / media : 9) < rows ? Math.ceil(m / media) - 1 : rows - 1) / 2) * (0.54 / rows);
     // La masa ya tiene la forma del pan que será: cruda es más chica y, al levar, engorda.
-    const it = makeBread(id, crudas ? 0 : tone); it.scale.setScalar(talla * (crudas ? .84 : 1)); if (vol !== 1) it.scale.y *= 1 + (vol - 1) * 3; it.rotation.y = largo ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3;
-    it.position.set(cx, 0.046, cz); if (crudas) { garnish(it, { finish }); }
-    (crudas || g).add(it);
+    const it = makeBread(q, crudas ? 0 : tone); it.scale.setScalar(talla * (crudas ? .84 : 1) * (codo && q === 'trenza' ? .82 : 1)); if (vol !== 1) it.scale.y *= 1 + (vol - 1) * 3; it.rotation.y = largo ? Math.PI / 2 + (i % 2 ? 0.08 : -0.08) : i * 1.3;
+    it.position.set(cx, 0.046, cz); if (crudas) { garnish(it, { finish: de ? otra.finish : finish }); }
+    (crudas?.[de] || g).add(it); items.push(it);
   }
-  g.userData.items = crudas ? [...crudas.children] : g.children.slice(2);
-  // Una bandeja cruda comparte su punto de horno y lo que ha levado.
-  if (crudas) { crudas.userData.talla = talla * .84; g.userData.punto = conPunto(crudas, 0, CORTE.t ? -1 : .12, id); g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
+  g.userData.items = items;
+  // Una bandeja cruda comparte su punto de horno, lo que ha levado y el color: es una sola masa.
+  if (crudas) { const p = crudas.map((c) => { c.userData.talla = talla * .84; return conPunto(c, 0, CORTE.t ? -1 : .12, id); }); g.userData.punto = p[1] ? alaPar(...p) : p[0]; g.userData.punto.leva = stage === 'proofed' ? 1 : 0; }
   return g;
 }
 

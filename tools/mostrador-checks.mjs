@@ -24,7 +24,8 @@ const LIMPIO=`()=>{const g=game,q=[];if(g.faena.a)q.push('faena '+g.faena.a.nomb
 export async function mostradorChecks({p,load,press,step,check}){
   // Quien estrena la pizarra de encargos lo cuenta en un diálogo que llega por reloj de verdad: con el equipo cargado caía en medio.
   const abre=load;load=async(q)=>{await abre(q);await p.evaluate(()=>{game.S.ordTip=1;});};
-  const cola=(L)=>p.evaluate((L)=>{game.R.spawns=[];game.R.routine=[];game.R.stroll.length=0;for(const id of L){game.spawn();Object.assign(game.R.cust.at(-1),{want:id,wish:null});}game.step(21);},L);
+  // En cuanto están todos delante: quien no ve lo suyo ni nada que le valga acaba apuntándose y se va a esperar.
+  const cola=(L)=>p.evaluate((L)=>{game.R.spawns=[];game.R.routine=[];game.R.stroll.length=0;for(const id of L){game.spawn();Object.assign(game.R.cust.at(-1),{want:id,wish:null});}for(let i=0;i<210&&!game.R.cust.every(c=>c.st==='wait'&&c.t>.6);i++)game.step(.1);},L);
   const llama=()=>p.evaluate(()=>{const c=game.R.cust.find(c=>c.st==='wait');game.serve(c);return game.faena.a?.estado?.().tipo;});
   await load();await p.evaluate(()=>{game.stock('barra',5);game.stock('hogaza',3);});await cola(['barra','hogaza','barra','margarita']);
   assert.equal(await llama(),'unta','La primera venta se unta');
@@ -47,11 +48,20 @@ export async function mostradorChecks({p,load,press,step,check}){
   v=await mal('corta');assert.ok(v.u.notas.some(n=>!n),'Se nota la rebanada gorda: '+v.u.anchos);await check('Cortar mal también vende',()=>game.R.today.sold===3);
   v=await mal('ata');assert.ok(v.u.res<2,'Pasarse de tirón afea el lazo');await check('La caracola se regala, no se corta',()=>game.R.today.sold===4);await check('Nada por medio',LIMPIO);
 
+  // ---- a la siguiente, con la anterior aún celebrándolo ----
+  await load('?test&rich&day=4');await p.evaluate(()=>{game.stock('barra',6,3);game.S.total.sold=8;});await cola(['barra','barra','barra']);
+  await llama();await atiende(p,{tal:1});await p.evaluate(()=>{window.CEL=game.R.cust.find(c=>c.st==='served');CEL.t=-4;game.step(.7);game.S.total.sold=8;game.serve(game.R.cust.find(c=>c.st==='wait'));game.step(2);});
+  await check('Quien ya tiene lo suyo le deja el centro',()=>{const a=CEL.ch,b=game.R.cust.find(c=>c.st==='mostrador')?.ch;return CEL.st==='served'&&!!b&&Math.hypot(a.x-b.x,a.z-b.z)>.8&&Math.abs(a.x+3)<.15||JSON.stringify([CEL.st,a.x,a.z,b?.x,b?.z]);});
+  await press('Escape');await step(.6);
+
   // ---- lo que no le vale ----
   await load('?test&rich&day=4');await p.evaluate(()=>{game.S.recipes.includes('trenza')||game.S.recipes.push('trenza');game.S.total.sold=8;game.stock('caracola',1,2);});await cola(['barra']);
   await llama();await atiende(p,{hasta:'elige'});await press('e');await step(.4);
   await check('Un dulce no hace un bocadillo: no se le puede dar',()=>game.R.today.sold===0&&game.R.shelf.caracola.length===1&&game.faena.a?.nombre==='mostrador');
-  await press('q');await step(.8);await check('Puede esperar, y se le guarda el turno',()=>game.R.cust[0].deferred&&!game.faena.a);
+  await press('q');await step(.8);await check('Si espera, se apunta y suelta el sitio',()=>{const c=game.R.cust[0];return c.st==='apuntado'&&c.slot<0&&!game.R.slots.some(Boolean)&&!game.faena.a||JSON.stringify([c.st,c.slot,game.faena.a?.nombre]);});
+  // Con el papel lleno no cabe nadie más: espera delante, como siempre.
+  await load('?test&rich&day=4');await p.evaluate(()=>{game.S.recipes.includes('trenza')||game.S.recipes.push('trenza');game.S.total.sold=8;game.stock('caracola',1,2);game.R.hoy.ap=[0,1,2,3].map(i=>({i,st:0,want:'rosca',L:{sp:'oveja',fur:'#ffffff'}}));});await cola(['barra']);
+  await llama();await atiende(p,{hasta:'elige'});await press('q');await step(.8);await check('Con el papel lleno, se le guarda el turno',()=>game.R.cust[0].deferred&&game.R.cust[0].st==='wait'&&!game.faena.a);
   await p.evaluate(()=>{game.R.shelf.caracola=[];});const tope=await p.evaluate(()=>game.R.cust[0].max);await llama();await atiende(p,{hasta:'elige'});await press('e');await step(3);
   await check('Sin pan, se va a amasar lo que pide',()=>!!document.querySelector('.rcard[data-id="barra"]'));assert.equal(await p.evaluate(()=>game.R.cust[0].max),tope,'El turno solo se alarga una vez');
 

@@ -89,12 +89,12 @@ export const madre = (g, cara) => { if (aso?.v) { if (g) aso.M.act(g); if (cara)
 
 // ---------- asas ----------
 let bots = [];
-/** Botones de masa abajo a la derecha: [{ tx, te, fn, claro }]. El primero es el principal. */
+/** Botones de masa abajo a la derecha: [{ tx, te, fn, claro, cual }]. El primero es el principal. Con dos textos en `tx`, `cual()` dice cuál toca. */
 export function asas(lista, dice = '') {
-  sinAsas(); const r = document.createElement('div'); r.id = 'hands'; r.className = 'oficio'; r.innerHTML = `<p role="status" class="so-lee">${dice}</p>` + lista.map((b, i) => `<button class="a${i}"${b.te === 'Q' ? ' data-q' : ''} aria-label="${b.tx}"></button>`).join(''); document.body.append(r);
+  sinAsas(); const r = document.createElement('div'); r.id = 'hands'; r.className = 'oficio'; r.innerHTML = `<p role="status" class="so-lee">${dice}</p>` + lista.map((b, i) => `<button class="a${i}"${b.te === 'Q' ? ' data-q' : ''} aria-label="${[b.tx].flat()[b.cual?.() || 0]}"></button>`).join(''); document.body.append(r);
   let x = 0; lista.forEach((b, i) => {
-    const bt = r.querySelector('.a' + i); bt.onclick = () => b.fn(); if (b.baja) { bt.onpointerdown = (ev) => { ev.preventDefault(); bt.setPointerCapture?.(ev.pointerId); b.baja(); }; bt.onpointerup = bt.onpointercancel = () => b.sube(); } const p = parrafo(`<b>${b.tx}</b>` + (tactil ? '' : ` <kbd>${b.te}</kbd>`), 260, 17.5), w = p.w + 34, h = p.h + 18, e = globo(w, h, { tueste: b.claro ? .12 : .75, grosor: 12, k: 300, f: 13, dibuja: (g, w, h) => p.pinta(g, (w - p.w) / 2, (h - p.h) / 2 + 1) }), en = x + w / 2; x += w + 10;
-    const bo = { e, y: new Spring(1.4, 120, 12), ok: b.ok }; const se = nace({ g: e.g, paso(dt, T) { bo.y.t = bo.fuera || bo.ok && !bo.ok() ? 1.4 : 0; bo.y.step(dt); const X = ancho - (22 + en) * K, Y = alto - 40 * K + bo.y.v * 110 * K; e.en(X, Y, 6); tacto('#hands .a' + i, X, Y, w * K + 4, max(h * K, 40)); if (e.paso(dt, T) || bo.fuera && bo.y.v > 1.2) queueMicrotask(() => muere(se)); } }); bots.push(bo);
+    const bt = r.querySelector('.a' + i); bt.onclick = () => b.fn(); if (b.baja) { bt.onpointerdown = (ev) => { ev.preventDefault(); bt.setPointerCapture?.(ev.pointerId); b.baja(); }; bt.onpointerup = bt.onpointercancel = () => b.sube(); } const ps = [b.tx].flat().map(tx => parrafo(`<b>${tx}</b>` + (tactil ? '' : ` <kbd>${b.te}</kbd>`), 260, 17.5)); let v = b.cual?.() || 0; const w = max(...ps.map(p => p.w)) + 34, h = ps[0].h + 18, e = globo(w, h, { tueste: b.claro ? .12 : .75, grosor: 12, k: 300, f: 13, dibuja: (g, w, h) => ps[v].pinta(g, (w - ps[v].w) / 2, (h - ps[v].h) / 2 + 1) }), en = x + w / 2; x += w + 10;
+    const bo = { e, y: new Spring(1.4, 120, 12), ok: b.ok }; const se = nace({ g: e.g, paso(dt, T) { const n = bo.fuera ? v : b.cual?.() || 0; if (n !== v) { v = n; bt.setAttribute('aria-label', b.tx[n]); e.t.pinta(); } bo.y.t = bo.fuera || bo.ok && !bo.ok() ? 1.4 : 0; bo.y.step(dt); const X = ancho - (22 + en) * K, Y = alto - 40 * K + bo.y.v * 110 * K; e.en(X, Y, 6); tacto('#hands .a' + i, X, Y, w * K + 4, max(h * K, 40)); if (e.paso(dt, T) || bo.fuera && bo.y.v > 1.2) queueMicrotask(() => muere(se)); } }); bots.push(bo);
   });
 }
 /** ¿Esa tecla es para irse? Q cuenta cuando no hay un botón que la use. */

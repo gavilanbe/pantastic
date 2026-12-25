@@ -16,6 +16,7 @@ import {migasChecks,migasReservas,migasFiesta} from './migas-checks.mjs';
 import {bakerChecks} from './baker-checks.mjs';
 import {interfaceChecks} from './interface-checks.mjs';
 import {neighborChecks} from './neighbor-checks.mjs';
+import {pasosChecks} from './pasos-checks.mjs';
 import {characterChecks} from './character-checks.mjs';
 import {craftChecks,fieldChecks,orchardChecks,radioChecks,fingerChecks} from './craft-checks.mjs';
 import {tactoChecks,tactoCampo,tactoMusica,tactoCalma} from './tacto-checks.mjs';
@@ -30,16 +31,22 @@ import {mostradorChecks,atiende} from './mostrador-checks.mjs';
 import {ratitoChecks,lataChecks,vitrinaChecks,catalogoChecks,cartelChecks,camaraChecks,albumChecks} from './casa-checks.mjs';
 import {delantalChecks,puertasChecks,estarChecks,camaChecks,armarioChecks,primeraChecks,cartaChecks} from './encasa-checks.mjs';
 import {muestrasChecks,muestrasDedo} from './muestras-checks.mjs';
+import {debocaChecks} from './deboca-checks.mjs';
 import { masasChecks, sucesosChecks, tajoChecks, amasadoraChecks } from './masas-checks.mjs';
 import { mercadoChecks, mercadoDedo } from './abasto-checks.mjs';
 import {pizarraChecks,pizarraDedo} from './pizarra-checks.mjs';
+import {apuntadosChecks,hayhoyChecks,hayhoydedoChecks,mediaChecks} from './hayhoy-checks.mjs';
 import {truequeChecks,ollaChecks,cestasChecks,sacosChecks,zurronDedo} from './zurron-checks.mjs';
 import {comarcaChecks,carroChecks,carroPrisa,carroDedo} from './comarca-checks.mjs';
 import { hablarChecks, andaresChecks, entregasChecks, sueltasChecks, gradaChecks, mesaChecks } from './escenas-checks.mjs';
 import { naveChecks, mejorasChecks, lenaChecks, fachadaChecks, vivosChecks } from './nave-checks.mjs';
 import { calleChecks } from './calle-checks.mjs';
+import { paseantesChecks, curruscosChecks, cocheChecks } from './pregon-checks.mjs';
+import { casualidadesChecks } from './casualidades-checks.mjs';
 import { ratonChecks, dominoChecks, gavillaChecks, tejoChecks, campoDedo } from './molino-checks.mjs';
 import { riberaChecks } from './ribera-checks.mjs';
+import { cuentasChecks } from './cuentas-checks.mjs';
+import { engrudoChecks, engrudoDedo, engrudoGuarda, hojaChecks, radioPan, tizaPua, octavillasChecks } from './carteles-checks.mjs';
 import {amasa,aMaquina,elige,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -49,7 +56,9 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
 const pruebas={
- calle:calleChecks,
+ calle:calleChecks, cuentas:cuentasChecks,
+ paseantes:paseantesChecks,curruscos:curruscosChecks,coche:cocheChecks,
+ casualidades:casualidadesChecks,
  async primerdia({p,load,press,step,check}){
   await load();
   await step(.5);
@@ -191,12 +200,17 @@ const pruebas={
  cestas:cestasChecks,
  sacos:sacosChecks,
  zurrondedo:zurronDedo,
+ deboca:debocaChecks,
  muestras:muestrasChecks,
  muestrasdedo:muestrasDedo,
  mercado:mercadoChecks,
  mercadodedo:mercadoDedo,
  pizarra:pizarraChecks,
  pizarradedo:pizarraDedo,
+ apuntados:apuntadosChecks,
+ hayhoy:hayhoyChecks,
+ hayhoydedo:hayhoydedoChecks,
+ media:mediaChecks,
  alba:albaChecks,
  verbena:verbenaChecks,
  tombola:tombolaChecks,
@@ -288,7 +302,7 @@ const pruebas={
  delantal:delantalChecks,puertas:puertasChecks,estar:estarChecks,cama:camaChecks,armario:armarioChecks,primera:primeraChecks,carta:cartaChecks,
  ratito:ratitoChecks,lata:lataChecks,vitrina:vitrinaChecks,catalogo:catalogoChecks,cartel:cartelChecks,camara:camaraChecks,album:albumChecks,
  dormidos:dormidosChecks,
- hablar:hablarChecks,andares:andaresChecks,entregas:entregasChecks,sueltas:sueltasChecks,grada:gradaChecks,mesa:mesaChecks,
+ hablar:hablarChecks,andares:andaresChecks,pasos:pasosChecks,entregas:entregasChecks,sueltas:sueltasChecks,grada:gradaChecks,mesa:mesaChecks,
  agenda:agendaChecks,
  comarca:comarcaChecks,
  carro:carroChecks,
@@ -302,6 +316,7 @@ const pruebas={
  nave:naveChecks,mejoras:mejorasChecks,brazada:lenaChecks,fachada:fachadaChecks,vivos:vivosChecks,
  horno:hearthChecks,
  ribera:riberaChecks,
+ engrudo:engrudoChecks,engrudodedo:engrudoDedo,engrudoguarda:engrudoGuarda,hoja:hojaChecks,radiopan:radioPan,tizapua:tizaPua,octavillas:octavillasChecks,
  elegir:({browser,url})=>spotlightChecks(browser,url),
  portada:({browser,url})=>openingChecks(browser,url),
 };

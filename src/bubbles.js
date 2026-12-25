@@ -106,10 +106,14 @@ export function projectAnchors(anchors,inShop,cerrado){
   for(let i=0;i<voices.length;i++){
     const el=voices[i],width=el.bw||80,height=el.bh||44;
     let y=Math.max(top+height,el.py);
-    const x=clamp(el.px,(y-height<tapa.y+4?tapa.x:0)+width*.5+10,W-width*.5-10);
-    // Las réplicas breves quedan sobre los pedidos y entre sí.
-    for(const order of queue){
-      if(x-width/2<order.sx+14&&x+width/2>order.sx-w&&y>order.sy-h/2-9&&y-height<order.sy+h/2+9)y=order.sy-h/2-16;
+    let x=clamp(el.px,(y-height<tapa.y+4?tapa.x:0)+width*.5+10,W-width*.5-10);
+    // Lo que se dice no se mete detrás de un pedido: se hace a la derecha, junto a quien habla, y si ahí no cabe, sube por encima de todos.
+    const choca=x=>queue.findLast(o=>x-width/2<o.sx+14&&x+width/2>o.sx-w&&y>o.sy-h/2-9&&y-height<o.sy+h/2+9);
+    let order=choca(x);
+    if(order){
+      let lado=x;for(let o=order,i=0;o&&i<4;i++,o=choca(lado))lado=o.sx+16+width*.5;
+      if(lado+width*.5<W-10&&lado-width*.5+19-el.px<56&&!choca(lado))x=lado;
+      else while(order){y=order.sy-h/2-16;order=choca(x);}
     }
     for(let j=0;j<i;j++){
       const prev=voices[j];
@@ -122,11 +126,12 @@ export function projectAnchors(anchors,inShop,cerrado){
     move(el,x,clamp(y,height+8,small&&!short?H-Math.min(200,H*.26):H-18));
   }
 }
-/** Sitio libre para un letrero de w × h con la punta en (x, y): se aparta de la cuerda del día y sube hasta pasar los bocadillos. */
+/** Sitio libre para un letrero de w × h con la punta en (x, y): se aparta de la cuerda del día y sube hasta pasar los bocadillos, también el de Madre. */
 export function alLibre(anchors,x,y,w=86,h=46){
   const T=capa.tapa;
   if(T&&x-w/2<T.x&&y-h<T.y)x=T.x+w/2+4;
   const cajas=[...anchors].filter(e=>e.kind&&!e.hidden&&e.sx!=null).map(e=>{const o=e.kind==='order',bw=e.bw||80,bh=e.bh||44;return {a:o?e.sx-bw:e.sx-bw/2,b:o?e.sx:e.sx+bw/2,t:o?e.sy-bh/2:e.sy-bh,s:o?e.sy+bh/2:e.sy};});
+  if(capa.madre)cajas.push(capa.madre);
   for(let i=0;i<4;i++){const c=cajas.find(c=>x-w/2<c.b+6&&x+w/2>c.a-6&&y-h<c.s+4&&y>c.t-4);if(!c)break;y=c.t-10;}
   return{x,y};
 }

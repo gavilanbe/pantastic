@@ -24,7 +24,7 @@ export function montaAmasadora(W, o) {
   const M = W.mixer, g = (par, x = 0, y = 0, z = 0) => { const n = new THREE.Group(); n.position.set(x, y, z); par.add(n); return n; }; M.clear();
   const cu = g(M); pieza('amasapie', { parent: cu }); const cab = g(cu, 0, .545, -.180); pieza('amasacabeza', { parent: cab }); const cara = g(cab, 0, .095, .461), C = Object.fromEntries(['ojos', 'gusto', 'prieta', 'boca', 'mueca', 'risa'].map(k => [k, pieza('amasa' + k, { parent: cara, sombra: false })]));
   const eje = W.mixerHook = g(cab, 0, -.105, .305); pieza('amasadoragancho', { parent: eje }); const nido = g(cu, 0, .186, .125), bola = cruda('hogaza'); nido.add(bola);
-  const ca = new Spring(0, 190, 9), sq = new Spring(1, 280, 9), lz = new Spring(0, 150, 7), lx = new Spring(0, 150, 7), ro = new Spring(0, 60, 11), bo = new Spring(0, 170, 9); let guinos = 0, f = 0, a = 0, de = null, antes = 0, yendo = false, harina = 0, llama = 0, salto = 9, gesto = '', tg = 0, guino = 2, t = 0, ido = '';
+  const ca = new Spring(0, 190, 9), sq = new Spring(1, 280, 9), lz = new Spring(0, 150, 7), lx = new Spring(0, 150, 7), ro = new Spring(0, 60, 11), bo = new Spring(0, 170, 9); let duelo = null, guinos = 0, f = 0, a = 0, de = null, antes = 0, yendo = false, harina = 0, llama = 0, salto = 9, gesto = '', tg = 0, guino = 2, t = 0, ido = '';
   const pon = (q) => { if (q === gesto) return; gesto = q; const [oj, b] = { normal: ['ojos', 'boca'], fuerza: ['prieta', 'mueca'], gusto: ['gusto', 'risa'], canta: ['ojos', 'risa'], guino: ['prieta', 'boca'] }[q]; for (const k in C) C[k].visible = k === oj || k === b; }; pon('normal');
   const boca = (v) => nido.getWorldPosition(v), crecen = [];
   function brinco(k = 1) { salto = 0; sq.kick(-2.4 * k); }
@@ -39,9 +39,9 @@ export function montaAmasadora(W, o) {
     a = lerp(a, an ? 1 : 0, 1 - exp(-dt * (an ? 9 : 6))); const fin = an ? clamp(1 - m.left / .7, 0, 1) : 0; f += dt * (7.6 + 4.5 * fin) * max(a, .001); const s = sin(f), c = cos(f), q = reduced() ? a * .25 : a;
     if (abre) { ca.t = ABIERTA * .9; pon('canta'); } else if (an) { ca.t = 0; pon('fuerza'); } else if (yendo) { ca.t = ABIERTA * 1.1; pon('fuerza'); } else if (lista) ca.t = ABIERTA; else ca.t = 0;
     // Mientras espera, llama. Si Pan está al lado, la mira y se calma.
-    const dx = P.x - 1.70, dz = P.z + 4.83, cerca = hypot(dx, dz) < 2.6, ang = clamp(atan2(dx, max(.4, dz)), -.9, .9); ro.t = an || abre ? 0 : lista ? ang * .42 : cerca ? ang * .20 : 0;
+    const dx = P.x - 1.70, dz = P.z + 4.83, cerca = hypot(dx, dz) < 2.6, ang = clamp(atan2(dx, max(.4, dz)), -.9, .9); ro.t = an || abre ? 0 : lista ? ang * .42 : duelo ? duelo.ang : cerca ? ang * .20 : 0;
     if (lista && !yendo) { if ((tg -= dt) < 0) pon('canta'); if ((llama -= dt) < 0) { llama = cerca ? 3.4 : 2.3; brinco(.9); pon('gusto'); tg = .7; if (!reduced()) { sfx('nudillo', { v: .30, pitch: 1.2 }); sfx('squish', { v: .22, pitch: 1.4 }); note(7, .05); note(9, .05, .10); } } }
-    else if (!an && !abre && !yendo) { if ((guino -= dt) < 0) { guino = 2.4 + 4 * ((++guinos * .618034) % 1); pon('guino'); tg = .12; } if ((tg -= dt) < 0) pon('normal'); }
+    else if (duelo && !an && !abre && !yendo) pon(duelo.cara); else if (!an && !abre && !yendo) { if ((guino -= dt) < 0) { guino = 2.4 + 4 * ((++guinos * .618034) % 1); pon('guino'); tg = .12; } if ((tg -= dt) < 0) pon('normal'); }
     salto += dt; const hu = clamp((salto - .10) / .26, 0, 1), alto = salto < .40 ? .075 * bache(hu) * (reduced() ? .3 : 1) : 0; if (salto >= .36 && salto - dt < .36 && alto === 0) { sq.kick(-2.6); lz.kick((random() - .5) * 1.2); }
     ca.step(d); sq.step(d); lz.step(d); lx.step(d); ro.step(d); sq.t = 1; bo.t = m || yendo ? an ? 1 : 1.12 : 0; if (!yendo) bo.step(d);
     const e = sq.v * (1 + .040 * sin(f * 2 + .7) * q) * (1 + .007 * sin(t * 2.3) * (1 - a)); cu.scale.set(1 / e ** .5, e, 1 / e ** .5); cu.position.set(.012 * c * q, alto + .014 * abs(s) * q, 0); cu.rotation.set(lx.v, ro.v, .044 * s * q + lz.v);
@@ -73,5 +73,5 @@ export function montaAmasadora(W, o) {
       },
     });
   }
-  return W.amasadora = { paso, traga, da, brinco, get cara() { return gesto; }, get abierta() { return ca.v < -.3; } };
+  return W.amasadora = { paso, traga, da, brinco, /** Sostiene la mirada: { ang, cara }. null para dejarlo. */ mira: (d) => { duelo = d; }, get cara() { return gesto; }, get abierta() { return ca.v < -.3; } };
 }

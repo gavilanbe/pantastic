@@ -68,9 +68,11 @@ function voz(el) {
     const o = new THREE.Group(), s = new Spring(.05, 260, 10); let m; if ('♪♫'.includes(tx)) m = cosa('nota', 34, { propia: 1 }); else if (tx === '♥') m = cosa('corazon', 28, { propia: 1 }); else m = rotulo(tx === '…' ? '...' : tx === '★' ? '¡+!' : tx, { alto: tx.length > 1 ? 22 : 40, plano: 1 }); o.add(m); let sale = 0, t0 = 0;
     return { paso(dt, t) { t0 += dt; s.t = sale ? 0 : 1; s.step(dt); if (sale) sale += dt; const k = max(.001, s.v) * K; o.scale.setScalar(k); o.position.set(px(el.sx ?? -99) + sin(t0 * 3) * 5 * K, py((el.sy ?? 0) - 24 * K) + t0 * 9 * K, 0); o.rotation.z = sin(t0 * 4) * .18; m.mueve?.(dt); return sale > .2; }, e: { g: o }, muere() { sale = .001; }, suelta() { tira(o); } };
   }
-  const p = parrafo(tx, 236, 17, { parejo: 1 }), W = max(54, p.w + 32), H = p.h + 20; const e = globo(W, H, { cola: [0, -H / 2 - 17], anchoCola: 11, tueste: .44, dibuja: (g, w, h) => p.pinta(g, 16, 10) }); let pin = 0;
+  const p = parrafo(tx, 236, 17, { parejo: 1 }), W = max(54, p.w + 32), H = p.h + 20; const de = { cola: [0, -H / 2 - 17], anchoCola: 11, semilla: 1 + random() * 8, grosor: min(16, H * .30) }, e = globo(W, H, { ...de, tueste: .44, dibuja: (g, w, h) => p.pinta(g, 16, 10) }); let ya = 0;
   el.style.setProperty('--gw', round(W * K) + 'px'); el.style.setProperty('--gh', round((H + 17) * K) + 'px');
-  return { e, paso(dt, t) { const f = e.paso(dt, t); e.g.visible = !el.hidden; const x = el.sx ?? -300, y = el.sy ?? 0; pin = clamp((el.px ?? x) - x, -W * .36 * K, W * .36 * K); e.en(x, y - (H / 2 + 17) * K, 4); return f; }, muere() { e.muere = .001; }, suelta: e.suelta };
+  return { e, paso(dt, t) { const f = e.paso(dt, t); e.g.visible = !el.hidden; const x = el.sx ?? -300, y = el.sy ?? 0, c = clamp(((el.px ?? x) - x) / K, -W / 2 - 6, W / 2 + 6);
+    // Si se ha tenido que hacer a un lado, el pellizco sigue yendo a la boca de quien habla.
+    if ((ya -= dt) < 0 && el.bw && abs(c - de.cola[0]) > 9) { ya = .10; de.cola[0] = e.pivote[0] = c; e.m.geometry.dispose(); e.m.geometry = chapa(W, H, de); } e.en(x, y - (H / 2 + 17) * K, 4); return f; }, muere() { e.muere = .001; }, suelta: e.suelta };
 }
 
 // ---------- la tecla y lo que hace ----------

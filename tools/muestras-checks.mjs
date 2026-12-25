@@ -30,7 +30,7 @@ export async function muestrasChecks(o){
   let b=await pul(p,'.rcard[data-id=centeno]');assert.ok(b[2]>40&&b[3]>30,'Se acierta con el ratón: '+b);await p.mouse.click(b[0],b[1]);await step(.6);
   await check('Un clic la coge',()=>Z.E().id==='centeno'&&Z.E().fase==='elige');b=await pul(p,'.rcard.sel');const gasta=await p.evaluate(()=>game.S.ing.centeno);await p.mouse.click(b[0],b[1]);await step(.3);
   let r=await amasa(p);assert.equal(r?.valores.length,4,'Otro clic y a amasar: '+JSON.stringify(r));
-  await check('Se amasa lo elegido y se gasta lo suyo',()=>game.R.carry?.id==='centeno');assert.equal(await p.evaluate(()=>game.S.ing.centeno),gasta-3);await check('Nada por medio',()=>Z.limpio());
+  await check('Se amasa lo elegido y se gasta lo suyo',()=>game.R.carry?.id==='centeno');assert.equal(await p.evaluate(()=>game.S.ing.centeno+game.sim.pide('centeno').centeno),gasta,'Se gasta lo que pide la receta');await check('Nada por medio',()=>Z.limpio());
   // ---- dos veces E, sin mirar ----
   await p.evaluate(()=>{game.R.orders=[];game.R.antojo=null;game.R.dirt=[0,1];Z.mesa();});await press('e');await press('e');r=await amasa(p);assert.equal(r?.valores.length,4,'E, E y ya se está amasando');
   await check('Sin que nadie espere nada, repite la última',()=>game.R.carry?.id==='centeno');

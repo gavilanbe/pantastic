@@ -65,6 +65,10 @@ section>.air-letter.vuelta{flex-direction:column;align-items:stretch}
 .pila i{width:50px;height:88px}
 .pila b{font:850 18px/1.1 var(--font);margin-top:4px}
 .pila small{font:650 14px/1.15 var(--font)}
+.lado h3{display:flex;align-items:baseline;gap:.4em;margin:0 0 4px;font:700 16px/1.1 var(--font)}
+.lado h3 b{font:850 21px/1 var(--font)}
+.lado+.lado{margin-top:12px}
+.menudo{margin:7px 0 0;font:650 14.5px/1.35 var(--font);text-wrap:balance}
 
 /* La caja */
 .ledger.vestido>.x{top:-14px!important;right:-14px!important;z-index:5}
@@ -87,11 +91,26 @@ section>.air-letter.vuelta{flex-direction:column;align-items:stretch}
 .night .neto{font:900 76px/1 var(--font);margin:0 0 8px;width:max-content}
 .dia p{font:400 21px/1.16 var(--hand);margin:10px 0 0}
 .dia .aparte{font:650 15px/1.2 var(--font)}
+/* Lo que ha pasado: cada cosa con su dibujo. */
+.paso{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:9px}
+.paso li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;font:400 20.5px/1.1 var(--hand);text-wrap:balance}
+.night .ve{position:relative;display:block;width:46px;height:44px}
+.night .ve :is(.pz,.cz,.tz){position:absolute;inset:0}
+.night .cara{position:absolute;border-radius:50%;background:#bfe0d2;box-shadow:0 0 0 3px #fff8e6,0 2px 5px 2px #7a4a2a55;object-fit:contain;z-index:1}
+.night .cara.sola{inset:0;width:44px;height:44px}
+/* Mañana, en una sola cosa. */
+.razon{position:absolute;left:50%;bottom:108px;translate:-50% 0;width:max-content;max-width:min(358px,28vw);box-sizing:border-box;display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;padding:21px 20px 18px 18px;transform:rotate(-.9deg)}
+.razon .ve{width:92px;height:86px}
+.razon .cara{right:-7px;bottom:-5px;width:52px;height:52px}.razon .cara.sola{inset:0 auto auto 4px;width:84px;height:84px}
+.razon .obra{width:100%;height:100%;object-fit:contain}
+.razon p{margin:0}.razon b{display:block;font:400 25px/1.06 var(--hand);text-wrap:balance}.razon small{display:block;margin-top:6px;font:650 15.5px/1.2 var(--font);color:#7a4a2a;text-wrap:balance}
 .dia .vendidos{gap:2px;margin:2px -6px 0}.dia .vp{flex-basis:62px;height:52px}
 .cuenta{margin-top:12px}
 .cuenta summary{list-style:none;cursor:pointer;font:800 15px/1 var(--font);padding:9px 14px;width:max-content}
 .cuenta summary::-webkit-details-marker{display:none}
-.cuenta .pilas{padding-top:10px}.cuenta .pila i{width:40px;height:62px}
+.cuenta .lado{margin-top:14px}.cuenta .pilas{padding-top:4px}.cuenta .pila i{width:40px;height:50px}.dia .menudo{font:650 14px/1.35 var(--font);margin-top:6px}
+/* Con las cuentas abiertas, lo dicho ya está dicho: así caben los dos lados sin arrastrar. */
+.dia:has(.cuenta[open])>:is(p,.paso){display:none}
 .manana{position:absolute;right:max(28px,3.4vw);top:38px;width:min(404px,34vw);display:grid;gap:13px}
 .cita{position:relative}
 .night .postal{cursor:default;transform:rotate(1.6deg)}
@@ -140,13 +159,16 @@ section>.air-letter.vuelta{flex-direction:column;align-items:stretch}
  .air-perks{gap:12px}.air-perks article{padding:14px 9px 8px}.air-perks img{width:44px;height:44px}
  .ledger .air-cab h2{font-size:40px}.ledger-body{gap:9px;padding:7px 26px 5px}.pila i{height:58px}#modal .ledger footer{padding:4px 22px 11px}
  .dia{top:22px;max-height:calc(100dvh - 40px);padding:22px 18px 12px;width:min(258px,30vw)}.night .neto{font-size:50px;margin-bottom:3px}.dia p{font-size:17px;margin-top:5px}.dia .vp{flex-basis:50px;height:42px}
+ .paso{gap:5px;margin-top:6px}.paso li{grid-template-columns:36px minmax(0,1fr);gap:8px;font-size:17px}.night .paso .ve{width:36px;height:34px}.night .paso .cara.sola{width:34px;height:34px}
+ .razon{bottom:74px;translate:none;width:auto;max-width:none;left:calc(max(30px,3.6vw) + min(258px,30vw) + 14px);right:calc(max(28px,3.4vw) + min(330px,37vw) + 12px);grid-template-columns:48px minmax(0,1fr);gap:9px;padding:15px 11px 11px}.razon .ve{width:48px;height:46px}.razon .cara{width:32px;height:32px;right:1px}.razon .cara.sola{width:46px;height:46px;left:0}.razon b{font-size:18px}.razon small{display:none}
  .manana{top:18px;width:min(330px,37vw);gap:8px;max-height:calc(100dvh - 30px);overflow:hidden auto;scrollbar-width:none;padding:4px 6px 8px;pointer-events:auto}.night .postal{max-width:210px}.viene{padding:8px 12px}.viene p{font-size:14.5px}.avisos span{font-size:13px;padding:7px 9px 6px 17px}
  .night .air-controls{bottom:12px}.night .air-controls .btn{font-size:18px;padding:11px 22px}.thread-card{padding:9px 12px 8px}.thread-card p{font-size:17px;margin:3px 0 5px}
 }
 @media(max-aspect-ratio:1/1){
- .noche{position:absolute;inset:0 0 88px;padding:16dvh 18px 14px;display:grid;gap:13px;align-content:start;overflow:hidden auto;scrollbar-width:none;pointer-events:auto;box-sizing:border-box}
+ .noche{position:absolute;inset:0 0 88px;padding:clamp(30px,100dvh - 800px,16dvh) 18px 14px;display:grid;gap:13px;align-content:start;overflow:hidden auto;scrollbar-width:none;pointer-events:auto;box-sizing:border-box}
  .dia,.manana{position:relative;inset:auto;width:auto;max-height:none;overflow:visible}
- .dia{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:24px 20px 16px}.dia>:is(small,p,.vendidos){grid-column:1/3}.dia>small{grid-row:1}.night .neto{grid-area:2/1}.dia .cuenta{margin:0;grid-area:2/2}.dia .cuenta[open]{grid-area:auto/1/auto/3}.dia .cuenta[open] summary{margin-left:auto}.dia p{font-size:20px;margin-top:6px}
+ .dia{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:24px 20px 16px}.dia>:is(small,p,.paso,.vendidos){grid-column:1/3}.dia>small{grid-row:1}.night .neto{grid-area:2/1}.dia .cuenta{margin:0;grid-area:2/2}.dia .cuenta[open]{grid-area:auto/1/auto/3;margin-top:12px}.dia .cuenta[open] summary{margin-left:auto}.dia p{font-size:20px;margin-top:6px}
  .avisos{gap:8px}.avisos span{font-size:13.5px;padding:8px 9px 7px 17px}.night .thread-card{padding:11px 14px 11px;margin:8px 11px 8px}.night .thread-card p{margin:4px 0 7px;font-size:20px}.night .thread-tomorrow{margin-top:5px;font-size:13.5px}
+ .razon{position:relative;left:auto;bottom:auto;translate:none;width:auto;max-width:none;margin:2px 6px;grid-template-columns:92px minmax(0,1fr);padding:18px 20px 16px 16px}.razon .ve{width:92px;height:82px}.razon .cara.sola{width:80px;height:80px;left:6px}.razon b{font-size:25px}
  .night .neto{font-size:64px}.cita{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center}.viene{margin:0}
 }

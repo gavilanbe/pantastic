@@ -43,7 +43,7 @@ export function openMap(S,R,pan,go,muestra=()=>{}) {
     pin('Naranjo',[tree.atX,tree.atZ],x,y,XI.item.naranja,'Busca el lazo y sacude las ramas');
   }
   const [x,z]=R.zone ? W.zones[R.zone].back : [pan.x,pan.z];
-  const el=ui.modal(`<button class="x" aria-label="Cerrar">✕</button><header class="folio-head"><div><small>Día ${S.day} · ${S.name||'Primavera'}</small><h2>Migas</h2></div>
+  const el=ui.modal(`<button class="x" aria-label="Cerrar">✕</button><header class="folio-head"><div><small>${['wd','se'].map(k=>document.getElementById('dc-'+k).textContent).join(` · día ${S.day} · `)}</small><h2>Migas</h2></div>
     <nav class="atlas-switch"><button data-mode="map">Plano</button><button data-mode="list">Lista</button><button data-mode="lejos">Más allá</button></nav></header>
     <div class="atlas-body scroll"><div class="village"><i class="you" title="Estás aquí"></i>
     ${spots.map((s,i)=>`<button class="pin" data-place="${i}" title="${s.tip}"><img src="${s.image}" alt=""><b>${s.label}</b></button>`).join('')}</div>

@@ -145,6 +145,7 @@ export async function campoDedo(o){
   await p.mouse.move(otra[2],otra[3]);await p.mouse.down();await step(.06);const e=await p.evaluate(()=>Z.E());assert.ok(e.fase==='alza'&&e.ficha[0]===otra[0]&&e.ficha[1]===otra[1],'El dedo coge la que toca: '+JSON.stringify([otra,e]));
   await p.evaluate(()=>Z.anda(.7));await p.mouse.up();await p.evaluate(()=>Z.hasta(()=>Z.E().fase==='clavada',1));assert.deepEqual(await p.evaluate(()=>game.S.domino.j[0]?.slice(0,2)),otra.slice(0,2),'Y al soltar, a la mesa');
   await p.click('#hands [data-q]');await step(1);await check('El botón levanta a Pan',LIMPIO);
-  await p.evaluate(()=>{game.S.raton={c:1,dia:game.S.day,ficha:0};for(let i=0;i<90&&!(M.raton.migas&&M.raton.r.g.visible&&M.raton.r.vel<.1&&!M.raton.toma);i++){const s=M.raton.sitio;game.tp(HX+s.x+s.n[0]*2.4,HZ+s.z+s.n[1]*2.4,Math.atan2(-s.n[0],-s.n[1]));Z.anda(.5);}});
+  // Sale catorce segundos y se va. Si ya estaba fuera, se espera a la siguiente, que no se marche con la mano a medio tender.
+  await p.evaluate(()=>{game.S.raton={c:1,dia:game.S.day,ficha:0};Z.hasta(()=>!M.raton.migas,20);for(let i=0;i<90&&!(M.raton.migas&&M.raton.r.g.visible&&M.raton.r.vel<.1&&!M.raton.toma);i++){const s=M.raton.sitio;game.tp(HX+s.x+s.n[0]*2.4,HZ+s.z+s.n[1]*2.4,Math.atan2(-s.n[0],-s.n[1]));Z.anda(.5);}});
   const r=await p.evaluate(()=>[HX+M.raton.r.x,.25,HZ+M.raton.r.z]);await toca(...r);await p.evaluate(()=>Z.hasta(()=>Z.n()==='migas',6));await check('Y tocar al ratón es tenderle la mano',()=>Z.n()==='migas'||Z.tx());
 }

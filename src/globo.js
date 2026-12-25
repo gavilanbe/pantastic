@@ -22,7 +22,9 @@ const { sin, cos, abs, min, max, PI, exp, hypot, random, sqrt, floor } = Math;
 export const TINTES = ['#e0402c', '#2c8ea6', '#dd8128', '#7a55b0'], ORO = '#eeb02f';
 /** Donde baja a por el pan, y donde anda los demás días: arriba, detrás del trigal. */
 export const SITIO = { x: -13.2, y: 1.15, z: 1.75 }, PISTA = { x: -10.7, z: 4.1 };
-const CIELO = { x: -13.6, y: 6.2, z: -11.6 }, T = 1.1, BOCA = 1.78, BORDE = .645, HUECO = .56;
+const CIELO = { x: -13.6, y: 6.2, z: -11.6 }, T = 1.1, HUECO = .56;
+/** Para quien se suba a la cesta: lo alto de la boca, el borde de mimbre y la talla del globo entero. */
+export const BOCA = 1.78, BORDE = .645, TALLA = T;
 
 /** La misma pieza con otro punto de horno: el color que se pida, con sus luces. Sin decir nada, masa cruda. */
 export function sinCocer(id, [R, G1, B1] = [252, 229, 190]) {

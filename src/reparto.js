@@ -36,7 +36,7 @@ function bultos(l, caben = 6) {
   const seis = v.slice(0, caben), g = seis.filter(b => PESA.has(b.id)), f = seis.filter(b => !PESA.has(b.id)), s = []; while (g.length || f.length) s.push((f.length && (f.length >= g.length || !g.length) ? f : g).shift());
   const u = s.findLastIndex(b => PESA.has(b.id)); if (u >= 0) s.push(...s.splice(u, 1)); return Object.assign(s, { sobra: v.slice(caben) });
 }
-/** Lo que han dado en el pueblo de al lado, bien atado. */
+/** Lo que han dado en los pueblos, bien atado. */
 function bolsa() { const g = new THREE.Group(); pieza('monedero', { parent: g, s: 1.75, rol: 'fresco' }); return g; }
 /** Un bulto: uno solo, o dos o tres atados. */
 export function fajo(b) { const g = new THREE.Group(), L = TALLA[b.id]; let y = 0; for (let i = 0; i < min(3, b.n); i++) { const m = genero(b.id, L * (b.n > 1 ? .9 : 1)); m.position.set(i % 2 ? .05 : 0, y, i % 2 ? -.03 : 0); m.rotation.y = i * 1.3; y += m.userData.alto * .56; g.add(m); b.alto = y + m.userData.alto * .44; } return g; }
@@ -45,7 +45,8 @@ export function hueco(W, id, i = 0) { const g = W.grada?.[id], st = W.st.despens
 /** Avisa a quien enseñe la despensa: sin fuerza, viene algo por el aire para ese hueco; con ella, acaba de caer. */
 export const avisaGrada = (W, id, f) => { const g = W.grada?.[id]; if (f == null) g?.trae?.(); else g?.cae?.(f); };
 /** Lo que ha traído, dicho con palabras: para quien no ve la descarga. */
-export const avisoReparto = ({ l, t, bolsa }) => { const v = Object.entries(l).map(([id, n]) => `<b>${n * ING[id].pack}</b> de ${ING[id].n.toLowerCase()}`), u = v.pop(), de = bolsa ? `Del pueblo de al lado, <b>${bolsa} monedas.</b>` : ''; return { html: u ? `Ha pasado Pipa: ${v.length ? v.join(', ') + ' y ' : ''}${u}. <b>${t} monedas.</b>${de ? ' ' + de : ''}` : de, cara: 'happy' }; };
+const deDonde = (de, y) => { const s = de || 'del pueblo de al lado'; return y ? 'Y ' + s : s[0].toUpperCase() + s.slice(1); };
+export const avisoReparto = ({ l, t, bolsa, de: d }) => { const v = Object.entries(l).map(([id, n]) => `<b>${n * ING[id].pack}</b> de ${ING[id].n.toLowerCase()}`), u = v.pop(), de = bolsa ? `${deDonde(d)}, <b>${bolsa} monedas.</b>` : ''; return { html: u ? `Ha pasado Pipa: ${v.length ? v.join(', ') + ' y ' : ''}${u}. <b>${t} monedas.</b>${de ? ' ' + de : ''}` : de, cara: 'happy' }; };
 
 /** Cada cual vuelve andando a lo suyo. Miga, además, se sube a su cajón. */
 const SITIO = { brasa: [5.95, -3.2, -2.55], leva: [2.05, -3.55, PI], miga: [-.52, -3.62, -1.2] };
@@ -60,7 +61,7 @@ function aLoSuyo(ch, quien, W) {
 
 /**
  * o: { P: Pipa, W, S, l: { id: paquetes }, t: lo cobrado, gente: [[ch, 'brasa'|'leva'|'miga'], …], vel,
- *      nueva: si es la primera vez, bolsa: lo que han dado en el pueblo de al lado, mas(): cae una moneda más,
+ *      nueva: si es la primera vez, bolsa: lo que han dado en los pueblos, de: en cuáles, mas(): cae una moneda más,
  *      fin(saltado, buenos) }
  */
 export function reparto(o) {
@@ -85,7 +86,7 @@ export function reparto(o) {
 
   // ---------- quien lanza ----------
   function* lanza(i) {
-    const b = B[i], gordo = PESA.has(b.id), h = HUECO[i]; if (b.bolsa) di(`${i ? '¡Y del' : '¡Del'} pueblo de al lado, <b>${b.bolsa}</b>!`); mira = b.m; let u = 0; const x0 = PT.x, x1 = max(-.40, h[0] + (al ? .40 : .46)), a = v3(), en = v3(), d1 = (gordo ? .24 : .17) / k, d2 = (gordo ? .27 : .20) / k; T.lookAt = null; PT.sobre = true;
+    const b = B[i], gordo = PESA.has(b.id), h = HUECO[i]; if (b.bolsa) di(`¡${deDonde(o.de, i)}, <b>${b.bolsa}</b>!`); mira = b.m; let u = 0; const x0 = PT.x, x1 = max(-.40, h[0] + (al ? .40 : .46)), a = v3(), en = v3(), d1 = (gordo ? .24 : .17) / k, d2 = (gordo ? .27 : .20) / k; T.lookAt = null; PT.sobre = true;
     // Se agacha a por él.
     yield (dt) => { u = min(1, u + dt / d1); PT.x = lerp(x0, x1, suave(u * 1.2)); PT.ag = suave(u); PT.ry += (-1.45 - PT.ry) * .2; C.a(h[0], h[1] + .16, h[2], a); flancos(T, a, .16, HT); return u >= 1; };
     scene.attach(b.m); sfx('pick', { v: .5, pitch: gordo ? .85 : 1.15 }); C.golpe(gordo ? .55 : .25);

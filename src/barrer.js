@@ -119,6 +119,8 @@ function cazador(mo, B) {
 /** o: { fin(), acaba(limpio), halla(): qué hay debajo o nada, tengo(id), cubo: hay que usar el cubo, llena(): una más al cubo, puede: cabe en el cubo, calle: hay gorriones en la calle }. Se puede dejar a medias. */
 export function barrer(o) {
   laEscoba(); if (E.st === 'vuelo') { E.vuelo = null; E.st = 'rincon'; E.mece.v = 0; } if (E.rst !== 'sitio') recSitio();
+  /** Detrás del montón, pero nunca encima de Miga, que está en su cajón. */
+  const puesto = (x, z) => { x = clamp(x, -1.12, 4.6); z = clamp(z, -4.05, 1.2); const m = o.miga?.(); if (m) { const ax = max(.14, x - m.x), az = z - m.z, d = hypot(ax, az); if (d < .66) { x = m.x + ax / d * .66; z = m.z + az / d * .66; } } return [x, z]; };
   const P = G.pan, al = alta(), tq = reduced(), W0 = { x: P.x, z: P.z }, cadena = racha();
   let u = 1, lado = 1, dur = .42, fuerza = 1, golpeado = true, fin = 0, dicho = false, t = 0, limpio = 0, ocio = 0, posa = 0, fase = 'va', tf = 0, seguidos = 0, baile = 0, alCubo = !!o.cubo, fijo = false, pego = 1, risa = 0, clase = 'harina';
   // Lo que Pan hace con el cuerpo lo lleva el escobazo: `u` de 0 a 1 y hacia qué lado. Los pies pisan solos.
@@ -253,12 +255,12 @@ export function barrer(o) {
       apaga(dt); mr.t = mo.r = clamp(.060 * cbrt(mo.q + 1), .07, .46); mr.step(dt); ms.t = 1; ms.step(dt); mo.h = mr.v * (.80 + .25 * mr.v) * ms.v; mo.w = mr.v * (1 + (1 - ms.v) * .45); M.visible = !fuuu && mo.q > .5; M.position.set(mo.x, .100 + mo.y, mo.z); M.talla(mo.w, max(.01, mo.h), clamp(mo.q / 420, 0, 1)); mo.giro = -(atan2(dir.x, dir.z) + sin(pasoN) * .12); M.rotation.y = -mo.giro; suelo.pasoSuciedad(dt, { mo: fuuu ? null : mo });
       // Pan: detrás del montón, un paso por escobazo.
       if (fase === 'trae') {
-        const D = mo.r + .66, px = clamp(mo.x - dX * D - rx * .10, -1.12, 4.6), pz = clamp(mo.z - dZ * D - rz * .10, -4.05, 1.2); acude(P, px, pz, rum, dt, 12, 6.4); P.yaw = giro(P.yaw, P.yawTo, 1 - exp(-dt * 12)); const d = hypot(px - P.x, pz - P.z), k = suave(clamp(1 - d / .8, 0, 1)) * suave(tf / .12), sy = sin(P.yaw), cy = cos(P.yaw), q = 1 - exp(-dt * 22);
+        const [px, pz] = puesto(mo.x - dX * (mo.r + .66) - rx * .10, mo.z - dZ * (mo.r + .66) - rz * .10); acude(P, px, pz, rum, dt, 12, 6.4); P.yaw = giro(P.yaw, P.yawTo, 1 - exp(-dt * 12)); const d = hypot(px - P.x, pz - P.z), k = suave(clamp(1 - d / .8, 0, 1)) * suave(tf / .12), sy = sin(P.yaw), cy = cos(P.yaw), q = 1 - exp(-dt * 22);
         // Corre con la escoba cruzada en el pecho y la baja al llegar.
         const b1 = v3(P.x + cy * .34 + sy * .40, .30, P.z - sy * .34 + cy * .40).lerp(B.set(mo.x - dX * (mo.r + .15), .105, mo.z - dZ * (mo.r + .15)), k), t1 = v3(P.x - cy * .42 + sy * .06, 1.16, P.z + sy * .42 + cy * .06).lerp(v3(P.x - cy * .40 + sy * .20, .98, P.z + sy * .40 + cy * .20), k); base.lerp(b1, q); top.lerp(t1, q); B.copy(base); coloca(base, top, P.yaw); H[0].copy(base).lerp(top, .80); H[1].copy(base).lerp(top, .52); P.mirada = [0, .12, 0, -.3];
         if (d < .16 || tf > 1.5) { di('barre'); u = 1; ocio = 1; if (pide || F.mano) { pide = 0; escobazo(); } } punch.t = 0; punch.step(dt); camara(dt); return;
       }
-      if (!fin) { const D = mo.r + .66, px = clamp(mo.x - dX * D - rx * .10, -1.12, 4.6), pz = clamp(mo.z - dZ * D - rz * .10, -4.05, 1.2), k = 1 - exp(-dt * (u > .08 && u < .75 ? 7.5 : 2.5)); let ax = (px - P.x) * k, az = (pz - P.z) * k; const v = hypot(ax, az), tope = 5.6 * dt; if (v > tope) { ax *= tope / v; az *= tope / v; } if (!(bu > 0 && bu < 1)) { P.x += ax; P.z += az; } P.speed = v / dt > .3 ? min(4, v / dt) : 0; P.yawTo = rum; P.yaw = bu > 0 && bu < 1 ? rum + s * (1 - bu) * PI * 2 : giro(P.yaw, P.yawTo, 1 - exp(-dt * 10)); }
+      if (!fin) { const [px, pz] = puesto(mo.x - dX * (mo.r + .66) - rx * .10, mo.z - dZ * (mo.r + .66) - rz * .10), k = 1 - exp(-dt * (u > .08 && u < .75 ? 7.5 : 2.5)); let ax = (px - P.x) * k, az = (pz - P.z) * k; const v = hypot(ax, az), tope = 5.6 * dt; if (v > tope) { ax *= tope / v; az *= tope / v; } if (!(bu > 0 && bu < 1)) { P.x += ax; P.z += az; } P.speed = v / dt > .3 ? min(4, v / dt) : 0; P.yawTo = rum; P.yaw = bu > 0 && bu < 1 ? rum + s * (1 - bu) * PI * 2 : giro(P.yaw, P.yawTo, 1 - exp(-dt * 10)); }
       // El palo va por el costado derecho: arriba la derecha, abajo la izquierda.
       const cy = P.yaw, fx = sin(cy), fz = cos(cy), dx = cos(cy), dz = -sin(cy); top.set(P.x - dx * .40 + fx * .20, .98 - .05 * sin(PI * clamp(u, 0, 1)), P.z - dz * .40 + fz * .20); if (posa) top.lerp(v3(P.x - dx * .40 + fx * .18, 1.22, P.z - dz * .40 + fz * .18), posa);
       if (E.st === 'mano') { base.copy(B); if (posa) base.lerp(v3(P.x - dx * .46 + fx * .22, .105, P.z - dz * .46 + fz * .22), posa); coloca(base, top, cy - an * .55); E.paja.rotation.z = flexa.v * .35; if (lanza > 0) { const c = suave(min(1, lanza / .16)); base.y += .34 * c; base.x -= fx * .30 * c; base.z -= fz * .30 * c; top.x -= fx * .34 * c; top.z -= fz * .34 * c; top.y += .16 * c; coloca(base, top, cy); } _d.copy(top).sub(base).normalize(); H[0].copy(base).addScaledVector(_d, .92); H[1].copy(base).addScaledVector(_d, .60); }
@@ -281,7 +283,7 @@ export function barrer(o) {
       }
       punch.t = 0; punch.step(dt); camara(dt);
     },
-    acaba() { sinAsas(); calla(); if (E.st === 'mano') tiraEscoba(base, top, .7); E.paja.rotation.z = 0; if (E.rst === 'mano' || E.rst === 'espalda') tiraRec(); P.agarra = null; cu.deja(); gato?.acaba(); carga.removeFromParent(); carga.geometry.dispose(); M.tira(); vu.suelta(); banda.value = -9; if (fuuu && !dicho || fase === 'cubo' && !dicho) acabado(); if (!dicho && mo.q > 6) { derrama(mo.x, mo.z, 1, clamp(mo.q / 60, .3, 2), clase); suelo.suelta(mo); } velo.fill(0); sube(); o.acaba?.(limpio, [mo.x, mo.z]); },
+    acaba() { sinAsas(); calla(); if (P.action === 'jarras') P.action = null; if (E.st === 'mano') tiraEscoba(base, top, .7); E.paja.rotation.z = 0; if (E.rst === 'mano' || E.rst === 'espalda') tiraRec(); P.agarra = null; cu.deja(); gato?.acaba(); carga.removeFromParent(); carga.geometry.dispose(); M.tira(); vu.suelta(); banda.value = -9; if (fuuu && !dicho || fase === 'cubo' && !dicho) acabado(); if (!dicho && mo.q > 6) { derrama(mo.x, mo.z, 1, clamp(mo.q / 60, .3, 2), clase); suelo.suelta(mo); } velo.fill(0); sube(); o.acaba?.(limpio, [mo.x, mo.z]); },
   });
   // La cámara va con el montón, baja, y siempre con el umbral delante; en vertical, el montón más arriba.
   function camara(dt) {

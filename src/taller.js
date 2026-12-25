@@ -11,6 +11,7 @@ import { nace, muere, tinta, papel, granos, letra, tira, px, py, ancho, alto, K,
 import { EN } from './enseres.js';
 import { etiqueta, vuelos } from './zurron.js';
 import { TRACKS, STAFF, STAFF_ORDER } from './data.js';
+import { ORDEN } from './carteles.js';
 import { makeChar, updateChar, releaseCharacter } from './chars.js';
 import { walkingHeight } from './world.js';
 import { bandejaGrande, esmalte } from './bandeja.js';
@@ -18,6 +19,7 @@ import { pon } from './manos.js';
 import { choca, brinco, palmadas, fiesta, corre, canta, sopla } from './celebra.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { HITOS, proximo, asienta, estrena } from './hitos.js';
 
 const { sin, cos, abs, min, max, PI, random, hypot, exp, round, floor, atan2 } = Math;
 
@@ -28,13 +30,14 @@ const SITIO = {
   bandejas: (n) => suyo('bandejas', n, 1.084),
   ferment: () => ({ p: [3.60, .66, -4.86], r: [0, 0, 0], s: 1.12 }),
   mostrador: () => ({ p: [-1.62, 1.09, -.56], r: [0, .4, 0], s: .92 }),
+  despensa: (n) => suyo('despensa', n, 1),
   lena: (n) => ({ p: [4.00 - .02 * (n % 2), .10 + .235 * floor(n / 3), -3.40], r: [0, .06 * sin(n * 2.1), 0], s: .56 }),
 };
 let NV = null, obrador = null;
 const suyo = (id, n, talla) => { const q = obrador.sitio(id, n); return { p: q.p, r: q.r, s: q.k / talla }; };
 /** Lo que ya está mejorado se ve en su sitio: azulejos en la cornisa, latas en la pila, el rojo del termómetro. */
 export function niveles(W, tr = {}) {
-  obrador = W.taller; for (const id of ['horno', 'bandejas']) obrador.pon(id, tr[id] || 0);
+  asienta(tr); obrador = W.taller; for (const id of ['horno', 'bandejas', 'despensa']) obrador.pon(id, tr[id] || 0);
   if (!NV && !Object.keys(SITIO).some(k => tr[k])) return;
   if (!NV) {
     const g = new THREE.Group(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = v3(), s = v3(); scene.add(g);
@@ -49,46 +52,40 @@ export function niveles(W, tr = {}) {
 function rojo() { const k = clamp(NV.sube.v, 0, 1.08); NV.ro.scale.set(.085, .06 + .40 * k, .085); }
 
 // ---------- las cosas, de izquierda a derecha ----------
+/** Los tablones de la calle no son niveles, pero se cuentan igual: uno por sitio. */
+const TABLONES = { max: ORDEN.length };
 // en: dónde se planta Pan. mira: lo que se mejora. cu: dónde cuelga el precio.
 const COSAS = {
   mostrador: { en: [-.86, -.52, -1.15], mira: [-1.62, 1.25, -.56], cu: [-1.62, 1.62, -.56], lado: 1, da: (n) => n === 3 || n === 7 ? 'Cabe uno más.' : 'Nadie tiene prisa.', mano: (n) => n ? 'caramelos' : 'caramelera' },
-  fama: { en: [-.42, -1.62, .25], mira: [-.6, 1.0, -1.7], cu: [-1.16, .80, -1.95], lado: 1, da: () => 'Viene más gente.', mano: () => 'cartel' },
+  tablon: { en: [-.42, -1.62, .25], mira: [-.6, 1.0, -1.7], cu: [-1.16, .80, -1.95], lado: 1, da: () => 'Ahí no se moja el cartel.', mano: () => 'tablon' },
   amasadora: { en: [.98, -3.86, 2.30], mira: [1.7, 1.35, -4.83], cu: [1.7, 1.75, -4.83], lado: -1, da: () => 'Amasa lo que ya bordas.', mano: () => 'amasadora' },
   ferment: { en: [3.02, -4.28, 1.80], mira: [3.1, 1.2, -4.9], cu: [3.45, 1.78, -4.75], lado: -1, da: () => 'La masa sube antes.', mano: (n) => n ? 'palmatoria' : 'termometro' },
   bandejas: { en: [2.30, -3.92, 1.85], mira: [2.9, 1.9, -5.2], cu: [2.95, 2.55, -5.1], lado: -1, da: (n) => n % 2 ? 'Una pieza más.' : 'Una más, en dos.', mano: () => 'latahorno' },
   lena: { en: [3.16, -3.22, 1.62], mira: [4.0, .5, -3.5], cu: [4.05, .82, -3.5], lado: -1, da: () => 'El fuego dura más.', mano: () => 'hazlena' },
   horno: { en: [4.02, -3.26, 1.62], mira: [5.1, 1.5, -3.9], cu: [5.75, 2.35, -3.7], lado: -1, da: () => 'Se dora antes.', mano: () => 'azulejo' },
+  despensa: { en: [4.78, -1.72, 1.50], mira: [6.15, 1.45, -1.75], cu: [5.95, 2.50, -1.75], lado: -1, da: () => 'Cabe una docena más de todo.', mano: () => 'baldapared' },
 };
-const NOMBRE = { mostrador: 'El mostrador', fama: 'Los carteles', amasadora: 'La amasadora', ferment: 'La fermentadora', bandejas: 'Las bandejas', lena: 'La leña', horno: 'El horno' };
+const NOMBRE = { mostrador: 'El mostrador', tablon: 'Un tablón', amasadora: 'La amasadora', ferment: 'La fermentadora', bandejas: 'Las bandejas', lena: 'La leña', horno: 'El horno', despensa: 'La despensa' };
+/** Cuando el nivel que viene trae algo nuevo, la etiqueta lo dice por su nombre; si no, lo de siempre. */
+const dice = (id, n) => { const h = proximo(id, n); return h ? { n: h.n, da: h.da, hito: 1 } : { n: NOMBRE[id], da: COSAS[id].da(n) }; }, guindas = (id) => Object.keys(HITOS[id] || {}).map(Number);
 const GENTE = { lenador: { n: 'Roble', da: 'Cinco troncos al alba.' }, brasa: { n: 'Brasa', da: 'Saca el pan y echa leña.' }, chispa: { n: 'Chispa', da: 'Lleva pan a la fonda.' }, leva: { n: 'Leva', da: 'Hornea lo que falte.' } };
 /** Cómo se lleva cada cosa: tamaño, medio ancho por donde se agarra, inclinación al enseñarla y peso. */
 const LLEVA = {
   azulejo: { s: .40, w: .20, x: -.10, u: .96, y0: 0 }, latahorno: { s: .92, w: .43, x: .95, u: .80, y0: 0 }, termometro: { s: .95, w: .13, x: -.06, u: .74, y0: 0 }, palmatoria: { s: 1.05, w: .10, x: 0, u: .84, y0: 0 }, caramelera: { s: 1.0, w: .20, x: .16, u: .82, y0: 0 },
-  caramelos: { s: 1, w: .17, x: .1, u: .90, y0: 0 }, hazlena: { s: .84, w: .22, x: .1, u: .70, y0: 0, peso: 1 }, cartel: { s: 1, w: .27, x: -.12, u: .98, y0: 0 }, amasadora: { s: .62, w: .26, x: .05, u: .62, y0: 0, peso: 1.4 },
+  baldapared: { s: .80, w: .36, x: .70, u: .86, y0: 0 }, caramelos: { s: 1, w: .17, x: .1, u: .90, y0: 0 }, hazlena: { s: .84, w: .22, x: .1, u: .70, y0: 0, peso: 1 }, tablon: { s: .40, w: .26, x: -.12, u: .74, y0: 0, peso: .8 }, amasadora: { s: .62, w: .26, x: .05, u: .62, y0: 0, peso: 1.4 },
 };
-let telaCartel = null;
-/** Un cartel a mano: la hogaza, su vapor y dónde es. */
-function cartel() {
-  telaCartel ||= tinta(200, 260, (c, w, h) => {
-    c.fillStyle = '#fff3d8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d8412f'; c.lineWidth = 9; c.strokeRect(12, 12, w - 24, h - 24); granos(c, w, h, .05); letra(c, 'HOY', w / 2, 50, 50, { p: 900, c: '#d8412f' });
-    c.fillStyle = '#a85d22'; c.beginPath(); c.ellipse(w / 2, 152, 66, 42, 0, 0, 7); c.fill(); c.fillStyle = '#e59a45'; c.beginPath(); c.ellipse(w / 2, 147, 63, 38, 0, 0, 7); c.fill(); c.strokeStyle = '#fbe0ac'; c.lineWidth = 9; c.lineCap = 'round'; for (const k of [-28, 0, 28]) { c.beginPath(); c.moveTo(w / 2 + k - 9, 160); c.lineTo(w / 2 + k + 9, 130); c.stroke(); }
-    c.strokeStyle = '#c98a4a'; c.lineWidth = 5; for (const k of [-22, 0, 22]) { c.beginPath(); c.moveTo(w / 2 + k, 100); c.bezierCurveTo(w / 2 + k - 9, 92, w / 2 + k + 9, 84, w / 2 + k, 74); c.stroke(); } letra(c, 'PAN', w / 2, 220, 46, { p: 900, c: '#5a2f22' });
-  }, 2);
-  const g = new THREE.PlaneGeometry(.50, .65, 8, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / .25, v = p.getY(i) / .32; p.setZ(i, .030 * u * u + .035 * max(0, -v) ** 2); } g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: telaCartel, roughness: .95, side: THREE.DoubleSide })); m.castShadow = true; m.userData.propio = 1; return m;
-}
 function hazCosa(que) {
   const g = new THREE.Group(), L = LLEVA[que], c = new THREE.Group(); g.add(c); g.userData.L = L; g.userData.c = c;
-  if (que === 'cartel') c.add(cartel()); else if (que === 'caramelos') { [[-.10, 0, .02, .5], [.10, .01, -.02, -.4], [0, .11, .01, 1.4]].forEach(([x, y, z, r], i) => { const m = pieza('caramelo', { parent: c, rol: 'casero', s: .36 }); m.position.set(x, y, z); m.rotation.set(0, r, r * .4); }); }
+  if (que === 'caramelos') { [[-.10, 0, .02, .5], [.10, .01, -.02, -.4], [0, .11, .01, 1.4]].forEach(([x, y, z, r], i) => { const m = pieza('caramelo', { parent: c, rol: 'casero', s: .36 }); m.position.set(x, y, z); m.rotation.set(0, r, r * .4); }); }
   else if (que === 'latahorno') { const m = new THREE.Mesh(bandejaGrande(), esmalte()); m.castShadow = true; m.scale.setScalar(L.s); c.add(m); }
   else pieza(que, { parent: c, rol: que === 'azulejo' ? 'fresco' : 'casero', s: L.s }); if (que === 'hazlena') c.children[0].position.y = -.04; if (que === 'termometro') { const r = pieza('termored', { parent: c, rol: 'casero' }); r.position.set(0, .05, .036); r.scale.set(.075, .07, .075); }
   if (que === 'latahorno') c.children[0].position.y = -.02; return g;
 }
 
 // ---------- la etiqueta grande ----------
-/** Un bollito por nivel: cruda la masa que falta, dorado lo que ya está. */
-function bollos(c, x, y, n, tope, paso, hace = 0) {
-  for (let i = 0; i < tope; i++) { const X = x + i * paso + paso / 2, ya = i === n && hace > 0, on = i < n || hace >= 1 && ya, r = min(9.6, paso * .47) * (ya ? 1.12 + .16 * hace : 1); c.fillStyle = on ? '#a85d22' : 'rgba(150,100,54,.38)'; c.beginPath(); c.ellipse(X, y + 1.5, r, r * .80, 0, 0, 7); c.fill(); c.fillStyle = on ? '#e59a45' : ya ? `rgb(${round(255 - 20 * hace)},${round(240 - 62 * hace)},${round(207 - 108 * hace)})` : '#fff0cf'; c.beginPath(); c.ellipse(X, y, r * .93, r * .72, 0, 0, 7); c.fill(); if (on || ya && hace > .5) { c.strokeStyle = '#fbe0ac'; c.lineWidth = r * .26; c.lineCap = 'round'; for (const k of [-.36, .2]) { c.beginPath(); c.moveTo(X + (k - .12) * r, y + r * .30); c.lineTo(X + (k + .26) * r, y - r * .34); c.stroke(); } } }
+/** Un bollito por nivel: cruda la masa que falta, dorado lo que ya está. Los que traen algo nuevo llevan su guinda. */
+function bollos(c, x, y, n, tope, paso, hace = 0, guinda = []) {
+  for (let i = 0; i < tope; i++) { const X = x + i * paso + paso / 2, ya = i === n && hace > 0, on = i < n || hace >= 1 && ya, g = guinda.includes(i + 1), r = min(9.6, paso * .47) * (g ? 1.12 : tope > 4 ? .92 : 1) * (ya ? 1.12 + .16 * hace : 1); c.fillStyle = on ? '#a85d22' : 'rgba(150,100,54,.38)'; c.beginPath(); c.ellipse(X, y + 1.5, r, r * .80, 0, 0, 7); c.fill(); c.fillStyle = on ? '#e59a45' : ya ? `rgb(${round(255 - 20 * hace)},${round(240 - 62 * hace)},${round(207 - 108 * hace)})` : '#fff0cf'; c.beginPath(); c.ellipse(X, y, r * .93, r * .72, 0, 0, 7); c.fill(); if (on || ya && hace > .5) { c.strokeStyle = '#fbe0ac'; c.lineWidth = r * .26; c.lineCap = 'round'; for (const k of [-.36, .2]) { c.beginPath(); c.moveTo(X + (k - .12) * r, y + r * .30); c.lineTo(X + (k + .26) * r, y - r * .34); c.stroke(); } } if (g) { const v = y - r * .66, q = r * .40; c.strokeStyle = '#5f7a3a'; c.lineWidth = r * .15; c.beginPath(); c.moveTo(X, v); c.quadraticCurveTo(X + q * .3, v - q * 1.5, X + q * 1.2, v - q * 1.8); c.stroke(); c.fillStyle = '#c5271c'; c.beginPath(); c.arc(X, v, q, 0, 7); c.fill(); c.fillStyle = '#ffb8a4'; c.beginPath(); c.arc(X - q * .32, v - q * .34, q * .28, 0, 7); c.fill(); } }
 }
 function etiquetota() {
   const g = new THREE.Group(), cu = new THREE.Group(), s = new Spring(0, 210, 14), pe = new Pendulo(cu, 120); g.add(cu); let m = null, firma = '', X = 0, Y = 0, x0 = null, ver = false; const W = 252; let H = 150; const quita = () => { if (m) { tira(m); m = null; } };
@@ -99,7 +96,7 @@ function etiquetota() {
       const tx = tinta(W, H + 30, (c) => {
         c.strokeStyle = '#b98a55'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(W / 2, 0); c.quadraticCurveTo(W / 2 + 4, 15, W / 2, 38); c.stroke(); const y0 = 24; c.beginPath(); c.moveTo(W / 2 - 34, y0); c.lineTo(W / 2 + 34, y0); c.lineTo(W - 5, y0 + 24); c.lineTo(W - 3, H + 24); c.lineTo(5, H + 27); c.lineTo(3, y0 + 25); c.closePath(); c.save(); c.shadowColor = 'rgba(70,30,14,.38)'; c.shadowBlur = 8; c.shadowOffsetY = 4; c.fillStyle = '#f3d9a8'; c.fill(); c.restore(); c.strokeStyle = 'rgba(140,84,40,.42)'; c.lineWidth = 1.6; c.stroke();
         c.save(); c.clip(); granos(c, W, H + 30, .07); c.setLineDash([6, 5]); c.strokeStyle = 'rgba(178,80,50,.50)'; c.lineWidth = 1.8; c.strokeRect(13, y0 + 28, W - 26, H - 36); c.restore(); c.fillStyle = '#e8ae3f'; c.beginPath(); c.arc(W / 2, y0 + 14, 7.4, 0, 7); c.fill(); c.fillStyle = '#8a5a34'; c.beginPath(); c.arc(W / 2, y0 + 14, 3.8, 0, 7); c.fill();
-        letra(c, d.n, W / 2, y0 + 48, 27, { p: 900, c: '#5a2718', max: W - 44 }); letra(c, d.da, W / 2, y0 + 73, 19.5, { mano: 1, p: 400, c: '#7b4a2c', max: W - 36 }); let y = y0 + 97; if (d.tope) { const p = min(19, (W - 46) / d.tope); if (d.fin === '') y += 13; bollos(c, W / 2 - p * d.tope / 2, y, d.nivel, d.tope, p, d.hace); y += 29; } else y += 6;
+        letra(c, d.n, W / 2, y0 + 48, 27, { p: 900, c: d.hito ? '#b8301f' : '#5a2718', max: W - 44 }); letra(c, d.da, W / 2, y0 + 73, 19.5, { mano: 1, p: 400, c: '#7b4a2c', max: W - 36 }); let y = y0 + 97; if (d.tope) { const p = min(19, (W - 46) / d.tope); if (d.fin === '') y += 13; bollos(c, W / 2 - p * d.tope / 2, y, d.nivel, d.tope, p, d.hace, d.guinda); y += 29; } else y += 6;
         if (d.precio != null) { const t = String(d.precio), w = t.length * 17 + 27 + (d.dia ? 66 : 0), x = W / 2 - w / 2; c.fillStyle = '#d98f25'; c.beginPath(); c.arc(x + 11, y + 1, 11.5, 0, 7); c.fill(); c.fillStyle = '#ffd35a'; c.beginPath(); c.arc(x + 11, y - .8, 9.8, 0, 7); c.fill(); c.fillStyle = '#f0b037'; c.beginPath(); c.arc(x + 11, y - .4, 5, 0, 7); c.fill(); letra(c, t, x + 27, y + 2, 31, { al: 'left', p: 900, c: d.falta ? '#b98a6a' : '#b23a24' }); if (d.dia) letra(c, `y ${d.dia} al día`, x + 32 + t.length * 18, y + 2, 17, { al: 'left', mano: 1, p: 400, c: '#7b4a2c' }); } else if (d.fin) letra(c, d.fin, W / 2, y + 1, 21, { mano: 1, p: 400, c: '#a8482c' });
       }); m = papel(W, H + 30, tx, { comba: 2.4, orden: 6 }); m.userData.suelta = 1; m.position.y = -(H + 30) / 2; cu.add(m); if (otra || !s.v) { s.v = min(s.v, .55); s.vel = 4; } else { pe.s.v = .86; } pe.v += (random() - .5) * 2;
     },
@@ -113,10 +110,10 @@ export async function abreTaller(o) {
   const hay = (id) => id in COSAS ? id !== 'amasadora' || !S.staff.amasadora : !S.staff[id] && STAFF[id].lvl <= o.lvl();
   let F, t = 0, fase = 'llega', it = null, sel = null, obj = null, toca = 0, lejos = al ? 0 : 1, zoom = 0, saco = 0, llama = 0, sale = false, gx = 0, ofrece = 0, prisa = false;
   const quien = STAFF_ORDER.filter(id => GENTE[id] && hay(id)), cosas = Object.keys(COSAS).filter(id => hay(id) && (id === 'amasadora' || o.tracks.includes(id))), lista = [...cosas, ...quien];
-  const T = (id) => TRACKS[id], tope = (id) => T(id) ? o.nivel(id) >= T(id).max : !!S.staff[id], cuesta = (id) => T(id) ? o.precio(id) : STAFF[id].p, alcanza = (id) => !tope(id) && S.money >= cuesta(id), persona = (id) => !(id in COSAS);
+  const T = (id) => id === 'tablon' ? TABLONES : TRACKS[id], tope = (id) => T(id) ? o.nivel(id) >= T(id).max : !!S.staff[id], cuesta = (id) => T(id) ? o.precio(id) : STAFF[id].p, alcanza = (id) => !tope(id) && S.money >= cuesta(id), persona = (id) => !(id in COSAS);
   const gente = quien.map((id, i) => ({ id, i, ch: null, x: 0, z: 0, yaw: 0, vx: null, vz: null, ruta: [] })), chips = new Map(lista.map(id => [id, etiqueta({ talla: al ? 1.25 : 1, z: 34 })])), gran = etiquetota();
-  // Los carteles que quedan por pegar, apoyados en el mostrador.
-  const rollo = cosas.includes('fama') ? cartel() : null; if (rollo) { rollo.position.set(-1.18, .40, -1.95); rollo.rotation.set(0, 1.02, 0, 'YXZ'); rollo.rotateX(-.24); scene.add(rollo); }
+  // El tablón que espera, apoyado en el mostrador.
+  const rollo = cosas.includes('tablon') && !tope('tablon') ? pieza('tablon', { rol: 'casero', s: .40 }) : null; if (rollo) { rollo.position.set(-1.16, .43, -1.95); rollo.rotation.set(0, 1.02, 0, 'YXZ'); rollo.rotateX(-.24); scene.add(rollo); }
   // El cuerpo se mueve por muelles: cada gesto da los topes y el resto vuelve solo.
   const B = {}; for (const [k, w, d] of [['cr', 210, 15], ['sq', 260, 12], ['lx', 170, 13], ['lz', 150, 12], ['y', 300, 19], ['cy', 150, 13], ['cx', 180, 13], ['kx', 170, 13], ['kz', 120, 10], ['hz', 160, 13], ['pz', 160, 14]]) B[k] = new Spring(0, w, d);
   const L = {}; for (const [k, w, d, v] of [['r', 170, 14, 0], ['u', 190, 13, .8], ['f', 170, 14, .40], ['x', 140, 11, 0], ['y', 120, 10, 0], ['z', 130, 9, 0], ['e', 260, 11, 1]]) L[k] = new Spring(v, w, d);
@@ -158,11 +155,11 @@ export async function abreTaller(o) {
   // ---------- lo que se lee ----------
   function etiquetas() {
     for (const [id, c] of chips) c.pon(tope(id) && !persona(id) ? '' : cuesta(id), { c: alcanza(id) ? undefined : '#b98a6a' }); const id = sel; if (!id) return;
-    if (persona(id)) gran.pon({ n: GENTE[id].n, da: GENTE[id].da, precio: cuesta(id), dia: STAFF[id].wage, falta: !alcanza(id) }); else if (T(id)) gran.pon({ n: NOMBRE[id], da: tope(id) ? 'Mejor, imposible.' : COSAS[id].da(o.nivel(id)), nivel: o.nivel(id), tope: T(id).max, precio: tope(id) ? null : cuesta(id), falta: !alcanza(id), fin: 'Ya está al máximo.' }); else gran.pon({ n: NOMBRE[id], da: COSAS[id].da(0), precio: hay(id) ? cuesta(id) : null, falta: !alcanza(id), fin: 'Ya es tuya.' });
+    if (persona(id)) gran.pon({ n: GENTE[id].n, da: GENTE[id].da, precio: cuesta(id), dia: STAFF[id].wage, falta: !alcanza(id) }); else if (T(id)) gran.pon({ ...(tope(id) ? { n: NOMBRE[id], da: 'Mejor, imposible.' } : dice(id, o.nivel(id))), guinda: guindas(id), nivel: o.nivel(id), tope: T(id).max, precio: tope(id) ? null : cuesta(id), falta: !alcanza(id), fin: id === 'tablon' ? 'Ya no queda calle.' : 'Ya está al máximo.' }); else gran.pon({ n: NOMBRE[id], da: COSAS[id].da(0), precio: hay(id) ? cuesta(id) : null, falta: !alcanza(id), fin: 'Ya es tuya.' });
   }
   function botones() {
-    const id = sel, q = persona(id), d = q ? `${GENTE[id].n}. ${GENTE[id].da} ${cuesta(id)} monedas y ${STAFF[id].wage} al día.` : `${NOMBRE[id]}. ${COSAS[id].da(o.nivel(id))} ${T(id) ? `Nivel ${o.nivel(id)} de ${T(id).max}. ` : ''}${tope(id) ? 'Al máximo.' : `Cuesta ${cuesta(id)} monedas.`}`;
-    asas([...(tope(id) ? [] : [{ tx: q ? 'Contratar' : 'Mejorar', te: 'E', fn: () => paga() }]), ...(tactil || al ? [{ tx: 'Otra cosa', te: '→', claro: 1, fn: () => mueve(1) }] : []), { tx: 'Salir', te: 'Q', claro: 1, fn: () => F.deja() }], d);
+    const id = sel, q = persona(id), d = q ? `${GENTE[id].n}. ${GENTE[id].da} ${cuesta(id)} monedas y ${STAFF[id].wage} al día.` : `${NOMBRE[id]}. ${tope(id) ? '' : (h => h.hito ? `${h.n}. ${h.da}` : h.da)(dice(id, o.nivel(id)))} ${T(id) ? `${id === 'tablon' ? 'Van' : 'Nivel'} ${o.nivel(id)} de ${T(id).max}. ` : ''}${tope(id) ? 'Al máximo.' : `Cuesta ${cuesta(id)} monedas.`}`;
+    asas([...(tope(id) ? [] : [{ tx: q ? 'Contratar' : id === 'tablon' ? 'Encargar' : 'Mejorar', te: 'E', fn: () => paga() }]), ...(tactil || al ? [{ tx: 'Otra cosa', te: '→', claro: 1, fn: () => mueve(1) }] : []), { tx: 'Salir', te: 'Q', claro: 1, fn: () => F.deja() }], d);
   }
 
   // ---------- se paga y se pone ----------
@@ -198,7 +195,7 @@ export async function abreTaller(o) {
       const a = obj.position.clone(), g0 = obj.rotation.y; U.fuera = 1; let k = 0; const s0 = LLEVA.latahorno.s; manos = (H) => { const q = P.yaw; for (const i of [0, 1]) { const w = (i ? 1 : -1) * (.30 + .05 * k); H[i].set(P.x + sin(q) * .30 + cos(q) * w, 1.46 - .2 * k, P.z + cos(q) * .30 - sin(q) * w); } return k < 1; };
       yield tw(.52, (u) => { k = u; obj.position.set(lerp(a.x, d.p[0], u), lerp(a.y, d.p[1], u) + 1.15 * 4 * u * (1 - u) * .62, lerp(a.z, d.p[2], u)); obj.rotation.y = lerp(g0, d.r[1], u); U.c.rotation.x = -.2 * (1 - u) - 2 * PI * suave(u); U.c.scale.setScalar(lerp(1, d.s / s0, u)); if (u > .3) { B.y.t = 0; B.cr.t = .05; } });
       // Cae de canto y baila como una moneda hasta quedarse quieta.
-      manos = null; choque(d.p[0], d.p[1], d.p[2] + .2, 1.2, 1.5); sfx('plato', { v: .7, pitch: 1.2 }); onda(3, -5, .5); avanza('bandejas', n, .5); gesto({ kx: -.2 }); P.di('wow', .9); let w = .34, f = 0, so = 0; yield (dt) => { w *= exp(-dt * 4.6); f += dt * (16 + 9 / (w + .12)); U.c.rotation.x = w * cos(f); U.c.rotation.z = w * .8 * sin(f); obj.position.y = d.p[1] + abs(w) * .16; if ((so -= dt) < 0) { so = .10 * w / .34 + .035; sfx('glass', { v: .10 + w * .5, pitch: 1.7 + (.34 - w) * 2 }); } return w < .018; }; U.c.rotation.set(0, 0, 0); sfx('place', { v: .5, pitch: 1.5 }); avanza('bandejas', n, 1); gesto(); if (n % 2) golpe('¡UNA MÁS!', [2.9, 2.9, -5], { capa: 1, alto: 46 });
+      manos = null; choque(d.p[0], d.p[1], d.p[2] + .2, 1.2, 1.5); sfx('plato', { v: .7, pitch: 1.2 }); onda(3, -5, .5); avanza('bandejas', n, .5); gesto({ kx: -.2 }); P.di('wow', .9); let w = .34, f = 0, so = 0; yield (dt) => { w *= exp(-dt * 4.6); f += dt * (16 + 9 / (w + .12)); U.c.rotation.x = w * cos(f); U.c.rotation.z = w * .8 * sin(f); obj.position.y = d.p[1] + abs(w) * .16; if ((so -= dt) < 0) { so = .10 * w / .34 + .035; sfx('glass', { v: .10 + w * .5, pitch: 1.7 + (.34 - w) * 2 }); } return w < .018; }; U.c.rotation.set(0, 0, 0); sfx('place', { v: .5, pitch: 1.5 }); avanza('bandejas', n, 1); gesto(); if (n % 2 && !proximo('bandejas', n)) golpe('¡UNA MÁS!', [2.9, 2.9, -5], { capa: 1, alto: 46 });
     },
     *ferment(n) {
       P.yawTo = COSAS.ferment.en[2]; const d = SITIO.ferment(), p = v3(3.60, 1.05, -4.80);
@@ -215,18 +212,26 @@ export async function abreTaller(o) {
       // Tres caramelos, de uno en uno: saltan de la mano y suenan al caer en el cuenco.
       const de = n && obj ? [...obj.userData.c.children] : [0, 1, 2].map(() => { const m = pieza('caramelo', { rol: 'casero', s: .36 }); m.visible = false; scene.add(m); return m; }); let k = 0; manos = (H) => { const q = P.yaw; H[1].set(P.x + sin(q) * (.42 + .10 * k), 1.24 + .26 * k, P.z + cos(q) * (.42 + .10 * k)); H[0].set(P.x + sin(q) * .34 - cos(q) * .2, 1.06, P.z + cos(q) * .34 + sin(q) * .2); return true; };
       for (let i = 0; i < 3; i++) { k = 0; gesto({ cr: .07, lx: .04, kx: .08 }); yield i ? pulso1(.24) : .16; const m = de[i], a = m.parent && m.parent !== scene ? m.getWorldPosition(_a).clone() : v3(H[1].x, H[1].y + .05, H[1].z); if (n) m.removeFromParent(); scene.add(m); m.scale.setScalar(.36); m.visible = true; m.position.copy(a); k = 1; gesto({ y: .04, kx: -.18, lx: -.04 }); sfx('pop', { v: .35, pitch: 1.2 + i * .12 }); const fin = v3(b.x + (i - 1) * .05, b.y + .20, b.z + .03 * (i % 2)); V.lanza(m, a, fin, { alto: .62, dura: .40, gira: 11, e0: .36, e1: .30, luego: (x) => { x.removeFromParent(); sfx('glass', { v: .5, pitch: 1.3 + i * .18 }); note(4 + i * 2, .11); burst('crumb', fin.x, fin.y + .05, fin.z, 3, { tam: .3, color: [0xe8455a, 0xffb53c, 0x62b98b][i] }); saco = 1; avanza('mostrador', n, (i + 1) / 3); } }); yield .14; }
-      yield .34; manos = null; gesto(); onda(-1.9, -.6, .7); W.regBell && sfx('bell', { v: .4 }); if (n === 3 || n === 7) golpe('¡CABE UNO MÁS!', [-1.6, 2.3, -1.2], { capa: 1, alto: 44 });
+      yield .34; manos = null; gesto(); onda(-1.9, -.6, .7); W.regBell && sfx('bell', { v: .4 });
     },
     *lena(n) {
       const d = { ...SITIO.lena(min(2, floor((n + 1) / 4) + (n ? 0 : 0))) }; if (n) d.p = [4.00, .10 + .235 * floor(max(0, 1 + floor(n / 4) - 0) / 3), -3.40]; P.yawTo = COSAS.lena.en[2]; const U = obj.userData; gesto({ lx: -.16, y: .02, kx: -.12, cr: .04 }); lleva({ u: 1.38, f: .26 }); P.di('focused', 1); yield .30; gesto({ lx: .34, cx: .20, cr: .20, kx: .16 }); lleva({ u: .62, f: .70 }); sfx('whoosh', { v: .5, pitch: .8 }); yield .09;
       const a = obj.position.clone(), r = obj.rotation.y, s0 = LLEVA.hazlena.s; U.fuera = 1; yield tw(.15, (u) => { obj.position.set(lerp(a.x, d.p[0], u), lerp(a.y, d.p[1], u * u), lerp(a.z, d.p[2], u)); obj.rotation.y = lerp(r, 0, u); U.c.rotation.x = 0; U.c.scale.setScalar(lerp(1, d.s / s0, u)); }); choque(d.p[0], .12, d.p[2] + .2, 1.6, .62); sfx('astilla', { v: .5 }); sfx('thud', { v: .8, pitch: .7 }); onda(4, -3.4, .6); L.e.v = .6; avanza('lena', n, 1); burst('astilla', d.p[0], .4, d.p[2] + .1, 7, { tam: .5 });
       let v = 1.6, y = 0; yield (dt) => { v -= 11 * dt; y = max(0, y + v * dt); obj.position.y = d.p[1] + y; U.c.rotation.z = .10 * sin(y * 30); return y <= 0 && v < 0; }; U.c.rotation.z = 0; sfx('nudillo', { v: .4, pitch: .7 }); suelto = true; gesto(); yield .05; palmadas(P, { n: 2 }); W.horno?.traga?.(); yield .50; sopla(.9); burst('spark', 5.1, 1.5, -3.8, 12, { color: 0xffa040 }); sfx('fire', { v: .6 }); yield .12;
     },
-    *fama(n) {
-      P.yawTo = -.55; const U = obj.userData; U.fuera = 0;
-      // Tres carteles que se van volando por encima del mostrador, a buscarse la vida.
-      for (let i = 0; i < 3; i++) { gesto({ cy: .30, lx: -.06, cr: .06 }); lleva({ u: .92, f: .34, r: .22 }); yield i ? pulso1(.30) : .20; gesto({ cy: -.34, lx: .14, y: .05 }); lleva({ u: 1.20, f: .52, r: -.10 }); sfx('whoosh', { v: .5, pitch: 1.2 + i * .1 }); sfx('page', { v: .5, pitch: 1.1 }); note(3 + i * 2, .10); avanza('fama', n, (i + 1) / 3); yield .09; const m = cartel(), a = obj.position.clone(), g = i * 1.1; scene.add(m); m.position.copy(a); V.lanza(m, a, v3(-6.5 - i * 1.6, 3.2 + i * .7, 1.6 + i * 1.5), { alto: .5, dura: 1.15, gira: 0, recto: 1, e0: 1, e1: .55, luego: (x) => { x.removeFromParent(); x.geometry.dispose(); x.material.dispose(); } }); corre((function* () { let q = 0; yield (dt) => { q += dt; m.rotation.set(-.6 + .5 * sin(q * 7 + g), .5 * sin(q * 5 + g), .7 * sin(q * 6.2 + g)); return !m.parent; }; })()); if (i === 2) quitaObj(); yield .05; }
-      gesto(); P.act('wave'); yield .5;
+    *despensa(n) {
+      // La tabla sube a la pared en vilo, y tres golpes la dejan fija.
+      const d = SITIO.despensa(n), p = v3(d.p[0] - .06, d.p[1] + .02, d.p[2]), x0 = P.x, z0 = P.z; P.yawTo = PI / 2; gesto({ cr: .12, lx: -.06 }); lleva({ u: .80, f: .40, x: .2 }); yield tw(.24, (u) => { P.x = lerp(x0, 5.06, suave(u)); P.z = lerp(z0, -1.72, suave(u)); P.speed = u < 1 ? 1.4 : 0; }); P.speed = 0; gesto({ y: .05 + .10 * n, lx: .16, kx: -.22, sq: .08 }); sfx('whoosh', { v: .4, pitch: .9 }); yield* lleva1(d, .30, .10 + .05 * n); sfx('place', { v: .6, pitch: .8 }); yield* martilla(p, 3, (i) => avanza('despensa', n, (i + 1) / 3)); burst('dust', p.x - .1, p.y - .05, p.z, 6, { tam: .7, spread: .6 });
+    },
+    *tablon(n) {
+      // Al mostrador, dos nudillazos y un silbido: por el otro lado, alguien tira de él.
+      P.yawTo = -1.75; gesto({ lx: .10, cr: .08 }); yield .14; const d = { p: [-1.62, 1.40, -2.02], r: [-.06, .70, 0], s: LLEVA.tablon.s }; gesto({ lx: .20, cx: .10, y: .03 }); yield* lleva1(d, .28, .16); choque(-1.62, 1.12, -1.92, .8, .9); sfx('tabla', { v: .6 }); avanza('tablon', n, .4);
+      for (let i = 0; i < 2; i++) { let u = 0; manos = (H) => { const k = abs(sin(u * PI)); H[1].set(obj.position.x + .30, obj.position.y - .24, obj.position.z - .22); H[0].set(obj.position.x + .10 + .24 * k, obj.position.y + .10, obj.position.z + .06); return true; }; gesto({ lx: .10, cx: .05, kx: .08 }); yield (dt) => (u += dt / .17) >= 1; sfx('nudillo', { v: .8, pitch: 1.0 + .12 * i }); L.e.v = .92; obj.rotation.x = .05; note(2 + i * 2, .09); yield .05; obj.rotation.x = 0; }
+      manos = null; gesto({ kx: -.16, y: .03, lx: -.04 }); P.di('sopla', .7); sfx('silbido', { v: .5, pitch: 1.2 }); yield .36; gesto({ kx: .04 }); avanza('tablon', n, .7);
+      // Un tirón que no puede, y otro que sí.
+      for (const [x, seg] of [[-1.88, .10], [-1.78, .16]]) { const x0 = obj.position.x; yield tw(seg, (u) => { obj.position.x = lerp(x0, x, suave(u)); obj.rotation.z = .10 * sin(u * PI); }); if (x < -1.8) sfx('creak', { v: .4, pitch: 1.4 }); } P.di('wow', 1); gesto({ lx: -.10, cr: .03 }); yield .20;
+      sfx('whoosh', { v: .6, pitch: 1.1 }); { const x0 = obj.position.x, y0 = obj.position.y; yield tw(.20, (u) => { const k = u * u; obj.position.x = lerp(x0, -2.75, k); obj.position.y = y0 + .10 * sin(u * PI) - .95 * k; obj.rotation.z = 1.1 * k; }); } quitaObj(); sfx('thud', { v: .7, pitch: .7 }); sfx('base', { v: .6, pitch: .7 }); burst('dust', -2.75, .6, -1.7, 8, { tam: 1 }); onda(-2.6, -1.7, .6); cam.shake = max(cam.shake, .14); avanza('tablon', n, 1); gesto({ lx: .24, cx: .14, kx: .12 }); yield .32;
+      sfx('nudillo', { v: .5, pitch: .8 }); gesto(); P.act('wave'); P.di('risa', 1.2); yield .5;
     },
     *amasadora() {
       P.yawTo = COSAS.amasadora.en[2]; const U = obj.userData, p = W.mixer.getWorldPosition(_a).clone(), a = obj.position.clone(), r = obj.rotation.y; gesto({ cr: .20, lx: -.10 }); lleva({ u: .60 }); P.di('focused', 1.2); yield .28; gesto({ lx: .16, y: .06, cx: .10 }); sfx('whoosh', { v: .5, pitch: .7 }); U.fuera = 1; a.copy(obj.position); const s0 = LLEVA.amasadora.s, w = LLEVA.amasadora.w; manos = (H) => { const g = obj.rotation.y; for (const i of [0, 1]) { const q = (i ? 1 : -1) * w; H[i].set(obj.position.x + cos(P.yaw) * q, obj.position.y + .16, obj.position.z - sin(P.yaw) * q + .05); } return true; };
@@ -237,13 +242,13 @@ export async function abreTaller(o) {
   const await0 = () => { niveles(W, S.tr); if (NV) { NV.sube.v = NV.sube.t = max(0, ((S.tr.ferment || 1) - 1) / 10); } };
   function* pone(id, n) {
     P.di('focused', .8); if (persona(id)) { yield* contrata(id); return; } hecho = 0; gran.pon(ultima(id, n)); if (id === 'amasadora') W.mixer.visible = false;
-    yield .12; yield* HACE[id](n); manos = null; quitaObj(); niveles(W, S.tr); gesto(); etiquetas(); gran.mueve(2.2); canta([4, 6, 8, 11], .07, .10); P.di('risa', 1.6); if (!persona(id)) P.yawTo = giroMuestra(P.yaw); yield .16; suelto = true; yield .05; if (!P.tarea) fiesta({ f: .72 }); madre('palmas', 'happy'); yield .82; suelto = false; cuerpo(); fase = 'mira';
+    yield .12; yield* HACE[id](n); manos = null; quitaObj(); niveles(W, S.tr); gesto(); const nuevo = proximo(id, n); if (nuevo) { estrena(id, n + 1, o.R); const m = COSAS[id].mira, q = toScreen(m[0], m[1] + 1.35, m[2]); if (!al && id === 'mostrador' && n === 5) desvio = -1.9; golpe(nuevo.grito, al ? [innerWidth / 2, innerHeight * .37] : [clamp(q.x, innerWidth * .32, innerWidth * .68), clamp(q.y, innerHeight * .14, innerHeight * .34)], { capa: 1, alto: 46 }); consejo(`<b>${nuevo.n}.</b> ${nuevo.da}`, 4.5); } etiquetas(); gran.mueve(2.2); canta([4, 6, 8, 11], .07, .10); P.di('risa', 1.6); if (!persona(id)) P.yawTo = giroMuestra(P.yaw); yield .16; suelto = true; yield .05; if (!P.tarea) fiesta({ f: .72 }); madre('palmas', 'happy'); yield .82; suelto = false; desvio = 0; cuerpo(); fase = 'mira';
     // Cuando deja de haber mejoras, Pan enseña lo que queda; si no, llega la siguiente.
     if (hay(id) && !tope(id)) { P.yawTo = giroMuestra(COSAS[id].en[2]); const [x, z] = COSAS[id].en; if (hypot(P.x - x, P.z - z) > .2) { const x0 = P.x, z0 = P.z; yield tw(.26, (u) => { P.x = lerp(x0, x, suave(u)); P.z = lerp(z0, z, suave(u)); P.speed = u < 1 ? 1.6 : 0; }); P.speed = 0; } fase = 'cae'; yield* trae1(id, 1); if (obj) obj.userData.que = id; fase = 'mira'; ofrece = 2; botones(); }
     else if (hay(id)) { botones(); } else { lista.splice(lista.indexOf(id), 1); chips.get(id).suelta(); chips.delete(id); ve(lista[0]); }
   }
   /** Mientras se pone, la etiqueta aún enseña lo de antes: el bollito sale al acabar. */
-  const ultima = (id, n) => ({ n: NOMBRE[id], da: COSAS[id].da(n), ...(T(id) ? { nivel: n, tope: T(id).max, hace: hecho } : {}), precio: null, fin: '' });
+  const ultima = (id, n) => ({ ...dice(id, n), guinda: guindas(id), ...(T(id) ? { nivel: n, tope: T(id).max, hace: hecho } : {}), precio: null, fin: '' });
   function* contrata(id) {
     const g = gente.find(q => q.id === id), ch = g.ch; gran.pon({ n: GENTE[id].n, da: GENTE[id].da, precio: null, fin: '¡Del equipo!' }); suelto = true; yield .05; P.di('risa', 1.6); ch.di?.('risa', 2); ch.action = null; let dado = 0; if (!choca(P, ch, { luego: () => { dado = 1; } })) dado = 1; let e = 0; yield (dt) => (e += dt) > .8 || dado; gran.mueve(2.6); cam.shake = max(cam.shake, .16); canta([4, 6, 8, 11, 13], .07, .12); P.yawTo = .35; ch.yawTo = -.35; g.yaw = -.35; yield .47; brinco(P, { f: .8, pose: 'puno' }); brinco(ch, { espera: .06, f: .9, pose: 'aspa' }); for (const q of gente) if (q !== g && !q.hecho) q.ch?.act?.('clap'); yield .95; for (const q of gente) if (q.ch?.action === 'clap') q.ch.action = null;
     // Quien tiene puesto en el obrador se queda; los demás salen a lo suyo.
@@ -262,12 +267,12 @@ export async function abreTaller(o) {
   const saltaGente = () => { const l = gente.filter(g => g.ch); if (!l.length) return; for (const g of l) { g.x = clamp(g.ch.x, -.45, .45); g.z = 3.6; } let e = 0; corre((function* () { yield (dt) => { e += dt; pasoGente(dt); if (e > 1.5 || reduced()) { for (const g of l) if (g.ch) { releaseCharacter(g.ch); g.ch = null; } return true; } return false; }; })()); };
 
   // ---------- la cámara ----------
-  const ta = [P.x, P.z];
+  const ta = [P.x, P.z]; let desvio = 0;
   const quiere = () => {
     const q = persona(sel), k = zoom, c = q ? puesto(sel) : COSAS[sel].en, m = q ? [c[0] + .62, .95, -.30] : COSAS[sel].mira; let X, Y, Z, A;
     if (al) { X = q ? c[0] + .42 : (m[0] + c[0]) / 2; Y = q ? 1.55 : m[1] * .55 + 1.28; Z = q ? -.5 : m[2] * .8; A = lerp(q ? 1.75 : 1.70, 1.50, k); }
     else if (q) { X = lerp(1.75, c[0] + .9, .5); Y = 1.10; Z = -1.15; A = lerp(3.3, 2.8, k); } else { X = lerp(clamp(m[0], 1.9, 3.5), m[0] + .5, k * .55); Y = lerp(1.15, m[1] * .8 + .35, k * .5); Z = lerp(-2.9, m[2], k * .5); A = lerp(4.75, 3.5, k); }
-    return { mx: X, my: Y, mz: Z, x: X, y: Y + (al ? 6.4 : 7.2), z: Z + (al ? 11.6 : 13.4), ancho: A, alto: al ? .1 : A / 1.9 };
+    X += desvio; return { mx: X, my: Y, mz: Z, x: X, y: Y + (al ? 6.4 : 7.2), z: Z + (al ? 11.6 : 13.4), ancho: A, alto: al ? .1 : A / 1.9 };
   };
   sel = o.id && lista.includes(o.id) ? o.id : lista.find(id => !persona(id) && alcanza(id)) || 'horno'; const primero = sel; const V0 = quiere(); const dondeTag = (id) => { const g = persona(id) && gente.find(q => q.id === id); return g ? (g.ch ? [g.ch.x, g.ch.root.position.y + 2.15 * (STAFF[id].look.scale || 1), g.ch.z] : [0, -9, 0]) : COSAS[id].cu; };
   return ponte({
@@ -290,6 +295,6 @@ export async function abreTaller(o) {
     },
     suelta() { if (F.x0 == null) return; const dx = F.px - F.x0; F.x0 = null; if (fase === 'pone') return; if (abs(dx) > 46 && abs(dx) > abs(F.py - F.y0) * 1.3) return mueve(dx < 0 ? 1 : -1); if (!F.gana) return; if (F.gana === sel) { const c = gran.caja; if (F.px > c[0] && F.px < c[2] && F.py > c[1] && F.py < c[3]) paga(); else { L.u.kick(1.6); L.e.kick(2); } } else ve(F.gana); F.gana = null; },
     tecla(f, k) { const d = { arrowleft: -1, a: -1, arrowright: 1, d: 1, arrowup: -1, w: -1, arrowdown: 1, s: 1 }[k]; if (d) { mueve(d); return true; } return false; },
-    acaba() { sale = true; sinAsas(); calla(); V.suelta(); for (const c of chips.values()) c.suelta(); gran.suelta(); manos = null; quitaObj(); if (rollo) { rollo.removeFromParent(); rollo.geometry.dispose(); rollo.material.dispose(); } EN.hucha.queda = 0; if (o.R) o.R.fermOpen = 0; if (NV) niveles(W, S.tr); saltaGente(); Object.assign(P, { sinManias: false, quieta: false, manosA: null, mirada: null, goma: 0, speed: 0, yawTo: P.yaw, tarea: P.tarea === null ? null : P.tarea }); o.fin?.(); },
+    acaba() { sale = true; sinAsas(); calla(); V.suelta(); for (const c of chips.values()) c.suelta(); gran.suelta(); manos = null; quitaObj(); rollo?.removeFromParent(); EN.hucha.queda = 0; if (o.R) o.R.fermOpen = 0; if (NV) niveles(W, S.tr); saltaGente(); Object.assign(P, { sinManias: false, quieta: false, manosA: null, mirada: null, goma: 0, speed: 0, yawTo: P.yaw, tarea: P.tarea === null ? null : P.tarea }); o.fin?.(); },
   });
 }

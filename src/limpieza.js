@@ -13,6 +13,7 @@ import { THREE, burst } from './gfx.js';
 import { pieza } from './pueblo.js';
 import { sfx } from './audio.js';
 import { reduced } from './feel.js';
+import * as hucha from './hucha.js';
 
 const { min, max, hypot, random, floor, sin, cos } = Math, TOPE = 5;
 const NOMBRE = { harina: 'la harina', migas: 'las migas', hojas: 'las hojas', barro: 'el barro', nieve: 'la nieve', ceniza: 'la ceniza' };
@@ -33,10 +34,10 @@ export function limpieza(o) {
   const llueve = () => o.R.weather === 'lluvia', nieva = () => o.estacion().fx === 'snow' && o.R.weather !== 'sol';
   function barre(fuerza = {}) {
     const { S, R, pan, ui } = o, n = R.dirt.length, dia = R; S.barreduras ??= 0;
-    return barrer({
+    return barrer({ miga: o.miga,
       cubo: llueve() || nieva(), puede: S.barreduras < TOPE, gato: fuerza.gato ?? (S.day > 2 && !llueve() && !reduced()), calle: !llueve() && o.noche() < .5 && o.estacion().n !== 'invierno',
       halla: (k) => hallazgo(S, k, (nb) => nb === 'gato' || (nb === 'pipa' ? S.day > 3 : S.met[nb]), fuerza.halla),
-      tengo(id) { if (id === 'moneda') { S.money += 2; o.dinero(); ui.float('+2 ' + o.coin, pan.x, 2, pan.z); S.monedasBarridas = (S.monedasBarridas || 0) + 1; } else { (S.perdidos ||= {})[id] = 1; pintaPerdidos(S); o.dice(PERDIDOS[id].al); } o.cnt('perdidos'); o.save(); },
+      tengo(id) { if (id === 'moneda') { S.money += 2; hucha.entra(R, 'suelo', 2); o.dinero(); ui.float('+2 ' + o.coin, pan.x, 2, pan.z); S.monedasBarridas = (S.monedasBarridas || 0) + 1; } else { (S.perdidos ||= {})[id] = 1; pintaPerdidos(S); o.dice(PERDIDOS[id].al); } o.cnt('perdidos'); o.save(); },
       llena() { S.barreduras = min(TOPE, S.barreduras + 1); if (!S.hecho?.barreduras) { (S.hecho ||= {}).barreduras = 1; o.dice('Eso no se tira. <b>Con harina de barrer se hace engrudo.</b>'); } },
       aplaude() { for (const c of R.slots) if (c?.st === 'wait') { c.ch.act('clap'); c.ch.say('risa', 1.2); c.extraPatience = (c.extraPatience || 0) + 6; } o.miga?.()?.act('clap'); },
       fin() { if (S.tut === 2) for (const b of R.ferm) if (b) b.t = max(b.t, b.need - .4); /* la primera masa sube mientras se barre */ craftMark(S, 'barrer'); o.cnt('sweeps', n); R.dirt.length = 0; limpio(n); },

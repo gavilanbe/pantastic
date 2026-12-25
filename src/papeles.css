@@ -7,7 +7,7 @@
 .hoy small{font:750 15px/1.1 var(--font)}
 .hoy h2{font:900 44px/1.05 var(--font);margin:2px 0 0}
 .cielo{flex:none;width:210px;height:92px;margin:-8px 26px 0 0}
-.agenda-body{overflow:auto;min-height:0;padding:14px 28px 22px;touch-action:pan-y;scrollbar-width:none}
+.agenda-body{display:block;overflow:auto;min-height:0;padding:14px 28px 22px;touch-action:pan-y;scrollbar-width:none}
 .agenda-body section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
 .job{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;min-width:0;padding:15px 10px 9px;border:0;color:inherit;font:600 14px/1.2 var(--font);text-align:center;cursor:pointer;transform:rotate(var(--g));transform-origin:50% 6%}
 .job .ve{position:relative;display:block;width:100%;height:78px}

@@ -31,6 +31,22 @@ export function cabe(world,x0,z0,x1,z1,r=.30,otros){
   if(otros)for(const [x,z,q] of otros)if(choca(x,z,q+r))return false;
   return true;
 }
+/** Cuánto hay libre desde un punto hacia un lado (`a`, como el giro de una figura), hasta `largo`, para algo de medio ancho `m`. */
+export function hueco(world,zone,x,z,a,largo,m=.26){
+  const {walls,trees}=zone?{walls:zone.obst,trees:[]}:tapias(world),dx=Math.sin(a),dz=Math.cos(a),ix=Math.abs(dx)<1e-6?0:1/dx,iz=Math.abs(dz)<1e-6?0:1/dz;let libre=largo;
+  for(let l=-1;l<2;l++){
+    const px=x+dz*l*m,pz=z-dx*l*m;
+    for(let i=0;i<walls.length;i++){
+      const o=walls[i];let t0=0,t1=libre;
+      if(ix){const u=(o[0]-px)*ix,w=(o[2]-px)*ix;t0=Math.max(t0,Math.min(u,w));t1=Math.min(t1,Math.max(u,w));}else if(px<=o[0]||px>=o[2])continue;
+      if(t0>=t1)continue;
+      if(iz){const u=(o[1]-pz)*iz,w=(o[3]-pz)*iz;t0=Math.max(t0,Math.min(u,w));t1=Math.min(t1,Math.max(u,w));}else if(pz<=o[1]||pz>=o[3])continue;
+      if(t0<t1)libre=t0;
+    }
+  }
+  for(const c of trees){const u=(c[0]-x)*dx+(c[1]-z)*dz,d=Math.abs((c[0]-x)*dz-(c[1]-z)*dx),r=c[2]+m*.6;if(u>0&&d<r)libre=Math.min(libre,Math.max(0,u-Math.sqrt(r*r-d*d)));}
+  return libre;
+}
 /** Saca un punto de dentro de lo que haya en medio. Es el collide() del pueblo, sin límites y sin gastar memoria. */
 export function aparta(world,x,z,r){
   const {walls,trees}=tapiasGente(world);

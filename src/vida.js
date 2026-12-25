@@ -26,6 +26,9 @@ import { capa } from './capa.js';
 import { detalle } from './celebra.js';
 import { ITEMS, ITEM_ORDER, CROPS, CROP_ORDER, seLlevan, FORAGE, FISH, TASTE, BDAY, WEEK_EV, TRASTO_LOOK, ALM, ALM_ORDER, ALM_ORO, CARTA_ALM, OFICIOS, OFI_AT, RIBBON, NEIGH, NEIGH_ORDER, BREADS, SEASONS, DIAS, ING } from './data.js';
 import { enlaza } from './comarca.js';
+import * as hucha from './hucha.js';
+import { cartelesDe } from './carteles.js';
+import { hojaDe } from './hoja.js';
 
 let c = null, trasto = null;
 const SE_N = ['primavera', 'verano', 'otoño', 'invierno'];
@@ -55,10 +58,11 @@ export const useToque = (tq) => take(tq, 1);
 
 export function vidaDefaults(S) {
   // El molino: por dónde va la amistad con el ratón, la partida a medias y el día que Tejo reconoció su harina.
+  S.carta ||= { dia: 0, l: [] };
   S.raton ||= { c: 0, dia: 0, ficha: 0 }; S.domino ||= { j: [], fase: '', dia: 0 }; S.harinaDia ??= 0;
   S.bag ||= {}; S.seen ||= {}; S.plots ||= []; while (S.plots.length < 12) S.plots.push(null); S.xp ||= {}; S.alm ||= {}; S.rw ||= {}; S.taste ||= {}; S.gifted ||= {}; S.ribbon ||= {}; S.fishRec ||= {}; S.saltos ??= 0; S.hive ??= 0;
   if (S.fish) { S.bag.trucha = (S.bag.trucha || 0) + S.fish; S.seen.trucha = true; S.fish = 0; }
-  enlaza(S);
+  enlaza(S); cartelesDe(S); hojaDe(S);
 }
 export function initVida(ctx) { c = ctx; }
 /** Don Trasto, si hoy hay mercadillo. */
@@ -128,7 +132,7 @@ export function openSeeds(i) {
       S.sobre = id; if (i == null) return c.save(); const price = seedPrice(id), wet = c.R.weather === 'lluvia' || !!S.rw.aspersor; let dado = false; callan();
       hunde({
         sitio: W.plots[i], item: id, papel: { ...lista.find(w => w.id === id), precio: price }, sembrado(manual) {
-          if (S.plots[i] || S.money < price) return; dado = true; S.money -= price; c.R.today.spent += price; ui.setMoney(S.money, true); S.plots[i] = { c: id, d: 0, w: wet, f: 0 }; const amiga = parejas().filter(q => q.includes(i)); for (const j of amiga.flat()) S.plots[j].a = 1;
+          if (S.plots[i] || S.money < price) return; dado = true; S.money -= price; hucha.sale(c.R, 'huerta', price); ui.setMoney(S.money, true); S.plots[i] = { c: id, d: 0, w: wet, f: 0 }; const amiga = parejas().filter(q => q.includes(i)); for (const j of amiga.flat()) S.plots[j].a = 1;
           if (manual) { xp('huerta', 1); craftMark(S, 'huerta'); } if (manual && !wet) wetPlot(i); else drawPlot(i); detalles();
           const p = W.plots[i]; burst('dust', p.x, p.y + .4, p.z, 8, { color: 0x9a6f4a }); ui.float(ITEMS[id].n + (S.plots[i].w ? ' · regado' : ' · falta regar'), p.x, p.y + 1.4, p.z, 'star'); if (amiga.length) hacenMigas(id, amiga[0]); c.save();
         }, acaba() {
@@ -189,7 +193,7 @@ export function startFish() {
         const id=c.pick(['semillas','aceitunas']);S.ing[id]=(S.ing[id]||0)+1;
         ui.toast(`<img src="${XI.ing[id]}" alt="">¡Un tarro de ${ING[id].n.toLowerCase()} en el río!`,'gold');
       }else if(luck<.1){
-        const money=10+Math.floor(Math.random()*12);S.money+=money;ui.setMoney(S.money,true);sfx('coin');
+        const money=10+Math.floor(Math.random()*12);S.money+=money;hucha.entra(c.R,'suelo',money);ui.setMoney(S.money,true);sfx('coin');
         ui.toast(`${coin} ¡Dentro llevaba una bota con ${money} monedas!`,'gold');
       }
       c.checkLogros();c.save();
@@ -228,7 +232,7 @@ export function openTrasto() {
     cierra({ da, toma, L, R: mio }) {
       for (const id in da) take(id, da[id]);
       for (const id in toma) { const n = toma[id], s = R.trastoStock.find(q => q.id === id); s.n -= n; S.trastoB.b[id] = (S.trastoB.b[id] || 0) + n; if (id === 'abono') S.compost = (S.compost || 0) + 3 * n; else give(id, n); }
-      S.money += mio - L; S.total.earned += mio; R.today.zurron = (R.today.zurron || 0) + mio; R.today.spent += L; ui.setMoney(S.money, true); c.cnt('trueque'); c.checkLogros(); c.save();
+      S.money += mio - L; S.total.earned += mio; hucha.entra(R, 'zurron', mio); hucha.sale(R, 'trueque', L); ui.setMoney(S.money, true); c.cnt('trueque'); c.checkLogros(); c.save();
     },
   });
 }
@@ -238,7 +242,7 @@ export function openFeria() {
   concurso({
     tema: temaDe(S.day), rival: riv, dia: S.day, pan, vecino: c.vecino, lista: () => bagIds().map(id => ({ id, n: bagN(id) })),
     guarda({ tot, tier, gana }) {
-      const rb = RIBBON[tier], coins = rb ? rb.coins : 0; S.ribbonDay = S.day; if (rb) { S.ribbon[se] = Math.max(S.ribbon[se] || 0, tier); S.money += coins; S.total.earned += coins; R.today.zurron = (R.today.zurron || 0) + coins; ui.setMoney(S.money, true); c.addRep(rb.rep); }
+      const rb = RIBBON[tier], coins = rb ? rb.coins : 0; S.ribbonDay = S.day; if (rb) { S.ribbon[se] = Math.max(S.ribbon[se] || 0, tier); S.money += coins; S.total.earned += coins; hucha.entra(R, 'zurron', coins); ui.setMoney(S.money, true); c.addRep(rb.rep); }
       if (gana) { c.cnt('cestas'); c.gainPts(riv.nb, 1); } S.cestaMax = Math.max(S.cestaMax || 0, tot); c.checkLogros(); c.save(); return { coins, rep: rb?.rep || 0, pts: gana ? 1 : 0 };
     },
   });
@@ -248,10 +252,10 @@ export function openFeria() {
 function almSlot(pg, k) { return !!(c.S.alm[pg] || [])[k]; }
 function almDeliver(pg, k) {
   const S = c.S, A = ALM[pg], need = A.need[k]; S.alm[pg] ||= [];
-  if (need === 'oro') { if (S.money < ALM_ORO) return false; S.money -= ALM_ORO; c.R.today.spent += ALM_ORO; ui.setMoney(S.money, true); S.alm[pg][k] = true; }
+  if (need === 'oro') { if (S.money < ALM_ORO) return false; S.money -= ALM_ORO; hucha.sale(c.R, 'almanaque', ALM_ORO); ui.setMoney(S.money, true); S.alm[pg][k] = true; }
   else if (need === 'pan3') { const used = S.alm[pg].filter(x => typeof x === 'string'), id = Object.keys(c.R.shelf).find(b => !used.includes(b) && c.R.shelf[b].some(l => l.q === 3 && !l.old && !l.burnt)); if (!id) return false; const a = c.R.shelf[id]; a.splice(a.findIndex(l => l.q === 3 && !l.old && !l.burnt), 1); c.refreshBaskets(); S.alm[pg][k] = id; }
   else { if (!bagN(need)) return false; take(need, 1); S.alm[pg][k] = true; }
-  sfx('stamp'); if (A.need.every((_, j) => almSlot(pg, j))) { S.rw[A.rw] = true; applyVida(); setTimeout(() => { detalle({ f: 1.1, notas: [0, 2, 4, 7, 9] }); ui.toast(`${ii('miel')} Página «${A.n}» completa: ${A.rn}. ${A.rd}`, 'gold'); }, 500); if (almDone()) setTimeout(() => { if (!ui.modalOpen) c.letter(CARTA_ALM, 'Entre las últimas páginas del almanaque', () => { detalle({ f: 1.1, notas: [0, 2, 4, 7, 9] }); ui.toast('El espantapájaros luce la bufanda dorada de la abuela. +500 <span class="coin sm"></span>', 'gold'); }); S.money += 500; ui.setMoney(S.money, true); c.save(); }, 3600); }
+  sfx('stamp'); if (A.need.every((_, j) => almSlot(pg, j))) { S.rw[A.rw] = true; applyVida(); setTimeout(() => { detalle({ f: 1.1, notas: [0, 2, 4, 7, 9] }); ui.toast(`${ii('miel')} Página «${A.n}» completa: ${A.rn}. ${A.rd}`, 'gold'); }, 500); if (almDone()) setTimeout(() => { if (!ui.modalOpen) c.letter(CARTA_ALM, 'Entre las últimas páginas del almanaque', () => { detalle({ f: 1.1, notas: [0, 2, 4, 7, 9] }); ui.toast('El espantapájaros luce la bufanda dorada de la abuela. +500 <span class="coin sm"></span>', 'gold'); }); S.money += 500; hucha.entra(c.R, 'almanaque', 500); ui.setMoney(S.money, true); c.save(); }, 3600); }
   c.checkLogros(); c.save(); return true;
 }
 const canDeliver = (pg, k) => { const S = c.S, need = ALM[pg].need[k]; if (almSlot(pg, k)) return false; if (need === 'oro') return S.money >= ALM_ORO; if (need === 'pan3') { const used = (S.alm[pg] || []).filter(x => typeof x === 'string'); return Object.keys(c.R.shelf).some(b => !used.includes(b) && c.R.shelf[b].some(l => l.q === 3 && !l.old && !l.burnt)); } return bagN(need) > 0; };

@@ -45,5 +45,20 @@ async function prueba(n) {
   ok(await entra(), 'y se vuelve a abrir'); ok(await p.evaluate(d => game.S.day === d, a.dia + 1), 'en el mismo día');
   console.log('· ' + n + '\n' + dice.join('\n')); await ctx.close();
 }
+/** Los tres tarros hasta arriba: ocho carteles con todos sus trazos, tres mañanas, los recortes, el álbum entero y la foto de la tapa. */
+async function cabe() {
+  const ctx = await browser.newContext(), p = await ctx.newPage(), url = `http://127.0.0.1:${port}/`; await p.route('**/vacia', r => r.fulfill({ contentType: 'text/html', body: '' })); await p.goto(url + 'vacia');
+  const v = await p.evaluate(async (base) => {
+    const { saves } = await import('/src/saves.js'), { BREAD_ORDER } = await import('/src/data.js'), copia = (o) => JSON.parse(JSON.stringify(o));
+    const foto = (w, h, tipo, q, n) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); for (let i = 0; i < 500; i++) { g.fillStyle = `hsl(${(i * 37 + n * 11) % 60 + 10} 55% ${20 + (i * 13) % 60}%)`; g.beginPath(); g.arc((i * 71 + n * 5) % w, (i * 43) % h, 4 + i % 17, 0, 7); g.fill(); } return c.toDataURL(tipo, q); };
+    const llena = (S, d) => { S = copia(S); delete S.mid; S.day = d; S.foto = foto(384, 240, 'image/jpeg', .74, d); S.carteles = ['puerta', 'este', 'tablon', 'rio', 'ayto', 'quiosco', 'sur', 'terraza'].map((s, i) => ({ s, x: -17.25 + i, id: BREAD_ORDER[i], hasta: d + 4, l: [0, 1, 2, 3].map(k => ({ c: 'r', w: 24, p: Array.from({ length: 30 }, (_, j) => [100 + (j * 9 + i * 31) % 290, 120 + (j * 13 + k * 57) % 360]) })) }));
+      S.papeles = Object.fromEntries(S.carteles.map(c => [c.s, { d, a: 1, g: .034, r: 1, m: .5125, b: 4, u: 1, w: 1 }])); S.tablones = S.carteles.map(c => c.s); S.hoja = { by: Object.fromEntries(BREAD_ORDER.map(b => [b, 12])), n: 9, vio: Array.from({ length: 14 }, (_, i) => ({ k: 'k' + i, t: 'Un titular de los que ocupan dos líneas', x: 'Lo que pasó, contado con sus dos frases y media.', d })), recortes: Array.from({ length: 8 }, (_, n) => ({ d, n, pan: BREAD_ORDER[n], foto: 1, tit: 'Un titular de los que ocupan dos líneas', pie: 'La foto es de antes de merendar.' })) }; return S; };
+    const kb = () => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + localStorage.getItem(k).length; } return n / 1024; };
+    localStorage.clear(); let bien = true, carteles = 0; for (let i = 0; i < 3; i++) { saves.fotos(i, Object.fromEntries([...BREAD_ORDER, ...Array.from({ length: 8 }, (_, j) => 'mia' + j)].map((id, j) => [id, foto(400, 260, 'image/webp', .74, j)]))); saves.shot(i, foto(320, 200, 'image/jpeg', .74, i)); for (const d of [20, 21, 22]) { const S = llena(base, d); saves.morning(i, S); bien &&= saves.write(i, S); carteles = JSON.stringify([S.carteles, S.papeles, S.tablones, S.hoja]).length / 1024; } }
+    const r = { bien, tapas: [0, 1, 2].filter(i => saves.getShot(i)).length, mananas: [0, 1, 2].map(i => saves.mornings(i).length), trazos: saves.read(2).hist.every(h => h.S.carteles.length === 8 && h.S.carteles.every(c => c.l.reduce((n, q) => n + q.p.length, 0) === 120)), kb: Math.round(kb()), carteles: +carteles.toFixed(1) }; localStorage.clear(); return r;
+  }, JSON.parse(fs.readFileSync(path.join(root, 'tools/partidas/dia40.json'), 'utf8')));
+  const ok = v.bien && v.tapas === 3 && v.mananas.join() === '3,3,3' && v.trazos; if (!ok) mal++; console.log(`· los tres tarros llenos\n${ok ? '  ok  ' : ' FALLO '}ocho carteles, tres mañanas y las fotos caben: ${v.kb} KB de unos 5120 (los carteles y la Hoja, ${v.carteles} KB por copia)${ok ? '' : ' ' + JSON.stringify(v)}`); await ctx.close();
+}
+if (!pide.length) await cabe().catch(e => { mal++; console.log(' FALLO caben: ' + e.message.split('\n')[0]); });
 await Promise.all(nombres.map(n => prueba(n).catch(e => { mal++; console.log(' FALLO ' + n + ': ' + e.message.split('\n')[0]); })));
 await browser.close(); srv.kill(); console.log(mal ? `\n${mal} fallos` : '\nTodas las partidas viejas se abren'); process.exit(mal ? 1 : 0);

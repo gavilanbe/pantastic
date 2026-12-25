@@ -9,7 +9,7 @@ import { makeBread } from './breads.js';
 import { updateChar } from './chars.js';
 import { AIRE } from './anima.js';
 import { dicho } from './repisa.js';
-import { acude, vaHasta } from './porte.js';
+import { acude, vaHasta, brinca } from './porte.js';
 import { hilo, v3, suave } from './oficio.js';
 import { palabra, raya } from './tiza.js';
 import { ING } from './data.js';
@@ -218,7 +218,7 @@ export function pasoCarro(dt, o) {
   if (o.cierra && E.es !== 'seva' && !P.posa && !E.guion) { if (!C || o.tarde) { acabaCarro(); return false; } E.es = 'seva'; E.D.panes = C.panes; E.guion = hilo(seva(P)); }
   if (C) {
     const gx = C.g.position.x, gz = C.g.position.z, d = hypot(pan.x - gx, pan.z - gz); C.cerca = o.calla ? 0 : clamp(1.15 - d / 13, 0, 1); const m = o.manana && !o.subasta ? E.D.man ||= manana(S) : null; C.escribe(S.debe || 0, m ? m.id : E.D.cheap, m ? m.n : o.precio?.(E.D.cheap), !!o.subasta, !!m); C.barato(E.D.cheap);
-    if (enRuta() && E.guion) { aparta(pan); manosBarra(); if (E.brazo < 1 && P.manosA === E.H) for (const h of E.H) h.y -= .12 * (1 - E.brazo); }
+    if (enRuta() && E.guion) { aparta(pan, dt); manosBarra(); if (E.brazo < 1 && P.manosA === E.H) for (const h of E.H) h.y -= .12 * (1 - E.brazo); }
   }
   const G0 = E.guion; if (G0 && !P.posa) { let fin; fin = G0(dt); if (fin && E.guion === G0) { E.guion = null; if (E.es === 'seva') { acabaCarro(); return false; } if (E.es === 'llega') E.es = 'puesto'; } }
   if (C) { C.paso(dt, E.t); if (o.clima === 'lluvia') gotea(dt); } racha(P, dt, E.es === 'puesto' && o.clima === 'viento');
@@ -244,6 +244,7 @@ function racha(P, dt, hay) {
   E.L ||= [v3(), null]; E.lg ||= (p) => { const k = E.rk, a = -(sin(P.yaw) * AIRE.x + cos(P.yaw) * AIRE.z) / 6, b = -(cos(P.yaw) * AIRE.x - sin(P.yaw) * AIRE.z) / 6; p.lx += .22 * k * a; p.lz += .20 * k * b; p.kx += .12 * k; p.sq -= .05 * k; p.cr += .06 * k; p.hz = (p.hz || 0) + .05 * k * sin(E.t * 17); };
   if (P.guion && P.guion !== E.lg || P.manosA && P.manosA !== E.L) return; P.guion = E.lg; P.H.cabeza.updateWorldMatrix(true, false); const s = P.scale; E.L[0].set(P.x - cos(P.yaw) * .19 * s, .46 * s, P.z + sin(P.yaw) * .19 * s).lerp(P.H.cabeza.localToWorld(_p.set(...OREJA)), suave(k)); P.manosA = E.L; P.goma = .8 * k; P.gachas = max(P.gachas || 0, .8 * k);
 }
-/** Nadie se queda dentro del carro en marcha: a Pan la va echando a un lado. */
-function aparta(pan) { if (!pan || pan.posa || E.ocupa.visible) return; const dx = pan.x - C.g.position.x, dz = pan.z - C.g.position.z, c = cos(C.yaw), s = sin(C.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (lx < -1.15 || lx > 1.95 || abs(lz) > .84) return; const m = (.84 - abs(lz)) * (lz < 0 ? -1 : 1); pan.x += s * m; pan.z += c * m; }
+/** Nadie se queda dentro del carro en marcha: si pilla a Pan de lleno, se quita de un salto; si solo la roza, la va echando a un lado. */
+function aparta(pan, dt) { if (!pan || pan.posa || pan.brinco || E.ocupa.visible) return; const dx = pan.x - C.g.position.x, dz = pan.z - C.g.position.z, c = cos(C.yaw), s = sin(C.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (lx < -1.15 || lx > 2.20 || abs(lz) > .84) return; const m = (.84 - abs(lz)) * (lz < 0 ? -1 : 1);
+  if (abs(m) > .20 && !pan.guion && !pan.manosA && !pan.sit) { const f = m + .16 * (lz < 0 ? -1 : 1); brinca(pan, pan.x + s * f, pan.z + c * f, { alto: .20, dura: .24 }); pan.di?.('susto', .6); return; } const q = clamp(m, -5 * dt, 5 * dt); pan.x += s * q; pan.z += c * q; }
 function acabaCarro() { callaPipa(); E.guion = null; E.es = 'fuera'; if (E.P) { suelta(E.P); E.P.root.removeFromParent(); } aplica(); }

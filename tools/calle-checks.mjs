@@ -4,15 +4,15 @@ import assert from 'node:assert/strict';
 
 const DIA='?test=1&rich&up&day=8';
 /** Se mete en la página: __calle.anda(segundos, {…}) avanza el juego y apunta lo que no hace una persona. */
-const VIGIA=async()=>{
-  const {seVe}=await import('./src/calle.js'),{W}=await import('./src/world.js'),{scene}=await import('./src/gfx.js'),g=game,P=scene.position.constructor;
-  const puertas=()=>Object.values(W.homes).filter(h=>!h.edge).flatMap(h=>[h.door,h.out]);
+export const VIGIA=async()=>{
+  const {seVe}=await import('./src/calle.js'),{W}=await import('./src/world.js'),{scene}=await import('./src/gfx.js'),{hayCoche}=await import('./src/coche.js'),g=game,P=scene.position.constructor;
+  const puertas=()=>{const c=hayCoche();return [...Object.values(W.homes).filter(h=>!h.edge).flatMap(h=>[h.door,h.out]),...c?[[c.x+1.9,c.z]]:[]];};
   const V=window.__calle={casos:[],t:0,marcha:0,seg:0,max:0,ant:new Map(),cosas:new Map(),vistas:new WeakSet(),ciego:true,enc:new Map(),encima:0};
   // Tras un salto de hora o un diálogo no hay fotograma anterior con el que comparar.
   V.olvida=()=>{V.ant.clear();V.enc.clear();V.ciego=true;};
   const nota=(que,quien,...n)=>{if(V.casos.length<40)V.casos.push([que,quien,...n.map(v=>typeof v==='number'?+v.toFixed(2):v)].join(' '));};
-  V.gente=()=>[...g.R.cust.map(c=>[c.ch,(c.nb||'visita')+':'+c.st,c]),...g.R.stroll.map(s=>[s.ch,s.nb+':'+(s.cita?.[2]||'va'),s])];
-  // Una puerta o el borde del cuadro son sitios para aparecer; el resto de la calle, no.
+  V.gente=()=>[...g.R.cust.map(c=>[c.ch,(c.nb||'visita')+':'+c.st,c]),...g.R.stroll.map(s=>[s.ch,s.nb+':'+(s.cita?.[2]||'va'),s]),...(g.R.pasan||[]).map(q=>[q.ch,q.tipo+' '+q.seed+':'+q.g.fase,q])];
+  // Una puerta, el estribo del coche o el borde del cuadro son sitios para aparecer; el resto de la calle, no.
   const mal=(x,z)=>seVe(x,z,-.03)&&!puertas().some(([a,b])=>Math.hypot(a-x,b-z)<1.5);
   const viva=t=>{if(!t?.isObject3D)return false;for(let p=t;p;p=p.parent){if(!p.visible)return false;if(p===scene)return true;}return false;};
   /** Lo que llevan en la mano o dejan en el suelo tampoco sale de la nada ni se evapora. */
@@ -116,15 +116,17 @@ export async function calleChecks({p,load,check}){
   });
   // ---------- destinos imposibles ----------
   await check('Nadie se queda clavado aunque lo manden dentro de una casa',async()=>{
-    const {makeChar}=await import('./src/chars.js'),{NEIGH}=await import('./src/data.js'),{W}=await import('./src/world.js'),{paso}=await import('./src/calle.js'),{cabe}=await import('./src/paths.js');
+    const {makeChar}=await import('./src/chars.js'),{NEIGH}=await import('./src/data.js'),{W}=await import('./src/world.js'),{paso,gente}=await import('./src/calle.js'),{cabe}=await import('./src/paths.js');
+    // Donde ya hay alguien plantado no se llega: se queda al lado.
+    const hay=(x,z)=>gente().some(q=>q.ch!==ch&&Math.hypot(q.ch.x-x,q.ch.z-z)<.7);
     const ch=makeChar(NEIGH.brinco.look),c={ch},mal=[];game.scene.add(ch.root);let s=11,tapados=0;const az=()=>(s=s*16807%2147483647)/2147483647;Object.assign(ch,{x:0,z:5,speed:0});
     for(let k=0;k<140;k++){const x=-22+44*az(),z=1.6+11.4*az(),dentro=!cabe(W,x,z,x,z,.24);tapados+=dentro;let t=0;while(t<60&&!paso(c,x,z,1/30,2.3))t+=1/30;
-      if(t>=60)mal.push('clavado yendo a '+x.toFixed(1)+','+z.toFixed(1)),Object.assign(ch,{x:0,z:5,ruta:null});else if(!dentro&&Math.hypot(ch.x-x,ch.z-z)>.6)mal.push('se queda corto yendo a '+x.toFixed(1)+','+z.toFixed(1));}
+      if(t>=60)mal.push('clavado yendo a '+x.toFixed(1)+','+z.toFixed(1)),Object.assign(ch,{x:0,z:5,ruta:null});else if(!dentro&&!hay(x,z)&&Math.hypot(ch.x-x,ch.z-z)>.6)mal.push('se queda corto yendo a '+x.toFixed(1)+','+z.toFixed(1));}
     ch.root.removeFromParent();return tapados>8&&!mal.length||tapados+' · '+mal.slice(0,5).join(' | ');
   });
   // ---------- un recado a mitad de lo suyo ----------
   await check('A quien le toca comprar deja lo grande donde le pilla, compra y vuelve a por ello',async()=>{
-    const g=game,R=g.R,V=__calle;R.weather='sol';g.tp(-3,5.6,0);for(const [nb,h,que,s] of [['tejo',7.6,'carretilla',7],['lana',8.2,'regadera',9],['ulular',18.6,'tripode',9]]){
+    const g=game,R=g.R,V=__calle;R.weather='sol';g.tp(-3,5.6,0);for(const [nb,h,que,s] of [['tejo',7.6,'carretilla',7],['lana',8.2,'regadera',9],['ulular',18.4,'tripode',9]]){
       for(const id of ['barra'])g.stock(id,4);V.vacia(h);await V.anda(s,{sirve:false});const st=R.stroll.find(s=>s.nb===nb);if(!st?.trastos.some(o=>o.que===que))return nb+' no lleva '+que;
       R.spawns.push({t:R.time,nb,want:'barra'});const bulto=()=>Object.keys(game.W.cond).includes(que+nb);const va=await V.anda(20,{hasta:()=>R.cust.some(c=>c.nb===nb)});if(va===false||!bulto())return `${nb}: va ${va}, deja ${bulto()}`;
       const c=R.cust.find(c=>c.nb===nb),vuelve=await V.anda(110,{hasta:()=>!R.cust.includes(c)&&(que==='regadera'&&R.time>9.4*60||!bulto())});if(vuelve===false||!c.bought)return `${nb}: vuelve ${vuelve}, compra ${!!c.bought}`;

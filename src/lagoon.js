@@ -321,7 +321,7 @@ export function updatePond(W,dt,o){
   W.duckFeedT=Math.max(0,W.duckFeedT-dt);
   s.wave=Math.max(0,s.wave-dt);
   if(s.coro)return s.coro(dt,t,swim);
-  const feeding=W.duckFeedT>0,visit=feeding||s.wave>0;
+  const feeding=W.duckFeedT>0,visit=feeding||s.wave>0,banco=feeding&&!(s.wave>0); // sin nadie en la orilla, el pan viene del banco
   for(let i=0;i<3;i++){
     const d=W.ducks[i];if(d.fuera)continue;
     // Tres carriles en un anillo común. Se conserva la separación al
@@ -330,7 +330,7 @@ export function updatePond(W,dt,o){
     const a=d.a+.125*sin(d.a*2+i);
     let x=1.59*cos(a),z=.806*sin(a)+.073;
     if(visit){
-      const vx=feeding?.971:s.dx,vz=feeding?-.24:s.dz;
+      const vx=banco?.971:s.dx,vz=banco?-.24:s.dz;
       const shift=(i-1)*.92;
       x=1.417*(vx*cos(shift)-vz*sin(shift));
       z=.812*(vz*cos(shift)+vx*sin(shift))+.081;
@@ -338,7 +338,7 @@ export function updatePond(W,dt,o){
     const dx=x-d.x,dz=z-d.z,r=Math.hypot(dx,dz);
     const k=Math.min(1,dt*(visit?1.39:.99),dt*(visit?1.42:.746)/Math.max(r,.01));
     d.x+=dx*k;d.z+=dz*k;
-    const target=visit&&r<.29?Math.atan2(feeding?1:s.dx,feeding?-.3:s.dz):Math.atan2(dx,dz);
+    const target=visit&&r<.29?Math.atan2(banco?1:s.dx,banco?-.3:s.dz):Math.atan2(dx,dz);
     const diff=target-d.yaw;
     d.yaw+=Math.atan2(sin(diff),cos(diff))*(1-Math.exp(-dt*5.71));
     d.dabT-=dt;

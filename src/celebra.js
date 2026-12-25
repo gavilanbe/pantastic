@@ -14,6 +14,7 @@ import { firme } from './porte.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
 import { BREADS, NEIGH } from './data.js';
+import { nombres } from './mitades.js';
 
 const { sin, cos, min, max, PI, random, hypot, floor, round, log } = Math;
 const pulso = (t, a, b) => t <= a || t >= b ? 0 : sin(PI * (t - a) / (b - a)) ** 2;
@@ -140,7 +141,7 @@ export function sopla(f = 1) {
  * bandeja y cruje tantas veces como de bueno ha salido.
  */
 export function sacada({ q, dice, tueste, bake }) {
-  const { pan, R } = contexto(), redonda = q === 3 && bake === 1; if (redonda && BREADS[R.carry?.id]) apunta(20, `Una hornada redonda de ${BREADS[R.carry.id].n.toLowerCase()}.`); const di = () => golpe(redonda ? '¡REDONDA!' : dice, [pan.x - (pan.x > 3 ? 1.5 : .2), -.35, pan.z + .3], { capa: 1, alto: redonda ? 54 : 44, tueste, dura: redonda ? 1.4 : 1.05, giro: -.04 });
+  const { pan, R } = contexto(), redonda = q === 3 && bake === 1; if (redonda && BREADS[R.carry?.id]) apunta(20, `Una hornada redonda de ${nombres(R.carry)}.`); const di = () => golpe(redonda ? '¡REDONDA!' : dice, [pan.x - (pan.x > 3 ? 1.5 : .2), -.35, pan.z + .3], { capa: 1, alto: redonda ? 54 : 44, tueste, dura: redonda ? 1.4 : 1.05, giro: -.04 });
   if (!bake) { di(); W.horno?.susto?.(1.4); burst('dust', 5.0, 2.6, -3.6, 14, { color: 0x4a3a36, tam: 1.2 }); return; }
   W.horno?.contento(1.8); corre(alAire(pan, q, di));
 }

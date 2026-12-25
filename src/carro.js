@@ -27,6 +27,7 @@ import { OLORES } from './olores.js';
 import { W } from './world.js';
 import { PUEBLOS, MASA_DE, CESTAS, CABEN, feriaDe, surtido, cuestaCesta, cargaCesta, quierenHorno, asienta, suma } from './comarca.js';
 import { BREADS } from './data.js';
+import * as hucha from './hucha.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
 
@@ -167,12 +168,12 @@ export function carga(o) {
 /** o: { S, R, cambia, anda, precio(pan), harina(ingrediente), guarda(), vuelve(v) }; v = { id, res, saca, n, sobra }. */
 export function viaje(o) {
   const { S, R, cambia } = o, K = S.carro, id = K.id; let V = null, A = null, B = null; fuera = { id }; const quieto = ponte({ nombre: 'carro', limpio: true, suelto: false, paso() {} });
-  const cuenta = (n) => n ? { html: `${n === 1 ? 'Ha vuelto uno' : `Han vuelto ${n}`}. <b>Mareados,</b> pero enteros.`, cara: 'pillo' } : { html: 'A las once no quedaba nada. <b>La mesa también la querían.</b>', cara: 'wow' }, casa = (v) => { fuera = null; o.vuelve(v && { ...v, dice: cuenta(v.sobra) }); }, falla = (e) => { console.warn('El carro no ha podido salir', e); if (quieto.viva) quieto.deja(true); for (const q of K.cestas || []) for (let i = 0; i < q.n; i++) (R.shelf[q.id] ||= []).push({ q: 2 }); if (K.gasto) { R.today.spent += K.gasto; if (R.today.opening != null) R.today.opening += K.gasto; } S.carro = null; casa(null); };
+  const cuenta = (n) => n ? { html: `${n === 1 ? 'Ha vuelto uno' : `Han vuelto ${n}`}. <b>Mareados,</b> pero enteros.`, cara: 'pillo' } : { html: 'A las once no quedaba nada. <b>La mesa también la querían.</b>', cara: 'wow' }, casa = (v) => { fuera = null; o.vuelve(v && { ...v, dice: cuenta(v.sobra) }); }, falla = (e) => { console.warn('El carro no ha podido salir', e); if (quieto.viva) quieto.deja(true); for (const q of K.cestas || []) for (let i = 0; i < q.n; i++) (R.shelf[q.id] ||= []).push({ q: 2 }); if (K.gasto) { hucha.sale(R, 'carga', K.gasto); if (R.today.opening != null) R.today.opening += K.gasto; } S.carro = null; casa(null); };
   const plaza = () => {
     V?.suelta(); V = null; if (quieto.viva) quieto.deja(true); let suma0 = null;
     A = abrePuesto({ id, S, cestas: K.cestas.map(q => ({ ...q })), olor: K.olor, tarro: K.tarro, precio: o.precio, fin(res, E) {
       const c = asienta(S, R, res); suma(id, res.calor, 'feria'); suma0 = { id, res, ...c, sobra: res.quedan.reduce((x, q) => x + q.n, 0) }; o.guarda();
-      B = pasea({ E, S, tarro: K.tarro, olor: K.olor, paga(n) { if (S.money < n) return false; R.today.spent += n; return true; }, hecho() { o.guarda(); }, fin() { cambia(() => { B.suelta(); A.suelta(); A = B = null; vuelta(suma0); }, { dir: 1, vel: .95 }); } });
+      B = pasea({ E, S, tarro: K.tarro, olor: K.olor, paga(n) { if (S.money < n) return false; hucha.sale(R, 'pueblos', n); return true; }, hecho() { o.guarda(); }, fin() { cambia(() => { B.suelta(); A.suelta(); A = B = null; vuelta(suma0); }, { dir: 1, vel: .95 }); } });
     } });
   };
   const vuelta = (v) => { const llega = () => { V?.suelta(); V = null; casa(v); }; if (!o.anda) return llega(); V = camino({ id, S, ida: false, cestas: v.res.quedan.length === 3 ? v.res.quedan : K.cestas.map(q => ({ id: q.id, n: v.res.quedan.find(x => x.id === q.id)?.n || 0 })), fin() { cambia(llega, { dir: -1, vel: .95 }); } }); };

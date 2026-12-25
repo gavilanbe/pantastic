@@ -247,7 +247,7 @@ const E = {
     },
     *remate(c) {
       const P = c.P; if (c.fino) { P.di('cierra', .9); c.haz('despereza'); sfx('tela', { v: .3 }); yield .95; P.di('happy', 1.4); note(4, .10); yield .2; } else { c.haz('resbala'); sfx('tela', { v: .5, pitch: .7 }); yield .5; P.di('susto', .7); sfx('pop', { v: .6, pitch: 1.5 }); P.sq.kick(4); yield .16; }
-      c.mu.kick(4); sfx('tela', { v: .4, pitch: 1.2 }); P.sit = false; P.seatHeight = 0; c.sueltas = false; c.x = c.sale[0]; c.z = c.sale[1]; P.x = c.x; P.z = c.z; c.haz('nada'); c.alCamara(.35); yield .34; P.sq.kick(-3); sfx('step', { v: .7 }); burst('dust', P.x, .14, P.z, 4, { tam: .6 });
+      c.mu.kick(4); sfx('tela', { v: .4, pitch: 1.2 }); P.sit = false; P.seatHeight = 0; P.peana = .26; c.haz('nada'); c.salto(c.sale[0], c.sale[1], 0, .20, .46); yield () => !c.sal; c.sueltas = false; c.alCamara(.35); yield .12;
       if (c.fino) { P.act('salta'); yield .95; } else { c.haz('disimula'); P.di('duda', .5); yield .55; P.di('sonrie', 1.2); yield .75; }
     },
     quita(c) { c.g.scale.setScalar(1); c.P.sit = false; c.P.seatHeight = 0; },

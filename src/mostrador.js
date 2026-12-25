@@ -13,6 +13,7 @@ import { G as OF, v3, suave, alta, novato, golpe, quitaGolpes, consejo, calla, a
 import { dicho } from './repisa.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { acude } from './porte.js';
 import { sacude, esparce } from './jugo.js';
 
 const { sin, cos, abs, min, max, PI, random, hypot, exp, floor, round, acos } = Math;
@@ -48,6 +49,8 @@ export function mostrador(o) {
   const debajo = W.basketGroups.filter((b, i) => abs(W.baskets[i].z - Z) < .95), chafa = new Spring(1, 210, 10), etiquetas = debajo.map(b => b.tag.visible); let F = null, t = 0, fase = 'llega', paso = null, extra = null, voz = null, viejas = [], acabado = false, peana = 0, alto = 0;
   const tabla = pieza('tablapan', { parent: mesa, s: [1.30, 1, 1.14] }), cae = new Spring(al ? 1.0 : .85, 260, 15), gira = new Spring(-.5, 160, 10); let posada = !!o.vacio; if (o.vacio) { tabla.visible = false; cae.v = 0; gira.v = 0; }
   const cu = ocupa({ guion: (p) => { p.kx += .16; p.kz += .04 * sin(t * 1.7); p.y += .008 * sin(t * 2.4); extra?.pan?.(p); } }), H = cu.H, sitio = anda([[-.92, Z + (al ? .60 : .65)]], .34, al ? -1.95 : -2.10);
+  // El anterior aún anda por ahí con su pan: da un paso atrás hacia el hueco que deja quien viene.
+  let apartan = (o.estorban || []).map(ch => ({ ch, x: ch.x - .80, z: Z + (z0 < Z - .1 ? -1 : 1) * .58 }));
   const di = (html, d) => { if (voz) { voz.fuera(); viejas.push(voz); } voz = dicho(html, () => { cara(C, .55, -.1, .6, q); return toScreen(q.x, q.y, q.z); }, { lado: al ? 1 : -1, pitch: c.nb ? NEIGH[c.nb].pitch : 1.1 }); voz.hasta = t + (d ?? voz.dura + 1.4); C.talking = true; C.calla = t + min(1.4, voz.dura * .8); return voz; };
   const chiton = () => { if (voz) { voz.fuera(); viejas.push(voz); voz = null; } C.talking = false; };
   const E = { o, c, C, P, H, g, mesa, chiton, mundo, V, di, al, Z, TAPA, relax: o.relax, get F() { return F; }, get t() { return t; }, pon: (f) => { fase = f; }, get fase() { return fase; }, mira: (x, y, z) => { mundo(x, y, z, q); C.lookAt = { x: q.x, y: q.y, z: q.z }; }, tal() { E.res = { id: o.id, quick: true }; F.deja(); }, vete() { F.deja(); }, cerca(k = .86, dx = 0) { foco = { ancho: V.ancho * k, alto: V.alto * k, mz: V.mz - dx, k: 2.4 }; }, golpea: (k = 7) => { chafa.kick(-k * .4); gira.kick(k * .05); }, manos: (i, x, y, z, k = 1) => { mundo(x, y, z, q); H[i].lerp(q, k); } };
@@ -76,6 +79,7 @@ export function mostrador(o) {
       cae.t = 0; cae.step(d); if (!posada && cae.v < .02) { posada = true; chafa.kick(-6); chafa.t = .50; sfx('place'); sfx('knock', { v: .6, pitch: .7 }); gira.kick(2); for (const s of [-1, 1]) burst('flour', LX + .1, YB + .05, Z + s * .7, 5, { spread: .5, tam: .16 }); if (!reduced()) cam.shake = max(cam.shake, .05); }
       gira.t = 0; gira.step(d); mesa.position.y = YB + max(-.012, cae.v); mesa.rotation.x = gira.v * .10; tabla.rotation.x = 0; chafa.step(d); if (!o.vacio) for (const b of debajo) b.items.scale.y = clamp(chafa.v, .3, 1.3); mesa.updateMatrixWorld(true);
       if (corre && corre(d)) { corre = null; if (!acabado) F.deja(); } extra?.paso?.(d, t); c.sube = peana; if (C.talking && t > C.calla) C.talking = false;
+      apartan = apartan.filter(q => !acude(q.ch, q.x, q.z, 1.2, d, 9, 2.6));
       P.lookAt = null; if (foco && !reduced()) { const e = 1 - exp(-d * foco.k); for (const k of ['x', 'y', 'z', 'mx', 'my', 'mz', 'ancho', 'alto']) if (foco[k] != null) f.vista[k] += (foco[k] - f.vista[k]) * e; } if (voz) { if (t > voz.hasta) { voz.fuera(); viejas.push(voz); voz = null; } else voz.paso(d, t); } viejas = viejas.filter(v => { if (v.paso(d, t)) { v.tira(); return false; } return true; });
     }, acaba,
   });

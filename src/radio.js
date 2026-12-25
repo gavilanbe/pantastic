@@ -5,7 +5,7 @@ import { THREE, G as GG, mat, basic, mesh, group, canvasTex, scene, cam, burst, 
 import { pieza, materia } from './pueblo.js';
 import { W, walkingHeight } from './world.js';
 import { ponte } from './faena.js';
-import { G, v3, suave, alta, ocupa, anda, hilo, asas, sinAsas, consejo, calla, novato, golpe } from './oficio.js';
+import { G, v3, suave, alta, ocupa, anda, hilo, asas, sinAsas, consejo, calla, novato, golpe, tactil } from './oficio.js';
 import { escena, COSAS, K, ancho, alto } from './colgadero.js';
 import { globo, parrafo } from './bocadillos.js';
 import { foto } from './enseres.js';
@@ -16,6 +16,7 @@ import { sfx, note, blip, nivelRadio } from './audio.js';
 import { reduced } from './feel.js';
 import { COMPAS } from './anima.js';
 import { baila, chocan } from './cuerpo.js';
+import { muestra, meteElPan } from './panradio.js';
 
 const { sin, cos, PI, abs, min, max, random, exp, sign, hypot } = Math;
 export const F0 = 87.5, F1 = 108;
@@ -89,7 +90,7 @@ export function pasoRadio(dt, t, o) {
   // El compás sale de lo que de verdad está sonando; sin sonido, de un vals inventado.
   const niv = on ? nivelRadio() : 0, inv = max(0, sin(RA.t * 6.9)) ** 8 * (floor3(RA.t * 6.9) ? .5 : 1), v = niv == null ? inv : niv; RA.media += (v - RA.media) * min(1, dt * 1.6); const pica = v > RA.media * 1.32 + .02 && RA.t - RA.golpe > .20; if (pica && sig > .6) { RA.golpe = RA.t; RA.late.kick(3.2); if (!o.quieto) RA.s.kick(-.55); RA.an.kick(1.8 * (random() - .3)); }
   for (const s of [RA.s, RA.ag, RA.y0, RA.an, RA.m0, RA.late]) s.step(d); const ruido = on ? 1 - sig : 0;
-  RA.b.scale.set(2 - RA.s.v, RA.s.v, 2 - RA.s.v); RA.b.rotation.z = o.quieto ? 0 : .012 * ruido * sin(RA.t * 37) + .010 * sig * sin(RA.t * 3.45); RA.tela.position.z = .150 + .020 * RA.late.v + .004 * ruido * sin(RA.t * 90);
+  RA.b.scale.set(2 - RA.s.v, RA.s.v, 2 - RA.s.v); RA.b.rotation.z = (o.quieto ? 0 : .012 * ruido * sin(RA.t * 37) + .010 * sig * sin(RA.t * 3.45)) + (RA.tuerce = (RA.tuerce || 0) * exp(-dt * 9)); RA.tela.position.z = .150 + .020 * RA.late.v + .004 * ruido * sin(RA.t * 90);
   RA.ag.t = anguloDe(r.f); RA.aguja.rotation.z = RA.ag.v + (on ? .006 * ruido * sin(RA.t * 41) : 0); RA.m0.t = on ? -.85 : .85; RA.mandos[0].rotation.z = RA.m0.v; RA.mandos[1].rotation.z = -(r.f - F0) * 1.5;
   RA.y0.t = on ? .62 + .62 * sig : .40; const y = max(.1, RA.y0.v) * (1 + .05 * RA.late.v); RA.yema.scale.set(y, y, y * .66); RA.yema.material.emissiveIntensity = on ? .10 + .62 * sig * sig : 0; const l = on ? 1.30 + .06 * RA.late.v : .56; RA.luz.color.setRGB(l, l * (on ? .98 : .94), l * (on ? .92 : .88));
   RA.antena.rotation.z = -.36 + RA.an.v * .16; for (const [i, k] of RA.teclas.entries()) { k.z.t = on && a.st?.id === k.id && a.sig > .9 ? -.030 : 0; k.z.step(d); k.m.position.z = .232 + k.z.v; void i; }
@@ -125,17 +126,17 @@ function papelito(sabe) {
 const PASOS = { migas: [.22, .5, .06], abuela: [.42, .25, .10], molino: [.12, .5, .03], swing: [.40, .5, .09], fonda: [.26, .375, .08], nocturno: [.14, .165, .04], charanga: [.55, .25, .12] };
 export function abreRadio(o) {
   const S = o.S, r = S.radio, P = G.pan, al = alta(), giraMano = v3(), nota = { v: null, l: [], i: 0, giro: new Spring(0, 130, 12), cambia: 0 }, viejos = []; let fase = 'dial', vel = 0, meta = null, oye = null, dicha = null, firme = 0, t = 0, tick = Math.round(r.f * 5), saluda = null, coc = null, lento = 0, fantasma = {}, ovillo = null, cogido = 0, lleva = 0, bk = 0, busca = 0, quieto = 0, vuelta = 6, gesto = 0, puls = null, gar = 0; const Es = ASIENTO + RA.y;
-  const lado = .86, PX = BX + DE[0] * lado + FR[0] * .10, PZ = BZ + DE[2] * lado + FR[2] * .10, YAW = GIRO - .42, cu = ocupa({ guion: (p, ch) => {
+  const lado = al ? .79 : .86, PX = BX + DE[0] * lado + FR[0] * .10, PZ = BZ + DE[2] * lado + FR[2] * .10, YAW = GIRO - .42, cu = ocupa({ guion: (p, ch) => {
     const q = 1 - bk; p.kz -= ((nota.v || nota.libre ? .04 : .17) + .05 * lento) * q; p.lz -= (.07 - .04 * sin(t * 3.45) * RA.sig * (r.off ? 0 : 1)) * q; p.y += .012 * abs(sin(t * 3.45)) * RA.sig * q;
     // Girando el dial se arrima y afina el oído; con estática, encoge un hombro.
     const g = fase === 'dial' && !r.off ? busca : 0; p.lx += .13 * g; p.lz += .09 * g; p.kz += .12 * g; p.kx += .06 * g; p.o1 += .10 * g + .18 * g * (1 - RA.sig); p.v1 -= .20 * g * max(0, sin(t * 9));
-    if (bk > .01) baila(p, ch, dicha, bk);
+    if (bk > .01) baila(p, ch, dicha, bk); nota.cuerpo?.(p, ch);
   } }), H = cu.H;
   const med = al ? .34 : .20, di = al ? 3.35 : 3.05, V = { x: BX + FR[0] * di + DE[0] * (med + .10), y: Es + 1.12, z: BZ + FR[2] * di + DE[2] * (med + .10), mx: BX + DE[0] * med, my: Es + (al ? .52 : .60), mz: BZ + DE[2] * med, ancho: al ? 1.00 : 1.62, alto: al ? 1.72 : .91, curva: .0092, cerca: .4, luz: [BX + FR[0] * 2.6 - DE[0] * 1.1, 3.3, BZ + FR[2] * 2.6 - DE[2] * 1.1], luzA: [BX, Es + .6, BZ], luzK: .66 };
   const va = anda([[BX + FR[0] * .92 + DE[0] * .72, BZ + FR[2] * .92 + DE[2] * .72], [PX, PZ]], .62, YAW);
   const calla1 = () => { if (oye) { oye.fuera(); viejos.push(oye); oye = null; } }, di1 = (html, quien, tit) => { calla1(); oye = voz(html, quien, tit); return oye; };
   const senal = () => radioAt(r.f, o.abierta), a0 = () => ({ ...senal(), on: !r.off });
-  const botones = () => fase === 'nota' ? asas([{ tx: 'Que suene', te: 'E', fn: echa }, { tx: 'Volver', te: 'Q', fn: vuelveDial, claro: 1 }], '¿Para quién?') : fase === 'dial' ? asas([{ tx: 'Dedicar un disco', te: 'E', fn: escribe, ok: () => !gastado(S) && !r.off && senal().sig > .9 && oyentes(S, senal().st?.id).length > 0 }, { tx: r.off ? 'Encender' : 'Apagar', te: 'X', fn: power, claro: 1 }, { tx: 'Irse', te: 'Q', fn: () => F.deja(), claro: 1 }], 'La radio') : sinAsas();
+  const limpio = () => !gastado(S) && !r.off && senal().sig > .9, botones = () => fase === 'nota' ? asas([{ tx: nota.pan ? 'Que lo pruebe' : 'Que suene', te: 'E', fn: echa }, { tx: 'Volver', te: 'Q', fn: vuelveDial, claro: 1 }], nota.pan ? '¿Qué pan?' : '¿Para quién?') : fase === 'dial' ? asas([{ tx: 'Dedicar un disco', te: 'E', fn: escribe, ok: () => limpio() && oyentes(S, senal().st?.id).length > 0 }, ...(!gastado(S) && o.panes?.().length ? [{ tx: 'Mandar un pan', te: 'F', fn: ofrece, ok: limpio }] : []), { tx: r.off ? 'Encender' : 'Apagar', te: 'X', fn: power, claro: 1 }, { tx: 'Irse', te: 'Q', fn: () => F.deja(), claro: 1 }], 'La radio') : sinAsas();
   const power = () => { r.off = !r.off; sfx('dial', { pitch: r.off ? .83 : 1.12 }); RA.s.kick(-1); if (r.off) { calla1(); dicha = null; P.di?.('duda', 1); } else P.di?.('sonrie', 1.2); botones(); };
   const ir = (i) => { const s = RADIO[i]; if (!s || !r.found[s.id] || !o.abierta(s)) { sfx('no', { v: .5 }); RA.teclas[i]?.z.kick(-1.2); return; } if (r.off) power(); RA.teclas[i].z.kick(-2.5); sfx('dial', { pitch: 1.36, v: .75 }); meta = s.f; };
   /** La emisora acaba de entrar limpia. */
@@ -145,12 +146,19 @@ export function abreRadio(o) {
     const c = cuenta(s.id, { S, R: o.R, clima: o.clima }); saluda = { t: nueva ? 1.75 : .30, c, s }; if (s.id === 'abuela') r.discos ??= 0;
   }
   function escribe() {
-    if (fase !== 'dial' || gastado(S) || r.off || senal().sig < .9) return; const st = senal().st.id; nota.l = oyentes(S, st); if (!nota.l.length) return; fase = 'nota'; calla1(); saluda = null; nota.i = clamp(nota.i, 0, nota.l.length - 1); nota.v = papelito(r.sabe); nota.v.pon(nota.l[nota.i]); nota.k = new Spring(0, 150, 14); nota.k.t = 1; nota.st = st; sfx('page', { pitch: 1.2 }); P.di?.('duda', 1); botones(); if (novato('dedica', 2)) consejo('<kbd>←</kbd> <kbd>→</kbd> ¿A quién se le van <b>los pies con esta</b>?', 6, 'pillo');
+    if (fase !== 'dial' || gastado(S) || r.off || senal().sig < .9) return; const st = senal().st.id; nota.l = oyentes(S, st); if (!nota.l.length) return; fase = 'nota'; calla1(); saluda = null; nota.i = clamp(nota.i, 0, nota.l.length - 1); nota.v = papelito(r.sabe); nota.v.pon(nota.l[nota.i]); nota.k = new Spring(0, 150, 14); nota.k.t = 1; nota.st = st; sfx('page', { pitch: 1.2 }); P.di?.('duda', 1); botones(); if (novato('dedica', 2)) consejo((tactil ? '' : '<kbd>←</kbd> <kbd>→</kbd> ') + '¿A quién se le van <b>los pies con esta</b>?', 6, 'pillo');
   }
-  function pasa(n) { if (nota.l.length < 2) return; nota.i = (nota.i + n + nota.l.length) % nota.l.length; nota.giro.v = PI * n; nota.giro.t = 0; nota.giro.vel = 0; nota.v.pon(nota.l[nota.i]); sfx('page', { pitch: 1.35, v: .55 }); P.di?.('sonrie', .8); }
-  function vuelveDial() { if (fase !== 'nota') return; calla(); nota.v.tira(); nota.v = null; fase = 'dial'; sfx('page', { pitch: .9, v: .5 }); botones(); }
+  /** Un pan de la balda para quien esté al micrófono. */
+  function ofrece() {
+    if (fase !== 'dial' || !limpio()) return; nota.l = o.panes?.() || []; if (!nota.l.length) return sfx('no', { v: .5 }); fase = 'nota'; nota.pan = true; calla1(); saluda = null; nota.i = 0; nota.v = muestra(); nota.v.pon(nota.l[0]); nota.k = new Spring(0, 150, 14); nota.k.t = 1; nota.st = senal().st.id; sfx('pop', { pitch: 1.1 }); RA.an.kick(3); RA.y0.kick(4); P.di?.('sonrie', 1.4); botones(); calla(); if (nota.l.length > 1 && novato('mandapan', 2)) consejo(tactil ? 'Con el dedo, a un lado: <b>otro pan.</b>' : '<kbd>←</kbd> <kbd>→</kbd> ¿Cuál <b>cruje más?</b>', 4, 'pillo');
+  }
+  function pasa(n) { if (nota.l.length < 2) return; nota.i = (nota.i + n + nota.l.length) % nota.l.length; nota.giro.v = PI * n; nota.giro.t = 0; nota.giro.vel = 0; nota.v.pon(nota.l[nota.i]); sfx(nota.pan ? 'pop' : 'page', { pitch: 1.35, v: .55 }); P.di?.('sonrie', .8); }
+  function vuelveDial() { if (fase !== 'nota') return; calla(); nota.v.tira(); nota.v = null; nota.pan = false; fase = 'dial'; sfx('page', { pitch: .9, v: .5 }); botones(); }
   /** El papelito entra por arriba, como en una tostadora, y lo lee quien esté al micrófono. */
-  function echa() { if (fase !== 'nota') return; fase = 'lee'; calla(); botones(); ovillo = hilo(guion(nota.l[nota.i], nota.st)); }
+  function echa() {
+    if (fase !== 'nota') return; if (nota.pan) { fase = 'mete'; calla(); botones(); const st = nota.st, id = nota.l[nota.i]; ovillo = hilo(meteElPan({ id, st, P, H, cu, nota, radio: RA, en: enRadio, base: ASIENTO + .012, DE, FR, ALT: ALTAVOZ, ahi: [PX, PZ, YAW], suelta, q: () => o.comePan(id), di: (html) => di1(html, LOCUTOR[st] || 'madre', RADIO.find(x => x.id === st).n), mandado: (q) => o.mandado?.(st, id, q), fin: () => F.deja() })); return; }
+    fase = 'lee'; calla(); botones(); ovillo = hilo(guion(nota.l[nota.i], nota.st));
+  }
   function* guion(nb, st) {
     const m = nota.v.m, de = m.position.clone(), a = v3(...enRadio(.02, ASIENTO + 1.42, .02)), b = v3(...enRadio(.02, ASIENTO + .86, .02)); let u = 0; sfx('whoosh', { pitch: 1.25, v: .3 }); nota.libre = true; P.di?.('wow', .8);
     yield (dt) => { u = min(1, u + dt / .42); m.position.lerpVectors(de, a, suave(u)); m.position.y += .22 * sin(PI * u); m.rotation.set(lerp(0, 0, u), GIRO, sin(u * PI) * .3); m.scale.setScalar(lerp(1, .78, u)); return u >= 1; };
@@ -162,18 +170,18 @@ export function abreRadio(o) {
   const rueda = (e) => { if (fase !== 'dial') return; meta = null; vel = clamp(vel + sign(e.deltaY || e.deltaX) * .55, -4, 4); };
   const F = ponte({
     nombre: 'radio', vista: V, limpio: true, entra: .6,
-    empieza(F) { P.goma = .62; botones(); addEventListener('wheel', rueda, { passive: true }); sfx('page', { v: .4 }); if (novato('radio', 2)) consejo('<kbd>←</kbd> <kbd>→</kbd> Gira hasta que el huevo <b>abra la yema.</b>', 6, 'happy'); F.estado = () => ({ fase, f: r.f, st: senal().st?.id || null, dicha, quien: nota.l[nota.i] || null, oyentes: nota.l }); },
+    empieza(F) { P.goma = .62; botones(); addEventListener('wheel', rueda, { passive: true }); sfx('page', { v: .4 }); if (novato('radio', 2)) consejo((tactil ? '' : '<kbd>←</kbd> <kbd>→</kbd> ') + 'Gira hasta que el huevo <b>abra la yema.</b>', 6, 'happy'); F.estado = () => ({ fase, f: r.f, st: senal().st?.id || null, dicha, quien: nota.l[nota.i] || null, oyentes: nota.l, pan: !!nota.pan, dentro: nota.dentro || 0 }); },
     pulsa(F) {
-      if (F.dedo == null) return fase === 'nota' ? echa() : escribe(); puls = { x: F.px, f: r.f, m: 0 }; if (fase === 'nota') return;
+      if (F.dedo == null) return fase === 'mete' ? nota.empuja?.() : fase === 'nota' ? echa() : escribe(); puls = { x: F.px, f: r.f, m: 0 }; if (fase === 'nota' || fase === 'mete') return;
       // ¿Una tecla? La más cercana al dedo, si está a tiro.
       let b = -1, bd = 34 * K; RA.teclas.forEach((k, i) => { const q = toScreen(...enRadio(TECLA(i), ASIENTO + .128, .26)), d = hypot(q.x - F.px, (q.y - F.py) * .7); if (d < bd) { bd = d; b = i; } }); puls.tecla = b; const q = toScreen(...enRadio(-MANDO[0], ASIENTO + MANDO[1], .28)); puls.boton = b < 0 && hypot(q.x - F.px, q.y - F.py) < 46 * K; meta = null;
     },
-    mueve(F) { if (F.dedo == null || !puls) return; puls.m += abs(F.dx); if (fase === 'dial' && (puls.tecla < 0 || puls.m > 14)) { if (puls.m > 14) puls.tecla = -1; vel = 0; r.f = clamp(r.f + F.dx / (innerWidth * (al ? .95 : .45)) * (F1 - F0) * .62, F0, F1); } },
-    suelta(F) { if (!puls) return; const q = puls; puls = null; if (fase === 'nota') { const d = F.px - q.x; if (abs(d) > 40) pasa(d < 0 ? 1 : -1); else if (q.m < 10) pasa(F.px < innerWidth * .5 ? -1 : 1); return; } if (fase !== 'dial' || q.m > 14) return; if (q.tecla >= 0) ir(q.tecla); else if (q.boton) power(); },
+    mueve(F) { if (F.dedo == null || !puls) return; puls.m += abs(F.dx); if (fase === 'mete') { puls.m += abs(F.dy); if (F.dy > 0 && puls.m > 8) nota.empuja?.(F.dy / (innerHeight * .34)); return; } if (fase === 'dial' && (puls.tecla < 0 || puls.m > 14)) { if (puls.m > 14) puls.tecla = -1; vel = 0; r.f = clamp(r.f + F.dx / (innerWidth * (al ? .95 : .45)) * (F1 - F0) * .62, F0, F1); } },
+    suelta(F) { if (!puls) return; const q = puls; puls = null; if (fase === 'mete') { if (q.m <= 8) nota.empuja?.(); return; } if (fase === 'nota') { const d = F.px - q.x; if (abs(d) > 40) pasa(d < 0 ? 1 : -1); else if (q.m < 10) pasa(F.px < innerWidth * .5 ? -1 : 1); return; } if (fase !== 'dial' || q.m > 14) return; if (q.tecla >= 0) ir(q.tecla); else if (q.boton) power(); },
     tecla(F, k) {
       if (fase === 'nota') { if (k === 'arrowleft' || k === 'a') { pasa(-1); return true; } if (k === 'arrowright' || k === 'd') { pasa(1); return true; } if (k === 'escape') { vuelveDial(); return true; } return false; }
-      if (fase === 'lee') { if (k === 'escape' || k === 'q') { F.deja(); return true; } return false; }
-      if (k === 'x') { power(); return true; } if (k === 'r') { F.deja(); return true; } if (k >= '1' && k <= '7') { ir(+k - 1); return true; } return ['a', 'd', 'arrowleft', 'arrowright'].includes(k);
+      if (fase === 'lee' || fase === 'mete') { if (k === 'escape' || k === 'q') { F.deja(); return true; } return false; }
+      if (k === 'x') { power(); return true; } if (k === 'f' && o.panes?.().length && !gastado(S)) { ofrece(); return true; } if (k === 'r') { F.deja(); return true; } if (k >= '1' && k <= '7') { ir(+k - 1); return true; } return ['a', 'd', 'arrowleft', 'arrowright'].includes(k);
     },
     paso(F, dt) {
       const d = min(dt, .033); t += dt; if (va(dt) && !cogido) { cogido = 1; cu.coge(); } ovillo?.(dt); lento *= exp(-dt * 1.2); const T = F.teclas, dir = fase !== 'dial' ? 0 : (T.has('d') || T.has('arrowright') ? 1 : 0) - (T.has('a') || T.has('arrowleft') ? 1 : 0);
@@ -191,18 +199,18 @@ export function abreRadio(o) {
       if (oye) { if (oye.paso(dt, t)) { oye.tira(); oye = null; } } for (const q of [...viejos]) if (q.paso(dt, t)) { q.tira(); viejos.splice(viejos.indexOf(q), 1); }
       if (coc) { coc.t += dt; coc.k.m.material.color.copy(CRUDA).lerp(HECHA, suave(coc.t / 1.0)); if (coc.t < .9 && random() < dt * 14) burst('steam', ...enRadio(TECLA(coc.i), ASIENTO + .20, .28), 1, { tam: .22 }); if (coc.t > 1.05) { coc.k.m.material = materia('fresco'); coc.k.on = true; coc = null; } }
       // Las manos: una en el mando, la otra en el canto de la rebanada.
-      gesto *= exp(-dt * 7); const gi = -(r.f - F0) * 1.5; if (nota.v && !nota.libre) {
-        nota.k.step(d); nota.giro.step(d); const k = nota.k.v, m = nota.v.m; giraMano.set(PX + FR[0] * .50 - DE[0] * .06, RA.y + lerp(.52, .74, k), PZ + FR[2] * .50 - DE[2] * .06); m.position.copy(giraMano); m.rotation.set(-.12, GIRO + nota.giro.v, .03 * sin(t * 2.2)); m.scale.setScalar(max(.01, k)); for (const i of [0, 1]) { const s = i ? 1 : -1; H[i].set(giraMano.x + DE[0] * s * .268, giraMano.y - .125, giraMano.z + DE[2] * s * .268); } P.mirada = [-.30, .30, 0, -.7];
+      gesto *= exp(-dt * 7); const gi = -(r.f - F0) * 1.5; if (nota.v || nota.manos || fase === 'mete' || fase === 'lee') { bk *= exp(-dt * 14); quieto = 0; if (cogido && (nota.manos || nota.v)) P.manosA = H; } { const V0 = F.vista, e = suave(bk); V0.my = Es + lerp(al ? .52 : .60, al ? .44 : .36, e); V0.alto = lerp(al ? 1.72 : .91, al ? 1.86 : 1.13, e); V0.ancho = lerp(al ? 1.0 : 1.62, al ? 1.08 : 2.0, e); const ab = nota.abre || 0; V0.my += .10 * ab; V0.alto *= 1 + .13 * ab; V0.ancho *= 1 + .13 * ab; }
+      if (nota.manos) nota.manos(); else if (nota.v && !nota.libre) {
+        nota.k.step(d); nota.giro.step(d); const k = nota.k.v, m = nota.v.m; giraMano.set(PX + FR[0] * .50 - DE[0] * .06, RA.y + lerp(.52, .74, k), PZ + FR[2] * .50 - DE[2] * .06); m.position.copy(giraMano); m.rotation.set(-.12, GIRO + nota.giro.v, .03 * sin(t * 2.2)); m.scale.setScalar(max(.01, k)); const an = nota.v.w ?? .268, ba = nota.v.h ?? -.125; for (const i of [0, 1]) { const s = i ? 1 : -1; H[i].set(giraMano.x + DE[0] * s * an, giraMano.y + ba, giraMano.z + DE[2] * s * an); } P.mirada = [-.30, .30, 0, -.7];
       } else if (nota.libre) { const m = nota.v?.m; if (m) for (const i of [0, 1]) { const s = i ? 1 : -1; H[i].set(m.position.x + DE[0] * s * .16, m.position.y - .10, m.position.z + DE[2] * s * .16); } P.mirada = [-.20, m ? -.25 : 0, -.3, 0]; }
       else { const m = enRadio(MANDO[0] + .080 + .020 * cos(gi), ASIENTO + MANDO[1] + .022 * sin(gi) - .01, .300); H[0].set(...m); H[1].set(...enRadio(lado + .26, .66 + .012 * sin(t * 3.45), .32));
         // Con la emisora clavada y las manos libres, se aparta un paso y la baila.
         quieto = limpia && dicha && !puls ? quieto + dt : 0; const suena = quieto > .55 && cogido ? 1 : 0; bk += (suena - bk) * (1 - exp(-dt * (suena ? 5 : 16))); busca += ((dir || abs(vel) > .5 || meta != null || puls ? 1 : 0) - busca) * (1 - exp(-dt * 9)); const s = PASOS[dicha] || PASOS.migas;
-        if (cogido) { P.manosA = bk > .30 ? null : H; P.yawTo = YAW + bk * (s[0] * sin(COMPAS.f * s[1]) + .16); const l = bk * s[2] * sin(COMPAS.f * s[1]), px = PX + DE[0] * (.16 * bk + l) + FR[0] * .10 * bk, pz = PZ + DE[2] * (.16 * bk + l) + FR[2] * .10 * bk, a = 1 - exp(-dt * 9); P.x += (px - P.x) * a; P.z += (pz - P.z) * a; if (bk > .9 && (vuelta -= dt) < 0) { vuelta = 7 + random() * 4; P.act(dicha === 'nocturno' ? 'bosteza' : dicha === 'abuela' ? 'corazon' : 'gira'); } }
-        { const V0 = F.vista, e = suave(bk); V0.my = Es + lerp(al ? .52 : .60, al ? .44 : .36, e); V0.alto = lerp(al ? 1.72 : .91, al ? 1.86 : 1.13, e); V0.ancho = lerp(al ? 1.0 : 1.62, al ? 1.08 : 2.0, e); }
+        if (cogido) { P.manosA = bk > .30 ? null : H; P.yawTo = YAW + bk * (s[0] * sin(COMPAS.f * s[1]) + .16); const l = bk * s[2] * sin(COMPAS.f * s[1]), ap = (al ? -.13 : .16) * bk + l, px = PX + DE[0] * ap + FR[0] * .10 * bk, pz = PZ + DE[2] * ap + FR[2] * .10 * bk, a = 1 - exp(-dt * 9); P.x += (px - P.x) * a; P.z += (pz - P.z) * a; if (bk > .9 && (vuelta -= dt) < 0) { vuelta = 7 + random() * 4; P.act(dicha === 'nocturno' ? 'bosteza' : dicha === 'abuela' ? 'corazon' : 'gira'); } }
         P.mirada = bk > .4 ? null : [-.46, .10, -.5, -.22 + .1 * gesto]; if (a.on && !oye && RA.sig > .9 && t > lleva) { lleva = t + 3.6 + random() * 2; P.di?.(['canta', 'sonrie', 'duerme'][Math.floor(random() * 3)], 1.6); } else if (a.on && RA.sig < .3 && !P.expr && t > lleva) { lleva = t + 1.6; P.di?.('duda', 1.2); } }
     },
     acaba() {
-      removeEventListener('wheel', rueda); sinAsas(); calla(); calla1(); if (nota.v) { nota.v.tira(); nota.v = null; } for (const q of viejos) q.tira(); viejos.length = 0; if (coc) { coc.k.m.material = materia('fresco'); coc.k.on = true; coc = null; } if (['gira', 'bosteza', 'corazon'].includes(P.action)) P.action = null; cu.deja();
+      removeEventListener('wheel', rueda); sinAsas(); calla(); calla1(); nota.salda?.(); RA.s.t = 1; if (nota.v) { nota.v.tira(); nota.v = null; } for (const q of viejos) q.tira(); viejos.length = 0; if (coc) { coc.k.m.material = materia('fresco'); coc.k.on = true; coc = null; } if (['gira', 'bosteza', 'corazon'].includes(P.action)) P.action = null; cu.deja();
       // Si se deja entre dos emisoras, el dial vuelve a la última que sonaba bien.
       const a = senal(); if (!r.off && (!a.st || a.sig < .9)) { const s = RADIO.find(x => x.id === r.last && o.abierta(x)) || RADIO[0]; r.f = s.f; } else if (a.st) r.f = a.st.f; o.aplica(); const [x, , z] = enRadio(.55, 0, 1.0); if (reduced()) { P.x = x; P.z = z; } else P.goto = { x, z, yaw: GIRO, v: 1.4 }; o.acaba?.();
     },

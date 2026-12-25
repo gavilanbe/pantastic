@@ -1,9 +1,9 @@
 // La luz del suelo del obrador. De día entra el sol por la ventana y su mancha
 // cruza las losas como un reloj: cuando pisa la roseta es mediodía. De noche,
 // cada lámpara deja su charco, y si la lámpara se mece, el charco se mece.
-import { THREE, basic, G, rnd, light, clamp } from './gfx.js';
+import { THREE, basic, G, rnd, light, clamp, camera } from './gfx.js';
 
-const { sin, cos, max, min, abs, exp, PI } = Math;
+const { sin, cos, max, min, abs, exp, PI, hypot } = Math;
 /** La ventana: centro, altura y pared; y el suelo donde cae la luz. */
 const VX = .30, VY = 2.52, VZ = -5.92, ALTO = VY - .10;
 const N = 5, charcos = Array.from({ length: N }, () => new THREE.Vector4(0, 0, 1, 0));
@@ -67,12 +67,13 @@ export function pasoResol(dt, t, hora, { gris = 0, lamparas = [], quieto = false
   // Motas: por el rayo si hay sol; si no, bajo las lámparas encendidas.
   const v = quieto ? .25 : 1, sol = dia > .1, L = lamparas.filter(l => l[2] > .1);
   motas.visible = W_ve() && (sol || L.length > 0 && noche > .05); if (!motas.visible) return;
-  motas.material.opacity = sol ? .30 + .62 * dia : .55 * noche;
+  motas.material.opacity = sol ? .30 + .62 * dia : .55 * noche; const O = camera.position;
   sem.forEach(([a, b, c, d, e], i) => {
     const w = t * v; let x, y, z, k = 0;
     if (sol) { const s = (c + w * .021 * e) % 1, wx = a * .84 + .07 * sin(w * .5 * e + i), wy = VY + b * .66; x = VX + wx + S.x * s; y = wy - ALTO * s * .96 + .06 * sin(w * .8 + d * 9); z = VZ + .1 + S.y * s; k = sin(s * PI); }
     else { const l = L[i % L.length], s = (c + w * .034 * e) % 1, r = .12 + .72 * s * abs(a); x = l[0] + cos(d * 6.28 + w * .4 * e) * r; z = l[1] + sin(d * 6.28 + w * .4 * e) * r; y = 2.95 - 1.5 * s; k = sin(s * PI) * .85; }
-    const r = .0125 * e * k * (.75 + .25 * sin(w * 3 + i * 1.7)); motas.setMatrixAt(i, M4.makeScale(r, r, r).setPosition(x, y, z));
+    // Pegada al objetivo, una mota sería un pegote en mitad de la cara de Pan.
+    const r = .0125 * e * k * (.75 + .25 * sin(w * 3 + i * 1.7)) * clamp((hypot(x - O.x, y - O.y, z - O.z) - 1.3) / 1.3, 0, 1); motas.setMatrixAt(i, M4.makeScale(r, r, r).setPosition(x, y, z));
   });
   motas.instanceMatrix.needsUpdate = true;
 }

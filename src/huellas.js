@@ -54,8 +54,8 @@ SUELO.huella = (ch, i, x, z, yaw, k) => {
   for (let j = 1; j <= min(n, 90); j++) { const q = ((n - j) % N + N) % N; if (abs(I[q * 16 + 12] - x) < .15 && abs(I[q * 16 + 14] - z) < .15) { c = q; break; } } if (c < 0) c = n++ % N; M.compose(p.set(x, walkingHeight(x, z, zona) + .016, z), Q.setFromAxisAngle(Y, yaw), s.set((i ? -a : a) * e * w * GRANDE, 1, l * e * w * GRANDE)).toArray(I, c * 16);
   dato.setXYZW(c, T.value, DURA[b[0]] * (.8 + .4 * random()), b[1] * (.62 + .38 * min(1, k)), b[0] + 4 * f); malla.instanceMatrix.addUpdateRange(c * 16, 16); dato.addUpdateRange(c * 4, 4); malla.instanceMatrix.needsUpdate = dato.needsUpdate = true; vive = Math.max(vive, T.value + DURA[b[0]] * 1.2); malla.visible = true;
 };
-/** Cuántas se ven todavía, si se quiere más al sur de `z`: los vecinos dejan las suyas aunque Pan esté en otro sitio. */
-export const cuantas = (z = -1e9) => { let q = 0; for (let i = 0; i < min(n, N); i++) if (malla.instanceMatrix.array[i * 16 + 14] > z && T.value < dato.getX(i) + dato.getY(i)) q++; return q; };
+/** Cuántas se ven todavía, si se quiere más al sur de `z`: los vecinos dejan las suyas aunque Pan esté en otro sitio. Con `ch`, sin contar las que tiene debajo, que quien espera las remueve. */
+export const cuantas = (z = -1e9, ch) => { const I = malla.instanceMatrix.array; let q = 0; for (let i = 0; i < min(n, N); i++) if (I[i * 16 + 14] > z && T.value < dato.getX(i) + dato.getY(i) && !(ch && abs(I[i * 16 + 12] - ch.x) < .6 && abs(I[i * 16 + 14] - ch.z) < .6)) q++; return q; };
 export function borra() { malla.instanceMatrix.array.fill(0); dato.array.fill(0); malla.instanceMatrix.clearUpdateRanges(); dato.clearUpdateRanges(); malla.instanceMatrix.needsUpdate = dato.needsUpdate = true; n = vive = 0; malla.visible = false; }
 /** Cada fotograma. Al cambiar la estación se van todas: esa nieve ya no está. */
 export function pasoHuellas(dt) { T.value += dt; const v = calorU.nieve.value > .5 ? 1 : 0; if (v !== nevado) { nevado = v; if (n) borra(); } if (malla.visible && T.value > vive) borra(); }

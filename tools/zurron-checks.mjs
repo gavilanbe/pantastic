@@ -68,7 +68,7 @@ export async function cestasChecks(o){
 
 export async function sacosChecks(o){
   const {p,press,step,check}=o;await abre(o,'?test&rich&up&day=6');
-  await ve(o,'molino');await p.evaluate(()=>{game.S.money=60;game.S.ing.harina=5;game.S.ing.centeno=0;game.tp(-90.8,-1.6,2.6);game.step(.2);});await press('e');await p.evaluate(()=>Z.hasta(()=>game.faena.a?.nombre==='sacos',2));await step(1);
+  await ve(o,'molino');await p.evaluate(()=>{game.S.money=60;game.S.tr.despensa=3;game.S.ing.harina=5;game.S.ing.centeno=0;game.tp(-90.8,-1.6,2.6);game.step(.2);});await press('e');await p.evaluate(()=>Z.hasta(()=>game.faena.a?.nombre==='sacos',2));await step(1);
   await check('Tejo enseña tres sacos y una gavilla',()=>Z.E().fase==='elige'&&Z.E().id==='harina'||JSON.stringify([Z.n(),Z.E()]));
   const tira=(bien)=>p.evaluate((bien)=>{Z.k('e');Z.hasta(()=>Z.E().fase==='aire',4);if(bien){Z.hasta(()=>Z.E().vt>Z.E().TT-.10,4);Z.k('e');}return Z.hasta(()=>Z.E().fase==='elige',8);},bien);
   const m=await p.evaluate(()=>game.S.money);await tira(true);await check('Cogido al vuelo: once',()=>game.S.ing.harina===16&&Z.E().racha===1||JSON.stringify([game.S.ing.harina,Z.E()]));
@@ -92,7 +92,7 @@ export async function zurronDedo(o){
   const toca=async(f,a)=>{const v=await p.evaluate(f,a);await p.mouse.move(...v);await p.mouse.down();await step(.06);await p.mouse.up();await step(.7);};
   await toca(()=>donde(5.0+.69,.93,9.9+.47));await check('Tocar una cosa la mete en la cesta',()=>Z.E().mia.length===1||JSON.stringify(Z.E()));
   await p.click('#hands [data-q]');await step(.9);await check('El botón saca de ahí',LIMPIO);
-  await ve(o,'molino');await p.evaluate(()=>{game.openMolino();Z.anda(1.4);});await toca(()=>donde(-92-.10-.87,.30,-3+1.42));
+  await ve(o,'molino');await p.evaluate(()=>{for(const k in game.S.ing)game.S.ing[k]=4;game.openMolino();Z.anda(1.4);});await toca(()=>donde(-92-.10-.87,.30,-3+1.42));
   await check('Tocar un saco lo pide',()=>['tira','aire'].includes(Z.E().fase)||JSON.stringify(Z.E()));await p.evaluate(()=>{Z.hasta(()=>Z.E().fase==='aire',3);Z.hasta(()=>Z.E().vt>Z.E().TT-.10,3);});await p.mouse.move(200,300);await p.mouse.down();await step(.05);await p.mouse.up();await p.evaluate(()=>Z.hasta(()=>Z.E().fase==='elige',6));
   await check('Y tocar en cualquier parte lo coge',()=>Z.E().racha===1||JSON.stringify(Z.E()));
 }

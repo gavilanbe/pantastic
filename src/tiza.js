@@ -31,6 +31,7 @@ export function palabra(g, tx, x, y, s, { c = 'b', al = 'left', u = 1, a = 1, ma
 const el = (x, y, a, b, o = {}) => { const n = o.n || 40, d = o.de ?? -2.2, h = o.ha ?? d + TAU + .28, g = o.g || 0; return Array.from({ length: n + 1 }, (_, i) => { const t = d + (h - d) * i / n, u = cos(t) * a, v = sin(t) * b; return [x + u * cos(g) - v * sin(g), y + u * sin(g) + v * cos(g)]; }); };
 /** Una curva que pasa por esos puntos. */
 const cu = (p, n = 9) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c; for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3))); } } o.push(p.at(-1)); return o; };
+export const curva = cu, ovalo = el;
 const gi = (p, g) => p.map(([x, y]) => [x * cos(g) - y * sin(g), x * sin(g) + y * cos(g)]), pt = (x, y, l = .035, g = 0) => [[x - cos(g) * l, y - sin(g) * l], [x + cos(g) * l, y + sin(g) * l]];
 const tajos = (n, d, h, g, k = .10) => Array.from({ length: n }, (_, i) => { const u = (i - (n - 1) / 2) * d; return gi(cu([[u - k, h], [u - k * .2, 0], [u + k, -h]], 6), g); });
 const huso = (g = 0, k = 1) => gi(cu([[-.97, .05], [-.62, -.30 * k], [0, -.43 * k], [.62, -.31 * k], [.97, -.03], [.60, .33 * k], [0, .43 * k], [-.62, .32 * k], [-.95, .02]]), g);
@@ -95,3 +96,4 @@ export function encerado(g, w, h, dia = 1) {
 }
 /** Pasa la miga: aclara lo que había sin llevárselo del todo. */
 export function borra(g, p, ancho = 90) { if (p.length < 2) return; g.save(); g.filter = `blur(${ancho * .07}px)`; g.lineCap = g.lineJoin = 'round'; for (const [w, a, c] of [[ancho, .62, '#3c5a50'], [ancho * .72, .5, '#3f5d53'], [ancho * .9, .028, '#f2f7ee']]) { g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...p[0]); for (let i = 1; i < p.length; i++) g.lineTo(...p[i]); g.stroke(); } g.restore(); }
+

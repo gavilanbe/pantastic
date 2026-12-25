@@ -5,7 +5,7 @@
 import { THREE, scene, Spring, lerp, burst, toScreen } from './gfx.js';
 import { pieza } from './pueblo.js';
 import { ING } from './data.js';
-import { alCambiar, faltan, topeDe, recorta, mercadoDel, costePaquetes, compra, abre, paga } from './abasto.js';
+import { alCambiar, faltan, topeDe, topeRaya, recorta, mercadoDel, costePaquetes, compra, abre, paga } from './abasto.js';
 import { etiqueta } from './zurron.js';
 import { G, v3, alta, tactil, suave } from './oficio.js';
 import { sfx, note } from './audio.js';
@@ -36,9 +36,9 @@ export function apuntaPedido(S) {
  */
 export function entraPedido(c) {
   const { S, R } = c, p = S.pedido; if (!p || !(p.dia <= S.day)) return null; delete S.pedido;
-  let l = Object.fromEntries(Object.entries(p.l || {}).filter(([id, n]) => ING[id] && n > 0).map(([id, n]) => [id, min(4, floor(n))])), t = Number.isFinite(p.t) && p.t > 0 ? floor(p.t) : costePaquetes(S, R, l);
+  let l = Object.fromEntries(Object.entries(p.l || {}).filter(([id, n]) => ING[id] && n > 0).map(([id, n]) => [id, min(topeRaya(S, id), floor(n))])), t = Number.isFinite(p.t) && p.t > 0 ? floor(p.t) : costePaquetes(S, R, l);
   const hay = max(0, S.money - debe(S)); if (t > hay) { l = recorta(S, R, l, hay); t = costePaquetes(S, R, l); } if (!Object.keys(l).length) return null;
-  const nueva = !S.metPipa, debia = paga(c); return compra(c, abre(l), { via: 'reparto', t }) && { l, t: t + debia, nueva };
+  const nueva = !S.metPipa, debia = paga(c), v = compra(c, abre(l), { via: 'reparto', t }); return v && { l: Object.fromEntries(Object.entries(v.l).map(([id, n]) => [id, ceil(n / ING[id].pack)])), t: v.t + debia, nueva };
 }
 
 // ---------- la caja ----------
@@ -104,7 +104,7 @@ export function abrePedido(o) {
   const total = () => E.pon(l.t + debe(S), {});
   function sube(id) {
     const c = K.c[id], tope = topeDe(S, id), n0 = l.l[id] || 0, antes = S.tope?.[id]; if (!c) return; mira = 1.2;
-    if (noche.no.has(id)) noche.no.delete(id); else if (!n0) { niega(c); return; } else if (tope >= 4) { noche.no.add(id); if (S.tope) delete S.tope[id]; } else (S.tope ||= {})[id] = tope + 1;
+    if (noche.no.has(id)) noche.no.delete(id); else if (!n0) { niega(c); return; } else if (tope >= topeRaya(S, id)) { noche.no.add(id); if (S.tope) delete S.tope[id]; } else (S.tope ||= {})[id] = tope + 1;
     const l2 = cuenta(S, o.dinero()), n = l2.l[id] || 0;
     if (!noche.no.has(id) && n <= n0) { if (antes == null) delete S.tope?.[id]; else S.tope[id] = antes; if (!n0) noche.no.add(id); return niega(c); }
     l = l2; reparte(l, true); sucio = false; c.y.v = 0; c.y.kick(3.4); sfx(n ? 'pop' : 'place', { v: .5, pitch: 1 + .12 * n }); if (n) { sfx('coin', { v: .25, pitch: 1.1 }); G.pan.act?.('nod'); } total(); E.mueve(1.6);

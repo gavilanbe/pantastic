@@ -7,6 +7,7 @@ import { portrait } from './portraits.js';
 import { cabeza } from './hojas.js';
 import { sfx } from './audio.js';
 import { ficha } from './carro.js';
+import { panesDe } from './mitades.js';
 
 const freshName=id=>BREADS[id].n.toLowerCase();
 export { textures };
@@ -94,7 +95,7 @@ export function visitInfo(S,R){
   const guest=R.cust.find(c=>diner(S,R,c)&&['enter','find','toSlot','wait'].includes(c.st));
   const waiting=guest?.st==='wait',recipe=BREADS[v.bread];
   const prepared=R.shelf[v.bread]?.some(b=>!b.burnt);
-  const started=[R.carry,...R.oven,...R.ferm,...R.cart].some(b=>b?.id===v.bread&&!b.burnt);
+  const started=[R.carry,...R.oven,...R.ferm,...R.cart].some(b=>panesDe(b,v.bread)&&!b.burnt);
   const time=guest?(waiting?'En el mostrador':'En camino'):S.day===1?'Primera visita':R.time<v.at*60?`A las ${v.at}:00`:R.brb?'Al reabrir':'Por llegar';
   const state=v.done?'done':v.missed?'missed':waiting?'here':pin?'held':prepared?'ready':started?'baking':'soon';
   const what=recipe.n+' · '+textures[v.need].toLowerCase();

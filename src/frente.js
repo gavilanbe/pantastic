@@ -1,11 +1,13 @@
 // La fachada es el escaparate. Tres cosas que dicen cómo va la casa sin entrar:
 //   el nombre, colgado de dos cuerdas entre los faroles;
 //   la cuerda del pan: del borde de los toldos cuelga lo que hay hoy en las cestas.
-//     Se vende uno y se descuelga; se acaba y queda el hilo;
+//     Se vende uno y se descuelga; se acaba y queda el hilo. De lo que está en la carta y aún no
+//     ha salido cuelga su pizarrín, hasta que sale;
 //   de noche, la luz del horno que sale por los arcos y calienta la acera.
 // Todo cuelga de `W.corteza.cara`: se hunde y sube con la fachada.
 import { THREE, mat, basic, mesh, group, G, canvasTex, light, Spring, burst, scene } from './gfx.js';
-import { materia } from './pueblo.js';
+import { materia, pieza } from './pueblo.js';
+import { Mano, encerado, trazosDe } from './tiza.js';
 import { makeBread } from './breads.js';
 import { rotuloFijo } from './masa.js';
 import { cuelga } from './vaiven.js';
@@ -47,30 +49,37 @@ export function hazFrente(W) {
 }
 const LUCES = [[-2.17, 2.05, 1.62, 0], [2.17, 2.05, 1.62, 0], [-4.35, 1.15, .9, 0], [0, 1.25, .9, 0], [4.35, 1.15, .9, 0]].map(q => new THREE.Vector4(...q));
 
-/** Reparte los ganchos: a cada pan de las cestas, los que le tocan por lo que queda. */
-function reparte(shelf) {
-  const L = W0.basketGroups.filter(b => b.id && shelf[b.id]?.length).map(b => ({ id: b.id, n: shelf[b.id].length, c: 0 })); let libres = min(H.length, L.reduce((a, q) => a + q.n, 0));
+const PIZ = '~', tizas = new Map();
+/** El pizarrín de un pan que hoy hay y todavía no ha salido. */
+function pizarrin(id) {
+  let m = tizas.get(id); if (!m) tizas.set(id, m = mat('#ffffff', { map: canvasTex(220, 188, (g) => { encerado(g, 220, 188, id.length); new Mano(g).pon(trazosDe(id, 110, 94, 80, { w: 12, pulso: 3 })).todo(); }), rough: .95, nocache: true }));
+  const g = pieza('pizarrin', { rol: 'fresco', sombra: false }); mesh(G.plane(.312, .262), m, { parent: g, p: [0, -.232, .0088], cast: false }); return g;
+}
+/** Reparte los ganchos: un pizarrín por cada pan de la carta que falta y, a cada pan de las cestas, los que le tocan por lo que queda. */
+function reparte(shelf, carta) {
+  const L = W0.basketGroups.filter(b => b.id && shelf[b.id]?.length).map(b => ({ id: b.id, n: shelf[b.id].length, c: 0 })), F = carta.filter(id => !shelf[id]?.length).slice(0, H.length); let libres = min(H.length - F.length, L.reduce((a, q) => a + q.n, 0));
   while (libres > 0) { const q = L.filter(a => a.c < a.n).sort((a, b) => a.c - b.c)[0]; if (!q) break; q.c++; libres--; }
-  return Object.fromEntries(L.map(q => [q.id, q.c]));
+  return Object.fromEntries([...F.map(id => [PIZ + id, 1]), ...L.map(q => [q.id, q.c])]);
 }
 function pon(h, id, espera = 0) {
   h.id = id; h.espera = espera; h.pan.clear(); h.m = null; if (!id) return;
+  if (id[0] === PIZ) { const b = h.m = pizarrin(id.slice(1)); b.scale.setScalar(1.42); b.rotation.set(-.10, (h.i * 1.7) % 1 * .3 - .15, 0); h.pan.add(b); h.s.v = h.s.vel = h.s.t = 0; return; }
   const b = h.m = makeBread(id), largo = id in LARGOS, k = (LARGOS[id] || .98) * 1.02; b.scale.setScalar(k); b.position.set(0, largo ? -.30 : -.17, 0); b.rotation.set(PI / 2 - .22, 0, largo ? PI / 2 + (h.i % 2 ? .24 : -.20) : (h.i * 1.7) % 1 - .5, 'ZYX'); b.traverse(o => { o.castShadow = false; }); h.pan.add(b); h.s.v = 0; h.s.vel = 0; h.s.t = 0;
 }
 /** El pan se va del gancho: pega un tirón, da media vuelta y el hilo se queda bailando. */
 function descuelga(h, visto) { if (!h.m) { h.id = null; return; } h.cae = visto ? { m: h.m, t: 0, y: h.m.position.y } : null; if (!visto) h.pan.clear(); h.id = null; h.m = null; if (visto) { h.v.vz += (h.i % 2 ? 1 : -1) * 3.2; h.v.vx += 1.4; } }
 /** Al entrar en la calle o abrir la partida: como estén las cestas, sin ruido. */
-export function ponCuerda(shelf) { firma = ''; for (const h of H) { h.cae = null; pon(h, null); } reasigna(shelf, false); for (const h of H) if (h.id) { h.espera = 0; h.s.v = h.s.t = 1; } }
-function reasigna(shelf, visto) {
-  const q = reparte(shelf), hay = {}; for (const h of H) if (h.id) { if ((hay[h.id] || 0) < (q[h.id] || 0)) hay[h.id] = (hay[h.id] || 0) + 1; else descuelga(h, visto); }
+export function ponCuerda(shelf, carta = []) { firma = ''; for (const h of H) { h.cae = null; pon(h, null); } reasigna(shelf, false, carta); for (const h of H) if (h.id) { h.espera = 0; h.s.v = h.s.t = 1; } }
+function reasigna(shelf, visto, carta = []) {
+  const q = reparte(shelf, carta), hay = {}; for (const h of H) if (h.id) { if ((hay[h.id] || 0) < (q[h.id] || 0)) hay[h.id] = (hay[h.id] || 0) + 1; else { const era = h.id, otro = era[0] === PIZ ? era.slice(1) : PIZ + era; descuelga(h, visto); if (q[otro] && !H.some(a => a.id === otro || a.luego === otro)) h.luego = otro; } }
   // Lo vendido se nota aunque quede más: uno se descuelga y al poco cuelgan otro.
   if (visto) for (const id in antes) if ((shelf[id]?.length || 0) < antes[id] && hay[id] && hay[id] === q[id]) { const h = H.filter(a => a.id === id && !a.espera).sort((a, b) => a.i - b.i)[0]; if (h) { descuelga(h, true); hay[id]--; h.luego = id; } }
   let e = visto ? .25 : 0; for (const id in q) while ((hay[id] || 0) < q[id]) { const h = H.find(a => !a.id && a.luego === id) || H.find(a => !a.id && !a.luego); if (!h) break; pon(h, id, h.luego ? 1.1 : e); h.luego = null; e += visto ? .13 : 0; hay[id] = (hay[id] || 0) + 1; }
   for (const h of H) h.luego = null; antes = Object.fromEntries(Object.entries(shelf).map(([k, l]) => [k, l.length]));
 }
-/** Cada cuadro. o: { shelf, noche, fuego, abierto, seVe } */
-export function pasoFrente(dt, t, { shelf = {}, fuego = .6, abierto = true, seVe = true } = {}) {
-  const n = light.night, f = Object.keys(shelf).map(k => k + shelf[k].length).join(); if (f !== firma) { const era = firma; firma = f; reasigna(shelf, seVe && era !== ''); }
+/** Cada cuadro. o: { shelf, carta: [ids], noche, fuego, abierto, seVe } */
+export function pasoFrente(dt, t, { shelf = {}, carta = [], fuego = .6, abierto = true, seVe = true } = {}) {
+  const n = light.night, f = Object.keys(shelf).map(k => k + shelf[k].length).join() + '/' + carta.join(); if (f !== firma) { const era = firma; firma = f; reasigna(shelf, seVe && era !== '', carta); }
   brilla += ((abierto ? 1 : .42) - brilla) * (1 - exp(-dt * 1.6)); const late = 1 + (.05 * sin(t * 8.7) + .035 * sin(t * 21)) * fuego;
   acera.opacity = min(1, n * 1.25) * brilla * .95 * late; for (const o of W0.acera) o.visible = acera.opacity > .01;
   letras.userData.m.luz = .06 + n * .80 * (.5 + .5 * brilla); LUCES[0].w = LUCES[1].w = n * 1.25; for (let i = 2; i < 5; i++) LUCES[i].w = n * brilla * .85 * late;

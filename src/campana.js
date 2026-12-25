@@ -187,7 +187,7 @@ export function campanada({ uno, gente, fin }) {
       // Las manos van con el puño de la cuerda y el cuerpo, con las manos.
       punta(B.th, B.E); if (fase === 'coge' || fase === 'repica') {
         const g = v3(lerp(B.E.x, P.x - .40, .20), B.E.y - LARGO, lerp(B.E.z, P.z - .06, .22)); if (!B.mano) B.mano = B.P.clone(); B.mano.lerp(g, 1 - exp(-dt * (fase === 'coge' ? 16 : 40))); B.asa.set(P.x - .36 - B.mano.x, -1, (P.z - .04 - B.mano.z) * .6).normalize().lerp(ABAJO, .35).normalize();
-        alza += ((P.sit ? 0 : max(0, B.mano.y - 1.23)) - alza) * (1 - exp(-dt * 30)); P.peana = alza; P.flotando = alza > .035; P.goma = .20;
+        alza += ((P.sit ? 0 : max(0, B.mano.y - 1.23)) - alza) * (1 - exp(-dt * 30)); P.peana = alza; P.flotando = alza > (P.flotando ? .008 : .035); P.goma = .20;
         H[1].copy(B.mano).addScaledVector(B.asa, .10); H[0].copy(B.mano).addScaledVector(B.asa, .245); P.agarra = { d: .95, b: .8 }; if (agarra > .3) cu.coge(); P.mirada = B.th > .25 || jalon < .24 ? [.0, .16, 0, -.4] : [.0, -.34, -.1, .7];
       }
       cuerda(dt);

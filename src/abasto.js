@@ -2,6 +2,7 @@
 // dibuja nada. Todo lo que entra comprado en el obrador (la ventana, el reparto, el carro, la subasta y los
 // sacos de Tejo) se cobra en `compra`, y todo el que quiera saber qué lleva una masa pregunta a `pideMasa`.
 import { ING, SUP, SUP_ORDER, BREADS, SEASONS } from './data.js';
+import { sale } from './hucha.js';
 
 const { max, min, round, floor, ceil } = Math;
 export const GENERO = Object.keys(ING), HARINAS = ['harina', 'integral', 'centeno'];
@@ -11,16 +12,23 @@ export const azar = (semilla) => { let s = semilla >>> 0 || 1; return () => { s 
 // ---------- la receta ----------
 /**
  * Lo que se lleva una hornada de `n` piezas: { ingrediente: unidades }. Es la única voz: el obrador, la
- * libreta, la ficha, Leva y las pruebas preguntan aquí. Hoy da lo mismo cuántas piezas salgan.
+ * libreta, la ficha, Leva y las pruebas preguntan aquí. La receta de la abuela da para cinco; si salen
+ * más, lleva más de todo. Quien ya tenía sus bandejas pagadas cuando la masa no pedía más conserva su
+ * trato: `S.rinde` son las piezas para las que da su receta, y solo se dice una vez. A medias con `otra`, se
+ * lleva lo más que pida cualquiera de las dos de cada cosa.
  */
-export function pideMasa(id, n = 4) { return BREADS[id].ing; }
-export const hayMasa = (S, id, n) => Object.entries(pideMasa(id, n)).every(([k, q]) => (S.ing[k] || 0) >= q);
+export const RECETA = 5;
+let da = RECETA, grande = {};
+export const rinde = (n) => { n = max(RECETA, n || 0); if (n !== da) { da = n; grande = {}; } return n; };
+const lleva = (id, n) => n <= da ? BREADS[id].ing : grande[id + n] ||= Object.fromEntries(Object.entries(BREADS[id].ing).map(([k, q]) => [k, round(q * n / da)]));
+export function pideMasa(id, n = 4, otra = null) { const a = lleva(id, n); if (!otra) return a; const l = { ...a }; for (const [k, q] of Object.entries(lleva(otra, n))) l[k] = max(l[k] || 0, q); return l; }
+export const hayMasa = (S, id, n, otra) => Object.entries(pideMasa(id, n, otra)).every(([k, q]) => (S.ing[k] || 0) >= q);
 /** Lo que falta en la despensa para `veces` hornadas: [[ingrediente, unidades], …]. */
-export const faltaMasa = (S, id, n, veces = 1) => Object.entries(pideMasa(id, n)).map(([k, q]) => [k, max(0, q * veces - (S.ing[k] || 0))]).filter(([, q]) => q);
+export const faltaMasa = (S, id, n, veces = 1, otra = null) => Object.entries(pideMasa(id, n, otra)).map(([k, q]) => [k, max(0, q * veces - (S.ing[k] || 0))]).filter(([, q]) => q);
 /** Los puñados de harina que lleva, de la que sea. */
-export const harinaMasa = (id, n) => HARINAS.reduce((a, k) => a + (pideMasa(id, n)[k] || 0), 0);
+export const harinaMasa = (id, n, otra) => HARINAS.reduce((a, k) => a + (pideMasa(id, n, otra)[k] || 0), 0);
 /** La masa sale de la despensa, y queda apuntado cuánto se gasta al día: de ahí sale la raya de cada cosa. */
-export function gastaMasa(S, id, n) { for (const [k, q] of Object.entries(pideMasa(id, n))) { S.ing[k] -= q; apuntaGasto(S, k, q); } }
+export function gastaMasa(S, id, n, otra) { for (const [k, q] of Object.entries(pideMasa(id, n, otra))) { S.ing[k] -= q; apuntaGasto(S, k, q); } }
 /** `S.gasto`: lo gastado hoy y lo de la última jornada en que se amasó. */
 function apuntaGasto(S, k, q) {
   const g = S.gasto?.d === S.day ? S.gasto : (S.gasto = { d: S.day, hoy: {}, antes: S.gasto?.hoy || {} });
@@ -43,6 +51,13 @@ export function mira(S) {
 export const vuela = (k, n) => { porAire[k] = max(0, (porAire[k] || 0) + n); };
 export const aterriza = () => { for (const k in porAire) delete porAire[k]; };
 export const seVe = (S, k) => max(0, (S.ing[k] || 0) - (porAire[k] || 0));
+// ---------- lo que cabe ----------
+/** Dos docenas de cada cosa, y una más por balda clavada en la pared. */
+export const cabe = (S) => 24 + 12 * min(3, S.tr?.despensa || 0);
+/** Lo que aún entra. Lo regalado y lo cosechado se apretuja; lo que ya hubiera de más, se queda: solo no se compra. */
+export const hueco = (S, id) => max(0, cabe(S) - (S.ing[id] || 0));
+/** Cuántos paquetes puede marcar la raya de una cosa. */
+export const topeRaya = (S, id) => min(4 + min(3, S.tr?.despensa || 0), floor(cabe(S) / ING[id].pack));
 /** Mete género en la despensa: { ingrediente: unidades }. */
 export function mete(S, l) { for (const [k, n] of Object.entries(l)) S.ing[k] = (S.ing[k] || 0) + n; }
 
@@ -75,10 +90,14 @@ export const abre = (l) => Object.fromEntries(Object.entries(l).map(([id, n]) =>
  * gasta: lo de la jornada más larga de las dos últimas, y al menos un paquete de lo que lleve alguna receta sabida.
  */
 export function topeDe(S, id) {
-  if (S.tope?.[id] != null) return S.tope[id];
+  const m = topeRaya(S, id); if (S.tope?.[id] != null) return min(m, S.tope[id]);
   const g = S.gasto, u = max(g?.hoy?.[id] || 0, g?.antes?.[id] || 0), sabe = S.recipes.some(r => pideMasa(r)[id]);
-  return min(4, max(sabe ? 1 : 0, ceil(u / ING[id].pack)));
+  return min(m, max(sabe ? 1 : 0, ceil(u / ING[id].pack)));
 }
+/** Lo que pone a tiza en el canto de la grada: hasta dónde se rellena cada cosa, en unidades. */
+export const rayasDe = (S) => Object.fromEntries(GENERO.map(id => [id, topeDe(S, id) * ING[id].pack]).filter(([, n]) => n > 0));
+/** Paquetes enteros que aún caben de algo. */
+export const cabenPaquetes = (S, id) => floor(hueco(S, id) / ING[id].pack);
 /** Los paquetes que faltan para llegar a la raya: { ingrediente: paquetes }. */
 export function faltan(S) { const l = {}; for (const id of GENERO) { const n = ceil((topeDe(S, id) * ING[id].pack - (S.ing[id] || 0)) / ING[id].pack - 1e-9); if (n > 0) l[id] = n; } return l; }
 /** De lo menos a lo más necesario: lo último en quedarse fuera es lo que lleva la masa de siempre. */
@@ -104,9 +123,12 @@ export function faltaSuelto(S, R) {
  * De una vez cambia dinero, gasto del día, despensa, sellos de cada casa y el paso de aprender a comprar.
  */
 export function compra(c, l, { via = 'ventana', t = null } = {}) {
-  const { S, R } = c, q = Object.entries(l).filter(([id, n]) => ING[id] && n > 0), suelto = q.reduce((a, [id, n]) => a + precio(S, R, id) * n, 0), coste = t ?? suelto;
+  const { S, R } = c, vale = (q) => q.reduce((a, [id, n]) => a + precio(S, R, id) * n, 0), todo = Object.entries(l).filter(([id, n]) => ING[id] && n > 0);
+  // Lo que no cabe no se cobra: se queda en el carro.
+  const q = todo.map(([id, n]) => [id, min(n, hueco(S, id))]).filter(([, n]) => n > 0), suelto = vale(q), cabia = vale(todo), coste = t == null ? suelto : suelto === cabia ? t : ceil(t * suelto / max(1, cabia));
+  if (todo.length > q.length || suelto < cabia) c.lleno?.(todo.filter(([id, n]) => n > hueco(S, id)).map(([id]) => id));
   if (!q.length || !(coste >= 0) || coste > S.money) return null;
-  S.money -= coste; R.today.spent += coste; mete(S, Object.fromEntries(q));
+  S.money -= coste; sale(R, 'genero', coste); mete(S, Object.fromEntries(q));
   // Cada casa sella lo suyo: lo cobrado se reparte según lo que vale cada cosa.
   for (const casa of SUP_ORDER) {
     const v = q.reduce((a, [id, n]) => a + (casaDe(id) === casa ? precio(S, R, id) * n : 0), 0); if (!v) continue;
@@ -123,7 +145,7 @@ export function compra(c, l, { via = 'ventana', t = null } = {}) {
 export const FIADO = 14;
 const BASICO = new Set([...HARINAS, 'levadura']);
 /** Lo que falta para una hornada y cómo se paga: { l, t } con dinero, `debe` si lo apunta ella y `no` si no puede ser. */
-export function presupuesto(S, R, id, n) { const l = Object.fromEntries(faltaMasa(S, id, n)), t = costeDe(S, R, l); return t <= S.money ? { l, t } : (S.debe || 0) < FIADO && Object.keys(l).every(k => BASICO.has(k)) ? { l, t, debe: true } : { l, t, no: true }; }
+export function presupuesto(S, R, id, n, otra) { const l = Object.fromEntries(faltaMasa(S, id, n, 1, otra)), t = costeDe(S, R, l); return t <= S.money ? { l, t } : (S.debe || 0) < FIADO && Object.keys(l).every(k => BASICO.has(k)) ? { l, t, debe: true } : { l, t, no: true }; }
 export function apuntaDeuda(c, { l, t }) { const { S } = c; S.debe = (S.debe || 0) + t; mete(S, l); if (S.tut === 6) S.tut = 7; S.metPipa = true; c.save?.(); return { t: 0, l, debe: t }; }
 /** Se paga solo en cuanto hay con qué. Devuelve lo pagado. */
-export function paga(c) { const { S, R } = c, t = min(S.debe || 0, S.money); if (!t) return 0; S.money -= t; R.today.spent += t; S.debe -= t; c.ui?.setMoney(S.money, true); c.save?.(); return t; }
+export function paga(c) { const { S, R } = c, t = min(S.debe || 0, S.money); if (!t) return 0; S.money -= t; sale(R, 'genero', t); S.debe -= t; c.ui?.setMoney(S.money, true); c.save?.(); return t; }
