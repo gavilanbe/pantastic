@@ -51,7 +51,9 @@ export function despertar(o) {
   const luzMesa = [3.4, 3.2, -2.4], centroMesa = [.72, 1.48, -4.46];
   function encuadra(dt) {
     edad += dt;
-    if (t > .15 && t < 1.5) telar.prepara();
+    // Deja que termine el encendido antes de preparar la pared. Si alguien
+    // adelanta la toma, aprovechamos ya el contraplano desde dentro del horno.
+    if (t < 2.2 && (t > .7 || plano.dentro)) telar.prepara();
     const k = reduced() ? 0 : suave(edad / plano.dura);
     const v = alta(), [x, y, z, mx, my, mz, ancho, alto, cerca = 1] = v && plano.pie || plano.apaisado;
     const escala = 1 - k * plano.acerca;
