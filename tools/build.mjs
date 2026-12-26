@@ -34,7 +34,6 @@ const html=read('index.html')
 const PANTASTIC_ART=${read('src/previews.json')};
 globalThis.__LIBROS__=${JSON.stringify(Object.fromEntries(readdirSync(resolve(root,'src')).filter(f=>f.endsWith('.bin')&&f!=='figuras.bin').map(f=>[f.slice(0,-4),read('src/'+f,'base64')])))};
 globalThis.__FIGURAS__="${read('src/figuras.bin','base64')}";
-Object.assign(globalThis.__LIBROS__,${JSON.stringify(Object.fromEntries(['calle3','lejos'].map(n=>[n,read('src/'+n+'.bin','base64')])))});
 globalThis.__FOTOS__=${JSON.stringify(Object.fromEntries(readdirSync(resolve(root,'src/fotos')).filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),'data:image/webp;base64,'+read('src/fotos/'+f,'base64')])))};
 </script>
 <script type="module">

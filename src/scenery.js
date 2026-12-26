@@ -157,7 +157,7 @@ export function packProp(root,live=new Set()){
     if(!m.isMeshStandardMaterial||m.transparent||m.vertexColors||m.userData.noPack||live.has(m)||m.emissive.getHex()!==0)return;
     if(m.map&&(!o.geometry.attributes.uv||m.alphaTest||m.alphaMap))return;
     for(let n=o.parent;n!==root;n=n.parent)if(live.has(n)||!n.visible)return;
-    const key=[m.customProgramCacheKey(),m.map?.id,m.side,m.roughness,m.metalness,+m.flatShading,+o.castShadow,+o.receiveShadow].join('/');
+    const key=[m.customProgramCacheKey(),m.userData.finish?.rim,m.map?.id,m.side,m.roughness,m.metalness,+m.flatShading,+o.castShadow,+o.receiveShadow].join('/');
     if(!sets.has(key))sets.set(key,[]);
     sets.get(key).push(o);
   });
@@ -335,11 +335,52 @@ function encuadraCampo(camera, z, k) {
     }
   }
 }
+// Estos expositores se rellenan y vacían durante la partida. La esfera que
+// calcula Three una sola vez queda obsoleta al poner más objetos. Se guarda
+// la caja local hasta el siguiente cambio, incluso con la cámara de amasar.
+const copia = new T.Matrix4(), trozo = new T.Box3(), vista = new T.Box3();
+function preparaCopias(o) {
+  if (!o.isInstancedMesh || o.frustumCulled || Object.hasOwn(o,'intersectsFrustum') ||
+      Object.hasOwn(o,'onBeforeRender') || Object.hasOwn(o,'onBeforeShadow')) return;
+  const g = o.geometry, mat = o.material;
+  const rigida = mat.userData?.pieza && !g.attributes.aLuz && g.attributes.aDat &&
+    !mat.userData.sway && !o.morphTexture && o.instanceMatrix.count <= 64;
+  let version = -1, cantidad = -1, pos = -1;
+  const caja = new T.Box3();
+  o.frustumCulled = true;
+  o.intersectsFrustum = function(f) {
+    // Dejar las partículas y los efectos con desplazamiento al sombreador.
+    if (!this.count) return false;
+    if (!rigida || this.geometry !== g || this.material !== mat || !solPlano || modo.todo) return true;
+    if (version !== this.instanceMatrix.version || cantidad !== this.count || pos !== g.attributes.position.version) {
+      version = this.instanceMatrix.version; cantidad = this.count;
+      if (!g.boundingBox || pos !== g.attributes.position.version) g.computeBoundingBox();
+      pos = g.attributes.position.version;
+      caja.makeEmpty();
+      for (let i = 0; i < cantidad; i++) {
+        this.getMatrixAt(i, copia);
+        caja.union(trozo.copy(g.boundingBox).applyMatrix4(copia));
+      }
+    }
+    vista.copy(caja).applyMatrix4(this.matrixWorld);
+    if (f === solPlano) return f.intersectsBox(vista);
+    // Incluye el balanceo del viento, y el cambio de altura al cocer el suelo.
+    vista.expandByScalar(1.6);
+    if (mat.userData.crudo) {
+      vista.min.y = Math.min(vista.min.y, .62 * vista.min.y);
+      vista.max.y = Math.max(vista.max.y, 1.26 * vista.max.y);
+    }
+    const alcance = Math.max(Math.abs(vista.min.z-ojo.cz), Math.abs(vista.max.z-ojo.cz));
+    vista.min.y -= ojo.ck * alcance * alcance;
+    return f.intersectsBox(vista);
+  };
+}
 let aLaVista=null;
 // Cuando WebGL admite varios dibujos por llamada, enviar juntas las piezas
 // fijas del mismo material. Cada molde se copia una vez. Los bloques siguen
 // tomando la decisión de visibilidad y las sombras usan sus propias siluetas.
 export function batchVillage(scene, renderer, zones) {
+  scene.traverse(preparaCopias);
   if (!renderer.extensions.has('WEBGL_multi_draw')) return;
   const sets = new Map();
   for (const cell of blocks) for (const o of cell.children) {
@@ -543,7 +584,7 @@ export const grupos=new Map();const saltados=[],uno=new T.Box3(),todo=new T.Box3
 function pesa(o){
   let n=0,si=true;todo.makeEmpty();o.updateMatrixWorld();
   o.traverse(q=>{
-    n++;if(q.isLight||q.isPoints||q.isInstancedMesh&&!q.frustumCulled||q.isBatchedMesh)si=false;if(!si||!q.geometry)return;
+    n++;if(q.isLight||q.isPoints||q.isInstancedMesh&&(!q.frustumCulled||Object.hasOwn(q,'intersectsFrustum'))||q.isBatchedMesh)si=false;if(!si||!q.geometry)return;
     // A una figura se le da sitio para levantar los brazos, saltar y llevar algo encima.
     if(q.isSkinnedMesh){const e=q.matrixWorld.elements;todo.expandByPoint(punto.set(e[12]-1.2,e[13]-.3,e[14]-1.2));todo.expandByPoint(punto.set(e[12]+1.2,e[13]+2.6,e[14]+1.2));return;}
     if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();todo.union(uno.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld));
@@ -636,7 +677,7 @@ export function packScenery(scene,world,roots){
        !g.attributes.normal||(m.map&&!g.attributes.uv))return;
     const painted=!!m.userData.finish&&!m.map&&!m.metalnessMap&&!m.roughnessMap;
     const surface=painted?['finish',m.userData.finish.post,m.side,+m.flatShading,+!!m.userData.crudo].join('|')
-      :[m.customProgramCacheKey(),m.map?.id,m.side,m.roughness,m.metalness,+m.flatShading].join('|');
+      :[m.customProgramCacheKey(),m.userData.finish?.rim,m.map?.id,m.side,m.roughness,m.metalness,+m.flatShading].join('|');
     const key=[tile,surface,+o.castShadow,+o.receiveShadow].join('/');
     if(!cells.has(key))cells.set(key,{surface,tile,painted,list:[]});
     cells.get(key).list.push(o);

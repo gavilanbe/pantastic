@@ -90,8 +90,22 @@ export async function adelanto(nombre) {
 }
 /** Trae un libro de su archivo, o de dentro de la página si va empaquetado. */
 export async function traer(nombre) {
-  const dentro = globalThis.__LIBROS__?.[nombre];
-  if (dentro) return Uint8Array.from(atob(dentro), c => c.charCodeAt(0)).buffer;
+  // hincha() reconoce tanto los libros que ya abrió el worker como los
+  // que aún están comprimidos si el navegador no pudo usarlo.
+  const listos = globalThis.__PREPARADOS__;
+  if (listos?.[nombre]) {
+    const p = listos[nombre]; delete listos[nombre];
+    const libro = await p;
+    if (libro) return libro;
+  }
+  const dentro = nombre === 'figuras' ? globalThis.__FIGURAS__ : globalThis.__LIBROS__?.[nombre];
+  if (dentro) {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(dentro).buffer;
+    // Evita construir un array de números intermedio en la copia sin conexión.
+    const texto = atob(dentro), bytes = new Uint8Array(texto.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = texto.charCodeAt(i);
+    return bytes.buffer;
+  }
   const r = await adelanto(nombre) || await pide(donde(nombre));
   if (!r.ok) throw new Error('No llega ' + nombre + ': ' + r.status);
   return r.arrayBuffer();

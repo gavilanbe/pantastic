@@ -234,6 +234,21 @@ export async function tarros({load,p,check}) {
 
 export async function continuidad({load,check}) {
   await load();
+  await check('El ajuste rápido distingue una caída mantenida de los parones sueltos',async()=>{
+    const {FrameBudget}=await import('./src/cadence.js');
+    const b=new FrameBudget();
+    for(let i=0;i<7;i++)if(b.add(1/30))return false;
+    b.add(1/60);
+    for(let i=0;i<7;i++)if(b.add(1/30))return false;
+    if(!b.add(1/30)||b.level!==1)return false;
+    for(let i=0;i<8;i++)b.add(i%2 ? .18 : .07);
+    if(b.level!==2)return false;
+    for(let i=0;i<7;i++)b.add(1/25);
+    b.restart();
+    if(b.add(1/25)||b.level!==2)return false;
+    for(let i=0;i<1800;i++)b.add(1/60);
+    return b.level===0;
+  });
   await check('La calidad automática aguanta pausas aisladas y responde a atascos sostenidos',async()=>{
     const {FrameBudget}=await import('./src/cadence.js');
     const b=new FrameBudget();

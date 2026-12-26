@@ -193,7 +193,17 @@ export async function cartasChecks({p,load,press,step,check}){
 export async function anochecerChecks({p,load,press,step,check}){
   const llega=hasta(p,step);
   const BOCAS=[['barra','lana'],['hogaza','tejo'],['barra','lana'],['brioche','pua'],['mollete'],['barra','zarza'],['hogaza'],['barra','ulular'],['barra','charca']];
-  const cierra=async(q,bocas,x='')=>{await load(q);await calma(p,18.4,x);await p.evaluate(b=>{const t=game.R.today;t.bocas=b;t.sold=b.length;t.income=b.length*9;game.S.money+=t.income;game.R.orders=[];window.gente=game.scene.children.length;game.endDay();},bocas);};
+  const cierra=async(q,bocas,x='')=>{
+    await load(q);
+    // El molino, la casa y el río añaden sus lotes en segundo plano.
+    // Contarlos antes del cierre para que no parezcan visitantes que se quedan.
+    await p.waitForFunction(()=>game.W.hogar&&game.W.campo&&game.W.ribera);
+    await calma(p,18.4,x);
+    await p.evaluate(b=>{
+      const t=game.R.today;t.bocas=b;t.sold=b.length;t.income=b.length*9;
+      game.S.money+=t.income;game.R.orders=[];window.gente=game.scene.children.length;game.endDay();
+    },bocas);
+  };
   await cierra('?test&rich&up&day=8&tomas',BOCAS);
   // Antes Pan recoge y cuelga el delantal.
   assert.ok(await llega(()=>game.rodando?.nombre==='anochece',10),'Al cerrar se rueda la noche');

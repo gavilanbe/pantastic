@@ -3,7 +3,7 @@
 import { THREE, scene, clamp, patch } from './gfx.js';
 import { O } from './partitura.js';
 
-const { floor, min, max, sin, cos, atan2, hypot, sqrt, PI } = Math, AN = .925, AL = .845, NX = 186, NZ = 170, CX = AN / NX, CZ = AL / NZ, TX = .188, TZ = -4.974, X0 = TX - AN / 2, Z0 = TZ - AL / 2, SEC = 48, TAU = PI * 2;
+const { floor, min, max, sin, cos, atan2, sqrt, PI } = Math, AN = .925, AL = .845, NX = 186, NZ = 170, CX = AN / NX, CZ = AL / NZ, TX = .188, TZ = -4.974, X0 = TX - AN / 2, Z0 = TZ - AL / 2, SEC = 48, TAU = PI * 2;
 let tex = null, malla = null, hoy = 0; const campo = new Float32Array(NX * NZ), velo = new Float32Array(NX * NZ), bytes = new Uint8Array(NX * NZ), R = new Float32Array(SEC), S = new Float32Array(SEC), centro = [0, 0];
 const azar = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const random = azar(1907); // suyo: el del día lo cuentan los clientes
@@ -42,10 +42,31 @@ function enharina(queda) {
   for (let j = 0; j < 1500; j++) { const t = r() * TAU, d = sqrt(r()) * .47; echa(X0 + AN * (.49 + sin(t) * d), Z0 + AL * (.51 + cos(t) * d), pon * (.10 + r() * .34), r() < .35 ? 2 : 1); }
   for (let j = 0; j < 4; j++) limpia(X0 + AN * (.50 + j * .037), Z0 + AL * (.20 - j * .010), .0085, .062, -.42, .97);
 }
+// Se reutiliza entre golpes. En una trenza pueden tocar la tabla varios
+// cuerpos a la vez. Se guardan los puntos en doble precisión como en la malla transformada.
+let puntos = new Float64Array(4096);
 /** Hasta dónde llega, en cada dirección, lo que toca la tabla. */
 function contorno(cuerpos) {
-  let n = 0, sx = 0, sz = 0; const v = []; for (const c of cuerpos) { const p = c.m.geometry.attributes.position.array, e = c.m.matrixWorld.elements; for (let i = 0; i < p.length; i += 3) { const a = p[i], b = p[i + 1], d = p[i + 2]; if (e[1] * a + e[5] * b + e[9] * d + e[13] > O.y + .030) continue; const x = e[0] * a + e[4] * b + e[8] * d + e[12], z = e[2] * a + e[6] * b + e[10] * d + e[14]; v.push(x, z); sx += x; sz += z; n++; } }
-  if (n < 30) return false; centro[0] = sx / n; centro[1] = sz / n; R.fill(0); for (let i = 0; i < v.length; i += 2) { const x = v[i] - centro[0], z = v[i + 1] - centro[1], a = floor((atan2(z, x) / TAU + 1) % 1 * SEC); R[a] = max(R[a], hypot(x, z)); }
+  let n = 0, sx = 0, sz = 0;
+  for (const c of cuerpos) {
+    const p = c.m.geometry.attributes.position.array, e = c.m.matrixWorld.elements;
+    if (n + p.length / 3 * 2 > puntos.length) {
+      const nuevo = new Float64Array(max(2 * puntos.length, n + p.length / 3 * 2));
+      nuevo.set(puntos.subarray(0, n)); puntos = nuevo;
+    }
+    for (let i = 0; i < p.length; i += 3) {
+      const a = p[i], b = p[i + 1], d = p[i + 2];
+      if (e[1] * a + e[5] * b + e[9] * d + e[13] > O.y + .030) continue;
+      const x = e[0] * a + e[4] * b + e[8] * d + e[12], z = e[2] * a + e[6] * b + e[10] * d + e[14];
+      puntos[n++] = x; puntos[n++] = z; sx += x; sz += z;
+    }
+  }
+  if (n < 60) return false;
+  centro[0] = sx / (n / 2); centro[1] = sz / (n / 2); R.fill(0);
+  for (let i = 0; i < n; i += 2) {
+    const x = puntos[i] - centro[0], z = puntos[i + 1] - centro[1], a = floor((atan2(z, x) / TAU + 1) % 1 * SEC);
+    R[a] = max(R[a], sqrt(x * x + z * z));
+  }
   // Una masa que solo roza con la punta no deja contorno.
   if (R.reduce((q, r) => q + !r, 0) > SEC * .25) return false;
   for (let i = 0; i < SEC; i++) if (!R[i]) { let a = 1, b = 1; while (!R[(i + a) % SEC]) a++; while (!R[(i + SEC - b) % SEC]) b++; S[i] = (R[(i + a) % SEC] * b + R[(i + SEC - b) % SEC] * a) / (a + b); } else S[i] = R[i];
@@ -68,9 +89,39 @@ export function tabla(dia) {
     hay: (x, z) => campo[max(0, sitio(x, z))],
     paso(dt, c) {
       reloj += dt; if (reloj > .045) {
-        reloj = 0; if (contorno(c)) { if (cae) cae = cerco(cae) || 0; const M = max(...R) + CX, i0 = max(1, floor((centro[0] - M - X0) / CX)), i1 = min(NX - 2, floor((centro[0] + M - X0) / CX)), j0 = max(1, floor((centro[1] - M - Z0) / CZ)), j1 = min(NZ - 2, floor((centro[1] + M - Z0) / CZ)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NX + i, q = campo[k]; if (q < .02) continue; const x = X0 + (i + .5) * CX - centro[0], z = Z0 + (j + .5) * CZ - centro[1], a = atan2(z, x), r = radio(a); if (hypot(x, z) > r * (.90 + velo[k] * .5)) continue; const v = velo[k]; if (q <= v + .015) continue; campo[k] = v + (q - v) * .4; const s = r + .003 + .046 * random() ** 1.6; echa(centro[0] + cos(a) * s, centro[1] + sin(a) * s, (q - v) * .15, 2); sucia = true; } }
+        reloj = 0;
+        if (contorno(c)) {
+          if (cae) { cerco(cae); cae = 0; }
+          let M = 0;
+          for (let i = 0; i < SEC; i++) M = max(M, R[i]);
+          M += CX;
+          const i0 = max(1, floor((centro[0] - M - X0) / CX)), i1 = min(NX - 2, floor((centro[0] + M - X0) / CX));
+          const j0 = max(1, floor((centro[1] - M - Z0) / CZ)), j1 = min(NZ - 2, floor((centro[1] + M - Z0) / CZ));
+          for (let j = j0; j <= j1; j++) {
+            const z = Z0 + (j + .5) * CZ - centro[1];
+            for (let i = i0; i <= i1; i++) {
+              const k = j * NX + i, q = campo[k], v = velo[k];
+              // Casi toda la huella ya está limpia. Solo interesa el ángulo
+              // si queda harina que mover. Conservamos el orden de los depósitos.
+              if (q < .02 || q <= v + .015) continue;
+              const x = X0 + (i + .5) * CX - centro[0], a = atan2(z, x), r = radio(a), limite = r * (.90 + v * .5);
+              if (x * x + z * z > limite * limite) continue;
+              campo[k] = v + (q - v) * .4;
+              const s = r + .003 + .046 * random() ** 1.6;
+              echa(centro[0] + cos(a) * s, centro[1] + sin(a) * s, (q - v) * .15, 2);
+              sucia = true;
+            }
+          }
+        }
       }
-      if (sucia) { sucia = false; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) bytes[(NZ - 1 - j) * NX + i] = clamp(campo[j * NX + i], 0, 1) * 255; tex.needsUpdate = true; }
+      if (sucia) {
+        sucia = false;
+        for (let j = 0; j < NZ; j++) {
+          const dst = (NZ - 1 - j) * NX, src = j * NX;
+          for (let i = 0; i < NX; i++) bytes[dst + i] = clamp(campo[src + i], 0, 1) * 255;
+        }
+        tex.needsUpdate = true;
+      }
     },
     suelta() { malla.removeFromParent(); },
   };
