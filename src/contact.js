@@ -24,6 +24,7 @@ export class DioramaPass extends Pass {
       return a.materialVariant-b.materialVariant || a.z-b.z || a.id-b.id;
     };
     this.lite = false;
+    this.needsSwap = false;
     this.shader = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: {
@@ -68,7 +69,6 @@ export class DioramaPass extends Pass {
   setSize(w,h) { if (!this.lite) this.target.setSize(w,h); }
   quality(lite) {
     this.lite = lite;
-    this.needsSwap = !lite;
     if (lite) this.target.setSize(1,1);
   }
   render(renderer, write, read) {
@@ -87,7 +87,7 @@ export class DioramaPass extends Pass {
     if (this.lite) return;
     const c = this.camera, p = c.projectionMatrix.elements;
     this.shader.uniforms.lens.value.set(p[0]/2, p[5]/2, c.near, c.far);
-    renderer.setRenderTarget(write);
+    renderer.setRenderTarget(read);
     this.screen.render(renderer);
   }
 }

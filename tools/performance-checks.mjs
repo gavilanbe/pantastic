@@ -1,6 +1,41 @@
 // Invariantes de rendimiento que no dependen de la velocidad de la máquina.
 export async function performanceChecks({load,check}){
   await load();
+  await check('Solo los bordes ocupan la textura de desenfoque y se conservan al cambiar de calidad',async()=>{
+    const {renderer,composer,setQuality,fx}=await import('./src/gfx.js');
+    const gl=renderer.getContext(),antes=fx.blur;
+    try {
+      for (const q of ['alta','media','auto','alta']) {
+        setQuality(q);fx.blur=1.5;game.fotograma();
+        const {readBuffer:color,writeBuffer:borde}=composer;
+        if(color.width!==gl.drawingBufferWidth||color.height!==gl.drawingBufferHeight||
+          color.depthBuffer!==(q==='media')||borde.depthBuffer||gl.getError()!==gl.NO_ERROR)return false;
+        if(q==='media'){
+          if(borde.width!==1||borde.height!==1)return false;
+        }else if(borde.width!==color.width||borde.height>Math.ceil(color.height*.32)+22||
+          borde.height<Math.floor(color.height*.32))return false;
+      }
+    }finally{fx.blur=antes;setQuality('alta');}
+    return true;
+  });
+  await check('Los expositores vacíos no envían dibujos y se pueden volver a llenar',async()=>{
+    const {scene,renderer,THREE}=await import('./src/gfx.js');
+    const cajas=[];
+    scene.traverseVisible(o=>{if(o.isInstancedMesh&&o.frustumCulled&&Object.hasOwn(o,'intersectsFrustum')&&
+      !o.patches&&!o.count&&o.instanceMatrix.count)cajas.push(o);});
+    const f=new THREE.Frustum(), dibuja=renderer.renderBufferDirect;
+    let vacios=0;
+    renderer.renderBufferDirect=function(...a){
+      if(cajas.includes(a[4])&&!a[4].count)vacios++;
+      return dibuja.apply(this,a);
+    };
+    try {
+      game.fotograma();
+      const m=cajas.find(o=>!o.count);
+      if(!m||vacios||m.intersectsFrustum(f))return false;
+      try{m.count=1;return m.intersectsFrustum(f);}finally{m.count=0;}
+    }finally{renderer.renderBufferDirect=dibuja;}
+  });
   await check('La sombra de cada zona es independiente de la cámara de juego',async()=>{
     const {scene,sun,camera,renderer}=await import('./src/gfx.js');
     const proxies=scene.children.filter(o=>o.isMesh&&o.layers.isEnabled(1));

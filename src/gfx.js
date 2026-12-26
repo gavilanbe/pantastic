@@ -158,12 +158,39 @@ mvPosition = viewMatrix * bw;
 gl_Position = projectionMatrix * mvPosition;
 vSee = vec4(gl_Position.xy, gl_Position.w, seeY);`;
 
-// En el obrador, la fonda y la casa se comparten las mismas cuatro
-// luces. Three ya calcula si llega luz de cada foco hasta el fragmento.
-// Evitar el cálculo especular cuando el aporte es exactamente cero.
-const luzLocal = THREE.ShaderChunk.lights_fragment_begin.replace(
-  'RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,'
-);
+// Las luces de la escena cambian una vez por cámara. Mandarlas en un
+// bloque evita subir posición, radio, color y caída por separado para cada
+// foco cada vez que cambia el programa. Se usan las coordenadas de Three.
+const focos = new WeakMap();
+function luzDeFocos(uniforms) {
+  const luces = uniforms.pointLights.value, frame = renderer.info.render.frame;
+  let datos = focos.get(luces);
+  if (!datos || datos.v.length !== luces.length * 8) {
+    datos = { frame: -1, v: new Float32Array(luces.length * 8) };
+    focos.set(luces, datos);
+  }
+  if (datos.frame !== frame) {
+    datos.frame = frame;
+    for (let i = 0; i < luces.length; i++) {
+      const l = luces[i], j = 8*i;
+      l.position.toArray(datos.v, j); datos.v[j+3] = l.distance;
+      l.color.toArray(datos.v, j+4); datos.v[j+7] = l.decay;
+    }
+  }
+  return datos.v;
+}
+const luzLocal = THREE.ShaderChunk.lights_fragment_begin
+  .replace('pointLight = pointLights[ i ];', `
+    pointLight.position = uFocos[ 2 * UNROLLED_LOOP_INDEX ].xyz;
+    pointLight.distance = uFocos[ 2 * UNROLLED_LOOP_INDEX ].w;
+    pointLight.color = uFocos[ 2 * UNROLLED_LOOP_INDEX + 1 ].xyz;
+    pointLight.decay = uFocos[ 2 * UNROLLED_LOOP_INDEX + 1 ].w;`)
+  .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `
+    if (pointLight.color != vec3(0.) && (pointLight.distance <= 0. ||
+        distance(pointLight.position, geometryPosition) < pointLight.distance)) {
+      getPointLightInfo( pointLight, geometryPosition, directLight );
+    } else { directLight.visible = false; }`)
+  .replace('RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,');
 export function patch(m, o = {}) {
   if(o.sway)m.userData.sway=true;
   const rim = o.rim ?? 0.22, sway = o.sway || 0;
@@ -174,7 +201,10 @@ export function patch(m, o = {}) {
   m.onBeforeCompile = function(sh) {
     const painted=this.userData.paintBatch;
     if (this.isMeshStandardMaterial) {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', luzLocal);
+      const uniforms = sh.uniforms;
+      uniforms.uFocos = { get value() { return luzDeFocos(uniforms); } };
+      sh.fragmentShader = '#if NUM_POINT_LIGHTS > 0\nuniform vec4 uFocos[2 * NUM_POINT_LIGHTS];\n#endif\n' +
+        sh.fragmentShader.replace('#include <lights_fragment_begin>', luzLocal);
     }
     if(painted){
       // La rugosidad, el metal y el brillo de borde son constantes por
@@ -202,14 +232,20 @@ export function patch(m, o = {}) {
     sh.fragmentShader = sh.fragmentShader.replace('void main() {', fragment);
     sh.vertexShader = (this.userData.pieza ? '#define POR_PIEZA\n' : '') + sh.vertexShader.replace('#include <common>', VERT_HEAD+(cr?CRUDO_FN:al?'\nvarying vec3 vMundo;':'')).replace('#include <project_vertex>', (al&&!cr?VERT_PROJ(sway,cr).replace('float bd =','vMundo = bw.xyz;\nfloat bd ='):VERT_PROJ(sway,cr)));
     if (m.isMeshStandardMaterial && (painted||rim>0)) {
+      // El brillo del canto varía entre materiales, pero el cálculo es el mismo.
+      // Compartir un programa por acabado evita recompilarlo para cada intensidad.
+      if (!painted) {
+        sh.uniforms.uCanto = { value: Number(rim.toFixed(3)) };
+        sh.fragmentShader = 'uniform float uCanto;\n' + sh.fragmentShader;
+      }
       sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
         float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6);
-        outgoingLight += fr * ${painted?'vFinish.z':rim.toFixed(3)} * (diffuseColor.rgb * 0.7 + vec3(0.30, 0.26, 0.2));
+        outgoingLight += fr * ${painted?'vFinish.z':'uCanto'} * (diffuseColor.rgb * 0.7 + vec3(0.30, 0.26, 0.2));
         #include <opaque_fragment>`);
     }
   };
   m.customProgramCacheKey=function(){
-    return (this.userData.paintBatch?'psBatch':'ps'+rim+'_'+sway)+(o.post?'p':'')+(this.userData.crudo?'c':this.userData.alumbra?'a':'');
+    return (this.userData.paintBatch?'psBatch':'ps'+(rim>0?1:0)+'_'+sway)+(o.post?'p':'')+(this.userData.crudo?'c':this.userData.alumbra?'a':'');
   };
   return m;
 }
@@ -364,36 +400,62 @@ export const sun = new THREE.DirectionalLight(0xffffff, 2.4);
 export const hemi = new THREE.HemisphereLight(0xcfe6ff, 0xb89a78, 1.0);
 export const fill = new THREE.DirectionalLight(0xbcd0ff, 0.35); const CERO = [0, 0, 0], luzB = new THREE.Vector3();
 
-const tiltKernel=`
-    uniform sampler2D tDiffuse; uniform vec2 dir; uniform float focus; uniform float amount; uniform vec2 res; varying vec2 vUv;
-    vec4 tilt(){
-      float d = vUv.y - focus;
-      float b = d > 0.0 ? smoothstep(0.34, 0.62, d) : smoothstep(0.34, 0.56, -d);
-      float rad = b * amount * 1.15;
-      if(rad < .08) { return texture2D(tDiffuse,vUv); }
+// En el centro el desenfoque es la identidad. El paso horizontal guarda
+// únicamente las dos franjas exteriores, a resolución completa y con margen
+// para que la muestra vertical nunca salte de una franja a otra.
+const foco = .45, nitido = .34;
+const tiltKernel = `
+    uniform sampler2D tDiffuse;
+    uniform vec2 res;
+    uniform vec3 franjas; // filas inferiores, filas omitidas, filas guardadas
+    uniform float amount;
+    varying vec2 vUv;
+    float radio(float y) {
+      float d = y - ${foco};
+      float b = smoothstep(${nitido}, d > 0.0 ? .62 : .56, abs(d));
+      return b * amount * 1.15;
+    }
+    vec4 tilt(sampler2D imagen, vec2 uv, vec2 paso){
       vec4 c = vec4(0.0); float w = 0.0;
       for (int i = -5; i <= 5; i++) {
         float f = float(i); float g = exp(-f * f / 14.0);
-        c += texture2D(tDiffuse, vUv + dir * f * rad / res) * g; w += g;
+        c += texture2D(imagen, uv + paso * f) * g; w += g;
       }
       return c / w;
     }`;
 const TiltShader = {
-  uniforms: { tDiffuse: { value: null }, dir: { value: new THREE.Vector2(1, 0) }, focus: { value: 0.45 }, amount: { value: 1 }, res: { value: new THREE.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, amount: { value: 1 }, res: { value: new THREE.Vector2(1, 1) },
+    franjas: { value: new THREE.Vector3() } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: tiltKernel+'\nvoid main(){ gl_FragColor=tilt(); }',
+  fragmentShader: tiltKernel + `
+    void main() {
+      float fila = gl_FragCoord.y;
+      if (fila >= franjas.x) fila += franjas.y;
+      vec2 uv = vec2(vUv.x, fila / res.y);
+      float r = radio(uv.y);
+      gl_FragColor = r < .08 ? texture2D(tDiffuse, uv) : tilt(tDiffuse, uv, vec2(r / res.x, 0.));
+    }`,
 };
 const GradeShader = {
-  uniforms: { ...TiltShader.uniforms,
+  uniforms: { ...TiltShader.uniforms, bordes: { value: null },
     sombra: { value: null }, offsetSombra: { value: new THREE.Vector2() }, conSombra: { value: false },
     tint: { value: new THREE.Color(1, 1, 1) }, sat: { value: 1.1 }, vig: { value: 0.3 }, fade: { value: 0 }, warm: { value: 0 } },
   vertexShader: TiltShader.vertexShader,
   fragmentShader: `
+    uniform sampler2D bordes;
     uniform sampler2D sombra; uniform vec2 offsetSombra; uniform bool conSombra;
     uniform vec3 tint; uniform float sat; uniform float vig; uniform float fade; uniform float warm;
     ${tiltKernel}
     void main(){
-      vec3 c = tilt().rgb;
+      float r = radio(vUv.y);
+      vec3 c;
+      if (r < .08) {
+        c = texture2D(tDiffuse, vUv).rgb;
+      } else {
+        float fila = gl_FragCoord.y;
+        if (fila >= franjas.x) fila -= franjas.y;
+        c = tilt(bordes, vec2(vUv.x, fila / franjas.z), vec2(0., r / franjas.z)).rgb;
+      }
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       c = mix(vec3(l), c, sat);
       c *= tint;
@@ -445,7 +507,11 @@ export function initGfx(canvas) {
   composer.addPass(tiltH);
   // Desenfoque vertical, color y conversión a sRGB en una sola pasada.
   grade = new ShaderPass(GradeShader);
-  grade.uniforms.dir.value.set(0,1);
+  // El paso de contacto deja el color en readBuffer. Las franjas siempre
+  // van a writeBuffer y la última pasada, directamente a la pantalla.
+  tiltH.needsSwap = grade.needsSwap = false;
+  grade.uniforms.bordes.value = composer.writeBuffer.texture;
+  grade.uniforms.franjas = tiltH.uniforms.franjas;
   composer.addPass(grade);
   resize();
   window.addEventListener('resize',resize);
@@ -465,13 +531,13 @@ export function trackFrame(seconds,enabled){
   if(budget.add(seconds))resize();
 }
 function targets(lite,samples,shadowSize){
-  // Sólo la escena necesita profundidad. En modo ligero pasa al primer
-  // búfer del compositor porque se omite el paso de luz de contacto.
+  // Solo la escena necesita profundidad. En modo ligero se dibuja directamente
+  // en el búfer de color porque se omite el paso de luz de contacto.
   if(diorama.lite!==lite){
     diorama.quality(lite);
     bloom.enabled=tiltH.enabled=!lite;
     for(const rt of [composer.renderTarget1,composer.renderTarget2]){
-      rt.dispose();rt.depthBuffer=lite;
+      rt.dispose();rt.depthBuffer=lite && rt===composer.readBuffer;
     }
   }
   if(diorama.target.samples!==samples){
@@ -501,6 +567,13 @@ export function resize() {
   camera.updateProjectionMatrix();
   const s = renderer.getDrawingBufferSize(new THREE.Vector2());
   tiltH.uniforms.res.value.copy(s); grade.uniforms.res.value.copy(s);
+  // El álbum usa el mayor radio (1.5). Añadir una fila para la interpolación.
+  const margen = Math.ceil(5 * 1.5 * 1.15) + 1;
+  const abajo = Math.ceil(s.y * (foco - nitido)) + margen;
+  const arriba = Math.ceil(s.y * (1 - foco - nitido)) + margen;
+  const filas = Math.min(s.y, abajo + arriba);
+  tiltH.uniforms.franjas.value.set(abajo, s.y - filas, filas);
+  composer.writeBuffer.setSize(lite ? 1 : s.x, lite ? 1 : filas);
 }
 export const fx = { fade: 0, blur: 1, bloomAdd: 0 };
 let insert = null;
@@ -573,7 +646,7 @@ export function present(dt,hold=false,active=false){
  *  paralelo, en vez de esperar a cada uno la primera vez que se dibuja. */
 export function precalienta(otras=[]){
   renderer.shadowMap.needsUpdate=true;
-  renderer.setRenderTarget(diorama.lite?composer.renderTarget1:diorama.target);
+  renderer.setRenderTarget(diorama.lite?composer.readBuffer:diorama.target);
   renderer.compile(scene,camera);
   renderer.setRenderTarget(null);
   for(const [e,c] of otras)renderer.compile(e,c);
@@ -581,7 +654,7 @@ export function precalienta(otras=[]){
 }
 /** Lo mismo para lo que llega con el juego ya en marcha: así la primera visita no da un tirón. */
 export function calienta(o){
-  const antes=renderer.getRenderTarget();renderer.setRenderTarget(diorama.lite?composer.renderTarget1:diorama.target);
+  const antes=renderer.getRenderTarget();renderer.setRenderTarget(diorama.lite?composer.readBuffer:diorama.target);
   const v=o.visible;o.visible=true;renderer.compile(o,camera,scene);o.visible=v;renderer.setRenderTarget(antes);
   // Y los dibujos (carteles, telas, cuadros) suben a la tarjeta de uno en uno, sin que se note.
   const t=new Set();o.traverse(q=>{for(const m of [q.material].flat())if(m)for(const k of ['map','alphaMap','emissiveMap','normalMap','roughnessMap'])if(m[k]?.image)t.add(m[k]);});

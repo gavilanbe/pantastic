@@ -1,19 +1,13 @@
 // Figuras de mazapán: una malla por cuerpo, con esqueleto, colores por capa
 // y la cara dibujada en el sombreador. Se esculpen en tools/mazapan.
 import { THREE, patch } from './gfx.js';
-import { adelanto, donde, hincha, pide } from './prensa.js';
+import { hincha, traer } from './prensa.js';
 
 export const RANURAS = ['piel', 'pelo', 'camiseta', 'peto', 'delantal', 'acento', 'zapato', 'suela', 'metal', 'oscuro', 'pan', 'oreja', 'extra', 'extra2', 'cuero', 'blanco'];
 const NUM = Object.fromEntries(RANURAS.map((r, i) => [r, i]));
 /** Tejidos: lo que el sombreador dibuja encima del color. */
 export const TEJIDO = { liso: 0, raya: 1, punto: 2, cuadros: 3, rombos: 4, vaquero: 5, pelo: 6, lana: 7, lona: 8, paja: 9, pluma: 10 };
 
-async function traer() {
-  if (globalThis.__FIGURAS__) return Uint8Array.from(atob(globalThis.__FIGURAS__), c => c.charCodeAt(0)).buffer;
-  const r = await adelanto('figuras') || await pide(donde('figuras'));
-  if (!r.ok) throw new Error('No llegan las figuras: ' + r.status);
-  return r.arrayBuffer();
-}
 /** Abre el paquete: cabecera en JSON y los números detrás. */
 export function abrir(buf) {
   const v = new DataView(buf), n = v.getUint32(4, true), cab = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
@@ -21,7 +15,7 @@ export function abrir(buf) {
   for (const f of Object.values(cab)) f.buf = buf, f.o = o0 + f.off;
   return cab;
 }
-let LIB = abrir(await hincha(await traer()));
+let LIB = abrir(await hincha(await traer('figuras')));
 export const ponerFiguras = (buf) => { LIB = abrir(buf); geos.clear(); };
 export const hayFigura = (id) => !!LIB[id];
 
