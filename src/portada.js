@@ -260,10 +260,18 @@ export function abrePortada(o) {
   }
 
   // ---- encenderlo ----
+  const alterna = document.body.classList.contains('toggleHold');
   function* aSoplar() {
-    di('cambia'); ojo = [.5, .7]; P.di?.('focused', 1); sfx('fire'); yield .2; hecho = .06; lumTo = .10; burst('spark', X + .8, Y + 1.25, ZW(.1), 12, { color: 0xffb060, tam: .25, spread: .7 }); yield .4; ojo = null; di('sopla'); asas([{ tx: 'Mantén y sopla', te: 'E', fn: () => {}, baja: () => sopla(true), sube: () => sopla(false) }], 'Mantén para soplar y encender el horno');
+    di('cambia'); ojo = [.5, .7]; P.di?.('focused', 1); sfx('fire'); yield .2; hecho = .06; lumTo = .10; burst('spark', X + .8, Y + 1.25, ZW(.1), 12, { color: 0xffb060, tam: .25, spread: .7 }); yield .4; ojo = null; di('sopla');
+    asas([{ tx: alterna ? 'Un toque por soplido' : 'Mantén y sopla', te: 'E', fn: () => {}, baja: () => sopla(true), sube: () => sopla(false) }],
+      alterna ? 'Toca para soplar. Otro toque para parar o volver a soplar.' : 'Mantén para soplar y encender el horno');
   }
-  function sopla(si) { if (fase !== 'sopla') return; if (si && !F.sop) { F.sop = true; P.di?.('sopla', 2); sfx('whoosh', { v: .6, pitch: .55 }); } else if (!si) F.sop = false; }
+  function sopla(pulsa) {
+    if (fase !== 'sopla' || (alterna && !pulsa)) return;
+    const si = alterna ? !F.sop : pulsa;
+    if (si && !F.sop) { P.di?.('sopla', 2); sfx('whoosh', { v: .6, pitch: .55 }); }
+    F.sop = si;
+  }
   function pasoSopla(dt) {
     const v = F.sop && aire > 0; yo.sopla += ((v ? 1 : 0) - yo.sopla) * (1 - exp(-dt * 12)); aire = v ? aire - dt : min(1.7, aire + dt * 2.6); if (aire <= 0) { F.sop = false; P.di?.('wow', .6); } if (v) { hecho = min(1, hecho + dt * .27); if ((soplo -= dt) < 0) { soplo = .06; burst('steam', X + (random() - .5) * .1, Y + 1.32, ZW(1.0), 1, { tam: .18, v: [(random() - .5) * 2.4, .04, -4] }); if (random() < .6) burst('spark', X + (random() < .5 ? -1 : 1) * (.62 + random() * .4), Y + 1.25, ZW(random() * .4), 2, { color: 0xffa040, tam: .25 }); } } else hecho = max(.06, hecho - dt * .015);
     lumTo = .06 + hecho * .80; frioTo = 1 - suave(hecho * 1.25); const n = floor((hecho - .06) / .94 * 10.01); for (let i = 0; i < min(10, n); i++) if (!T.L[i].hecha) { T.sube(i, 1.3); ojo = null; } if (hecho >= 1 && !G) rueda(final());

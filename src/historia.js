@@ -105,12 +105,18 @@ export function despertar(o) {
 
   // ---- la primera comida ----
   function comida() {
+    const alterna = document.body.classList.contains('toggleHold');
+    const pulsa = () => echa(alterna ? !da : true), suelta = () => { if (!alterna) echa(false); };
     alCajon(); P.peana = ALZA; ponte1(); P.goma = 1; C.k = .45; pon('polvo', [-.02, -.10, 0, .2], .95); M.apunta = null; let F = null, da = false, n = 0, polvo = 0, hecho = false;
     ponte({
       // El primer día espera a que se entienda el gesto. No se gasta leña ni abre la tienda.
       nombre: 'comida', limpio: true, suelto: false, entra: .001, vista: { ...DOS(), curva: 0, cerrado: true, luz: [6, 3.2, -1.5], luzK: .5, sube: 0, oscuro: osc },
-      empieza(f) { F = f; F.mezcla = 1; F.vista.mezcla = 1; asas([{ tx: 'Mantén y dale harina', te: 'E', fn() {}, baja: () => echa(true), sube: () => echa(false) }], 'Mantén para darle harina a Madre'); },
-      pulsa: () => echa(true), suelta: () => echa(false), tecla(_, q) { if (q === 'escape') { n = 1; return true; } return false; },
+      empieza(f) {
+        F = f; F.mezcla = 1; F.vista.mezcla = 1;
+        asas([{ tx: alterna ? 'Dale harina' : 'Mantén y dale harina', te: 'E', fn() {}, baja: pulsa, sube: suelta }],
+          alterna ? 'Un toque para darle harina a Madre y otro para parar.' : 'Mantén para darle harina a Madre');
+      },
+      pulsa, suelta, tecla(_, q) { if (q === 'escape') { n = 1; return true; } return false; },
       paso(_, dt) {
         t += dt; osc += (oscuro - osc) * (1 - exp(-dt * 3.2)); F.vista.oscuro = osc; C.k += ((da ? 1 : .35) - C.k) * (1 - exp(-dt * 9)); C.echa += dt * (da ? 17 : 0); mueve(dt);
         if (da && !hecho) { n = min(1, n + dt * .40); P.di('focused', .3); if ((polvo -= dt) < 0) { polvo = .05; P.palmas[0].getWorldPosition(D); burst('flour', D.x + .03, D.y - .06, D.z - .02, 3, { tam: .42, cae: [.10, -.62, .02], dura: .5 }); if (random() < .30) { M.act('glup'); sfx('squish', { v: .35, pitch: 1 + n * .5 }); note(Math.floor(n * 6), .07); } } M.di('masca', .3); }
