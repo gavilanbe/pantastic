@@ -158,6 +158,16 @@ export async function primeraChecks({p,load,press,step,check}){
   assert.ok(await hasta(()=>game.mode==='play'&&!game.faena.a&&!game.rodando,8),'Se puede acabar después de la pausa');
   await step(.35);await check('El reloj arranca al devolver el control',()=>game.R.time>420&&game.R.time<422);
   await check('Después de girar la pantalla se puede jugar',QUIETO);
+  await load('?test=1&day=1&tomas');
+  await p.evaluate(()=>{ document.body.classList.add('toggleHold','gentle'); game.primeraManana(); });
+  assert.ok(await hasta(()=>game.faena.a?.nombre==='comida',18),'La primera comida admite movimiento reducido');
+  await press('e');await step(.7);await press('e');await step(3);
+  await check('El segundo toque pausa el desayuno',()=>game.faena.a?.nombre==='comida'&&game.R.time===420);
+  await press('e');await step(2);
+  await check('El tercero lo termina sin mantener pulsado',()=>game.rodando?.nombre==='despertar2');
+  await step(.5);await press('Escape');await step(.45);await check('Se puede saltar el remate',QUIETO);
+  await nace();assert.ok(await hasta(()=>game.faena.a?.nombre==='comida',18),'Se llega al desayuno antes de saltarlo');
+  await press('Escape');await step(.3);await check('Un solo Escape durante la comida devuelve el control',QUIETO);
   // El primer paso fuera, con el tarro en brazos.
   const sale=async()=>{await load('?test=1&day=1&tomas');await p.evaluate(()=>{game.R.spawns=[];game.R.cust=[];game.tp(0,1.5,0);game.step(.1);game.asomaMigas();});};
   await sale();assert.ok(await hasta(()=>game.rodando?.nombre==='umbral'&&!!game.pan.manosA&&!!game.cam.libre,3),'Sale con el tarro');assert.ok(await hasta(()=>!!game.W.percha.fuera&&!game.W.percha.visible,9),'El puesto se quita de delante de las letras');
