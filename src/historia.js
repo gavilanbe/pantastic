@@ -136,7 +136,9 @@ export function despertar(o) {
 
   let acabado = false;
   function acaba(corta) {
-    if (acabado) return; acabado = true; const q = toScreen(X, YM + .5, Z); W.bascula.visible = W.hornoFuera.visible = true; M.suelta(); caja.removeFromParent(); recoge(); P.sinManias = false; P.say('happy', 1.5); oscuro = 0; cam.libre = null; enSitio(); P.yaw = P.yawTo = .3; if (!corta && !reduced()) RIN.llega(q.x, q.y); o.listo(corta);
+    if (acabado) return; acabado = true;
+    if (W.horno.animo === 'traga') W.horno.despierta();
+    const q = toScreen(X, YM + .5, Z); W.bascula.visible = W.hornoFuera.visible = true; M.suelta(); caja.removeFromParent(); recoge(); P.sinManias = false; P.say('happy', 1.5); oscuro = 0; cam.libre = null; enSitio(); P.yaw = P.yawTo = .3; if (!corta && !reduced()) RIN.llega(q.x, q.y); o.listo(corta);
   }
 }
 

@@ -138,6 +138,10 @@ export async function primeraChecks({p,load,press,step,check}){
   await check('Y nada olvidado en la escena',()=>{const l=game.scene.children.filter(c=>!window.antes.has(c)&&c.visible&&Math.hypot(c.position.x-.7,c.position.z+4.4)<2.2);return !l.length||l.map(c=>[c.type,c.position.x.toFixed(2),c.position.y.toFixed(2),c.position.z.toFixed(2)].join(' ')).join(', ');});
   // Saltarla: nada más empezar, en el susto, encima del cajón y mientras come.
   for(const s of [.3,1.6,5,9.5]){await nace();await step(s);await press('Escape');await step(.3);if(await p.evaluate(()=>game.faena.a?.nombre==='comida')){await press('Escape');await step(.3);}for(let i=0;i<4&&await p.evaluate(()=>!!game.rodando||!!game.faena.a);i++){await press('Escape');await step(.5);}await step(.4);await check('Saltada a los '+s+' s tampoco deja nada',QUIETO);}
+  // Se puede saltar en cuanto el director acepta Escape, incluso antes de que abra los ojos.
+  await nace();await step(.17);await press('Escape');await step(.5);
+  await check('Saltar al principio deja el horno despierto',()=>game.W.horno.at<3&&game.W.horno.animo!=='traga');
+  await check('Saltar al principio devuelve el obrador',QUIETO);
   // Dejar el juego esperando a que se entienda el gesto no puede gastar la mañana.
   await p.setViewportSize({width:390,height:844});await nace();
   assert.ok(await hasta(()=>game.faena.a?.nombre==='comida',18),'También se llega a la primera comida en vertical');
