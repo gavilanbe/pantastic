@@ -41,7 +41,9 @@ export function conFrases(T) {
 const X = 1.05, YM = 1.025, Z = -4.80, ESC = .46, GIRO = .50, ALZA = .36;
 /** La primera mañana. `o`: { pan, listo() }. */
 export function despertar(o) {
-  const P = o.pan, M = hazMadre({ sombra: true }), D = v3(); scene.add(M.g); M.g.scale.setScalar(ESC); M.g.position.set(X, YM, Z); M.g.rotation.y = GIRO; M.y0 = YM; M.fuera = -.55; M.asoma.v = -.55; M.sueno = true; M.u.uHarina.value = .9;
+  const P = o.pan, M = hazMadre({ sombra: true }), D = v3(); scene.add(M.g); M.g.scale.setScalar(ESC); M.g.position.set(X, YM, Z); M.g.rotation.y = GIRO; M.y0 = YM; M.fuera = M.asoma.v = .19; M.sueno = true; M.u.uHarina.value = .9;
+  // Dormida, recoge las manos bajo la cara, dentro del tarro.
+  M.imita = { m: .96, l: 0, b: -.27, a: 0 };
   // Se sube a un cajón: así se ven las caras a la misma altura.
   const caja = pieza('cajon', { parent: scene, p: [.45, .1, -4.13], r: [0, .62, 0] }), cs = new Spring(1, 210, 9); caja.scale.setScalar(ALZA / .62); caja.visible = false;
   let L = null, FR = null, oscuro = .95, osc = .95, sigue = false, t = 0; const H = [v3(), v3()], HT = [v3(), v3()];
@@ -193,7 +195,7 @@ export function despertar(o) {
         { via: -.16, baja: -.13, mira: .09 });
       yield* FR.pausa(.49); M.pop(2.4); sfx('glass', { pitch: .94, v: .53 });
       yield* FR.pausa(.35);
-      aMadre(2.7); M.sueno = false; M.fuera = 1; M.act('bosteza');
+      aMadre(2.7); M.sueno = false; M.imita = null; M.fuera = 1; M.act('bosteza');
       burbuja.visible = true;
       sfx('squish', { pitch: .72 }); yield* FR.pausa(1.06);
       burbuja.visible = false;
