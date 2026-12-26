@@ -138,6 +138,36 @@ export async function primeraChecks({p,load,press,step,check}){
   await check('Y nada olvidado en la escena',()=>{const l=game.scene.children.filter(c=>!window.antes.has(c)&&c.visible&&Math.hypot(c.position.x-.7,c.position.z+4.4)<2.2);return !l.length||l.map(c=>[c.type,c.position.x.toFixed(2),c.position.y.toFixed(2),c.position.z.toFixed(2)].join(' ')).join(', ');});
   // Saltarla: nada más empezar, en el susto, encima del cajón y mientras come.
   for(const s of [.3,1.6,5,9.5]){await nace();await step(s);await press('Escape');await step(.3);if(await p.evaluate(()=>game.faena.a?.nombre==='comida')){await press('Escape');await step(.3);}for(let i=0;i<4&&await p.evaluate(()=>!!game.rodando||!!game.faena.a);i++){await press('Escape');await step(.5);}await step(.4);await check('Saltada a los '+s+' s tampoco deja nada',QUIETO);}
+  // Se puede saltar en cuanto el director acepta Escape, incluso antes de que abra los ojos.
+  await nace();await step(.17);await press('Escape');await step(.5);
+  await check('Saltar al principio deja el horno despierto',()=>game.W.horno.at<3&&game.W.horno.animo!=='traga');
+  await check('Saltar al principio devuelve el obrador',QUIETO);
+  // Dejar el juego esperando a que se entienda el gesto no puede gastar la mañana.
+  await p.setViewportSize({width:390,height:844});await nace();
+  assert.ok(await hasta(()=>game.faena.a?.nombre==='comida',18),'También se llega a la primera comida en vertical');
+  const espera=await p.evaluate(()=>{
+    const r=game.R, t=r.time, fuego=r.fire;
+    game.step(50,1/30,false);
+    return {reloj:r.time-t, fuego:r.fire-fuego, abierto:r.open, turno:game.faena.a?.nombre};
+  });
+  assert.deepEqual(espera,{reloj:0,fuego:0,abierto:false,turno:'comida'},'El horno y el reloj esperan con Madre');
+  await p.setViewportSize({width:1280,height:720});await step(.25);
+  await baja('e');await step(.55);await sube('e');await step(3);
+  await check('Soltar a medias deja continuar la primera comida',()=>game.faena.a?.nombre==='comida'&&!game.faena.a.mano);
+  await baja('e');await step(2.4);await sube('e');
+  assert.ok(await hasta(()=>game.mode==='play'&&!game.faena.a&&!game.rodando,8),'Se puede acabar después de la pausa');
+  await step(.35);await check('El reloj arranca al devolver el control',()=>game.R.time>420&&game.R.time<422);
+  await check('Después de girar la pantalla se puede jugar',QUIETO);
+  await load('?test=1&day=1&tomas');
+  await p.evaluate(()=>{ document.body.classList.add('toggleHold','gentle'); game.primeraManana(); });
+  assert.ok(await hasta(()=>game.faena.a?.nombre==='comida',18),'La primera comida admite movimiento reducido');
+  await press('e');await step(.7);await press('e');await step(3);
+  await check('El segundo toque pausa el desayuno',()=>game.faena.a?.nombre==='comida'&&game.R.time===420);
+  await press('e');await step(2);
+  await check('El tercero lo termina sin mantener pulsado',()=>game.rodando?.nombre==='despertar2');
+  await step(.5);await press('Escape');await step(.45);await check('Se puede saltar el remate',QUIETO);
+  await nace();assert.ok(await hasta(()=>game.faena.a?.nombre==='comida',18),'Se llega al desayuno antes de saltarlo');
+  await press('Escape');await step(.3);await check('Un solo Escape durante la comida devuelve el control',QUIETO);
   // El primer paso fuera, con el tarro en brazos.
   const sale=async()=>{await load('?test=1&day=1&tomas');await p.evaluate(()=>{game.R.spawns=[];game.R.cust=[];game.tp(0,1.5,0);game.step(.1);game.asomaMigas();});};
   await sale();assert.ok(await hasta(()=>game.rodando?.nombre==='umbral'&&!!game.pan.manosA&&!!game.cam.libre,3),'Sale con el tarro');assert.ok(await hasta(()=>!!game.W.percha.fuera&&!game.W.percha.visible,9),'El puesto se quita de delante de las letras');
