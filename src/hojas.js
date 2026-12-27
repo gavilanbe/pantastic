@@ -26,7 +26,7 @@ export const pausa = (CFG, o) => `${X('Seguir')}${cabeza('c:libreta', `Día ${o.
     ${marca('id="p-fast"', '<b>Venta directa</b>', CFG.fastSale)}
     <details class="fino"><summary>Más comodidad</summary>${Object.entries(AJUSTES).map(([id, n]) => marca(`data-setting="${id}"`, n, CFG[id])).join('')}</details></section>
    <section class="sonido"><h3>Imagen y sonido</h3><div class="set">${dial('v-m', 'Música', CFG.mus)}${dial('v-s', 'Efectos', CFG.sfx)}${dial('v-a', 'Ambiente', CFG.amb ?? CFG.sfx)}
-    <span>Gráficos</span>${elige('q', [['auto', 'Auto', 'Adapta la resolución y los efectos a la fluidez de la partida'], ['alta', 'Nítidos'], ['media', 'Ligeros']], CFG.q)}<span>Sonido</span>${elige('snd', [['real', 'Grabado'], ['synth', 'De sintetizador']], CFG.snd === 'synth' ? 'synth' : 'real')}</div></section>
+    <span>Gráficos</span>${elige('q', [['auto', 'Auto', 'Adapta la resolución y los efectos a la fluidez de la partida'], ['alta', 'Nítidos'], ['media', 'Ligeros'], ['tostadora', 'Tostadora', 'Menos detalle en el mundo y sombras más sencillas. Conserva los textos y los controles.']], CFG.q)}<span>Sonido</span>${elige('snd', [['real', 'Grabado'], ['synth', 'De sintetizador']], CFG.snd === 'synth' ? 'synth' : 'real')}</div></section>
    <section class="amano">${[['p-brb', 'x.enseguida', o.brb ? 'Quitar cartel' : 'Vuelvo enseguida'], ['p-radio', 'x.radio', 'Radio'], ['p-photo', 'l.foto1', 'Cámara']].map(([id, f, n]) => `<button id="${id}">${fg(f)}<span>${n}</span></button>`).join('')}</section>
    ${o.dedo ? '' : `<details class="atajos"><summary>Teclas</summary><div class="teclas">${TECLAS.map(([k, n]) => `<span>${kbd(k)}</span><span>${n}</span>`).join('')}</div></details>`}
   </div>

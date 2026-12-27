@@ -8,7 +8,7 @@
 //   ponGlobo(svg)           el globo del correo, con el color de la ruta
 //   pasoVista(dt, t, o)     o: { hora, tiempo, gente, sails, posa }: posa, que ahora puede
 //   aPosar()                lo de fuera ha cambiado: en cuanto pueda, foto nueva
-import { THREE, scene, renderer, camera, camTarget, bend, see, sun, light, calorU, calorEn, basic, mesh, group, G, canvasTex, clamp, otraSombra } from './gfx.js';
+import { tipoColor, THREE, scene, renderer, camera, camTarget, bend, see, sun, light, calorU, calorEn, basic, mesh, group, G, canvasTex, clamp, otraSombra } from './gfx.js';
 import { frameScenery } from './scenery.js';
 import { calor } from './pueblo.js';
 import { reduced } from './feel.js';
@@ -21,7 +21,7 @@ const HUMOS = [['lana', 0, -21, 3.6, -3.2], ['ulular', 1, 19.2, 4.6, -6.2], ['br
 const lente = new THREE.PerspectiveCamera(46, AN / AL, .5, 170), v = new THREE.Vector3(), M = new THREE.Matrix4(), tono = new THREE.Color(), NOCHE = new THREE.Color('#5a5f96'), MASA = new THREE.Color('#e6d6b8'), HECHO = new THREE.Color('#a5673a');
 let V = null, cola = [], ult = null, desde = 9, funde = 1, pend = true, oye = false;
 
-const foto = () => new THREE.WebGLRenderTarget(PX * 2, PY, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const foto = () => new THREE.WebGLRenderTarget(PX * 2, PY, { type: tipoColor, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 function encara(h) { lente.position.set(...h.ojo); lente.up.set(0, 1, 0); lente.lookAt(...h.a); lente.updateMatrixWorld(); lente.layers.mask = camera.layers.mask; }
 /** Un punto del pueblo, en el cristal. */
 function enCristal(h, x, y, z) { encara(h); v.set(x, y, z).project(lente); return [h.x + v.x * AN / 2, v.y * AL / 2]; }
@@ -88,4 +88,4 @@ export function pasoVista(dt, t, { hora, tiempo = 'sol', gente = [], sails, posa
   HUMOS.forEach(([zona], i) => { const f = clamp((calor.ahora[zona] - .55) * 3, 0, 1), [x, y] = V.bocas[i]; for (let j = 0; j < N; j++) { const u = (t * .115 * (q ? .5 : 1) + j / N + i * .37) % 1, s = f * (.045 + .13 * u) * min(1, u * 7) * min(1, (1 - u) * 2.6); V.humo.setMatrixAt(i * N + j, M.makeScale(s, s, 1).setPosition(x + .015 * sin(u * 9 + i * 2) + u * u * .11, y + u * .42, .0345)); } }); V.humo.instanceMatrix.needsUpdate = true;
 }
 /** Para las pruebas: cuántas fotos se han hecho y los colores medios de la que se ve. */
-export function mira() { const rt = V.fotos[0], b = new Uint16Array(PX * 2 * PY * 4); renderer.readRenderTargetPixels(rt, 0, 0, PX * 2, PY, b); const s = [0, 0, 0]; let m = 0; for (let i = 0; i < b.length; i += 4 * 37) { for (let j = 0; j < 3; j++) s[j] += THREE.DataUtils.fromHalfFloat(b[i + j]); m++; } return s.map(x => x / m); }
+export function mira() { const rt = V.fotos[0], bytes = tipoColor === THREE.UnsignedByteType, b = new (bytes ? Uint8Array : Uint16Array)(PX * 2 * PY * 4); renderer.readRenderTargetPixels(rt, 0, 0, PX * 2, PY, b); const s = [0, 0, 0]; let m = 0; for (let i = 0; i < b.length; i += 4 * 37) { for (let j = 0; j < 3; j++) s[j] += bytes ? b[i + j] / 255 : THREE.DataUtils.fromHalfFloat(b[i + j]); m++; } return s.map(x => x / m); }

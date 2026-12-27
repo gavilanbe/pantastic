@@ -3,6 +3,23 @@
 import * as T from 'three';
 import { deLejos, deSombra, silueta, midePlano, sobra, abreDibujo, cierraDibujo, modo } from './lejos.js';
 
+// Evitar actualizar una rama oculta solo durante el dibujo. Si el padre se
+// movió, la primera imagen visible debe propagar el cambio incluso en piezas
+// con matriz local fija. Respetar esqueletos y métodos propios de Three.
+function actualizaDibujo(o, force) {
+  if (!o.visible && !o.isBone) {
+    if (force) o.matrixWorldNeedsUpdate = true;
+    return;
+  }
+  if (!o.children.length || o.isBone || o.updateMatrixWorld !== T.Object3D.prototype.updateMatrixWorld) {
+    o.updateMatrixWorld(force);
+    return;
+  }
+  force = force || o.matrixAutoUpdate || o.matrixWorldNeedsUpdate;
+  o.updateWorldMatrix(false, false, force);
+  for (const hijo of o.children) actualizaDibujo(hijo, force);
+}
+
 // Ambas escenas son raíces fijas. El renderer pide la actualización sin
 // argumentos. Las consultas explícitas con force conservan la ruta de Three.
 export class Stage extends T.Scene {
@@ -14,7 +31,7 @@ export class Stage extends T.Scene {
     if (force || this.matrixWorldNeedsUpdate || this.matrixAutoUpdate || this.parent) {
       return super.updateMatrixWorld(force);
     }
-    for (const o of this.children) if (o.visible) o.updateMatrixWorld(false);
+    for (const o of this.children) actualizaDibujo(o, false);
   }
 }
 
@@ -346,7 +363,22 @@ function preparaCopias(o) {
   const rigida = mat.userData?.pieza && !g.attributes.aLuz && g.attributes.aDat &&
     !mat.userData.sway && !o.morphTexture && o.instanceMatrix.count <= 64;
   let version = -1, cantidad = -1, pos = -1;
-  const caja = new T.Box3();
+  const caja = new T.Box3(), piezas = [];
+  // Una valla rodea todo el campo. La cámara puede cortar la caja común
+  // sin ver una sola tabla. Probar también las cajas pequeñas por separado.
+  function entra(local, matriz, f) {
+    vista.copy(local).applyMatrix4(matriz);
+    if (f === solPlano) return f.intersectsBox(vista) && echaSombra(vista);
+    // Incluye el balanceo del viento, y el cambio de altura al cocer el suelo.
+    vista.expandByScalar(1.6);
+    if (mat.userData.crudo) {
+      vista.min.y = Math.min(vista.min.y, .62 * vista.min.y);
+      vista.max.y = Math.max(vista.max.y, 1.26 * vista.max.y);
+    }
+    const alcance = Math.max(Math.abs(vista.min.z-ojo.cz), Math.abs(vista.max.z-ojo.cz));
+    vista.min.y -= ojo.ck * alcance * alcance;
+    return f.intersectsBox(vista);
+  }
   o.frustumCulled = true;
   o.intersectsFrustum = function(f) {
     // Dejar las partículas y los efectos con desplazamiento al sombreador.
@@ -359,20 +391,14 @@ function preparaCopias(o) {
       caja.makeEmpty();
       for (let i = 0; i < cantidad; i++) {
         this.getMatrixAt(i, copia);
-        caja.union(trozo.copy(g.boundingBox).applyMatrix4(copia));
+        const parte = cantidad < 3 ? trozo : (piezas[i] ||= new T.Box3());
+        caja.union(parte.copy(g.boundingBox).applyMatrix4(copia));
       }
     }
-    vista.copy(caja).applyMatrix4(this.matrixWorld);
-    if (f === solPlano) return f.intersectsBox(vista);
-    // Incluye el balanceo del viento, y el cambio de altura al cocer el suelo.
-    vista.expandByScalar(1.6);
-    if (mat.userData.crudo) {
-      vista.min.y = Math.min(vista.min.y, .62 * vista.min.y);
-      vista.max.y = Math.max(vista.max.y, 1.26 * vista.max.y);
-    }
-    const alcance = Math.max(Math.abs(vista.min.z-ojo.cz), Math.abs(vista.max.z-ojo.cz));
-    vista.min.y -= ojo.ck * alcance * alcance;
-    return f.intersectsBox(vista);
+    if (!entra(caja, this.matrixWorld, f)) return false;
+    if (cantidad < 3) return true;
+    for (let i = 0; i < cantidad; i++) if (entra(piezas[i], this.matrixWorld, f)) return true;
+    return false;
   };
 }
 let aLaVista=null;
@@ -381,7 +407,12 @@ let aLaVista=null;
 // tomando la decisión de visibilidad y las sombras usan sus propias siluetas.
 export function batchVillage(scene, renderer, zones) {
   scene.traverse(preparaCopias);
-  if (!renderer.extensions.has('WEBGL_multi_draw')) return;
+  // Aunque no se puedan agrupar las llamadas, siguen haciendo falta los
+  // planos de cámara y sol y el cambio de detalle de los objetos sueltos.
+  if (!renderer.extensions.has('WEBGL_multi_draw')) {
+    bindBatches(scene, []);
+    return;
+  }
   const sets = new Map();
   for (const cell of blocks) for (const o of cell.children) {
     const m = o.material, g = o.geometry;
@@ -617,6 +648,9 @@ export function salta(scene){
 }
 export function vuelve(){for(const o of saltados)o.visible=true;saltados.length=0;}
 /** Solo se dibujan los bloques de la zona en la que se está. */
+export function detalleEscena(escala){
+  if(modo.escala!==escala){modo.escala=escala;lastZ=null;}
+}
 export function zonaALaVista(zona){aLaVista=zona;lastZ=null;}
 export function frameScenery(camera,z,k){
   if(!blocks.length)return;

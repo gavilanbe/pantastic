@@ -137,7 +137,9 @@ Los domingos pasa el correo con una saca. Dentro cabe un pan para Hogaza.
 | Pausa, salir, saltar una escena | Esc | Botón de la esquina |
 | Sin sonido | M | En la pausa |
 
-En la pausa están el modo tranquilo (más tiempo, nada se quema, nadie se va), los textos grandes, el movimiento reducido, las pulsaciones alternas y la calidad de imagen. En **Auto** el juego la ajusta solo si nota tirones.
+En la pausa están el modo tranquilo (más tiempo, nada se quema, nadie se va), los textos grandes, el movimiento reducido, las pulsaciones alternas y la calidad de imagen. En **Auto** el juego empieza con menos carga en equipos modestos y se ajusta al ritmo de la partida. Si detecta tirones sostenidos, reduce los efectos y la resolución del mundo. Cuando vuelve a tener margen recupera la calidad poco a poco.
+
+En **Pausa → Imagen y sonido → Gráficos** puedes elegir **Nítidos**, **Ligeros** o **Tostadora**. Tostadora simplifica las sombras, los detalles lejanos y la malla de la masa. Dibuja el escenario a menor resolución y conserva la interfaz de Ligeros. Si el equipo sigue por debajo de unos 18 fotogramas por segundo, reduce un poco más la resolución del escenario. Requiere WebGL 2.
 
 ## La radio de Migas
 
@@ -189,6 +191,8 @@ npm test           # todos los recorridos; «npm test -- horno fiesta» para uno
 npm test -- tirones firmadedo trigal tarros continuidad
 npm run perf       # tiempo por fotograma, llamadas de dibujo y triángulos por escena
 ROUNDS=9 QUALITY=media DPR=2 npm run perf
+QUALITY=tostadora npm run perf
+QUALITY=auto FRAME_MS=70 npm run perf  # simula carga sostenida antes de medir
 node tools/audio.mjs  # mezcla, radio y sala de escucha
 node tools/saves.mjs   # las partidas publicadas se abren y se juegan
 node tools/sim.mjs 28  # cuatro semanas de cuentas, jugadas de tres maneras

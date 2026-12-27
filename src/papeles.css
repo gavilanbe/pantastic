@@ -137,7 +137,7 @@
 .amano button{display:grid;justify-items:center;align-content:center;gap:12px;padding:7px 6px 8px;border:0;color:inherit;font:800 15px/1.08 var(--font);cursor:pointer;text-wrap:balance}
 .amano button:disabled{opacity:.5}.amano .fg{width:62px;height:58px}.amano span{min-height:32px;display:grid;place-items:center}
 .pausa .set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px 14px;font:750 16px/1.1 var(--font)}
-.pausa .set input{width:100%;margin:0;min-width:0}.pausa .seg{display:flex;gap:7px}.pausa .seg .btn{flex:1 1 auto;padding:8px 9px;font-size:15px}
+.pausa .set input{width:100%;margin:0;min-width:0}.pausa .seg{display:flex;flex-wrap:wrap;gap:7px}.pausa .seg .btn[data-q]{flex-basis:40%}.pausa .seg .btn{flex:1 1 auto;padding:8px 9px;font-size:15px}
 .marca{display:flex;align-items:center;gap:10px;min-height:34px;margin:5px 0;cursor:pointer;font:650 16px/1.2 var(--font)}
 .marca b{font:800 17px/1.1 var(--font)}.marca small{display:block;font:600 14.5px/1.25 var(--font);margin-top:2px}
 .teclas{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:7px 12px;align-items:center;font:650 15px/1.2 var(--font);padding-top:6px}

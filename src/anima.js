@@ -68,6 +68,13 @@ const tipo = (L) => L.sp === 'pan' ? L.who === 'isart' ? 'isart' : 'pan' : L.sp;
 function pisar(p, i, sw, up, tob) { p['p' + i] += sw; p['u' + i] += up; p['v' + i] += tob; }
 
 // ---------- manos ----------
+// Después de resolver la pose, raíz, pecho y brazos ya tienen matriz mundial.
+// Leerla directamente evita recalcular todos los ancestros por mano y mechón.
+const inversa = new THREE.Matrix4(), posTmp = new THREE.Vector3(), escalaTmp = new THREE.Vector3();
+function giroActual(o, q) {
+  o.matrixWorld.decompose(posTmp, q, escalaTmp);
+  return q;
+}
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 /** Lleva la mano i a un punto. Se da con la figura en reposo, y se mueve con el hueso `marco`. */
 export function mano(p, ch, i, marco, x, y, z, w = 1) {
@@ -86,7 +93,7 @@ function muneca(ch, i, P, dt) {
   const M = ch.H['muneca' + i]; if (!M) return; const g = ch.meta[i], s = i ? 1 : -1; let tw = P['g' + i] * s, fl = -P['n' + i] * s;
   g.pk += (g.pw - g.pk) * (1 - exp(-dt * 15));
   if (g.pk > .004) {
-    const E = M.parent; _n.set(g.px, g.py, g.pz).normalize().applyQuaternion(ch.root.getWorldQuaternion(_qn)).applyQuaternion(E.getWorldQuaternion(_qn).invert());
+    const E = M.parent; _n.set(g.px, g.py, g.pz).normalize().applyQuaternion(giroActual(ch.root, _qn)).applyQuaternion(giroActual(E, _qn).invert());
     // Con el antebrazo casi en la dirección pedida, girarlo no sirve de nada: se queda como estaba.
     const h = hypot(_n.x, _n.z), k = suave(.10, .45, h), t = h > .02 ? atan2(s * _n.z, -s * _n.x) : g.tw; const d = clamp(g.tw + atan2(sin(t - g.tw), cos(t - g.tw)) * k, -2.3, 2.3);
     tw = lerp(tw, d, g.pk); fl = lerp(fl, clamp(Math.asin(clamp(-s * _n.y, -1, 1)), -1.15, 1.15), g.pk);
@@ -111,10 +118,10 @@ function brazo(ch, i, P) {
   if (g.mundo || !g.queda) {
     if (g.mundo) _a.copy(g.mundo); else { const b = g.marco === 'anda' ? ch.carryAnchor : H[g.marco || 'pecho'], r = med.reposo[g.marco || 'pecho']; _a.set(g.x - r[0], g.y - r[1], g.z - r[2]).applyMatrix4(b.matrixWorld); }
     // Se persigue el punto en el espacio de la figura, para que la mano no salte.
-    ch.root.worldToLocal(_a); if (!g.hay) g.p.copy(_a); else g.p.lerp(_a, g.paso);
+    _a.applyMatrix4(inversa.copy(ch.root.matrixWorld).invert()); if (!g.hay) g.p.copy(_a); else g.p.lerp(_a, g.paso);
   }
   g.hay = true;
-  _a.copy(g.p); ch.root.localToWorld(_a); pe.worldToLocal(_a);
+  _a.copy(g.p).applyMatrix4(ch.root.matrixWorld).applyMatrix4(inversa.copy(pe.matrixWorld).invert());
   const v = _b.copy(_a).sub(A.position), b = med.b, goma = ch.goma || g.goma || (ch.tarea ? .11 : 0), da = goma ? clamp(v.length() - (med.a + b - .012), 0, goma) * w : 0, a = med.a + da; E.position.multiplyScalar(a / med.a);
   const d = clamp(v.length(), abs(a - b) + .012, a + b - .004); v.normalize();
   const k = acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
@@ -344,12 +351,12 @@ function soltar(ch, dt, q) {
   // El pelo y la ropa van con la figura; de la carrera solo les llega el aire y una parte del tirón.
   const ax = S.x - (ch.sxA ?? S.x), az = S.z - (ch.szA ?? S.z), lleva = hypot(ax, az) > .45 ? 0 : LLEVA; ch.sxA = S.x; ch.szA = S.z; const ka = 1 - exp(-dt * 9); ch.vax = lerp(ch.vax || 0, S.vx * esc0, ka); ch.vaz = lerp(ch.vaz || 0, S.vz * esc0, ka); const alaire = ch.alaire = lerp(ch.alaire || 0, AIRE.fuera ? AIRE.fuera(ch.x, ch.z) : 0, ka), vx = ch.vax - AIRE.x * alaire, vz = ch.vaz - AIRE.z * alaire, tem = .8 * alaire * AIRE.f;
   for (const m of ch.muelles) {
-    const b = m.b, pa = b.parent; pa.updateWorldMatrix(false, false); b.updateMatrix();
+    const b = m.b, pa = b.parent;
     b.quaternion.identity(); _w.copy(b.position).applyMatrix4(pa.matrixWorld);
     _u.copy(m.dir); const esc = ch.scale;
     if (m.cola) { const f = ch.t * (2.2 + ch.colea * 3.4) - m.cola * .75, A = (.10 + .22 * ch.colea) * (q ? 0 : 1); _u.x += sin(f) * A * m.cola * .6; if (ch.sit && ch.L.sp !== 'liebre') { _u.x += .55; _u.y += .1; } _u.normalize(); }
     if (m.oreja) { _u.x += m.oreja * (ch.gachas * .7 - ch.tiesas * .22); _u.y += ch.tiesas * .3 - ch.gachas * .9; _u.normalize(); }
-    pa.getWorldQuaternion(_pq); _t.copy(_u).applyQuaternion(_pq).multiplyScalar(m.l * esc).add(_w);
+    giroActual(pa, _pq); _t.copy(_u).applyQuaternion(_pq).multiplyScalar(m.l * esc).add(_w);
     if (!m.hay || q || ch.teleporta) { m.p.copy(_t); m.v.set(0, 0, 0); m.hay = true; }
     m.p.x += ax * lleva; m.p.z += az * lleva;
     if (_t.distanceToSquared(m.p) > 1.2) { m.p.copy(_t); m.v.set(0, 0, 0); }
@@ -520,7 +527,7 @@ export function anima(ch, dt, quieto) {
   const ex = ch._ex; ch.tiesas = lerp(ch.tiesas || 0, ch.orejas ? ch.orejas[0] : ex === 'wow' || ex === 'susto' ? 1 : ex === 'happy' || ex === 'risa' ? .5 : 0, 1 - exp(-dt * 12)); ch.gachas = lerp(ch.gachas || 0, ch.orejas ? ch.orejas[1] : ex === 'sad' || ex === 'llora' ? 1 : ex === 'huele' || ex === 'sueno' ? .35 : 0, 1 - exp(-dt * 7));
   if (ex === 'happy' || ex === 'risa') ch.colea = max(ch.colea, 1.2);
   soltar(ch, dt, q);
-  if (ch.bag) { ch.bag.parent.getWorldQuaternion(_pq); ch.bag.quaternion.copy(_pq).invert().multiply(_iq.setFromEuler(_eu.set(.14 * cos(ch.phase) * min(1, mv) * (q ? 0 : 1), ch.yaw, (.16 * sin(ch.phase) * min(1, mv) - .03 * ch.vira) * (q ? 0 : 1), 'YXZ'))); }
+  if (ch.bag) { giroActual(ch.bag.parent, _pq); ch.bag.quaternion.copy(_pq).invert().multiply(_iq.setFromEuler(_eu.set(.14 * cos(ch.phase) * min(1, mv) * (q ? 0 : 1), ch.yaw, (.16 * sin(ch.phase) * min(1, mv) - .03 * ch.vira) * (q ? 0 : 1), 'YXZ'))); }
   gesto(ch, dt, ojoX, ojoY, V, q);
 }
 const _eu = new THREE.Euler(), CERO_T = { x: 0, y: 0, z: 0, r: 0, fi: 0, rx: 0, rz: 0, m: 0, px: 0, lz: 0, sq: 0 };

@@ -33,11 +33,26 @@ function monta() {
 }
 const sitio = (x, z) => { const i = floor((x - X0) / CX), j = floor((z - Z0) / CZ); return i < 2 || j < 2 || i >= NX - 2 || j >= NZ - 2 ? -1 : j * NX + i; };
 /** Un pellizco de harina: con cuerpo en medio y suelto por los lados. */
-function echa(x, z, q, r = 1) { const c = sitio(x, z); if (c < 0) return; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const k = c + j * NX + i; campo[k] = min(1.15, campo[k] + q / (1 + (i * i + j * j) * 1.4)); } }
+// Seguir el rectángulo de la huella y del polvo que salta fuera de ella.
+// Los bytes de las otras filas se conservan entre cuadros.
+let izq = 0, der = NX-1, primera = 0, ultima = NZ-1;
+function toca(i, j, r) {
+  izq = min(izq, i-r); der = max(der, i+r);
+  primera = min(primera, j-r); ultima = max(ultima, j+r);
+}
+function echa(x, z, q, r = 1) {
+  const c = sitio(x, z); if (c < 0) return;
+  toca(c % NX, floor(c / NX), r);
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const k = c + j * NX + i;
+    campo[k] = min(1.15, campo[k] + q / (1 + (i * i + j * j) * 1.4));
+  }
+}
 /** Lo que aprieta se lleva la harina: un óvalo girado `a`. */
 function limpia(x, z, rx, rz, a, k) { const c = cos(a), s = sin(a), m = max(rx, rz); for (let u = -m; u <= m; u += CX * .8) for (let v = -m; v <= m; v += CX * .8) { const p = u * c - v * s, q = u * s + v * c, d = (p / rx) ** 2 + (q / rz) ** 2; if (d > 1) continue; const n = sitio(x + u, z + v); if (n >= 0) campo[n] *= 1 - k * (1 - d * d); } }
 /** Como la tenía: enharinada a ojo y con los cuatro dedos que siempre deja. Durante el día asoma debajo lo de la masa anterior (`queda`). */
 function enharina(queda) {
+  izq = primera = 0; der = NX-1; ultima = NZ-1;
   const r = azar(342), pon = 1 - queda; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = (i / NX - .477) / .44, z = (j / NZ - .47) / .45, d = sqrt(x * x + z * z); const k = j * NX + i; velo[k] = .04 + .30 * r() ** 2.6; campo[k] = campo[k] * queda + pon * max(0, 1 - d) ** .5 * .52 * (.55 + .9 * r()); }
   for (let j = 0; j < 1500; j++) { const t = r() * TAU, d = sqrt(r()) * .47; echa(X0 + AN * (.49 + sin(t) * d), Z0 + AL * (.51 + cos(t) * d), pon * (.10 + r() * .34), r() < .35 ? 2 : 1); }
   for (let j = 0; j < 4; j++) limpia(X0 + AN * (.50 + j * .037), Z0 + AL * (.20 - j * .010), .0085, .062, -.42, .97);
@@ -106,6 +121,7 @@ export function tabla(dia) {
               if (q < .02 || q <= v + .015) continue;
               const x = X0 + (i + .5) * CX - centro[0], a = atan2(z, x), r = radio(a), limite = r * (.90 + v * .5);
               if (x * x + z * z > limite * limite) continue;
+              toca(i, j, 0);
               campo[k] = v + (q - v) * .4;
               const s = r + .003 + .046 * random() ** 1.6;
               echa(centro[0] + cos(a) * s, centro[1] + sin(a) * s, (q - v) * .15, 2);
@@ -116,11 +132,16 @@ export function tabla(dia) {
       }
       if (sucia) {
         sucia = false;
-        for (let j = 0; j < NZ; j++) {
+        let cambia = false;
+        for (let j = primera; j <= ultima; j++) {
           const dst = (NZ - 1 - j) * NX, src = j * NX;
-          for (let i = 0; i < NX; i++) bytes[dst + i] = clamp(campo[src + i], 0, 1) * 255;
+          for (let i = izq; i <= der; i++) {
+            const b = floor(clamp(campo[src + i], 0, 1) * 255);
+            if (bytes[dst + i] !== b) { bytes[dst + i] = b; cambia = true; }
+          }
         }
-        tex.needsUpdate = true;
+        izq = NX; primera = NZ; der = ultima = -1;
+        if (cambia) tex.needsUpdate = true;
       }
     },
     suelta() { malla.removeFromParent(); },

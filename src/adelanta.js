@@ -19,7 +19,7 @@ function adelanta(peticiones, url) {
   function reparte() {
     while (cola.length && (libres.length || !vivos)) {
       const { paquete, resuelve } = cola.shift();
-      if (!vivos) { resuelve(paquete); continue; }
+      if (!vivos) { resuelve(typeof paquete === 'string' ? null : paquete); continue; }
       const w = libres.pop();
       const plazo = setTimeout(fallo, 6000);
       function termina(libro) {
@@ -27,7 +27,7 @@ function adelanta(peticiones, url) {
         w.onmessage = w.onerror = w.onmessageerror = null;
         if (libro) inactivo(w);
         else { w.terminate(); vivos--; }
-        resuelve(libro || paquete);
+        resuelve(libro || (typeof paquete === 'string' ? null : paquete));
         reparte();
       }
       function fallo(e) { e?.preventDefault(); termina(null); }
@@ -39,8 +39,10 @@ function adelanta(peticiones, url) {
   async function prepara(peticion) {
     try {
       const r = await peticion;
-      if (!r?.ok) return null;
-      const paquete = await r.arrayBuffer();
+      // En la edición descargable el worker recibe directamente el texto
+      // base64. Si falla, traer() todavía tiene el original en la página.
+      if (typeof r !== 'string' && !r?.ok) return null;
+      const paquete = typeof r === 'string' ? r : await r.arrayBuffer();
       return await new Promise(resuelve => { cola.push({ paquete, resuelve }); reparte(); });
     } catch { return null; }
     finally {

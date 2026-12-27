@@ -4,7 +4,12 @@
 
 /** Quita el gzip con lo que traiga el navegador; si no trae nada, con fflate. */
 export async function abre(b) {
-  if (globalThis.DecompressionStream) return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  if (globalThis.DecompressionStream) {
+    // Entregar el bloque de bytes directamente. Además de evitar una copia,
+    // WebKit no necesita abrir direcciones blob: desde un worker de file://.
+    const fuente = new ReadableStream({ start(c) { c.enqueue(b); c.close(); } });
+    return new Uint8Array(await new Response(fuente.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  }
   return (await import('three/addons/libs/fflate.module.js')).gunzipSync(b);
 }
 // Cada triángulo se cuenta por la arista que comparte con uno de los quince últimos, y cada vértice nuevo se adivina
@@ -99,14 +104,16 @@ export async function traer(nombre) {
     if (libro) return libro;
   }
   const dentro = nombre === 'figuras' ? globalThis.__FIGURAS__ : globalThis.__LIBROS__?.[nombre];
-  if (dentro) {
-    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(dentro).buffer;
-    // Evita construir un array de números intermedio en la copia sin conexión.
-    const texto = atob(dentro), bytes = new Uint8Array(texto.length);
-    for (let i = 0; i < bytes.length; i++) bytes[i] = texto.charCodeAt(i);
-    return bytes.buffer;
-  }
+  if (dentro) return desdeBase64(dentro);
   const r = await adelanto(nombre) || await pide(donde(nombre));
   if (!r.ok) throw new Error('No llega ' + nombre + ': ' + r.status);
   return r.arrayBuffer();
+}
+
+export function desdeBase64(dentro) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(dentro).buffer;
+  // Evita construir un array de números intermedio en la copia sin conexión.
+  const texto = atob(dentro), bytes = new Uint8Array(texto.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = texto.charCodeAt(i);
+  return bytes.buffer;
 }

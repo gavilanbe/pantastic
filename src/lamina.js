@@ -1,9 +1,11 @@
 // La masa entre las manos: una bola con grumos que, al estirarla, se hace
 // lámina, deja pasar la luz y, si te pasas, se abre por donde más fina está.
-import { THREE, patch, clamp, lerp, light } from './gfx.js';
+import { THREE, patch, clamp, lerp, light, ahorro } from './gfx.js';
 
 const { sin, cos, abs, min, max, PI, exp, sqrt, pow } = Math;
-const AN = 22, SE = 56, NV = (AN + 1) * SE + AN * SE;
+// Elige la malla al crear cada pieza. Un cambio de calidad a mitad de
+// un pliegue conserva tanto la captura de la masa como sus trozos prendidos.
+const moldes = [];
 const suave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 const FN = `
@@ -13,10 +15,10 @@ vec2 celda(vec2 p){vec2 i=floor(p),f=fract(p);vec2 r=vec2(9.);for(int y=-1;y<=1;
 
 // La costura, el relieve y los perfiles del borde son iguales para todas las
 // masas. Se calculan una sola vez, después de redondear las UV como en la GPU.
-let molde;
-function preparaMolde() {
-  const uv = new Float32Array(NV * 2), gru = new Float32Array(NV), idx = [];
-  const radio = new Float64Array(NV), alto = new Float64Array(NV), fino = new Float64Array(NV), esfera = new Float64Array(NV);
+function preparaMolde(AN, SE) {
+  const NV = (2 * AN + 1) * SE;
+  const uv = new Float32Array(NV * 2), gru = new Float64Array(NV), idx = [];
+  const arco = new Float64Array(NV), alto = new Float64Array(NV), fino = new Float64Array(NV), esfera = new Float64Array(NV);
   const borde = new Float64Array(NV), poro = new Float64Array(NV);
   // sin(a ± t) se descompone en una parte fija del molde y una fase
   // común. Así las ondas cuestan cuatro funciones trigonométricas en total.
@@ -30,7 +32,7 @@ function preparaMolde() {
   for (let c = 0; c < 2; c++) for (let j = 0; j < AN; j++) for (let i = 0; i < SE; i++) { const a = id(c, j, i), b = id(c, j, i + 1), d = id(c, j + 1, i), e = id(c, j + 1, i + 1); if (c) idx.push(a, d, b, b, d, e); else idx.push(a, b, d, b, e, d); }
   for (let n = 0; n < NV; n++) {
     const u = uv[2*n], v = uv[2*n+1], r = sqrt(u*u + v*v), dome = sqrt(max(0, 1 - r*r));
-    radio[n] = r; esfera[n] = n >= (AN + 1) * SE ? -dome : dome;
+    arco[n] = 1 - u*u; gru[n] = Math.fround(gru[n]) * (1 - .6*r*r); esfera[n] = n >= (AN + 1) * SE ? -dome : dome;
     ondas[4*n] = sin(r*8) * (1 - .4*r);
     ondas[4*n+1] = cos(r*8) * (1 - .4*r);
     ondas[4*n+2] = sin(u*21) * (1 - r*r);
@@ -40,7 +42,7 @@ function preparaMolde() {
     borde[n] = exp(-(((r - .86) / .13) ** 2));
     poro[n] = 1 - suave(.50, .82, r + .05 * sin((n % SE) * .7));
   }
-  return { uv, gru, idx: new Uint16Array(idx), radio, alto, fino, borde, poro, ondas, esfera };
+  return { AN, SE, NV, uv, gru, idx: new Uint16Array(idx), arco, alto, fino, borde, poro, ondas, esfera };
 }
 
 // La malla siempre es indexada y contigua. Sumar directamente el producto
@@ -100,7 +102,9 @@ export function piel(color, o = {}) {
 }
 
 export function lamina(color, o = {}) {
-  const { uv, gru, idx, radio, alto, fino, borde, poro, ondas, esfera } = molde ||= preparaMolde();
+  const { AN, SE, NV, uv, gru, idx, arco, alto, fino, borde, poro, ondas, esfera } =
+    moldes[+ahorro] ||= ahorro ? preparaMolde(16, 40) : preparaMolde(22, 56);
+  let transparencia = 0;
   const pos = new Float32Array(NV * 3), fin = new Float32Array(NV), pre = new Float32Array(NV * 3), o3 = [0, 0, 0];
   const g = new THREE.BufferGeometry(), aP = new THREE.BufferAttribute(pos, 3), aF = new THREE.BufferAttribute(fin, 1); aP.usage = aF.usage = THREE.DynamicDrawUsage;
   g.setAttribute('position', aP); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NV * 3), 3)); g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aF', aF); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.attributes.normal.usage = THREE.DynamicDrawUsage; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
@@ -123,18 +127,27 @@ export function lamina(color, o = {}) {
       const grosor = (1 - ks)*Hh, canto = .052 - .022*r;
       const fm = x?.molde, mk = fm ? x.mk ?? 1 : 0, rl = x?.rueda || 0, cr = cos(rl), sr = sin(rl), db = x?.dobla, ol = x?.ola, e = x?.ma?.elements, km = x?.km || 0;
       const arcoT = db ? db[0] * db[2] : 0;
-      for (let n = 0; n < NV; n++) {
-        const c = n >= (AN + 1) * SE, u = uv[n * 2], v = uv[n * 2 + 1], ro = radio[n]; let X = 0, Y = 0, Z = 0, arriba = !c;
+      const grumo = gr * (1 - ks * .55), velo = ks * tension * (1 - mk);
+      if (velo !== transparencia) {
+        for (let n = 0; n < NV; n++) fin[n] = velo * poro[n];
+        transparencia = velo;
+        aF.needsUpdate = true;
+      }
+      // En el instante de captura la interpolación es exactamente la forma
+      // anterior. Copiarla evita redondeos y evaluar el molde dos veces.
+      if (km === 1) pos.set(pre);
+      else for (let n = 0; n < NV; n++) {
+        const c = n >= (AN + 1) * SE, u = uv[n * 2], v = uv[n * 2 + 1], curva = arco[n]; let X = 0, Y = 0, Z = 0, arriba = !c;
         if (mk < 1) {
           const al = grosor * alto[n] + ks * (fi * .5 + canto * borde[n]) * fino[n];
-          const cint = 1 - .34 * ks * (1 - u * u) * (1 - u * u);
+          const cint = 1 - .34 * ks * curva * curva;
           X = u * A; Z = v * B * cint; Y = c ? -al * fondo : al;
         }
         if (mk > 0) {
           let y = esfera[n], z = v; if (rl) { const w = y * cr - z * sr; z = y * sr + z * cr; y = w; arriba = y > 0; }
           fm(u, y, z, o3); X += (o3[0] - X) * mk; Y += (o3[1] - Y) * mk; Z += (o3[2] - Z) * mk;
         }
-        const g0 = gru[n] * gr * (1 - ks * .55) * (arriba ? 1 : .2) * (1 - .6 * ro * ro); Y += g0 * .021 * (arriba ? 1 : -1); X += g0 * .012 * u; Z += g0 * .012 * v;
+        const g0 = gru[n] * grumo * (arriba ? 1 : .2); Y += g0 * .021 * (arriba ? 1 : -1); X += g0 * .012 * u; Z += g0 * .012 * v;
         // Las manos se hunden cuando descansa en la mesa.
         if (arriba && hu) for (let j = 0; j < hu.length; j++) {
           const h = hu[j];
@@ -143,11 +156,11 @@ export function lamina(color, o = {}) {
           if (d2 < 9) Y -= exp(-d2) * h[2] * .085;
         }
         // Cuelga por el centro y tiembla cada vez más.
-        Z -= centro * (1 - u * u);
+        Z -= centro * curva;
         Y += oa*ondas[4*n] - ob*ondas[4*n+1] + ta*ondas[4*n+2] + tb*ondas[4*n+3];
         if (parte > 0) { const s = u >= M.cu ? 1 : -1; X = lerp(X, s * A * (.90 + .10 * abs(u)), parte); Z = lerp(Z, v * B * .55 - .10 * (1 - abs(u)) * parte, parte); Y *= 1 + parte * .8; }
         // Bajo el rodillo se hunde, y delante empuja una ola.
-        if (ol && Y > 0) { const d = Z - ol[0], w = d * ol[2] - .075; Y = lerp(Y, min(Y, ol[1]), exp(-d * d / .0022)) + ol[3] * exp(-w * w / .0020) * (1 - u * u); }
+        if (ol && Y > 0) { const d = Z - ol[0], w = d * ol[2] - .075; Y = lerp(Y, min(Y, ol[1]), exp(-d * d / .0022)) + ol[3] * exp(-w * w / .0020) * curva; }
         // Un borde se levanta y se cierra sobre el resto, con su panza al doblar.
         if (db) {
           const d = db[3] * X - db[1];
@@ -155,9 +168,9 @@ export function lamina(color, o = {}) {
         }
         if (e) { const a = X, b = Y; X = e[0] * a + e[4] * b + e[8] * Z + e[12]; Y = e[1] * a + e[5] * b + e[9] * Z + e[13]; Z = e[2] * a + e[6] * b + e[10] * Z + e[14]; }
         const p = n * 3; if (km > 0) { X += (pre[p] - X) * km; Y += (pre[p + 1] - Y) * km; Z += (pre[p + 2] - Z) * km; }
-        pos[p] = X; pos[p + 1] = Y; pos[p + 2] = Z; fin[n] = ks * poro[n] * tension * (1 - mk);
+        pos[p] = X; pos[p + 1] = Y; pos[p + 2] = Z;
       }
-      aP.needsUpdate = aF.needsUpdate = true; normales(pos, idx, g.attributes.normal);
+      aP.needsUpdate = true; normales(pos, idx, g.attributes.normal);
       U.uTen.value = r; U.uEst.value = max(ks, mk * .35); U.uContra.value.setRGB(1, .74 - .10 * light.night, .36 - .06 * light.night).multiplyScalar(lerp(.95, .60, light.night));
     },
     /** Se queda con la forma de ahora: la siguiente sale de ella y no de un salto. */

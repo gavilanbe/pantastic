@@ -3588,11 +3588,13 @@ async function boot(art) {
   await checkpoint('cast');
   // La capa, antes: quien entra directo en una partida (rebobinar) ya empieza el día aquí dentro.
   montarCapa();
-  connectGame();
+  const partida=connectGame();
   // La postal protege el primer dibujo, que espera a los sombreadores de la escena.
   frame(1/30);
-  if(!Q.has('sinprecalentar'))precalienta([[escenaCapa,lenteCapa]]);
+  if(!Q.has('sinprecalentar'))await precalienta([[escenaCapa,lenteCapa]]);
   if(TEST)render();else drawFrame();
+  // No exponer una partida a medias mientras el controlador acaba de enlazar.
+  window.game=partida;
   checkpoint('ready');
   opening.dispatchEvent(new Event('opened'));
   opening.classList.add('out');
@@ -3775,7 +3777,7 @@ function connectGame(){
     else portada();
   }
   // API de pruebas
-  window.game = { scene, faena, saveMid, get genio() { return genio; }, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
+  const partida = { scene, faena, saveMid, get genio() { return genio; }, get rodando() { return toma.a; }, get FUENTES() { return FUENTES; }, oler, accionOlor, viaja, recetas: openRecipes, recuerda, RECUERDOS, acuerda: (id, c) => acordarse(id, c, MESA), repisa: () => mirarRepisa(S), ponRepisa: () => ponRepisa(S), pista: () => avisa(pista(S, R, pan)), amasa: startKnead, BREADS, habla: talk, templa: (seco) => templa(S, seco), ponCalor, onda, calor, firmarTejado,
     cabeMueble, vistaRato: (id, desde) => vistaDe({ id, g: W.home.fur[id], W, libre: libreEnCasa }, desde),
     rito: enRito, armario: enArmario, hogar: enCasa, haz: n => haz(pan, n), estando, planEnCasa: n => ponPlan(pan, { pan, R, libre: libreEnCasa, fur: W.home.fur }, n),
     /** Dormir ya, según haya ido el día. */
@@ -3808,7 +3810,8 @@ function connectGame(){
       price: (id) => priceOf(id), ingPrice: (id) => ingPrice(id), pide: (id) => pideMasa(id, batchN()), vista: () => aLaVista(S, lvl()), tracks: TRACK_ORDER, staffs: STAFF_ORDER, works: UPG_ORDER, breads: BREADS,
     }, vida: { lanza, enMarcha, casualidades, corta: cortaCasualidades, fijos: otraVezFijos, tropieza, huele: hueleAPan, saluda: saludaA, patos: sacaPatos, equipo: () => ({ miga, brasa, leva, chispa, pipa }), pasea(nb, x, z) { const ch = vecino(nb); Object.assign(ch, { x, z, sit: false, action: null, speed: 0 }); ch.root.position.y = walkingHeight(x, z); scene.add(ch.root); const st = { nb, ch, t: 60, to: null, pos: [x, 2.1, z], hang: [[x, z]] }; R.stroll = R.stroll.filter(q => q.nb !== nb); R.stroll.push(st); return st; }, accion: () => findAction(), coge: picked, obra: applyUpgrades, sitio: sitioTajo, devuelve: (nb) => devuelvePrenda(R.stroll.find(q => q.nb === nb)), give: giveItem, bagN, apply: applyVida, gift: openGift, next: () => { S.day++; startDay(); } }, destapa(ids, luego = () => {}) { R.reveal = [...ids]; mode = 'reveal'; destapaObras(luego); }, openBook, silba: silbaPipa, openLib: openBook, openWardrobe, abre: { radio: useRadio, baile: bailaPipa, caja: openLedger, oferta: openOferta, sendero: openTrail, cierra: () => alCartel(CERRADO), cartel: alCartel, fiesta: convocar, oficio: chooseWorkshop, semillas: openSeeds, trasto: openTrasto, cestas: openFeria, foto: takePhoto }, rebuildPan, goHome, travel, openFonda, openMolino, openLata, openVitrina, openCatalog, openAlbum, get fotos() { return albumFotos; }, endDay, startFiesta, unlock, startKnead, serve, letter,
   };
-  window.game.limpio = limpio;
+  partida.limpio = limpio;
+  return partida;
 }
 const previews=typeof __PANTASTIC_OFFLINE__!=='undefined'&&__PANTASTIC_OFFLINE__?PANTASTIC_ART:
   TEST&&Q.has('generate')?null:adelanto('previews').then(r=>r||pide('./src/previews.json')).then(r=>r.ok?r.json():null).catch(()=>null);

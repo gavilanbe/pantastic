@@ -1,6 +1,6 @@
 // Personajes: Pan, Isart, la abuela y los vecinos. El cuerpo sale de figura.js,
 // la ropa de ropero.js y el movimiento de anima.js. Aquí se juntan.
-import { THREE, group, mesh, G, canvasTex, rnd, Spring, clamp, basic, camera } from './gfx.js';
+import { THREE, group, mesh, G, canvasTex, rnd, Spring, clamp, basic, camera, altoMundo } from './gfx.js';
 import { reduced } from './feel.js';
 import { vestir } from './ropero.js';
 import { prepara, anima } from './anima.js';
@@ -77,7 +77,7 @@ export function updateChar(ch, dt) {
   // La sombra se encoge al saltar.
   const y = Math.max(0, ch.body.position.y); ch.sombra.visible = !(ch.sit && ch.seatHeight); const k = ch.med.ancho * 3.5 * (1 - Math.min(.45, y * .8)); ch.sombra.scale.set(k, k, 1);
   // De cerca, la malla fina; de lejos, la ligera.
-  if (ch.cerca == null) { const d = _p.setFromMatrixPosition(ch.root.matrixWorld).distanceTo(camera.position), al = 1.6 * ch.scale / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * innerHeight * Math.min(2, devicePixelRatio); ch.F.detalle(al > (ch.F.cerca ? 230 : 270)); } else ch.F.detalle(ch.cerca);
+  if (ch.cerca == null) { const d = _p.setFromMatrixPosition(ch.root.matrixWorld).distanceTo(camera.position), al = 1.6 * ch.scale / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * (altoMundo || innerHeight); ch.F.detalle(al > (ch.F.cerca ? 230 : 270)); } else ch.F.detalle(ch.cerca);
 }
 
 export const PAN_LOOK = { sp: 'pan', fur: '#f4cfae', skin: '#f4cfae', key: 'pan', acc: 'diadema' };

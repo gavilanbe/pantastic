@@ -105,7 +105,7 @@ const alMedir = []; export const midiendo = (f) => { alMedir.push(f); if (listo)
 export function medir() {
   ancho = max(1, innerWidth); alto = max(1, innerHeight); K = clamp(min(ancho / 1180, alto / 700), .60, 1.16); if (ancho < 700) K = clamp(ancho / 640, .58, .80);
   lente.aspect = ancho / alto; const d = alto / 2 / Math.tan(lente.fov * PI / 360); lente.position.set(0, 0, d); lente.near = d * .35; lente.far = d * 2.2; lente.updateProjectionMatrix(); lente.updateMatrixWorld();
-  const rw = Math.ceil(ancho / 3), rh = Math.ceil(alto / 3); RTa.setSize(rw, rh); RTb.setSize(rw, rh);
+  const rw = Math.ceil(ancho / 3), rh = Math.ceil(alto / 3); RTa.setSize(rw, rh); RTb.setSize(rw, rh); sombraEn = -1;
   document.body.style.setProperty('--hk', K.toFixed(3)); for (const f of alMedir) f();
 }
 /** Posición en píxeles de página de un punto de la escena. */
@@ -137,7 +137,7 @@ export function mover(dt) {
   }
 }
 const _c = new THREE.Color();
-let sombraT = 1, sombraEn = -1, vent = null;
+let sombraEn = -1, vent = null;
 /** Con una ventana abierta, quién coloca la luz antes de pintar. */
 export const conVentana = (f) => { vent = f; };
 // Calcular la sombra antes de terminar el color evita volver a abrir el
@@ -146,7 +146,9 @@ const sombra = { t: RTa.texture, o: pega.uniforms.o.value, actualiza: false };
 function preparaSombra(fija=false) {
   if (!listo || !escena.visible) return null;
   sombra.o.set(-7*K/ancho, 11*K/alto);
-  const actualiza = sombra.actualiza = fija || (sombraT = (sombraT+1)%2) === 0 || abs(T-sombraEn) > .06;
+  // La silueta difuminada no necesita duplicar su trabajo en pantallas
+  // de 120 Hz. El dibujo en color y los botones se actualizan en cada cuadro.
+  const actualiza = sombra.actualiza = fija || abs(T-sombraEn) >= (vent ? 1/30 : 1/20) - 1e-6;
   if (!actualiza) return sombra;
   const ac = renderer.autoClear, sm = renderer.shadowMap.needsUpdate;
   const rt = renderer.getRenderTarget(), ca = renderer.getClearAlpha();

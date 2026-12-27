@@ -29,7 +29,7 @@ function trozo(f, q) {
 }
 const v = new T.Vector3(); let LIM = 0, cerca = 0, activa = false, puesta = null, era = null;
 /** Para comparar en las pruebas: 'nunca' deja todo entero y 'siempre' lo acorta todo; `todo` pinta también lo tapado. */
-export const modo = { v: '', todo: false };
+export const modo = { v: '', todo: false, escala: 1 };
 /** Le cuelga a una pieza recién abierta lo que sabemos de verla de lejos. Sus clones lo heredan. */
 export function acorta(libro, id, g) { const f = FICHAS.get(libro + '/' + id); if (f && f.n === g.attributes.position.count && f.t === g.index.count) g.userData.ficha = f; return g; }
 
@@ -43,7 +43,7 @@ export const silueta = (g) => { const f = g.userData.ficha; return g.userData.si
 
 /** Mide el plano: a qué distancia se pierde un error y lo más cerca que puede quedar algo del suelo. */
 export function midePlano(camera) {
-  LIM = Math.min(1000, globalThis.innerHeight || 720) * camera.zoom / (3.2 * Math.tan(camera.fov * Math.PI / 360));
+  LIM = modo.escala * Math.min(1000, globalThis.innerHeight || 720) * camera.zoom / (3.2 * Math.tan(camera.fov * Math.PI / 360));
   if (modo.v) LIM = modo.v === 'nunca' ? 1e9 : 0;
   v.set(0, -1, .5).unproject(camera).sub(camera.position).normalize(); cerca = v.y < -.05 ? Math.max(0, (camera.position.y - 2.2) / -v.y) : 0;
 }

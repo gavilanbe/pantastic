@@ -1,7 +1,7 @@
 // Motor gráfico: mundo en rodillo, materiales de juguete, luz por hora y posproceso.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { frameScenery, salta, vuelve, Stage } from './scenery.js';
+import { frameScenery, salta, vuelve, Stage, detalleEscena } from './scenery.js';
 import { FrameBudget } from './cadence.js';
 import { DioramaPass } from './contact.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -388,6 +388,8 @@ export function smoothNoise(x, y, z) {
 export const scene = new Stage();
 export const camera = new THREE.PerspectiveCamera(26, 16 / 9, 1, 200);
 export let renderer, composer;
+// El color en coma flotante es opcional, incluso en WebGL 2.
+export let tipoColor = THREE.HalfFloatType;
 let tiltH, grade, bloom, diorama;
 // El halo ya se difumina al combinar niveles. No requiere toda la resolución
 // de la escena, especialmente en las pantallas con alta densidad.
@@ -479,7 +481,9 @@ const GradeShader = {
 };
 
 export function initGfx(canvas) {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // El mundo se suaviza en su propio destino. En el arranque más ligero
+  // evitar otra reserva multisample del tamaño de la pantalla para la interfaz.
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: quality!=='tostadora', powerPreference: 'high-performance' });
 
   // Consultar los registros del compilador obliga a esperar por cada sombreador.
   renderer.debug.checkShaderErrors = /[?&]test/.test(location.search);
@@ -498,7 +502,10 @@ export function initGfx(canvas) {
   scene.add(sun, sun.target, hemi, fill);
 
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer:false });
+  if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) {
+    tipoColor = THREE.UnsignedByteType;
+  }
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: tipoColor, depthBuffer:false });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(diorama = new DioramaPass(scene, camera));
   bloom = new Glow(new THREE.Vector2(size.x / 2, size.y / 2), 0.22, 0.7, 0.86);
@@ -513,20 +520,31 @@ export function initGfx(canvas) {
   grade.uniforms.bordes.value = composer.writeBuffer.texture;
   grade.uniforms.franjas = tiltH.uniforms.franjas;
   composer.addPass(grade);
-  resize();
+  empiezaCalidad();resize();
   window.addEventListener('resize',resize);
   canvas.addEventListener('webglcontextrestored',()=>{
-    budget.reset();resize();
+    empiezaCalidad();resize();
   });
 }
-let quality='alta',pendingResize=true;
+export let ahorro=false, altoMundo=0;
+let quality='alta',pendingResize=true,intervalo=0;
+let anchoAnterior=0,altoAnterior=0;
+function empiezaCalidad(){
+  budget.reset(quality==='tostadora'||tipoColor===THREE.UnsignedByteType?4:0);
+  // Evitar la primera reserva de 4,2 Mpx con antialiasing en equipos pequeños.
+  // El dato inicial es solo una pista. El ritmo de juego decide después.
+  if(quality==='auto'&&!budget.minimo){
+    const pocos=navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
+    budget.level=pocos?3:matchMedia('(pointer:coarse)').matches?1:0;
+  }
+}
 const budget=new FrameBudget();
 export function setQuality(q){
-  quality=q;budget.reset();
+  quality=q;empiezaCalidad();
   if(renderer)resize();
 }
 export function trackFrame(seconds,enabled){
-  if(quality!=='auto')return;
+  if(quality!=='auto'&&!budget.minimo)return;
   if(!enabled||document.hidden){budget.restart();return;}
   if(budget.add(seconds))resize();
 }
@@ -551,19 +569,29 @@ function targets(lite,samples,shadowSize){
 }
 export function resize() {
   const w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);
-  const level=quality==='auto'?budget.level:0;
-  const lite=quality==='media'||level===3;
+  const level=budget.level, minimo=level===5;
+  ahorro=level>=4;
+  const lite=ahorro||quality==='media'||level>=3;
+  intervalo=minimo?1/8:ahorro?1/12:lite?1/20:0;
   const base=Math.min(window.devicePixelRatio,2,Math.sqrt(4200000/(w*h)));
-  const scaled=base*[1,.85,.72,.72][level];
-  const ratio=lite?Math.min(scaled,1,Math.sqrt(1480000/(w*h))):scaled;
+  const scaled=base*(level===0?1:level===1 ? .85 : .72);
+  // La interfaz y las coordenadas del puntero mantienen su resolución.
+  const ratio=lite?Math.min(budget.minimo?base:scaled,1,Math.sqrt(1480000/(w*h))):scaled;
   const samples=lite||level>=2||(quality==='auto'&&ratio>=1.72)?0:4;
-  targets(lite,samples,lite||level>0?1024:2048);
+  targets(lite,samples,ahorro?512:lite||level>0?1024:2048);
+  detalleEscena(minimo ? .32 : ahorro ? .48 : lite ? .78 : 1);
   renderer.setDrawingBufferSize(w,h,ratio);
   // El compositor trabaja en píxeles físicos para evitar dos reasignaciones al redimensionar.
-  composer.setSize(Math.floor(w*ratio),Math.floor(h*ratio));
+  // El último pase convierte el color a sRGB a pantalla completa. Solo el
+  // mundo 3D necesita la resolución menor, sin una pasada extra de ampliación.
+  const mundo=minimo ? Math.min(ratio*.50,Math.sqrt(207360/(w*h))) :
+    ahorro ? Math.min(ratio*.72,scaled*.90,Math.sqrt(368640/(w*h))) : ratio;
+  composer.setSize(Math.max(1,Math.floor(w*mundo)),Math.max(1,Math.floor(h*mundo)));
+  altoMundo=composer.readBuffer.height;
   pendingResize=true;
   camera.aspect = w / h;
-  camera.fov = w / h < 1.2 ? 38 : 26;
+  if(w!==anchoAnterior||h!==altoAnterior)camera.fov = w / h < 1.2 ? 38 : 26;
+  anchoAnterior=w;altoAnterior=h;
   camera.updateProjectionMatrix();
   const s = renderer.getDrawingBufferSize(new THREE.Vector2());
   tiltH.uniforms.res.value.copy(s); grade.uniforms.res.value.copy(s);
@@ -594,9 +622,13 @@ function shadows(dt,active){
     return;
   }
   // La iluminación directa y los personajes se actualizan siempre.
-  // Al pararse la cámara basta con renovar el mapa de sombras a 30 Hz.
+  // La iluminación del sol se mueve muy despacio. Actualizar la sombra
+  // a 30 Hz en movimiento y a 20 Hz en reposo, sin limitar la animación.
   shadowTime+=dt;
-  const refresh=active||pendingResize||shadowTime>=1/30-1e-6||camTarget.distanceToSquared(lastShadow)>.0036;
+  // La matriz anterior sigue proyectando la sombra en coordenadas del mundo.
+  // Un salto de cámara, una foto o un cambio de calidad fuerzan una nueva.
+  const refresh=pendingResize||!sun.shadow.map||shadowTime>=(intervalo||(active?1/30:1/20))-1e-6||
+    camTarget.distanceToSquared(lastShadow)>(intervalo ? .36 : .0625);
   renderer.shadowMap.needsUpdate=refresh;
   if(!refresh)return;
   shadowTime=0;lastShadow.copy(camTarget);
@@ -644,13 +676,20 @@ export function present(dt,hold=false,active=false){
 }
 /** Lanza todos los sombreadores a la vez, para que el controlador los compile en
  *  paralelo, en vez de esperar a cada uno la primera vez que se dibuja. */
-export function precalienta(otras=[]){
+export async function precalienta(otras=[]){
   renderer.shadowMap.needsUpdate=true;
   renderer.setRenderTarget(diorama.lite?composer.readBuffer:diorama.target);
-  renderer.compile(scene,camera);
-  renderer.setRenderTarget(null);
+  try{renderer.compile(scene,camera);}finally{renderer.setRenderTarget(null);}
   for(const [e,c] of otras)renderer.compile(e,c);
-  return renderer.info.programs.length;
+  // Consultar el enlazado síncrono de cada programa paraliza el horno. Si
+  // el controlador lo permite, esperar en tandas, con salida ante una pérdida
+  // de contexto o si el controlador nunca da el aviso de finalización.
+  if(!renderer.extensions.has('KHR_parallel_shader_compile'))return;
+  const pendientes=renderer.info.programs.slice(), hasta=performance.now()+1200;
+  while(pendientes.length && performance.now()<hasta && !renderer.getContext().isContextLost()){
+    if(pendientes[pendientes.length-1].isReady())pendientes.pop();
+    else await new Promise(resolve=>setTimeout(resolve,8));
+  }
 }
 /** Lo mismo para lo que llega con el juego ya en marcha: así la primera visita no da un tirón. */
 export function calienta(o){

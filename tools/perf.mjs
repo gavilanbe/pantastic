@@ -37,13 +37,16 @@ try{
   }));
   // Deja que termine la preparación de la mesa antes de cronometrar el pueblo.
   await page.waitForTimeout(650);
-  for (const name of ['obrador','plaza','paseo','mostrador','horaPunta','bandeja','verbena','molino','huerta','rio','masa']){
+  for (const name of ['obrador','plaza','paseo','mostrador','horaPunta','bandeja','verbena','molino','huerta','rio','home','fonda','masa']){
     if(name==='masa'||name==='molino'){
       // La cámara de la verbena sigue activa durante su transición de salida.
       await page.reload();await page.waitForFunction(()=>window.game?.ready);await page.waitForTimeout(650);
     }
-    const result=await page.evaluate(async({name,rounds})=>{
-      const {renderer:r,composer,scene}=await import('./src/gfx.js');
+    const result=await page.evaluate(async({name,rounds,frameMs})=>{
+      const {renderer:r,composer,sun,trackFrame}=await import('./src/gfx.js');
+      // En modo de pruebas los pasos son manuales. Una cadencia simulada
+      // permite medir siempre el mismo escalón antes de empezar el cronómetro.
+      if(frameMs>0)for(let i=0;i<240;i++)trackFrame(frameMs/1000,true);
       const gl=r.getContext(),pixel=new Uint8Array(4);
       const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
       const step=()=>game.fotograma();
@@ -65,7 +68,7 @@ try{
         window.resetRandom(18405);
         R.weather='lluvia';game.step(19);
       }
-      if(['molino','huerta','rio'].includes(name)){
+      if(['molino','huerta','rio','home','fonda'].includes(name)){
         game.faena.a?.deja(true);game.step(.6);game.ui.closeModal();R.carry=game.pan.carry=null;R.weather='sol';for(let i=0;i<200&&name==='molino'&&!game.W.campo;i++)await new Promise(q=>setTimeout(q,40));
         game.travel(name);for(let i=0;i<40;i++){game.step(.1);await new Promise(q=>setTimeout(q,16));}
       }
@@ -104,10 +107,10 @@ try{
         calls+=r.info.render.calls;tris+=r.info.render.triangles;
       }
       if(name==='masa'&&(game.K?.chef.fase!=='tira'||!game.K.chef.r))throw Error('No se está estirando la masa');
-      if(['molino','huerta','rio'].includes(name)&&(game.R.zone!==name||game.faena.a||game.rodando))throw Error('No se llegó a '+name);
+      if(['molino','huerta','rio','home','fonda'].includes(name)&&(game.R.zone!==name||game.faena.a||game.rodando))throw Error('No se llegó a '+name);
       r.info.autoReset=true;times.sort((a,b)=>a-b);
-      return {name,ms:+times[Math.floor(rounds/2)].toFixed(2),calls:Math.round(calls/N/rounds),tris:Math.round(tris/N/rounds),mode:game.mode,mem:r.info.memory.geometries};
-    },{name,rounds:Number(process.env.ROUNDS||5)});
+      return {name,world:[composer.readBuffer.width,composer.readBuffer.height],shadow:sun.shadow.mapSize.x,ms:+times[Math.floor(rounds/2)].toFixed(2),calls:Math.round(calls/N/rounds),tris:Math.round(tris/N/rounds),mode:game.mode,mem:r.info.memory.geometries};
+    },{name,rounds:Number(process.env.ROUNDS||5),frameMs:Number(process.env.FRAME_MS||0)});
     console.log(JSON.stringify(result));
     if(process.env.SHOTS)await page.waitForTimeout(470);
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'-'+name+'.png'});

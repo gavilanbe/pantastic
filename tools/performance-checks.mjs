@@ -1,5 +1,5 @@
 // Invariantes de rendimiento que no dependen de la velocidad de la máquina.
-export async function performanceChecks({load,check}){
+export async function performanceChecks({p,load,check}){
   await load();
   await check('Solo los bordes ocupan la textura de desenfoque y se conservan al cambiar de calidad',async()=>{
     const {renderer,composer,setQuality,fx}=await import('./src/gfx.js');
@@ -17,6 +17,59 @@ export async function performanceChecks({load,check}){
       }
     }finally{fx.blur=antes;setQuality('alta');}
     return true;
+  });
+  await check('Tostadora conserva el puntero y el enfoque al reducir solo el mundo',async()=>{
+    const {renderer:r,composer,camera,sun,setQuality,trackFrame}=await import('./src/gfx.js');
+    const gl=r.getContext(), fov=camera.fov;
+    const tam=()=>composer.readBuffer.width*composer.readBuffer.height;
+    try {
+      setQuality('media');game.fotograma();
+      const interfaz=r.domElement.width, mundo=tam();
+      camera.fov=31;setQuality('tostadora');
+      if(camera.fov!==31)return false;
+      game.fotograma();
+      const bajo=tam();
+      if(bajo>=mundo||bajo>368640||interfaz!==r.domElement.width||!composer.readBuffer.depthBuffer||
+        composer.writeBuffer.width!==1||sun.shadow.mapSize.x!==512)return false;
+      for(let i=0;i<100;i++)trackFrame(.075,true);
+      game.fotograma();
+      if(tam()>=bajo||tam()>207360||r.domElement.width!==interfaz)return false;
+      for(let i=0;i<1700;i++)trackFrame(1/60,true);
+      game.fotograma();
+      return tam()===bajo&&gl.getError()===gl.NO_ERROR;
+    }finally{camera.fov=fov;setQuality('alta');}
+  });
+  await check('Auto no castiga una pantalla de 30 Hz y reacciona al atasco real',async()=>{
+    const {FrameBudget}=await import('./src/cadence.js');
+    const b=new FrameBudget(),simula=(n,dt)=>{for(let i=0;i<n;i++)b.add(dt);return b.level;};
+    return simula(420,1/30)===3&&simula(160,.04)===4&&simula(120,.07)===5&&
+      simula(3000,1/60)===0;
+  });
+  await check('La masa ligera sigue entera al cambiar de calidad con un pliegue a medias',async()=>{
+    const {setQuality}=await import('./src/gfx.js'), {lamina}=await import('./src/lamina.js');
+    setQuality('tostadora');
+    const m=lamina(0xffaa44), g=m.m.geometry;
+    try {
+      m.forma(.52,.8,.9,.42,.3,1,0,[[.11,.02,.8]]);
+      m.captura();const pos=g.attributes.position.array.slice(), antes=g.attributes.aF.version;
+      setQuality('alta');
+      m.forma(.52,.8,.9,.42,.3,1,.4,null,{km:1,dobla:[1,.02,.04,1]});
+      if(g.attributes.aF.version!==antes||g.attributes.position.count>1400||
+        !g.attributes.position.array.every((v,i)=>v===pos[i]))return false;
+      for(let j=0;j<90;j++)if(m.prende(j,90)>=pos.length/3)return false;
+      const n=g.attributes.normal.array.slice();g.computeVertexNormals();
+      return g.attributes.normal.array.every((v,i)=>Math.abs(v-n[i])<1e-6);
+    }finally{m.suelta();setQuality('alta');}
+  });
+  await check('Una rama oculta vuelve a la posición del padre aunque tenga matriz fija',async()=>{
+    const {Stage}=await import('./src/scenery.js'), {THREE:T}=await import('./src/gfx.js');
+    const stage=new Stage(), padre=new T.Group(), rama=new T.Group(), hoja=new T.Group();
+    stage.add(padre); padre.add(rama); rama.add(hoja);
+    rama.matrixAutoUpdate=hoja.matrixAutoUpdate=false;
+    stage.updateMatrixWorld(true);rama.visible=false;padre.position.x=9;stage.updateMatrixWorld();
+    if(hoja.matrixWorld.elements[12]!==0)return false;
+    padre.matrixAutoUpdate=false;rama.visible=true;stage.updateMatrixWorld();
+    return hoja.matrixWorld.elements[12]===9;
   });
   await check('Los expositores vacíos no envían dibujos y se pueden volver a llenar',async()=>{
     const {scene,renderer,THREE}=await import('./src/gfx.js');
@@ -173,5 +226,23 @@ export async function performanceChecks({load,check}){
     game.vida.next();
     return freed===16;
   });
+  // Esta recarga es la última de la prueba. Simula un WebGL 2 sin destinos
+  // de coma flotante ni lotes, incluso con una preferencia anterior por alta.
+  await p.addInitScript(()=>{
+    const ext=WebGL2RenderingContext.prototype.getExtension;
+    WebGL2RenderingContext.prototype.getExtension=function(k){
+      if(['WEBGL_multi_draw','EXT_color_buffer_float','EXT_color_buffer_half_float'].includes(k))return null;
+      return ext.call(this,k);
+    };
+    localStorage.setItem('pantastic-cfg',JSON.stringify({q:'alta'}));
+  });
+  await load();
+  await check('Sin extensiones opcionales se ven la plaza y la masa con WebGL 2',async()=>{
+    const {renderer:r,composer,THREE,ahorro}=await import('./src/gfx.js'), gl=r.getContext();
+    if(!ahorro||!composer.passes[0].lite||composer.readBuffer.texture.type!==THREE.UnsignedByteType)return false;
+    game.time(12);game.tp(-.7,5.5);game.step(2);
+    if(gl.getError()!==gl.NO_ERROR)return false;
+    game.tp(0,-3);game.startKnead('barra');game.step(1.2);game.fotograma();
+    return game.mode==='knead'&&r.info.render.calls>0&&gl.getError()===gl.NO_ERROR;
+  });
 }
-

@@ -27,7 +27,8 @@
 
   // ---------- el dibujo ----------
   /** Va entero en un hilo aparte: montar el pueblo ocupa el principal y así el fuego no se para. No puede usar nada de fuera. */
-  function escena(lienzo, MED, di, quieto) {
+  const abreFoto = (f, i) => createImageBitmap(f, { premultiplyAlpha: i ? 'premultiply' : 'none', colorSpaceConversion: 'none' });
+  function escena(lienzo, MED, di, quieto, ligero, decodifica) {
     const gl = lienzo.getContext('webgl2', { alpha: true, antialias: true, depth: false }); if (!gl) throw new Error('sin WebGL');
     const { sin, cos, min, max, exp, PI, random, abs, hypot } = Math, lim = (v, a = 0, b = 1) => min(b, max(a, v)), sua = (k) => (k = lim(k), k * k * (3 - 2 * k));
     const RUIDO = `float az(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} const float K=215./255.; float hondo(vec4 c){return c.a>.985?9.:(c.a-40./255.)/K*1.7+.3;} float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(az(i),az(i+vec2(1,0)),f.x),mix(az(i+vec2(0,1)),az(i+vec2(1,1)),f.x),f.y);}
@@ -73,7 +74,8 @@
     const muelle = (v, k, c) => ({ v, t: v, a: 0, k, c, paso(dt) { this.a += ((this.t - this.v) * this.k - this.a * this.c) * dt; this.v += this.a * dt; } });
     function encuadra() { if (!M) return; const [an, al] = M.v, as = W / HH; hh = max(al, an / as); hw = hh * as; const k = min(1, M.m[0] / hw, M.m[1] / hh); hw *= k; hh *= k; const w = Math.round(W * dpr), h = Math.round(HH * dpr); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; } }
     async function pon(id, fotos) {
-      const n = ++pide, im = await Promise.all(fotos.map((f, i) => createImageBitmap(f, { premultiplyAlpha: i ? 'premultiply' : 'none', colorSpaceConversion: 'none' }))); if (n !== pide || !vivo) return; M = MED[id]; fuego = id.startsWith('horno') ? 1 : 0;
+      const n = ++pide, im = fotos[0] instanceof ImageBitmap ? fotos : await Promise.all(fotos.map(decodifica));
+      if (n !== pide || !vivo) { im.forEach(b => b.close()); return; } M = MED[id]; fuego = id.startsWith('horno') ? 1 : 0;
       for (const q of tex) gl.deleteTexture(q); tex = im.map((b, i) => { const q = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); if (i) gl.generateMipmap(gl.TEXTURE_2D); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, i ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); b.close(); return q; });
       L = M.l.map((l, i) => ({ i, rec: l.slice(0, 4), caja: [l[4], l[5], l[2] / M.k, l[3] / M.k], pie: [l[6], l[7]], hon: l[8], h: L[i]?.h || muelle(plana(), 150, 9), s: muelle(1, 260, 10), r: muelle(0, 170, 8), g: 0, tu: L[i]?.tu || 0, ap: 0, api: 0, toca: [0, 0], y: 0, vy: 0, hecha: L[i]?.hecha || false }));
       // De atrás adelante; las que pasan por delante de la bandeja se dibujan después de las letras.
@@ -116,7 +118,7 @@
       puntos(halos(fl[1])); llamas(fl[1], brio); puntos(motas.map(vida)); if (!pintado) { pintado = true; di({ pinta: 1 }); }
     }
     const tic = globalThis.requestAnimationFrame?.bind(globalThis) || ((f) => setTimeout(() => f(performance.now()), 16)); let antes = 0, tapado = false;
-    const cuadro = (n) => { if (!vivo) return; const dt = min(.05, antes ? (n - antes) / 1000 : .016); antes = n; if (M && !tapado) { paso(dt); pinta(); } tic(cuadro); }; tic(cuadro);
+    const cuadro = (n) => { if (!vivo) return; if (ligero && antes && n - antes < 32) { tic(cuadro); return; } const dt = min(.05, antes ? (n - antes) / 1000 : .016); antes = n; if (M && !tapado) { paso(dt); pinta(); } tic(cuadro); }; tic(cuadro);
     return (m) => {
       if (m.mide) { [W, HH, dpr] = m.mide; encuadra(); } if (m.fotos) pon(m.id, m.fotos).catch(e => di({ roto: String(e) })); if ('va' in m) { meta = max(meta, m.va); techo = max(techo, m.hasta); } if (m.fin) fin = true; if (m.fuera) { vivo = false; gl.getExtension('WEBGL_lose_context')?.loseContext(); }
       if (m.raton) { rx = m.raton[0]; ry = -m.raton[1]; const x = rx * hw, y = ry * hh; if (m.pulsa) { const i = bajo(x, y); dedo = i; if (i >= 0) { solo = 5; toca(i, x, y); } } else if (dedo != null) { const i = bajo(x, y); if (i >= 0 && i !== dedo) { dedo = i; toca(i, x, y); } else if (i >= 0) { L[i].toca = [x, y]; L[i].api = 1; } } } if (m.suelta) dedo = null; if (m.tecla >= 0 && L[m.tecla]) { const l = L[m.tecla]; solo = 5; toca(m.tecla, l.caja[0] + l.caja[2] * .5, l.caja[1] - l.caja[3] * .45); }
@@ -128,18 +130,38 @@
 
   // ---------- los hilos ----------
   const quieto = !!cfg.gentle || matchMedia('(prefers-reduced-motion:reduce)').matches, alta = () => innerWidth < innerHeight * .9; let manda = null, hilo = null, lienzo = null, forma = '', tocado = false;
-  const mide = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2600000 / (w * h))); return [w, h, d]; };
+  // El horno y el juego comparten GPU durante la carga. En equipos pequeños
+  // mantener el rótulo interactivo a 30 Hz sin reservar otro lienzo de 2,6 Mpx.
+  const ligero = cfg.q === 'tostadora' || cfg.q === 'media' ||
+    (cfg.q !== 'alta' && (navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4));
+  const mide = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2, Math.sqrt((ligero ? 921600 : 2600000) / (w * h))); return [w, h, d]; };
   const nuevoLienzo = () => { lienzo?.remove(); lienzo = document.createElement('canvas'); lienzo.setAttribute('aria-hidden', 'true'); panel.querySelector('.boveda').after(lienzo); return lienzo; };
   const oye = (m) => { if (m.pinta) panel.classList.add('viva'); if ('nota' in m) suena(m.nota, .15); if ('sube' in m) suena(m.sube, .05); if (m.roto) quita(); if (m.estado) globalThis.__HORNO__.estado = m.estado; };
   /** Sin dibujo quedan la foto quieta y las siete ascuas. La foto guarda las distancias en su transparencia: apilada se vuelve opaca. */
   function quita() { hilo?.terminate(); hilo = manda = null; lienzo?.remove(); panel.classList.remove('viva'); H[forma]?.then(([f]) => { const u = URL.createObjectURL(f); panel.querySelector('.boveda').style.cssText = `background-image:${Array(12).fill(`url(${u})`)};filter:none;inset:0`; }, () => {}); }
-  function aqui() { try { hilo?.terminate(); hilo = null; const c = nuevoLienzo(), [w, h, d] = mide(); c.width = w * d; c.height = h * d; manda = escena(c, MEDIDAS, oye, quieto); prepara(); } catch { quita(); } }
+  function aqui() { try { hilo?.terminate(); hilo = null; const c = nuevoLienzo(), [w, h, d] = mide(); c.width = w * d; c.height = h * d; manda = escena(c, MEDIDAS, oye, quieto, ligero, abreFoto); prepara(); } catch { quita(); } }
   function aparte() {
-    const c = nuevoLienzo(), o = c.transferControlToOffscreen(), url = URL.createObjectURL(new Blob([`let r;const e=${escena};onmessage=({data:m})=>{if(m.lienzo)r=e(m.lienzo,m.MED,postMessage.bind(self),m.quieto);else r(m);};`], { type: 'text/javascript' }));
-    hilo = new Worker(url); hilo.onmessage = (e) => oye(e.data); hilo.onerror = (e) => { e.preventDefault(); aqui(); }; hilo.postMessage({ lienzo: o, MED: MEDIDAS, quieto }, [o]); manda = (m) => hilo?.postMessage(m); prepara();
+    const c = nuevoLienzo(), o = c.transferControlToOffscreen(), url = URL.createObjectURL(new Blob([`let r;const e=${escena};onmessage=({data:m})=>{if(m.lienzo)r=e(m.lienzo,m.MED,postMessage.bind(self),m.quieto,m.ligero,${abreFoto});else r(m);};`], { type: 'text/javascript' }));
+    hilo = new Worker(url); hilo.onmessage = (e) => oye(e.data); hilo.onerror = (e) => { e.preventDefault(); aqui(); }; hilo.postMessage({ lienzo: o, MED: MEDIDAS, quieto, ligero }, [o]); manda = (m) => hilo?.postMessage(m); prepara();
   }
   function prepara() { manda?.({ mide: mide() }); manda?.({ va, hasta }); pideFotos(true); }
-  function pideFotos(ya) { const f = alta() ? 'v' : 'h'; if (f === forma && !ya) return; forma = f; H.pide(f).then(fotos => forma === f && manda?.({ id: H.luz + '-' + f, fotos }), () => { if (forma === f) quita(); }); }
+  async function pideFotos(ya) {
+    const f = alta() ? 'v' : 'h';
+    if (f === forma && !ya) return;
+    forma = f;
+    try {
+      const fotos = await H.pide(f), id = H.luz + '-' + f;
+      if (f !== forma || !manda) return;
+      // En file:// WebKit no puede abrir los blobs de la página en otro
+      // hilo. Transferir las dos imágenes ya decodificadas sin copiarlas.
+      if (hilo && location.protocol === 'file:') {
+        const destino = hilo, im = await Promise.all(fotos.map(abreFoto));
+        if (f !== forma || destino !== hilo || !manda) { im.forEach(b => b.close()); return; }
+        try { destino.postMessage({ id, fotos: im }, im); }
+        catch { im.forEach(b => b.close()); aqui(); }
+      } else manda({ id, fotos });
+    } catch { if (forma === f) quita(); }
+  }
 
   // ---------- el avance ----------
   // Mientras se descarga cuentan los archivos que ya han llegado; después, cada parte del mundo montada.
