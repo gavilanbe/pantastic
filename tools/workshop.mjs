@@ -47,6 +47,8 @@ import { ratonChecks, dominoChecks, gavillaChecks, tejoChecks, campoDedo } from 
 import { riberaChecks } from './ribera-checks.mjs';
 import { cuentasChecks } from './cuentas-checks.mjs';
 import { engrudoChecks, engrudoDedo, engrudoGuarda, hojaChecks, radioPan, tizaPua, octavillasChecks } from './carteles-checks.mjs';
+import { aprendizChecks, talegasChecks } from './clientela-checks.mjs';
+import { genioChecks } from './genio-checks.mjs';
 import {amasa,aMaquina,elige,firma} from './amasa.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -57,6 +59,7 @@ import { fileURLToPath } from 'node:url';
 
 const pruebas={
  calle:calleChecks, cuentas:cuentasChecks,
+ aprendiz:aprendizChecks, talegas:talegasChecks, genio:genioChecks,
  paseantes:paseantesChecks,curruscos:curruscosChecks,coche:cocheChecks,
  casualidades:casualidadesChecks,
  async primerdia({p,load,press,step,check}){

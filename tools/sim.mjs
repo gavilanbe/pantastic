@@ -104,6 +104,8 @@ async function preparaRobot([M, semilla, sigue, PAN]) {
       const act = (x, z) => { g.tp(x, z); anda(.15); tecla('e'); anda(.5); espera = M.pausa; };
       // Un rato en la calle: el obrador sigue solo, con quien haya contratado.
       if (ratos.length && !c && R.time > ratos[0][0] * 60 && !R.oven.some(Boolean)) { espera = ratos.shift()[1]; g.tp(-6, 6); continue; }
+      // El primero del día es del horno, si está para comer.
+      if (c?.stage === 'baked' && g.genio && S.day > 1 && S.genio?.b !== S.day && R.fire > .13) { act(4.35, -3.3); if (S.genio?.b === S.day) continue; }
       if (c?.stage === 'baked') { act(-1, -3); continue; }
       if (!c) { let li = -1; R.cart.forEach((x, k) => { if (x && !x.lleva) li = k; }); if (li >= 0 && R.cart[li].stage === 'baked') { act(4.95, -.45); delCarro++; continue; } }
       if (!c && R.oven.some(b => b && (b.t >= M.punto || b.t >= 14 && b.t === b.visto || (b.visto = b.t, false)))) { act(4.35, -3.3); hornadas++; continue; }

@@ -20,7 +20,7 @@
 .colgado #world .bub.side .in{width:calc(99px*var(--hk,1))!important;height:calc(68px*var(--hk,1))!important;padding:0!important;overflow:hidden}
 .colgado #world .bub.side .in .order-note{width:100%!important;height:100%!important;min-width:0!important;max-width:none!important}
 .colgado #world .bub.say .in{width:var(--gw)!important;height:var(--gh)!important;max-width:none!important;padding:0!important;overflow:hidden}
-#btn-madre{background:none;border:0;font-size:0}
+#btn-madre,#btn-tabla{background:none;border:0;font-size:0}
 .colgado #trail:not([data-tk]),.colgado #hud:not(.away) #trail{display:none!important}
 .colgado #touch #stick{opacity:0!important}
 .colgado #saved{display:none!important}

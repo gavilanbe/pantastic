@@ -852,6 +852,8 @@ function humo(max) {
 const humoN = { value: 0 };
 /** El corro que abre cada gota al dar en el suelo. */
 const ondas = [], OMAX = 150; let pOnda;
+/** Un corro en el agua, a la altura que tenga: r es hasta dónde abre. */
+export const onda = (x, z, r = .16, y = .05, dura = .42) => { if (ondas.length < OMAX) ondas.push({ x, z, r, y, dura, t: 0 }); };
 function hazOndas() {
   const g = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); g.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(OMAX), 1).setUsage(THREE.DynamicDrawUsage));
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uBendK: bend.k, uBendZ: bend.z, uN: humoN },
@@ -931,9 +933,9 @@ export function updateParticles(dt,draw=true) {
     if (p.drag === 0 && p.y < 0.05) { p.life = p.max; continue; }
     if (p.y < 0.03 && p.g < -1) { p.y = 0.03; p.vy *= -0.3; p.vx *= 0.6; p.vz *= 0.6; }
   }
-  for (let i = ondas.length - 1; i >= 0; i--) if ((ondas[i].t += dt / .42) >= 1) { ondas[i] = ondas[ondas.length - 1]; ondas.pop(); }
+  for (let i = ondas.length - 1; i >= 0; i--) if ((ondas[i].t += dt / (ondas[i].dura || .42)) >= 1) { ondas[i] = ondas[ondas.length - 1]; ondas.pop(); }
   if(!draw)return;
-  if (ondas.length || pOnda.count) { const at = pOnda.geometry.attributes.aT; ondas.forEach((o, i) => { pm.makeScale(o.r, 1, o.r).setPosition(o.x, .05, o.z); pOnda.setMatrixAt(i, pm); at.setX(i, o.t); }); at.needsUpdate = true; updateInstances(pOnda, ondas.length); }
+  if (ondas.length || pOnda.count) { const at = pOnda.geometry.attributes.aT; ondas.forEach((o, i) => { pm.makeScale(o.r, 1, o.r).setPosition(o.x, o.y || .05, o.z); pOnda.setMatrixAt(i, pm); at.setX(i, o.t); }); at.needsUpdate = true; updateInstances(pOnda, ondas.length); }
   for (const p of parts) {
     const t = p.life / p.max, fade = t < 0.15 ? t / 0.15 : 1 - Math.pow(Math.max(0, (t - 0.5) / 0.5), 2);
     const s = (p.s + p.grow * t) * fade;

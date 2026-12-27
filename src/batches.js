@@ -5,7 +5,9 @@ export const BAKE = { raw: 8, gold0: 14, gold1: 22, burnt: 28 };
 export const heatOf = fire => fire < .12 ? .25 : .6 + fire*.6;
 export const speedOf = S => (1+(S.tr.horno||0)*.08)*(1+(S.pm||0)*.04);
 export const steamable = b => b && !b.steam && b.t>=4 && b.t<10;
-export const steamStart=R=>R.air.rule==='steam'?5:6;
+export const steamStart=R=>R.air.rule==='steam'?5:R.guino?5.5:6;
+/** Con el horno a gusto (genio.js), lo que ya está dorado tarda más en tostarse. */
+export const calma=R=>R.gusto?.75:1;
 export const perfect = (b,R) => Math.abs(b.t-7)<=7-steamStart(R);
 const shortName=Object.fromEntries(Object.entries(BREADS).map(([id,b])=>[id,b.n.replace(/^Pan de /,'').split(' ')[0].replace(/^./,c=>c.toUpperCase())]));
 export const seconds=t=>Math.max(1,Math.ceil(t))+' s';
@@ -34,15 +36,15 @@ export function bakeEta(S,R,b,end){
   const heat=heatOf(R.fire)*factor(b),rate=heat*speedOf(S);
   const from=b.t,to=Math.min(BAKE.gold0,end);
   const slow=!b.steam&&rate>1?Math.max(0,Math.min(to,9)-Math.max(from,5)):0;
-  return Math.max(0,to-from-slow)/rate+slow+Math.max(0,end-Math.max(from,BAKE.gold0))/heat;
+  return Math.max(0,to-from-slow)/rate+slow+Math.max(0,end-Math.max(from,BAKE.gold0))/(heat*calma(R));
 }
 // Integra las mismas fases que el reloj, también si un paso cruza un límite.
 // El vapor dispone de al menos cuatro segundos entre 5 y 9, incluso al fondo.
-export function bakeStep(b,dt,heat,boost,safe){
+export function bakeStep(b,dt,heat,boost,safe,calm=1){
   const initial=b.t;
   heat*=factor(b);
   while(dt>0){
-    let rate=heat,limit=Infinity;
+    let rate=b.t<BAKE.gold0?heat:heat*calm,limit=Infinity;
     if(b.t<BAKE.gold0){
       rate*=boost;limit=BAKE.gold0;
       if(!b.steam&&rate>1&&b.t<9){

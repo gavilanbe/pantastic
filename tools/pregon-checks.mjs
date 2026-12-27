@@ -99,7 +99,12 @@ export async function curruscosChecks(o) {
   });
   await check('A los patos, uno al día: van a donde cae, se lo pelean y no queda ni la miga', async () => {
     const g = game, R = g.R, V = __calle, { C } = __pr; __pr.sola(10); __pr.cesta('barra'); const [px, pz] = g.W.pondPos; g.tp(px - 2.2, pz + 2.6, 2.4); await V.anda(.4, { sirve: false }); const a = C.accionPatos(); a?.fn(); let cerca = 9; await V.anda(5, { sirve: false, hasta: () => { cerca = Math.min(cerca, ...g.W.ducks.map(d => Math.hypot(px + d.x - g.pan.x, pz + d.z - g.pan.z))); return false; } });
-    return a && R.curruscos.n === 5 && cerca < 2.4 && !C.accionPatos() || JSON.stringify([!!a, R.curruscos.n, +cerca.toFixed(2), !!C.accionPatos()]);
+    /* El pan cae a 2,15 m de Pan y el pico llega a medio. */ return a && R.curruscos.n === 5 && cerca < 2.65 && !C.accionPatos() || JSON.stringify([!!a, R.curruscos.n, +cerca.toFixed(2), !!C.accionPatos()]);
+  });
+  await check('La última miga es para el pequeño, y al acabar cada pato vuelve a su cuello', async () => {
+    const g = game, V = __calle, W = g.W, { C } = __pr, antes = W.ducklings.map(d => d.g.visible); W.ducklings.forEach((d, i) => { d.g.visible = d.ring.visible = i < 3; }); __pr.sola(10); __pr.cesta('barra'); const [px, pz] = W.pondPos; g.tp(px - 2.2, pz + 2.6, 2.4); await V.anda(.4, { sirve: false }); W.lagoon.banquete = null; let abre = 0, tarde = 0; C.accionPatos()?.fn(); const come = () => [...W.ducks, ...W.ducklings].some(d => d.co?.f);
+    await V.anda(2, { sirve: false }); const s = await V.anda(22, { sirve: false, hasta: () => { abre ||= W.ducks.some(d => d.co?.jaw.visible); tarde ||= W.ducklings[2].co?.f === 'gracias'; return !come() && !(W.duckFeedT > 0); } }), b = W.lagoon.banquete, quietos = W.ducks.every(d => !d.co.jaw.visible && !d.co.tubo.visible && Math.abs(d.neck.position.y - .295) < .001); W.ducklings.forEach((d, i) => { d.g.visible = d.ring.visible = antes[i]; });
+    return s !== false && b?.comidas >= 8 && b.ultima >= 1 && tarde && abre && quietos || JSON.stringify([s, b, tarde, abre, quietos]);
   });
   await check('Al coger otra cosa la cesta vuelve a la encimera con lo que quedaba', async () => { const g = game, R = g.R, { C } = __pr; __pr.sola(10); __pr.cesta('hogaza', 4); g.carry('barra', 'proofed', 3); g.step(.2); const a = R.curruscos.en === 'mostrador' && C.miraCesta().donde === 'mostrador' && R.curruscos.n === 4; R.carry = null; g.step(.1); g.tp(-1, .35, -1.9); g.step(.4); const b = g.vida.accion(); return a && b?.activity === 'curruscos' && /Coger/.test(b.text) || JSON.stringify([a, R.curruscos, b?.text]); });
   await check('Las migas de media calle: con una cesta entera se venden del orden de tres panes más', async () => {

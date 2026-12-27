@@ -3,6 +3,8 @@ export async function pasosChecks({p,load,press,step,check}){
   const limpia=(h=10)=>p.evaluate(h=>{
     const g=game,S=g.S,R=g.R,P=g.pan;Object.assign(S,{tut:9,olu:1,ordTip:1,volaron:1,pmTip:1,ffTip:1,steamTip:true});R.migaT=1e9;R.spawns=[];R.cust=[];R.dirt.length=0;R.avisos.length=0;R.weather='sol';g.time(h);
     Object.assign(P,{sit:false,action:null,goto:null,mania:null,maniaT:99});R.carry=null;if(P.carry){P.carry=false;P.carryAnchor.clear();}g.tp(1.6,-2.4,0);g.step(.6);
+    // Los gestos de estar parada van al azar: aquí se mide el paso, no hacia dónde mira de reojo.
+    if(P.late)Object.assign(P.late,{q:null,ev:1e9});
     const V=P.root.position.constructor,{hypot,atan2,sin,cos,abs,max,min}=Math,rel=a=>atan2(sin(a),cos(a));
     window.M={rel,
       tecla(l,d){for(const k of [].concat(l))dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{key:k,bubbles:true}));},
@@ -58,7 +60,7 @@ export async function pasosChecks({p,load,press,step,check}){
   await check('Contra un mueble empuja con todo el cuerpo y se planta; al final del pueblo, mira más allá',()=>{
     const g=game,P=g.pan,mal=[];g.tp(-.6,-1.8,-Math.PI/2);g.step(.4);const y0=P.H.cabeza.getWorldPosition(new P.root.position.constructor()).y;M.tecla('a',1);let m=0,atras=0,y1=9;const r=M.mira(1.2,()=>{m=Math.max(m,P.topa||0);const s=P.pisada.pies;atras=Math.max(atras,Math.abs(s[0].x-s[1].x));y1=Math.min(y1,P.H.cabeza.getWorldPosition(new P.root.position.constructor()).y);});
     if(m<.9||atras<.16||y0-y1<.05)mal.push('no empuja '+[m,atras,y0-y1].map(v=>v.toFixed(2)));M.mira(1);if(P.topa>.05||!['jarras','cruza'].includes(P.estar.n))mal.push('no se planta '+P.topa.toFixed(2)+' '+P.estar.n);
-    M.tecla('a',0);M.tecla('d',1);g.step(.3);if(P.speed<2.4||P.topa>.05)mal.push('tarda en soltarse '+P.speed.toFixed(1));M.tecla('d',0);g.step(.3);if(r.pies>.12)mal.push('patina '+r.pies.toFixed(2));
+    M.tecla('a',0);M.tecla('d',1);g.step(.3);if(P.speed<2.4||P.topa>.05)mal.push('tarda en soltarse '+P.speed.toFixed(1));M.tecla('d',0);g.step(.3);/* entre .10 y .13 según en qué punto del paso le pille el mueble */if(r.pies>.15)mal.push('patina '+r.pies.toFixed(2));
     g.tp(23.4,4.6,Math.PI/2);g.step(.4);M.tecla('d',1);let ve=0;m=0;M.mira(1.2,()=>{m=Math.max(m,P.topa||0);if(P.mania)ve=1;});M.tecla('d',0);if(m>.1||!ve)mal.push('en el borde '+m.toFixed(2)+' '+ve);g.step(.3);P.mania=null;return !mal.length||mal.join(' · ');
   });
   await check('A nadie se le atraviesa: lo rodea sin perder paso, y Miga arrima el carrete',async()=>{

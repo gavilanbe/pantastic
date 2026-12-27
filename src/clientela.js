@@ -9,6 +9,7 @@
 //   acaba(c)              suelta el asiento y lo que estuviera haciendo.
 import { burst } from './gfx.js';
 import { W } from './world.js';
+import { echaMigas } from './migas.js';
 import { paso, recorre, sigue, corta, actua, va, asoma, seVa, boca, saleDeCasa, entraEnCasa, mira, brio, dado, seVe, lleno, junto, planta } from './calle.js';
 import { ultimo, ponte, deja, LLENA } from './cola.js';
 import { sienta, levanta, asiento, asientos, SITIOS, recogeTodo } from './escenitas.js';
@@ -89,7 +90,7 @@ const PLANES = {
   /** Un puñado de migas para los patos. */
   *patos(c) {
     const ch = c.ch, [x, z] = SITIOS.estanque[azar(c, 8) < .5 ? 0 : 1], w = atan2(12 - x, 8.6 - z); yield* planta(c, x, z, 2.1 * brio(ch), { yaw: w }); yield .3;
-    try { if (yield* abre(c)) { yield* desmiga(c, 4, (i) => { W.duckFeedT = max(W.duckFeedT, 2.6); const H = ch.root.position, px = H.x + sin(w) * 1.7 + (azar(c, 50 + i) - .5) * 1.2, pz = H.z + cos(w) * 1.7; burst('crumb', H.x + sin(w) * .55, H.y + .95, H.z + cos(w) * .55, 7, { cae: [sin(w) * 2.3, 2.2, cos(w) * 2.3], dura: .75, tam: .8 }); burst('crumb', px, .5, pz, 3, { spread: .5 }); if (i % 2 === 0) sfx('quack', { v: .28, pitch: .95 + .2 * azar(c, 60 + i) }); }); yield* recoge(c); } } finally { limpia(c); }
+    try { if (yield* abre(c)) { yield* desmiga(c, 4, (i) => { W.duckFeedT = max(W.duckFeedT, .5); const H = ch.root.position, px = H.x + sin(w) * 1.7 + (azar(c, 50 + i) - .5) * 1.2, pz = H.z + cos(w) * 1.7; echaMigas(W, px, pz, 4, { de: [H.x + sin(w) * .45, H.y + .95, H.z + cos(w) * .45] }); if (i % 2 === 0) sfx('quack', { v: .28, pitch: .95 + .2 * azar(c, 60 + i) }); }); yield* recoge(c); } } finally { limpia(c); }
     ch.say('happy', 1.6); yield .8;
   },
   /** No llega a casa: va oliendo la bolsa por la calle. */

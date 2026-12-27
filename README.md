@@ -8,6 +8,8 @@ Pan e Isart heredan el obrador, una carta y un tarro de masa madre que tiene och
 
 ## Un día en el obrador
 
+La primera vez no hace falta leer nada: una bandeja con seis bollos crudos dice lo que toca, unas migas en el suelo llevan hasta allí y cada cosa que se aprende cuece un bollo.
+
 Cada mañana Pan escribe el día con el dedo en la harina de la mesa: un dibujo, un título y un soplido. Madre dice qué tiene de particular. Con cualquier tecla se pasa.
 
 1. **Escribe qué hay hoy.** Rodea con tiza los panes del día y ponles precio: con pocos se acierta, con muchos viene más gente. Uno va en grande, con su reclamo: más barato, recién hecho o el segundo a mitad. Pan lo dibuja y tú pintas encima lo que quieras.
@@ -17,6 +19,10 @@ Cada mañana Pan escribe el día con el dedo en la harina de la mesa: un dibujo,
 5. **Que huela.** El olor sale por la chimenea y trae a quien le gusta. Nadie dice cuál es el suyo: hay que escucharles y probar.
 6. **Vende y cierra.** Atiende el mostrador, haz caja y mira por la ventana cuánto pueblo hay hecho.
 7. **Deja un pan en el banco.** Quien venga a por él te dejará algo hecho para mañana.
+
+### El horno
+
+El primer pan del día es suyo: se lo lanzas, lo mastica y eructa un aro de humo. Ese día te espera un poco más antes de tostarse. También se deja rascar, si das con el sitio. Con el cariño se le cuecen los cuatro bollos de la frente, y con cada uno suelta algo que guardaba de Hogaza y aprende a echarte una mano.
 
 ### El mostrador
 
@@ -40,6 +46,7 @@ Por la calle pasa gente que no sabe que el horno ha vuelto a encenderse. Se la g
 - **Carteles.** Se pintan con tiza, se pegan con engrudo y tres brochazos, y al día siguiente piden lo que anuncian. La lluvia los moja, el tiempo los despega y Púa les pinta bigote.
 - **La cesta de curruscos.** Un pan en bocados para quien pasa. A quién le va qué se lee en la ropa.
 - **De boca en boca.** Quien se va contento lo cuenta y mañana viene alguien de su parte. Quien se va sin nada, también lo cuenta.
+- **Las talegas.** Quien viene por algo de esto y se lleva un buen pan, vuelve. A la tercera cuelga su talega en el aparador y ya es de la casa: viene casi todos los días a por lo de siempre. Si se la tienes llena, la coge y se va sin hacer cola.
 - **La radio, la Hoja de Zarza y el coche de línea.** Se manda un pan, se posa para la portada o se espera en la parada: se oye antes de verse.
 
 ### La comarca
@@ -156,7 +163,7 @@ Las 38 tomas de Sound se han recortado y nivelado para el juego. Hay 33 bucles y
 
 ## Partidas
 
-Cada navegador guarda las suyas, en tres tarros de la portada. Se pueden copiar, volver a una de las tres últimas mañanas o llevárselas en un archivo `.pan` a otro sitio. Las partidas de ediciones anteriores se siguen abriendo.
+Cada navegador guarda las suyas, en los tres tarros de **Mis partidas**, en la portada. Se pueden copiar, volver a una de las tres últimas mañanas o llevárselas en un archivo `.pan` a otro sitio y abrirlas allí con **Traer mi partida**. Las partidas de ediciones anteriores se siguen abriendo.
 
 ## Probar sin empezar de cero
 
@@ -197,7 +204,7 @@ node tools/look.mjs salida/ escenas.mjs                      # fotos de las esce
 node --expose-internals tools/nombres.mjs                    # nombres sin declarar, importaciones y piezas que no existen
 ```
 
-Al tocar una escultura: `node tools/mazapan/hornear-pueblo.mjs --solo=pieza` para el pueblo y las cosas, `node tools/mazapan/hornear.mjs --solo=id` para los personajes. Después, siempre, `node tools/mazapan/lejos.mjs`, que rehace las versiones ligeras que se ven de lejos. Si cambian los panes o las caras, `npm run previews` rehace los iconos.
+Al tocar una escultura: `node tools/mazapan/hornear-pueblo.mjs --solo=pieza` para el pueblo y las cosas (con `--libro=talegas`, por ejemplo, si la pieza vive en otro libro), `node tools/mazapan/hornear.mjs --solo=id` para los personajes. Después, siempre, `node tools/mazapan/lejos.mjs`, que rehace las versiones ligeras que se ven de lejos. Si cambian los panes o las caras, `npm run previews` rehace los iconos.
 
 Al añadir o quitar un módulo o un libro `.bin`: `node tools/precarga.mjs`, que apunta en `index.html` todo lo que hay que pedir de una vez para arrancar.
 

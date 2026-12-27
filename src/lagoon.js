@@ -2,6 +2,7 @@
 // mismo contorno. Cada pato nada en coordenadas locales del estanque.
 import {THREE as T, rnd, mat, basic, mesh, group, G, canvasTex, scene, light} from './gfx.js';
 import {Carving} from './grove.js';
+import {pasoMigas, come, suelta, limpiaMigas} from './migas.js';
 import {place, block, ball, rod, pot, rim, lantern, red, cream, honey, dark, oak, cedar, sea} from './still.js';
 const {cos,sin,PI}=Math,tau=PI*2;
 const shore=(a,t=1)=>{
@@ -297,9 +298,9 @@ export function swim(d,t,i,speed,dip,flap){
 }
 export function pondGarden(W){
   const p=group({parent:scene,p:[12,0,8.6]});
-  const s=W.lagoon={clock:{value:0},rain:{value:0},wave:0,dx:0,dz:1};
+  const s=W.lagoon={clock:{value:0},rain:{value:0},wave:0,mesa:0,dx:0,dz:1};
   W.pond=basin(p,s);banks(p);shelter(p,W);falls(p,s);
-  const band=group({parent:p});
+  const band=s.band=group({parent:p});
   W.ducks.push(duck(band,'macho',1.16,0),duck(band,'hembra',1.08,1),duck(band,'blanco',1.025,2));
   W.ducklings=Array.from({length:6},(_,i)=>duck(band,'pollo',.586,i));
   W.ducklings.forEach(d=>d.g.visible=d.ring.visible=false);
@@ -320,10 +321,11 @@ export function updatePond(W,dt,o){
   s.foam.position.y=.069+.017*sin(t*5);s.foam.scale.x=1+.088*sin(t*4.3);
   W.duckFeedT=Math.max(0,W.duckFeedT-dt);
   s.wave=Math.max(0,s.wave-dt);
-  if(s.coro)return s.coro(dt,t,swim);
+  if(s.coro){limpiaMigas(W);return s.coro(dt,t,swim);}
+  pasoMigas(W,dt,o);
   const feeding=W.duckFeedT>0,visit=feeding||s.wave>0,banco=feeding&&!(s.wave>0); // sin nadie en la orilla, el pan viene del banco
   for(let i=0;i<3;i++){
-    const d=W.ducks[i];if(d.fuera)continue;
+    const d=W.ducks[i];if(d.fuera){suelta(d);continue;}if(come(W,d,i,dt,t,o,swim))continue;
     // Tres carriles en un anillo común. Se conserva la separación al
     // dirigirse hacia la orilla, en lugar de cruzar el refugio.
     d.a+=dt*(o.gentle?.113:.281);
@@ -344,14 +346,15 @@ export function updatePond(W,dt,o){
     d.dabT-=dt;
     if(d.dabT<=0){d.dabT=5.81+i*.686;d.dab=1.48;}
     d.dab=Math.max(0,d.dab-dt);
-    const dip=feeding?Math.max(0,sin(t*4.8+i*2.8))**3:!visit?sin(PI*d.dab/1.48):0;
+    const dip=visit?0:sin(PI*d.dab/1.48);
     const flap=visit&&r<.36?Math.max(0,sin(3*t+i*1.92)):0;
     swim(d,t,i,r*k/Math.max(dt,.001),o.gentle?0:dip,o.gentle?0:flap);
   }
   // Distancia real entre polluelos, independiente de la frecuencia de dibujo.
   let prev=W.ducks[1];
   for(let i=0;i<W.ducklings.length;i++){
-    const d=W.ducklings[i];if(!d.g.visible)break;if(d.fuera)continue;
+    const d=W.ducklings[i];if(!d.g.visible)break;if(d.fuera){suelta(d);continue;}
+    if(come(W,d,i,dt,t,o,swim)){prev=d;continue;}
     const dx=prev.x-d.x,dz=prev.z-d.z,r=Math.hypot(dx,dz),gap=i?.388:.557;
     const step=Math.min(1,dt*6)*Math.max(-.11,r-gap)/Math.max(.01,r);
     d.x+=step*dx;d.z+=step*dz;

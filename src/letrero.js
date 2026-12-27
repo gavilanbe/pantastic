@@ -9,8 +9,9 @@ import { migas } from './bocadillos.js';
 import { tacto, foto } from './enseres.js';
 import { sfx, note } from './audio.js';
 import { reduced } from './feel.js';
+import { haAndado } from './aprendiz.js';
 
-const { sin, cos, abs, min, max, PI, exp, hypot, random, round } = Math, $ = (s) => document.querySelector(s);
+const { sin, cos, abs, min, max, PI, exp, hypot, random, round, floor } = Math, $ = (s) => document.querySelector(s);
 const SITIOS = ['home', 'fonda', 'rio', 'molino', 'huerta'];
 /** Cómo llega y cómo se queda cada letra. a: segundos desde su turno; q: cuánto gesto le queda (1→.25). */
 const GESTO = {
@@ -58,13 +59,29 @@ function mandos() {
   } });
 }
 
-// ====================================================== las cuatro teclas del primer día
+// ====================================================== cómo se anda
+/** Hace falta andar y aún no se ha andado nada: es el momento de decir cómo. */
+const aprende = () => { const { S, R, ui } = contexto(); return !!S && !!R && S.day === 1 && S.tut < 7 && haAndado() < 4.5 && recogido.v < .4 && !!ui.guia; };
+/** Las cuatro teclas, como están en el teclado y a los pies de quien amasa. Se doran las que llevan a donde toca. */
 function teclas() {
-  const g = new THREE.Group(), Q = [['W', 0, 1], ['A', -1, 0], ['S', 0, -1], ['D', 1, 0]].map(([n, x, y], i) => { const m = bollo(chapa(38, 36, { grosor: 11, r: 12, semilla: i + 2 }), true, viva(tinta(38, 36, (c, w, h) => letra(c, n, w / 2, h / 2 + 1, 21, { c: '#5a2412' })))); m.userData.suelta = 1; g.add(m); return { m, n: n.toLowerCase(), x, y, s: new Spring(0, 240, 12), k: 0 }; });
-  let and = 0, ux = null, uz = 0, t0 = 0; const yo = nace({ g, paso(dt, t) {
-    const c = contexto(), P = c.pan, S = c.S; if (!S || !P) { g.visible = false; return; } const vale = S.day === 1 && !(S.tut > 0) && !c.tactil() && and < 3.2 && recogido.v < .4; if (ux != null) and += min(.5, hypot(P.x - ux, P.z - uz)); ux = P.x; uz = P.z; t0 += dt;
-    g.visible = true; if (!vale && Q.every(q => q.s.v < .03)) { g.visible = false; if (S.day > 1 || S.tut > 0) muere(yo); return; } const s = c.sitio(P); g.position.set(px(s.x), py(s.y + 6 * K), 8); g.scale.setScalar(K); for (const [i, q] of Q.entries()) { q.s.t = vale && t0 > .5 + i * .09 ? 1 : 0; q.s.step(dt); const on = c.teclas?.has(q.n); q.k += ((on ? 1 : 0) - q.k) * min(1, dt * 18); q.m.scale.setScalar(max(.01, q.s.v)); q.m.position.set(q.x * 92, q.y * (q.y > 0 ? 104 : 78) + sin(t * 3 + i) * 1.6, 0); q.m.userData.m.dedo.w = q.k; q.m.userData.m.tueste = .55 + q.k * .45; }
+  const g = new THREE.Group(), Q = [['W', 0, 1, 0, -1], ['A', -1, 0, -1, 0], ['S', 0, 0, 0, 1], ['D', 1, 0, 1, 0]].map(([n, x, y, dx, dz], i) => { const m = bollo(chapa(40, 38, { grosor: 12, r: 12, semilla: i + 2, claro: [243, 180, 98], canto: [184, 108, 48] }), true, viva(tinta(40, 38, (c, w, h) => letra(c, n, w / 2, h / 2 + 1, 22, { c: '#5a2412' })))); m.userData.suelta = 1; g.add(m); return { m, n: n.toLowerCase(), x, y, dx, dz, s: new Spring(0, 240, 12), k: 0 }; });
+  let t0 = 0; const yo = nace({ g, paso(dt, t) {
+    const c = contexto(), P = c.pan, S = c.S, gu = c.ui?.guia; if (!S || !P) { g.visible = false; return; } const vale = !c.tactil() && aprende() && P.speed < 6; t0 = vale ? t0 + dt : 0;
+    g.visible = true; if (!vale && Q.every(q => q.s.v < .03)) { g.visible = false; if (S.day > 1 || S.tut >= 7) muere(yo); return; } const s = c.sitio(P); g.position.set(px(s.x), py(s.y + 128 * K), 8); g.scale.setScalar(K);
+    const ax = gu ? gu.x - s.x : 0, ay = gu ? gu.y + 40 * K - s.y : 0, l = hypot(ax, ay) || 1;
+    for (const [i, q] of Q.entries()) { q.s.t = vale && t0 > .35 + i * .08 ? 1 : 0; q.s.step(dt); if (q.s.t && !q.ya) { q.ya = 1; sfx('pop', { v: .3, pitch: 1 + i * .1 }); } if (!q.s.t) q.ya = 0; const on = c.teclas?.has(q.n), va = (ax * q.dx + ay * q.dz) / l > .42; q.k += ((on ? 1 : 0) - q.k) * min(1, dt * 18); const late = va && !on ? .5 + .5 * sin(t * 6) : 0; q.m.scale.setScalar(max(.01, q.s.v * (1 + .07 * late))); q.m.position.set(q.x * 45, q.y * 43 + late * 3 - q.k * 4, 0); q.m.userData.m.dedo.w = q.k; q.m.userData.m.tueste += ((va ? .92 : .10) + q.k * .3 - q.m.userData.m.tueste) * min(1, dt * 9); }
+  } }); return yo;
+}
+/** Con el dedo, un dedo: baja hasta lo que toca, aprieta y deja su onda. Enseña a tocar el sitio, que Pan va solo. */
+function yema() {
+  const g = new THREE.Group(), mano = new THREE.Group(), falange = bollo(chapa(34, 86, { r: 17, grosor: 17, semilla: 6, claro: [255, 226, 196], canto: [226, 160, 118] }), true, viva(tinta(34, 86, (c, w, h) => { c.strokeStyle = 'rgba(176,104,72,.55)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.arc(w / 2, 17, 9.5, PI * 1.12, PI * 1.88); c.moveTo(9, 47); c.quadraticCurveTo(w / 2, 51, w - 9, 47); c.moveTo(10, 53); c.quadraticCurveTo(w / 2, 57, w - 10, 53); c.stroke(); }))), aro = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 44), new THREE.MeshBasicMaterial({ color: 0xfff6dc, transparent: true, opacity: 0, depthWrite: false })); m.userData.sinSombra = 1; m.renderOrder = 3; g.add(m); return m; });
+  falange.userData.suelta = 1; falange.position.y = -43; mano.add(falange); mano.rotation.z = .42; g.add(mano); const s = new Spring(0, 150, 14); let u = 0, dio = 0;
+  const yo = nace({ g, paso(dt) {
+    const c = contexto(), { S } = c, gu = c.ui?.guia; if (!S) { g.visible = false; return; } const vale = c.tactil() && aprende() && !c.joy?.()?.on && !c.pan.moveTo; s.t = vale ? 1 : 0; s.step(dt); g.visible = s.v > .02; if (!g.visible) { u = 0; if (S.day > 1 || S.tut >= 7) muere(yo); return; }
+    if (gu) { g.position.set(px(gu.x), py(gu.y + 46 * K), 46); } g.scale.setScalar(max(.01, s.v) * K * 1.18); u += dt; const w = u % 1.7, baja = clamp(w / .42, 0, 1), aprieta = w > .42 && w < .72 ? sin((w - .42) / .30 * PI) : 0, sube = clamp((w - .72) / .5, 0, 1), e = baja * baja * (3 - 2 * baja) * (1 - sube * sube * (3 - 2 * sube));
+    if (reduced()) { mano.position.set(6, -4, 0); } else { mano.position.set((1 - e) * 26 + 3, -(1 - e) * 40 - 2, 0); if (aprieta > 0 && dio !== floor(u / 1.7)) { dio = floor(u / 1.7); sfx('squish', { v: .10, pitch: 1.4 }); } }
+    falange.scale.set(1 + .10 * aprieta, 1 - .08 * aprieta, 1); falange.userData.m.dedo.set(0, 32, 0, aprieta * .5); aro.forEach((m, i) => { const q = clamp((w - .5 - i * .16) / .75, 0, 1); m.scale.setScalar(12 + 46 * (1 - (1 - q) ** 2)); m.material.opacity = q > 0 && q < 1 ? .9 * (1 - q) * min(1, s.v) : 0; });
   } }); return yo;
 }
 export let LET = null;
-export function montarLetrero() { LET = { lugar: letrero(), mandos: mandos(), teclas: teclas() }; return LET; }
+export function montarLetrero() { LET = { lugar: letrero(), mandos: mandos(), teclas: teclas(), yema: yema() }; return LET; }

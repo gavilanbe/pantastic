@@ -27,13 +27,15 @@ const { outputFiles: [adelanto] } = await build({ ...opciones, entryPoints: ['sr
   format: 'iife', define: { __PANTASTIC_WORKER__: JSON.stringify(motor) } });
 let html = lee('index.html'); const hojas = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">\n/g)];
 // Los estilos van dentro de la página: el horno se ve en cuanto llega, sin esperar a nada más.
-const { code: css } = await transform(hojas.map(([, f]) => lee(f)).join('\n'), { loader: 'css', minifyWhitespace: true, logLevel: 'error' }), dentro = css.replace(/url\((?:"data:[^"]*"|'data:[^']*')\)|url\((['"]?)([^'")]+)\1\)/g, (todo, _, u) => { if (!u) return todo; const f = u.startsWith('../') ? u.slice(3) : 'src/' + u; if (!existsSync(join(root, f))) throw new Error('Un estilo pide ' + u); return `url(${f})`; });
+const { code: css } = await transform(hojas.map(([, f]) => lee(f)).join('\n'), { loader: 'css', minifyWhitespace: true, logLevel: 'error' }), dentro = css.replace(/url\((?:"data:[^"]*"|'data:[^']*')\)|url\((['"]?)([^'")]+)\1\)/g, (todo, _, u) => { if (!u || u.startsWith('data:')) return todo; const f = u.startsWith('../') ? u.slice(3) : 'src/' + u; if (!existsSync(join(root, f))) throw new Error('Un estilo pide ' + u); return `url(${f})`; });
 const nJS = 'src/juego.js?v=' + huella(js.contents), arte = 'src/previews.json?v=' + huella(lee('src/previews.json', null)); writeFileSync(join(dest, 'src/juego.js'), js.contents);
 
 hojas.forEach(([l], i) => { html = una(html, l, i ? '' : `<style>${dentro}</style>\n`); });
 html = html.replace(/<script type="importmap">.*?<\/script>\n/, '').replace(/<!-- precarga[^\n]*\n([\s\S]*?)<!-- \/precarga -->/, (_, b) => `<link rel="modulepreload" href="${nJS}">\n` + b.split('\n').find(l => l.includes('__ADELANTO__')).replace(/src\/(\w+)\.bin/g, (d, n) => d + '?v=' + libros[n]).replace('src/previews.json', arte) +
   '\n<script>' + adelanto.text + '</script>');
-html = una(html, '<script src="src/opening.js"></script>', '<script>' + lee('src/opening.js') + '</script>'); html = una(html, '<script type="module" src="src/main.js"></script>', `<script type="module" src="${nJS}"></script>`);
+// Las fotos de la carga llevan su huella: si cambian, no se mezcla una vieja con las medidas nuevas.
+let fotos = 0; html = html.replace(/src\/arranque\/[\w.-]+\.webp/g, f => (fotos++, f + '?v=' + huella(lee(f, null)))); if (fotos !== 8) throw new Error('index.html no pide las ocho fotos de la carga');
+html = una(html, '<script src="src/opening.js"></script>', '<script>' + (await transform(lee('src/opening.js'), { minify: true, target: 'es2022', charset: 'utf8' })).code.trim() + '</script>'); html = una(html, '<script type="module" src="src/main.js"></script>', `<script type="module" src="${nJS}"></script>`);
 if (/importmap|<link rel="stylesheet|modulepreload" href="src\/(?!juego)/.test(html) || !html.includes(arte) || !html.includes('figuras.bin?v=')) throw new Error('index.html ha cambiado: la portada de la web no ha quedado bien');
 writeFileSync(join(dest, 'index.html'), html);
 console.log(`${dest} · juego ${(js.contents.length / 1e6).toFixed(1)} MB · página ${(html.length / 1e3).toFixed(0)} kB · ${Object.keys(libros).length} libros`);

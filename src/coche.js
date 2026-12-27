@@ -106,7 +106,7 @@ function* apeate(q, i, co) {
     if (tiene) { ademan(ch, vacia(o), 1.6); let n = 0; yield (dt) => { n += dt; if (n > .5 && n - dt <= .5) { palmaDe(ch, 1, V); burst('crumb', V.x, V.y - .28, V.z, 4, { tam: .22, spread: .3 }); sfx('bolsa', { v: .3, pitch: 1.3 }); } return n > 1.6; }; cuelga(o.g); }
     // El coche arranca y la nariz ya ha encontrado la puerta.
     yield () => C !== co || co.fase === 'sale'; yield .25 + .2 * i; const TIENDA = { x: -4.4, z: .4, alto: 1.15 }; ch.yawTo = atan2(-4.6 - ch.x, 1.3 - ch.z) + .5; mira(ch, TIENDA, 2); if (i === 0) { ch.act('wave'); ch.di('happy', 1); yield .7; } ch.act('huele'); ch.di('huele', .9); yield .75; ch.di('happy', 1.4); ch.pop(3); yield .2;
-    if (tiene) g.va = true; else motivo(q, 'viaje', .55);
+    if (tiene) { g.va = true; g.ultimo ||= 'viaje'; } else motivo(q, 'viaje', .55);
   } finally { q.apea = 0; ch.root.visible = true; if (o.g) cuelga(o.g); if (ch.ademan) suelta(ch); }
 }
 const cuelga = (b) => { b.gira[1] = BOLSA; b.gira[2] = 0; };

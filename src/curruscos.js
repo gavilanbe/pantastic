@@ -17,7 +17,7 @@
 //   R.curruscos = { id, n, old, q, tone, en: 'mostrador' | 'brazo' }    lo que queda en la cesta
 //   R.probado   = [semilla | vecino]                                    quién ha probado ya hoy
 // Las dos van en la partida a medias. A quién le va cada pan lo dice comarca.js (la masa de su pueblo).
-import { THREE, scene, burst, clamp, lerp } from './gfx.js';
+import { THREE, scene, burst, onda, clamp, lerp } from './gfx.js';
 import { W, walkingHeight } from './world.js';
 import { MASA_DE, DE_MASA, PUEBLOS, suma } from './comarca.js';
 import { NEIGH } from './data.js';
@@ -32,6 +32,7 @@ import { entra, libre, apunta, aviva, alDecidir, crio } from './paseantes.js';
 import { distrae } from './cola.js';
 import { pieza } from './pueblo.js';
 import { greetDucks } from './lagoon.js';
+import { echaMigas as alEstanque } from './migas.js';
 import { banquete, hayGorriones } from './life.js';
 import { golpe } from './oficio.js';
 import { sacude, esparce } from './jugo.js';
@@ -193,7 +194,7 @@ function* acierta(c, t, m, come) {
   if (ch.perro) { palmaDe(ch, m.i, V); const b = pieza(CU[t.masa], { rol: 'fresco' }); ch.perro.come(b, V.clone()); } yield .52; iman(c);
   if (!vende) { apunta(g); g.fase = 'sigue'; return; }
   // Si ha sido el crío, quien va a la fila es el mayor: se lo llevan de la mano.
-  const quien = nino && !crio(g.l[0]) ? g.l[0] : c, want = R.shelf[t.id]?.length ? t.id : Object.keys(R.shelf).find(id => MASA_DE[id] === t.masa && R.shelf[id].length); luego(0, () => { if (R.pasan.includes(quien)) entra(quien, { want, prisa: 1.45 }); });
+  const quien = nino && !crio(g.l[0]) ? g.l[0] : c, want = R.shelf[t.id]?.length ? t.id : Object.keys(R.shelf).find(id => MASA_DE[id] === t.masa && R.shelf[id].length); luego(0, () => { if (R.pasan.includes(quien)) entra(quien, { want, prisa: 1.45, via: 'prueba' }); });
 }
 /** No es lo suyo, pero es de buena educación acabárselo. */
 function* falla(c, t, m, suelto) {
@@ -231,17 +232,12 @@ let flota = null;
 export function accionPatos() {
   const { R, pan: P } = X, k = R.curruscos; if (!enBrazo() || !k.n || T || flota || R.probado.includes('patos') || W.ducks.every(q => q.fuera)) return null;
   return { activity: 'patos', text: 'Echarles un currusco', pos: [P.x, 2.13, P.z], fn() {
-    k.n--; de = '?'; R.probado.push('patos'); const [px, pz] = W.pondPos, dx = P.x - px, dz = P.z - pz, d = hypot(dx, dz) || 1, x = px + dx / d * 1.90, z = pz + dz / d * 1.16, m = pieza(CU[MASA_DE[k.id]], { rol: 'fresco' }); P.yawTo = atan2(-dx, -dz); suelta(P); P.act('toss'); P.di('happy', 1.6); greetDucks(W, P.x, P.z);
-    lanza(m, { de: new THREE.Vector3(P.x - dx / d * .3, 1.1, P.z - dz / d * .3), a: new THREE.Vector3(x, .13, z), dura: .5, alto: .9, gira: 9, espera: .22, talla: [1.2, 1.5], sale: () => sfx('whoosh', { v: .3, pitch: 1.4 }), cae() { burst('water', x, .16, z, 12, { spread: 1, tam: .6 }); sfx('splash', { v: .35, pitch: 1.6 }); W.duckFeedT = max(W.duckFeedT, 5); flota = { m, t: 0, n: 0 }; luego(.2, () => sfx('quack', { v: .5 })); } }); X.guarda();
+    k.n--; de = '?'; R.probado.push('patos'); const [px, pz] = W.pondPos, dx = P.x - px, dz = P.z - pz, d = hypot(dx, dz) || 1, x = px + dx / d * 1.62, z = pz + dz / d * 1.02, m = pieza(CU[MASA_DE[k.id]], { rol: 'fresco' }); P.yawTo = atan2(-dx, -dz); suelta(P); P.act('toss'); P.di('happy', 1.6); greetDucks(W, P.x, P.z);
+    lanza(m, { de: new THREE.Vector3(P.x - dx / d * .3, 1.1, P.z - dz / d * .3), a: new THREE.Vector3(x, .13, z), dura: .5, alto: .9, gira: 9, espera: .22, talla: [1.2, 1.5], sale: () => sfx('whoosh', { v: .3, pitch: 1.4 }), cae() { burst('rain', x, .16, z, 14, {}); onda(x, z, .42, .12, .8); sfx('splash', { v: .35, pitch: 1.6 }); flota = null; let risa = 0;
+      // Lo desmigan entre todos: cada picotazo suelta migas, y por ellas se pelean.
+      alEstanque(W, x, z, 3, { de: [x, .3, z], trozo: { m, n: 4, pica: () => { m.scale.multiplyScalar(.80); if (!risa++) X.pan.di('wow', .9); }, fin: (p) => { X.emote([px + p.x, .95, pz + p.z], '♥'); X.pan.di('risa', 1.2); X.patos?.(); } } }); } }); flota = 1; X.guarda();
   } };
 }
-/** Flota hasta que llega el primero; tres picotazos y no queda ni la miga. */
-function pasoFlota(dt) {
-  const f = flota, q = f.m.position, [px, pz] = W.pondPos; f.t += dt; q.y = .13 + .016 * sin(f.t * 5); f.m.rotation.z = .14 * sin(f.t * 3.1); if (f.t < 0) return;
-  const p = W.ducks.find(p => !p.fuera && hypot(px + p.x - q.x, pz + p.z - q.z) < .8); if (!p && f.t < 5) return; f.t = -.42; f.n++; burst('water', q.x, .16, q.z, 6, { spread: .6, tam: .45 }); if (p) { burst('crumb', q.x, .22, q.z, 5, { spread: .6, tam: .2 }); sfx('quack', { v: .45, pitch: .9 + .16 * f.n }); }
-  f.m.scale.multiplyScalar(.68); if (p && f.n < 3) return; f.m.removeFromParent(); flota = null; if (p) { X.emote([px + p.x, .95, pz + p.z], '♥'); X.pan.di('risa', 1.2); X.patos?.(); }
-}
-
 // ---------- los gorriones ----------
 /** Un pellizco del fondo de la cesta, al suelo y en abanico. */
 const siembra = (o) => (p, ch, t, k) => {
@@ -268,7 +264,6 @@ const luego = (s, f) => tarde.push([s, f]);
 export function pasoCurruscos(dt, o = {}) {
   if (!X?.R || !(dt > 0)) return; const { R, pan: P } = X; R.probado ||= [];
   for (const a of tarde.splice(0)) if ((a[0] -= dt) <= 0) a[1](); else tarde.push(a);
-  if (flota) pasoFlota(dt);
   if (R.carry && R.curruscos?.en === 'brazo') alLlevar(R.carry); if (!partiendo && R.curruscos?.en === 'viaje') R.curruscos.en = 'mostrador'; ponla(); if (cesta?.cu) for (const m of cesta.cu) if (m.scale.x !== 1) m.scale.setScalar(1);
   const libre = X.libre() && !o.habla; if (!enBrazo() || !libre) { if (T && !T.dado) nada(); else if (T) pasoMano(dt); alegre(); return; }
   // Vacía y de vuelta: se queda sola en su sitio.

@@ -5,11 +5,14 @@ const B=`window.B={pasa(s){const g=game;for(let t=0;t<s;t+=.05){g.step(.05,.05,f
  di:[],oye(){new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>n.textContent?.trim()&&B.di.push(n.textContent.trim())))).observe(document.body,{childList:true,subtree:true});}}`;
 export async function debocaChecks({p,load,check}){
   await load('?test&rich&up&day=8');await p.evaluate(B);await p.evaluate(async()=>{B.D=await import('./src/deboca.js');B.oye();B.solo();B.azar=Math.random;});
-  await p.evaluate(()=>{const {S}=game;S.corre=undefined;S.prices.mollete=0;const c=B.trae({nb:'lana',want:'mollete'});Math.random=()=>.3;game.serve(c,true);Math.random=B.azar;B.pasa(1);});
+  await p.evaluate(()=>{const {S}=game;S.prices.mollete=0;
+    // Lo cuenta nueve de cada diez veces, y ese dado no se puede trucar desde aquí: se le atiende hasta que toque.
+    for(let i=0;i<8;i++){S.corre=undefined;const c=B.trae({nb:'lana',want:'mollete'});game.serve(c,true);B.pasa(1);if(S.corre?.l.length)break;B.solo();}});
   await check('Quien se va contento lo va contando',()=>JSON.stringify(game.S.corre)===JSON.stringify({d:8,l:[['lana','mollete']],mal:0})||JSON.stringify(game.S.corre));
   await check('Barato se cuenta más que caro, dos al día como mucho y nadie dos veces',()=>{
-    const {D}=B,n=lv=>{let k=0;for(let i=0;i<400;i++)k+=!!D.corre({day:9,recipes:[]},'tejo','hogaza',lv);return k/400;},a=n(0),b=n(1),c=n(2),S={day:9};Math.random=()=>0;
-    const l=['tejo','tejo','pua','zarza'].map(nb=>!!D.corre(S,nb,'barra',0));Math.random=B.azar;return a>.8&&b>.38&&b<.62&&c<.32&&l.join()==='true,false,true,false'||[a,b,c,l].join();});
+    const {D}=B,n=lv=>{let k=0;for(let i=0;i<400;i++)k+=!!D.corre({day:9,recipes:[]},'tejo','hogaza',lv);return k/400;},a=n(0),b=n(1),c=n(2),mal=[];let llenos=0;
+    for(let i=0;i<200;i++){const S={day:9},di=nb=>!!D.corre(S,nb,'barra',0),t1=di('tejo'),t2=di('tejo'),p=di('pua'),z=di('zarza'),n=[t1||t2,p,z].filter(Boolean).length;if(t1&&t2)mal.push('tejo dos veces');if(n>2||n!==S.corre.l.length)mal.push('van '+n);if((t1||t2)&&p){llenos++;if(z)mal.push('tres');}}
+    return a>.8&&b>.38&&b<.62&&c<.32&&!mal.length&&llenos>100||[a,b,c,llenos,...new Set(mal)].join();});
   await check('El primer día aún no hay a quién contárselo',()=>{Math.random=()=>0;const r=B.D.corre({day:1},'tejo','hogaza',0);Math.random=B.azar;return r==='';});
   await p.evaluate(()=>{const {S}=game;S.corre={d:S.day,l:[['tejo','hogaza'],['charca','barra']],mal:1};game.vida.next();});
   await check('Al día siguiente vienen de su parte, cada uno a por ese pan',()=>{const v=game.R.spawns.filter(s=>s.recom);B.v=v;return v.map(s=>s.recom+s.want).join()==='tejohogaza,charcabarra'&&v.every(s=>s.t>=570&&s.t<1100)||JSON.stringify(v);});

@@ -1,5 +1,7 @@
 // Lo que queda del día: la caja a media mañana y la hoja de la noche. Nada de
 // tablas: los panes vendidos, las monedas en pilas y la postal de mañana.
+import { cuentaTalegas, mananaTalega } from './talegas.js';
+import { mananaGenio } from './genio.js';
 import { BREADS, DIAS, NEIGH, NEIGH_ORDER, BDAY, TRACKS, TRACK_ORDER, UPG, UPG_ORDER, STAFF, STAFF_ORDER, costeNivel } from './data.js';
 import { ui, coin, XI } from './ui.js';
 import { sfx } from './audio.js';
@@ -88,7 +90,7 @@ const queda = (S, R, { left, kept, gift, stall, lostDough, cesta, today: t }) =>
 export function pasado(S, R, s) {
   const t = s.today, f = falta(S, R, s), v = volo(S, R), q = queda(S, R, s), top = Object.entries(t.by).filter(([id]) => BREADS[id]).sort((a, b) => b[1] - a[1])[0]?.[0];
   const mejor = t.alto ? { pan: Object.keys(BREADS).find(id => t.alto.txt.toLowerCase().includes(pan(id))) || top, txt: t.alto.txt } : v || (f ? null : t.sold ? { cosa: 'corazon', txt: 'Nadie se ha ido con las manos vacías.' } : { cosa: 'bocanada', txt: 'Hoy el mostrador ha estado tranquilo.' });
-  return [mejor, f, t.alto && v && !f ? v : null, q].filter(Boolean).slice(0, 3);
+  return [mejor, f, cuentaTalegas(), t.alto && v && !f ? v : null, q].filter(Boolean).slice(0, 3);
 }
 
 // ---------- una razón para mañana ----------
@@ -126,6 +128,8 @@ export function razon(S, R, s, nivel) {
   else if (casi && casi === una && f <= s.net) da(88, { k: 'casi', ...estampa(casi), txt: `Te faltan ${f} para ${casi.n}.`, sub: 'Un día como hoy, y ya está.' });
   else if (casi) da(f <= s.net ? 66 : 40, { k: 'lejos', ...estampa(casi), txt: `Te faltan ${f} para ${casi.n}.`, sub: `${casi.a > 1 ? `Está a ${de(casi.a)} niveles. ` : ''}${casi.da}` });
   if (llega) da(llega.a > 1 ? 50 : 80, { k: 'llega', ...estampa(llega), txt: `Ya te llega para ${llega.n}.`, sub: (llega.a > 1 ? `Son ${de(llega.a)} niveles. ` : '') + llega.da });
+  { const q = mananaTalega(); if (q) da(86, { k: 'talega', pan: q.id, txt: `A ${q.nom} le falta una visita para colgar su talega.`, sub: `Mañana, que no falte ${pan(q.id)}.` }); }
+  { const q = mananaGenio(); if (q) da(82, { k: 'genio', pan: q.id, txt: 'El horno está a punto de soltar algo.', sub: 'Mañana, el primer pan para él.' }); }
   if (duerme(S).length) da(70, { k: 'duerme', pan: duerme(S)[0].id, crudo: 1, txt: 'La masa de mañana ya está hecha.', sub: 'A las siete, al horno.' });
   if (wd === 6 && d >= 7) da(74, { k: 'feria', cosa: 'medalla', txt: 'Mañana hay concurso de cestas en la plaza.' });
   if (libre) da(60, { k: 'libra', cara: NOMBRE[libre] ? libre : null, txt: `Mañana libra ${NOMBRE[libre]}.`, sub: 'Vendrá a comprar. No sabe hacer otra cosa.' });

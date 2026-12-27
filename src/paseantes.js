@@ -138,7 +138,7 @@ function probabilidad(g) {
 }
 /** La onda del horno lo ha alcanzado (calle.js). */
 function huele(q) {
-  const { R } = X; if (R.carry?.burnt) return void q.ch.di('sad', 1.6); const id = R.carry?.stage === 'baked' ? R.carry.id : null, suyo = id && MASA_DE[id] === PUEBLOS[q.pueblo].masa; if (suyo) q.g.quiere = id; motivo(q, 'olor', suyo ? .5 : .25); q.nariz = 2.6; q.ch.perro?.huele();
+  const { R } = X; if (R.carry?.burnt) return void q.ch.di('sad', 1.6); const id = R.carry?.stage === 'baked' ? R.carry.id : null, suyo = id && MASA_DE[id] === PUEBLOS[q.pueblo].masa; if (suyo) q.g.quiere = id; motivo(q, 'olor', (suyo ? .5 : .25) + (R.tiro ? .08 : 0)); q.nariz = 2.6; q.ch.perro?.huele();
 }
 /** La campanilla: el aro corre por la calle y a cada cual le llega cuando le llega. Los de cerca se paran; los de media
  *  calle se vuelven sin dejar de andar; los del puente se llevan la mano a la oreja. A quien dudaba, lo decide. */
@@ -219,7 +219,7 @@ export const apunta = (g) => { const L = X.S.dudan ||= [], f = g.f, y = L.find(d
 export function entra(q, o = {}) {
   const g = q.g, ch = q.ch, { R, S } = X; const i = R.pasan.indexOf(q); if (i < 0) return null; R.pasan.splice(i, 1); corta(q); if (ch.ademan) suelta(ch); ch.alOler = null; ch.talking = false; parado(ch);
   const want = [o.want, g.quiere].find(id => id && hay(id)) || X.quiere(q.pueblo); R.pasos = R.pasos.filter(f => f.seed !== g.f.seed); S.dudan = (S.dudan || []).filter(d => d.s !== g.f.seed);
-  X.spawn({ ch, pueblo: q.pueblo, want, seed: q.seed, trastos: q.trastos }); const c = R.cust.at(-1); if (c?.ch !== ch) return null;
+  X.spawn({ ch, pueblo: q.pueblo, want, seed: q.seed, trastos: q.trastos, via: o.via || g.ultimo }); const c = R.cust.at(-1); if (c?.ch !== ch) return null;
   Object.assign(c, { de: g.de, carril: q.carril, prisa: o.prisa || (g.tipo === 'prisa' ? 1.35 : 1.05), pasaba: g.tipo, pos: q.pos, sayB: q.sayB }); g.l.splice(g.l.indexOf(q), 1); g.cliente = c; c.esperan = g.l.length; g.fase = g.l.length ? 'espera' : 'entra';
   for (const p of g.l) { if (p.plan && p.tipo !== 'pareja') corta(p); p.pasmado = 0; } if (!g.l.length) grupos.splice(grupos.indexOf(g), 1); return c;
 }

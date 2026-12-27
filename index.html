@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pantastic!</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥖</text></svg>">
+<!-- La foto del horno se pide lo primero: es lo que se ve mientras llega todo lo demás. -->
+<script>__HORNO__={luz:'vela',u:{'horno-h':['src/arranque/horno-h.webp','src/arranque/masa-horno-h.webp'],'horno-v':['src/arranque/horno-v.webp','src/arranque/masa-horno-v.webp'],'vela-h':['src/arranque/vela-h.webp','src/arranque/masa-vela-h.webp'],'vela-v':['src/arranque/vela-v.webp','src/arranque/masa-vela-v.webp']},pide(f){return this[f]||=Promise.all(this.u[this.luz+'-'+f].map(u=>fetch(u,{priority:'high'}).then(r=>r.ok?r.blob():Promise.reject(Error(u)))))}};
+try{if(['s0','s1','s2','v1'].some(k=>localStorage.getItem('pantastic-'+k)))__HORNO__.luz='horno'}catch{}document.documentElement.dataset.luz=__HORNO__.luz;__HORNO__.pide(innerWidth<innerHeight*.9?'v':'h').catch(()=>{})</script>
 <link rel="stylesheet" href="src/ui.css">
 <link rel="stylesheet" href="src/opening.css">
 <link rel="stylesheet" href="src/workshop.css">
@@ -24,7 +27,7 @@
 <link rel="stylesheet" href="src/viste.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <!-- precarga: node tools/precarga.mjs -->
-<script>__ADELANTO__=Object.fromEntries(["src/cosas.bin","src/carta.bin","src/pueblo.bin","src/obras.bin","src/cosecha.bin","src/carteles.bin","src/hitos.bin","src/masas.bin","src/pregon.bin","src/gentio.bin","src/letras.bin","src/papeleria.bin","src/calle3.bin","src/lejos.bin","src/trastos.bin","src/nave.bin","src/siluetas.bin","src/figuras.bin","src/previews.json"].map(u=>[u.match(/(\w+)\.(bin|json)/)[1],fetch(u,{priority:'low'}).catch(()=>null)]))</script>
+<script>__ADELANTO__=Object.fromEntries(["src/cosas.bin","src/carta.bin","src/pueblo.bin","src/obras.bin","src/cosecha.bin","src/carteles.bin","src/talegas.bin","src/hitos.bin","src/masas.bin","src/pregon.bin","src/gentio.bin","src/letras.bin","src/papeleria.bin","src/calle3.bin","src/lejos.bin","src/trastos.bin","src/nave.bin","src/genio.bin","src/siluetas.bin","src/figuras.bin","src/previews.json"].map(u=>[u.match(/(\w+)\.(bin|json)/)[1],fetch(u,{priority:'low'}).catch(()=>null)]))</script>
 <link rel="modulepreload" href="node_modules/three/build/three.module.js">
 <link rel="modulepreload" href="node_modules/three/build/three.core.js">
 <link rel="modulepreload" href="src/main.js">
@@ -38,6 +41,7 @@
 <link rel="modulepreload" href="src/oficiales.js">
 <link rel="modulepreload" href="src/colgadero.js">
 <link rel="modulepreload" href="src/enseres.js">
+<link rel="modulepreload" href="src/aprendiz.js">
 <link rel="modulepreload" href="src/bocadillos.js">
 <link rel="modulepreload" href="src/rincon.js">
 <link rel="modulepreload" href="src/letrero.js">
@@ -138,6 +142,7 @@
 <link rel="modulepreload" href="src/alma.js">
 <link rel="modulepreload" href="src/anima.js">
 <link rel="modulepreload" href="src/trato.js">
+<link rel="modulepreload" href="src/bolsa.js">
 <link rel="modulepreload" href="src/manos.js">
 <link rel="modulepreload" href="src/olores.js">
 <link rel="modulepreload" href="src/cinta.js">
@@ -159,6 +164,8 @@
 <link rel="modulepreload" href="src/pintacartel.js">
 <link rel="modulepreload" href="src/panradio.js">
 <link rel="modulepreload" href="src/deboca.js">
+<link rel="modulepreload" href="src/genio.js">
+<link rel="modulepreload" href="src/talegas.js">
 <link rel="modulepreload" href="src/hoja.js">
 <link rel="modulepreload" href="src/leehoja.js">
 <link rel="modulepreload" href="src/redaccion.js">
@@ -282,6 +289,7 @@
 <link rel="modulepreload" href="src/tiza.js">
 <link rel="modulepreload" href="src/jugo.js">
 <link rel="modulepreload" href="src/echar.js">
+<link rel="modulepreload" href="src/migas.js">
 <link rel="modulepreload" href="src/trastos.js">
 <link rel="modulepreload" href="src/postales.js">
 <link rel="modulepreload" href="src/skyArt.js">
@@ -338,6 +346,7 @@
 <link rel="modulepreload" href="src/mantel.js">
 <link rel="modulepreload" href="src/wildlife.js">
 <link rel="modulepreload" href="src/luce.js">
+<link rel="modulepreload" href="src/panuelo.js">
 <link rel="modulepreload" href="src/polaroid.js">
 <link rel="modulepreload" href="src/caligrafia.js">
 <link rel="modulepreload" href="src/adornos.js">
@@ -402,9 +411,9 @@
 <body>
 <canvas id="c"></canvas>
 <div id="boot" data-state="dark" aria-labelledby="kiln-label">
-  <div class="boveda"></div><div class="resol"></div>
+  <div class="boveda"></div>
   <div class="kiln">
-    <strong id="kiln-label" role="status">Encendiendo el horno</strong>
+    <strong id="kiln-label" role="status">Llega el reparto</strong><span class="pista" aria-hidden="true">toca la masa</span>
     <div id="kiln-track" role="progressbar" aria-labelledby="kiln-label" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <p hidden></p><button hidden type="button">Volver a intentar</button>
     <noscript>Activa JavaScript para jugar a Pantastic!</noscript>
@@ -434,6 +443,7 @@
         Llamar <kbd>T</kbd></button></div>
     </div>
     <button id="next-stop" class="hide"></button>
+    <button id="btn-tabla" aria-label="Lo que se aprende"></button>
     <button id="btn-madre" title="Madre" aria-label="Madre: ¿qué toca ahora?"></button>
     <div id="batches" role="group" aria-label="Bandejas en curso"></div>
     <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span><span><kbd>E</kbd> acción</span><span><kbd>⇧</kbd> correr</span></div>

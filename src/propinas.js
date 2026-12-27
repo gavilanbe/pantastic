@@ -103,7 +103,7 @@ const pulso = (t, a, b) => t <= a || t >= b ? 0 : sin(PI * (t - a) / (b - a)), e
 /** Lo que se hace con la bolsa en la mano y el cuerpo entero. Cada porqué tiene su silueta; todas duran poco más de un segundo. */
 const POSES = {
   // En alto, con un brinco: ha salido redondo.
-  alza(P, ch, t, q) { const k = K1(t, 0, 0, .15, 1, .92, 1, 1.15, 0), v = clamp((t - .10) / .42, 0, 1), a = 4 * v * (1 - v); en(P, ch, 1, .10, .74, .14, k); en(P, ch, 0, -.10, .74, .14, k); P.y += (q ? .04 : .30) * a; P.cr += .10 * pulso(t, -.06, .15) + .07 * pulso(t, .50, .70); P.sq += .14 * pulso(t, .10, .32) - .13 * pulso(t, .50, .70); P.kx -= .30 * k; P.kz += .10 * sin(t * 11) * k; P.v0 += .5 * a; P.v1 += .5 * a; P.puf += .7 * a; },
+  alza(P, ch, t, q, m) { const k = K1(t, 0, 0, .15, 1, .92, 1, 1.15, 0), v = clamp((t - .10) / .42, 0, 1), a = 4 * v * (1 - v); en(P, ch, 1, .10, .74, .14, k); en(P, ch, 0, -.10, .74, .14, k); P.y += (q ? .04 : .30) * a; P.cr += .10 * pulso(t, -.06, .15) + .07 * pulso(t, .50, .70); P.sq += .14 * pulso(t, .10, .32) - .13 * pulso(t, .50, .70); P.kx -= .30 * k; P.kz += .10 * sin(t * 11) * k; P.v0 += .5 * a; P.v1 += .5 * a; P.puf += .7 * a; const b = ch.bag; if (b?.userData.B) { m.y ??= b.position.y; b.position.y = m.y + .20 * k; } },
   // A la oreja, y se aprieta: cruje.
   oreja(P, ch, t, q, m) { const k = K1(t, 0, 0, .18, 1, .95, 1, 1.15, 0), a = max(pulso(t, .28, .44), pulso(t, .54, .70), pulso(t, .76, .90)); mano(P, ch, 1, 'cabeza', ...carita(ch, .92 - .14 * a, -.28, 1.02), k); mano(P, ch, 0, 'cabeza', ...carita(ch, .34 + .10 * a, -.72, 1.16), k * .9); P.kz -= .34 * k; P.kx += .06 * k; P.cz -= .10 * k; P.sq -= .03 * a; P.y += .02 * a; for (const [i, x] of [.30, .56, .78].entries()) if (t > x && m.n <= i) { m.n = i + 1; sfx('cruje', { v: .34, pitch: 1.05 + i * .12 }); burst('crumb', ch.x + .32, 1.18 * ch.scale, ch.z + .22, 4, { spread: .5, tam: .5 }); ch.di('wow', .5); } },
   // De una mano a otra, dando saltitos: quema.
@@ -127,7 +127,7 @@ const POSES = {
 };
 /** Con el pan ya en la bolsa, quien no se queda a probarlo lo dice con el cuerpo antes de irse. */
 export function agradece(c) {
-  const p = c.porque; if (!p?.gesto || p.mal || p.ya || c.t < .90) return; p.ya = 1; let t = 0; const m = { n: 0 }, f = POSES[p.gesto]; c.ch.action = null; c.ch.lookAt = null; c.ch.yawTo = .30; // Ya de cara a la calle: se le ve.
+  const p = c.porque; if (!p?.gesto || p.mal || p.ya || c.t < .90 || c.ch.bag?.parent === scene) return; p.ya = 1; let t = 0; const m = { n: 0 }, f = POSES[p.gesto]; c.ch.action = null; c.ch.lookAt = null; c.ch.yawTo = .30; // Ya de cara a la calle: se le ve.
  
   pon(c.ch, (P, ch, dt) => { t += dt; f(P, ch, t, reduced(), m); return t < 1.22; });
 }

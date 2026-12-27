@@ -12,6 +12,7 @@ import { hito } from './hitos.js';
 import { makeBread, releaseSprinkles } from './breads.js';
 import { fillDisplay } from './display.js';
 import { pieza } from './pueblo.js';
+import { bolsa } from './bolsa.js';
 import { K, mano, carita } from './anima.js';
 import { pon, toca } from './manos.js';
 import { recorre, dado } from './calle.js';
@@ -64,6 +65,6 @@ function* hilo(c) {
   yield .12; let id = null, g = null; toca(ch, x - .05, .66, z, () => { id = R.ayer.pop(); if (!id) return; c.deAyer = id; pinta(R.ayer); H.bota(3.2); sfx('cesta', { v: .5, pitch: 1.2 }); const m = makeBread(id, .22), b = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); m.scale.multiplyScalar(.30 / max(b.x, b.z)); g = lleva(ch, null, { i: 1, p: [0, .06, .02] }); g.add(m); g.pan = m; ch.pop(3); }, { va: .24, queda: .08, vuelve: .30, fuerza: 1.6 }); yield .40; if (!id) return;
   X.cobra(max(1, round(X.precio(id) * .5)), c); X.dice(c, (c.bought ? CON : SIN)[(X.S.day + round(ch.z * 10) + R.ayer.length) % 4]); ch.di('happy', 1.4); yield .55;
   // Con bolsa, se cae dentro; sin ella, se va comiéndoselo a pellizcos.
-  if (ch.bag) { let t = 0; yield (dt) => { t += dt; g.pan.scale.multiplyScalar(max(.01, 1 - dt * 7)); return t > .26; }; sfx('bolsa', { v: .3, pitch: 1.2 }); } else { const bag = new THREE.Group(); pieza('bolsapan', { parent: bag }).frustumCulled = false; bag.userData.bag = true; const b = makeBread(id, .22); b.scale.setScalar(.40); b.position.set(.01, .13, 0); b.rotation.set(.3, .4, .5); bag.add(b); c.loaf = bag; ch.coge(bag, 1, [0, -.06, .02]); sfx('bolsa', { v: .4 }); ch.pop(2); }
+  if (ch.bag) { let t = 0; yield (dt) => { t += dt; g.pan.scale.multiplyScalar(max(.01, 1 - dt * 7)); return t > .26; }; sfx('bolsa', { v: .3, pitch: 1.2 }); } else { const bag = bolsa({ abierta: true }); const b = makeBread(id, .22); b.scale.setScalar(.40); b.position.set(.01, .13, 0); b.rotation.set(.3, .4, .5); bag.add(b); c.loaf = bag; ch.coge(bag, 1, [0, -.06, .02]); bag.userData.B.traga(.8); bag.userData.B.cine(.7); sfx('bolsa', { v: .4 }); ch.pop(2); }
   releaseSprinkles(g.pan); deja(g); yield .1;
 }

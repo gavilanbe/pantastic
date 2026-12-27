@@ -59,7 +59,7 @@ export function* abre(c, sitio) {
   const m = c.merienda = prepara(c, asoma?.userData.bread || c.want || 'mollete'); m.bolsa = b; m.talla = b.scale.x; m.lleva = true; ademan(ch, titere(m));
   // La bolsa delante, un vistazo dentro y la otra mano a buscar.
   a(m, 1, .07, -.19, .27); a(m, 0, -.15, -.04, .24); cuerpo(m, { kx: .30, kz: .06, lx: .03 }); yield .32;
-  a(m, 0, .05, .02, .30); m.h[0].d = .15; yield .14; a(m, 0, .06, -.15, .28); suena(c, 'bolsa', { v: .45, pitch: 1.25 }); yield .13; pat(m, 1, .5, -.7, 0); yield .13; pat(m, 1, -.7, .5, 0); m.h[0].d = .8; yield .10;
+  b.userData.B?.desdobla(); a(m, 0, .05, .02, .30); m.h[0].d = .15; yield .14; a(m, 0, .06, -.15, .28); suena(c, 'bolsa', { v: .45, pitch: 1.25 }); yield .13; pat(m, 1, .5, -.7, 0); yield .13; pat(m, 1, -.7, .5, 0); m.h[0].d = .8; yield .10;
   if (asoma) asoma.visible = false; m.entero.visible = true; m.entero.scale.setScalar(.4); a(m, 0, -.07, .07, .30); pat(m, 0, -.3, 1.4, 0); cuerpo(m, { kx: -.05 }); ch.pop(2); suena(c, 'pop', { v: .25, pitch: 1.2 }); let t = 0; yield (dt) => { t += dt; m.entero.scale.setScalar(min(1, .4 + t * 4.2)); return t > .16; };
   m.entero.scale.setScalar(1); vaho(m, 0, 3); ch.di('huele', 1.1); yield .30;
   if (sitio) { lleva2(m, 1, ['raiz', ...local(ch, sitio[0], sitio[1] + .10, sitio[2])]); cuerpo(m, { lx: .10, kx: .10 }); yield .34; suelo.attach(b); b.position.set(...sitio); b.rotation.set(0, ch.yaw + .4, 0); m.lleva = false; ch.alzada = ch.bag = null; m.dejada = sitio; suena(c, 'bolsa', { v: .3, pitch: 1 }); }

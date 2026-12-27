@@ -31,7 +31,7 @@ const $ = (s) => document.querySelector(s);
 // ---------- el rótulo ----------
 /** Canto mojado en chocolate. Se aparta hacia el fondo sin moverse en pantalla: solo asoma por fuera de la letra, no alrededor de cada semilla. */
 function canto() {
-  const m = new THREE.MeshBasicMaterial({ color: 0x47200f, side: THREE.BackSide }), h = m.userData.h = { value: 1 }; m.userData.noPack = true;
+  const m = new THREE.MeshBasicMaterial({ color: 0x47200f, side: THREE.BackSide, depthFunc: THREE.AlwaysDepth }), h = m.userData.h = { value: 1 }; m.userData.noPack = true;
   m.onBeforeCompile = (sh) => { sh.uniforms.uH = h; sh.vertexShader = 'uniform float uH;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       transformed+=normal*(uH-1.)*.085*(1.+.5*sin(position.x*5.+position.y*4.)); transformed.z*=mix(.42,1.,clamp(uH,0.,1.4)); transformed+=normal*mix(.034,.075,clamp(uH,0.,1.));`).replace('#include <project_vertex>', '#include <project_vertex>\n { vec3 q=mvPosition.xyz; gl_Position=projectionMatrix*vec4(q*(1.+.075/length(q)),1.); }'); };
   m.customProgramCacheKey = () => 'canto'; return m;
@@ -41,7 +41,7 @@ const CRUDO = new THREE.Color(0x8a5f45), HECHO = new THREE.Color(0x47200f), GI =
 function hazRotulo(parent) {
   const g = new THREE.Group(), L = []; g.rotation.y = PI; parent.add(g);
   for (const ch of TXT) {
-    const b = new THREE.Group(), e = new THREE.Group(), m = letra('l:' + ch), w = ANCHO[ch]; m.position.set(-w / 2 + .03, 0, 0); const o = new THREE.Mesh(m.geometry, canto()); o.castShadow = o.receiveShadow = false; m.add(o); e.add(m); b.add(e); g.add(b);
+    const b = new THREE.Group(), e = new THREE.Group(), m = letra('l:' + ch), w = ANCHO[ch]; m.position.set(-w / 2 + .03, 0, 0); const o = new THREE.Mesh(m.geometry, canto()); o.castShadow = o.receiveShadow = false; o.renderOrder = -2; m.add(o); e.add(m); b.add(e); g.add(b);
     L.push({ ch, w, m, o, b, e, v: m.userData.m, i: L.length, x: 0, y: 0, z: 0, k: 1, yaw: 0, s: new Spring(1, 230, 11), h: new Spring(.18, 150, 8), a: new Spring(-.95, 95, 8), r: new Spring(0, 160, 7), tu: 0, tuTo: 0, y1: 0, vy: 0, ap: 0 });
   }
   const T = { g, L, brillo: 0,
@@ -126,7 +126,7 @@ const DICE = { pan: ['Frío. Frío del todo.', '¿Hay alguien?', 'Huele a ceniza
 export function abrePortada(o) {
   PORTADA?.fuera(); const P = o.pan, X = W.hornoH.position.x, Y = W.hornoH.position.y;
   const hay = [0, 1, 2].slice(0, SLOTS).filter(i => saves.read(i)); let sel = hay.includes(saves.cur()) ? saves.cur() : hay[0] ?? 0, fase = '', t = 0, V = null, T = null, fu = null, ban = null, tar = [], G = null, w = 0, frio = hay.length ? 0 : 1, frioTo = frio, lumbre = hay.length ? .7 : 0, lumTo = lumbre;
-  let ultima = 'hola', charla = 2.6, mirX = 0, mirY = 0, raton = 0, qx = 0, qy = 0, B = null, vela = null, fv = null, hojas = null, otro = null, soplo = 0, aire = 1.7, hecho = 0, ido = false, baz = 0, bazTo = 0, tz = 1.9, tzTo = 1.9, dicho = null, nd = 0, ideas = 3, hero = 'pan', velaTo = 0, F = null, br = [], de = false, ojo = null, sobre = null, ele = 0, slot = 0, hoyViste = hay.length ? sel : -1; const gente = [], DOS = [], _c = new THREE.Color();
+  let ultima = 'hola', charla = 2.6, mirX = 0, mirY = 0, raton = 0, qx = 0, qy = 0, B = null, vela = null, fv = null, hojas = null, otro = null, soplo = 0, aire = 1.7, hecho = 0, ido = false, baz = 0, bazTo = 0, tz = 1.9, tzTo = 1.9, dicho = null, nd = 0, ideas = 3, hero = 'pan', velaTo = 0, F = null, br = [], de = false, ojo = null, sobre = null, ele = 0, slot = 0, aparta = [], hoyViste = hay.length ? sel : -1; const gente = [], DOS = [], _c = new THREE.Color();
   const rueda = (g) => { G = g; w = 0; };
   const pasoGuion = (dt) => { for (let i = 0; G && i < 30; i++) { if (typeof w === 'function') { if (!w(dt)) return; } else { w -= dt; if (w > 0) return; } const g = G, r = g.next(); dt = 0; if (G !== g) continue; if (r.done) { G = null; return; } w = r.value ?? 0; } };
   // ---- quien se asoma ----
@@ -144,7 +144,9 @@ export function abrePortada(o) {
       if (c.coge) c.H[c.coge.m].lerp(c.coge.p, c.coge.k); ch.mirada = c.ojeo > 0 ? [-c.lado * .52, .06, -c.lado * .9, .05] : [clamp(qx * .5 - c.xv * -.0, -.6, .6), .10 + qy * .22, clamp(qx * .9, -1, 1), clamp(-qy * .7, -.8, .8)]; c.ojeo = max(0, (c.ojeo || 0) - dt); if (ch !== P) { ch.root.position.y = ch.peana; updateChar(ch, dt); ch.root.position.y = ch.peana; } };
     gente.push(c); return c;
   }
-  const G0 = () => fase === 'elige' || fase === 'sopla'; const yo = asoma(P, 0); yo.baja.v = yo.baja.t = hay.length ? 0 : 1;
+  const G0 = () => fase === 'elige' || fase === 'sopla'; const yo = asoma(P, 0);
+  // La carga (opening.js) ya ha dorado el rótulo en esta misma bandeja: al abrirse se sigue desde ahí y quien hornea se asoma entonces.
+  const recien = hay.length && !o.tarros && !!document.querySelector('#boot[data-horno=fuego]'); yo.baja.v = yo.baja.t = hay.length && !recien ? 0 : 1;
   // ---- luces: del fuego a la vela ----
   function luces(dt) {
     const k = 1 - exp(-dt * 3); frio += (frioTo - frio) * k; lumbre += (lumTo - lumbre) * k; const f = frio, l = W.ovenLight, rb = dressBakery.rebote, ti = 1 + .05 * sin(t * 11) + .04 * sin(t * 23);
@@ -156,10 +158,12 @@ export function abrePortada(o) {
     nombre: 'portada', limpio: true, suelto: false, vivo: true, entra: .001, vista: { ...vista(), curva: 0, cerrado: true, luz: [0, 2, -5], luzK: 0, oscuro: .3 },
     empieza(f) {
       F = f; V = adentro(); V.f.m.visible = V.fa.m.visible = false; for (const b of V.fa.g) b.visible = false; V.pala.visible = false; document.body.classList.add('en-portada');
-      ban = new THREE.Group(); V.g.add(ban); ban.add(B = pieza('esmaltada', {})); T = hazRotulo(ban); T.g.position.y = .02; T.cae = () => { for (const l of T.L) if (l.i < 9) l.s.kick(1.4 - l.i * -.08); for (const c of gente) c.rie = .9; P.di?.('wow', .7); }; coloca(); T.ya(false);
-      enciende(); br = [-1, 1].flatMap(s => [[.96, -.20, 1], [.82, .22, .8]].map(([x, z, k]) => pieza('brasas', { parent: V.g, p: [s * x, 1.10, z], r: s * x * 3, s: k, rol: 'horno' })));
+      ban = new THREE.Group(); V.g.add(ban); ban.add(B = pieza('esmaltada', {})); B.traverse(q => { q.renderOrder = -3; }); /* antes que los cantos: si no, la bandeja se come los de abajo */ T = hazRotulo(ban); T.g.position.y = .02; T.cae = () => { for (const l of T.L) if (l.i < 9) l.s.kick(1.4 - l.i * -.08); for (const c of gente) c.rie = .9; P.di?.('wow', .7); }; coloca(); T.ya(false);
+      enciende(); br = [-1, 1].flatMap(s => [[1.09, -.20, 1], [.93, .24, .8]].map(([x, z, k]) => pieza('brasas', { parent: V.g, p: [s * x, 1.10, z], r: s * x * 3, s: k, rol: 'horno' })));
+      // Las brasas que en la hornada llegan hasta la bandeja aquí se comerían la última letra: se apartan mientras dura la portada.
+      aparta = V.g.children.filter(q => abs(q.position.z - .05) < .02 && abs(abs(q.position.x) - .92) < .02); for (const q of aparta) { q.position.x *= 1.24; q.updateMatrix(); }
       F.mezcla = 1; F.vista.mezcla = 1; hojas = document.createElement('div'); hojas.id = 'portada'; hojas.innerHTML = '<p role="status" class="so-lee"></p>'; document.body.append(hojas); luces(9);
-      if (!hay.length) rueda(aElige(0)); else if (o.tarros) { T.g.visible = false; rueda(aTarros()); } else rueda(entra());
+      if (!hay.length) rueda(aElige(0)); else if (o.tarros) { T.g.visible = false; rueda(aTarros()); } else rueda(recien ? asomado() : entra());
     },
     tecla(F, k) { return teclea(k); },
     pulsa(F) { if (F.dedo == null) return principal(); raton = 2.5; const l = fase !== 'tarros' && T.g.visible && T.bajo(F.px, F.py); if (l) { F.letra = l; T.pulsa(l); yo.rie = .3; P.di?.('risa', .8); } else if (fase === 'sopla') sopla(true); },
@@ -174,7 +178,7 @@ export function abrePortada(o) {
     },
     acaba() {},
   });
-  function vista() { return alta() ? { x: X, y: Y + 1.95, z: ZW(-1.20), mx: X, my: Y + 1.30, mz: ZW(.42), ancho: .52, alto: .90 } : { x: X, y: Y + 1.72, z: ZW(-1.40), mx: X, my: Y + 1.40, mz: ZW(.55), ancho: 1.42, alto: .80 }; }
+  function vista() { return alta() ? { cerca: .06, x: X, y: Y + 1.95, z: ZW(-1.20), mx: X, my: Y + 1.30, mz: ZW(.42), ancho: .52, alto: .90 } : { cerca: .06, x: X, y: Y + 1.72, z: ZW(-1.40), mx: X, my: Y + 1.40, mz: ZW(.55), ancho: 1.42, alto: .80 }; }
   function coloca() { const al = alta(); ban.position.set(0, YS + .005, tz); B.scale.set(al ? .56 : .98, 1, al ? .84 : .80); B.position.z = al ? -.13 : -.15; Object.assign(F.vista, vista()); T.coloca(); }
   /** Las llamas rodean la bandeja; de pie, además, le pasan por delante. */
   function enciende() { fu?.quita(); de = alta(); fu = llamas(fuegos(), V.g); }
@@ -190,8 +194,11 @@ export function abrePortada(o) {
     for (let i = 0; i < 10; i++) { const c = T.sitio(T.L[i]), s = toScreen(c.x, c.y, c.z); ojo = [s.x / innerWidth * 2 - 1, .55]; T.sube(i); yield i === 8 ? .30 : .115; }
     yield .5; ojo = null; di('lista'); yo.haz('hola');
   }
+  function* asomado() {
+    di('sube'); tz = tzTo = 0; T.ya(true); botonesRotulo(); yield .40; yo.baja.t = 0; sfx('creak', { v: .4 }); P.di?.('wow', .7); yield reduced() ? .05 : .50; di('lista'); yo.haz('hola');
+  }
   function botonesRotulo() {
-    const r = saves.read(sel); asas([{ tx: 'Seguir', te: 'E', fn: () => sigue() }, { tx: 'Los tarros', te: 'Q', fn: () => rueda(aTarros()), claro: true }], r ? `Seguir con ${saves.nameOf(r.S, sel)}, día ${r.S.day}` : '');
+    const r = saves.read(sel); asas([{ tx: 'Seguir', te: 'E', fn: () => sigue(), grande: true }, { tx: 'Mis partidas', te: 'Q', fn: () => rueda(aTarros()), claro: true }], r ? `Seguir con ${saves.nameOf(r.S, sel)}, día ${r.S.day}` : '');
   }
   /** Ratos muertos: una corteza que cruje, un bostezo, alguien que huele. */
   function idea() {
@@ -243,7 +250,7 @@ export function abrePortada(o) {
   function botonesCara() { hojas.querySelectorAll('.cara').forEach(b => b.remove());['Pan', 'Isart'].forEach((n, k) => { const b = document.createElement('button'); b.className = 'cara c' + k; b.setAttribute('aria-label', n); b.onclick = () => { if (fase !== 'elige') return; if (ele === k) confirma(); else escoge(k); }; hojas.append(b); }); }
   function escoge(k, ya) {
     ele = k; hero = k ? 'isart' : 'pan'; const a = DOS[k], b = DOS[1 - k]; if (!ya) { sfx('pop', { pitch: k ? .8 : 1.1 }); a.rie = .4; } a.ch.di?.('happy', 1.4); a.ch.pop?.(2); if (!ya) { a.quita(); a.haz('yo'); b.ojeo = 1.1; } charla = 2.8; a.x = k ? -.26 : .26; b.x = k ? .40 : -.40; b.ch.di?.('look', .6); const D = DICE[hero]; habla(D[(nd = floor(random() * D.length))], () => cabeza(a, k), 2.4, k ? .84 : 1.12); hojas.querySelectorAll('.cara').forEach((e, i) => e.setAttribute('aria-pressed', i === k));
-    asas([{ tx: `Que lo encienda ${k ? 'Isart' : 'Pan'}`, te: 'E', fn: confirma }, ...(hay.length ? [{ tx: 'Los tarros', te: 'Q', fn: () => otraVez(), claro: true }] : [{ tx: 'Ya tengo un tarro', te: 'Q', fn: trae, claro: true }])], `¿Quién enciende el horno? ${k ? 'Isart' : 'Pan'}`);
+    asas([{ tx: `Jugar con ${k ? 'Isart' : 'Pan'}`, te: 'E', fn: confirma, grande: true }, ...(hay.length ? [{ tx: 'Mis partidas', te: 'Q', fn: () => otraVez(), claro: true }] : [{ tx: 'Traer mi partida', te: 'Q', fn: trae, claro: true }])], `¿Quién enciende el horno? ${k ? 'Isart' : 'Pan'}`);
   }
   /** Los dos, a oscuras y con frío: se miran, se soplan las manos, señalan las letras. */
   function entreDos() {
@@ -291,7 +298,7 @@ export function abrePortada(o) {
   /** Deja el horno como estaba. */
   function fuera() {
     if (!F.viva) return; for (const c of gente) c.quita(); removeEventListener('resize', mide); sinAsas(); if (dicho) { muere(dicho.ser); dicho = null; } quitaTarros(); T.suelta(); fu.quita(); for (const b of br) b.removeFromParent(); fv?.quita(); vela?.removeFromParent(); ban.removeFromParent(); sobre?.removeFromParent(); if (otro) { scene.remove(otro.ch.root); releaseCharacter(otro.ch); }
-    Object.assign(P, { guion: null, manosA: null, mirada: null, sinManias: false, quieta: false, peana: 0 }); hojas.remove(); document.body.classList.remove('en-portada'); afuera(); F.deja(true); PORTADA = null;
+    Object.assign(P, { guion: null, manosA: null, mirada: null, sinManias: false, quieta: false, peana: 0 }); hojas.remove(); document.body.classList.remove('en-portada'); for (const q of aparta) { q.position.x /= 1.24; q.updateMatrix(); } afuera(); F.deja(true); PORTADA = null;
   }
   // El cambio de ropa se hace cuando no se le ve.
   const paso0 = yo.paso; yo.paso = (dt) => { paso0(dt); if (yo.cambia && yo.baja.v > .85) { const f = yo.cambia; yo.cambia = null; f(); yo.baja.t = 0; } };

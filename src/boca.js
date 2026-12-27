@@ -75,7 +75,7 @@ export function asoma(o) {
   function otra() { if (fase !== 'mira' || cambia || saca || vap) return; const i = R.oven.findIndex((x, k) => x && k !== slot); if (i < 0) return; cambia = .001; sfx('whoosh', { pitch: 1.2 }); otra.i = i; }
   function sal(luego) { if (fase === 'sale') return; di('sale'); sinAsas(); calla(); F.mano = false; soplo = 0; fogata(() => { fuera(); luego?.(); F.mezcla = 0; F.vista.mezcla = 0; F.deja(true); }); }
   const F = ponte({
-    nombre: 'horno', vivo: true, limpio: true, suelto: false, entra: 1e9, vista: { ...V0, curva: 0, cerrado: true, luz: [0, 2, -5], luzK: .0, oscuro: .3 },
+    nombre: 'horno', vivo: true, limpio: true, suelto: false, entra: 1e9, vista: { ...V0, cerca: .06, curva: 0, cerrado: true, luz: [0, 2, -5], luzK: .0, oscuro: .3 },
     empieza() { P.yawTo = PI - Math.atan2(X - P.x, P.z - Zw(1.3)) * -1; fogata(entra); if (novato('horno')) consejo('Sopla para avivarlo. Cuando la corteza <b>sude</b>, dale vapor.', 6, 'happy'); },
     tecla(F, k) {
       if (k === 'escape' || k === 'q' || k === 'o') { sal(); return true; } if (k === 'v') { rocia(); return true; } if (k === 'tab' || k === '1' || k === '2') { if (k === 'tab' || +k - 1 !== slot) otra(); return true; }

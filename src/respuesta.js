@@ -111,7 +111,7 @@ function nariz(ch, foco, n) {
 }
 function pasoOla(dt) {
   if (!ola) return; ola.t += dt; const { R, pan: P } = X, L = quienes();
-  for (const ch of L) if (ch.alOler && !ola.sabe.has(ch) && hypot(ch.x - .3, ch.z - .9) < min(14, ola.t * 2.9)) { ola.sabe.add(ch); ch.alOler(); }
+  for (const ch of L) if (ch.alOler && !ola.sabe.has(ch) && hypot(ch.x - .3, ch.z - .9) < min(R.tiro ? 19 : 14, ola.t * 2.9)) { ola.sabe.add(ch); ch.alOler(); }
   // Primero, los que ya están dentro esperando.
   if (!ola.dentro) { ola.dentro = 1; L.filter(ch => ch.z < 1.3).sort((a, b) => b.x - a.x).forEach((ch, i) => luego(.7 + .28 * i, () => nariz(ch, { x: 4.6, z: -3.6, alto: 1.2 }, i))); }
   if (!ola.v) {

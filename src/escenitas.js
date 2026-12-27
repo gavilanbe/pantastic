@@ -9,6 +9,7 @@
 //   st.tarea(dt)             lo que se hace en cada fotograma mientras el guion espera.
 import { THREE, burst } from './gfx.js';
 import { W, walkingHeight } from './world.js';
+import { echaMigas } from './migas.js';
 import { paso, va, planta, recorre, hueco, mira, brio, dado, seVe, seVa, portal, saleDeCasa, entraEnCasa } from './calle.js';
 import { lleva, deja, posado, chorro, palmaDe, alBolso, cae } from './enmano.js';
 import { ademan, suelta, teje, lee, dibuja, riega, cartero, empuja, jadea, calienta, catalejo, refugiado, dormita, alCesto, sua } from './ademanes.js';
@@ -248,7 +249,7 @@ export const GUIONES = {
     const ch = st.ch, p = W.pondPos; try {
       yield* ve(st, q); yield* esta(st, (n) => {
         const u = n % 5, w = atan2(p[0] - ch.x, p[1] - ch.z); if (ch.action) return;
-        if (u === 1 && q[3] === 'estanque') { ch.act('toss'); luego(st, .42, () => { W.duckFeedT = max(W.duckFeedT, 2.4); burst('crumb', ch.x + sin(w) * 1.6, .5, ch.z + cos(w) * 1.6, 6, { spread: .6 }); suena(st, 'quack', { v: .3, pitch: 1.05 }); }); } else if (u === 3) { ch.act('senala'); ch.di('happy', 1.6); } else mira(ch, { x: p[0] + sin(n) * 1.4, z: p[1] + cos(n * 1.3), alto: .2 }, 2);
+        if (u === 1 && q[3] === 'estanque') { ch.act('toss'); luego(st, .42, () => { W.duckFeedT = max(W.duckFeedT, .5); echaMigas(W, ch.x + sin(w) * 1.7, ch.z + cos(w) * 1.7, 5, { de: [ch.x + sin(w) * .4, 1, ch.z + cos(w) * .4] }); suena(st, 'quack', { v: .3, pitch: 1.05 }); }); } else if (u === 3) { ch.act('senala'); ch.di('happy', 1.6); } else mira(ch, { x: p[0] + sin(n) * 1.4, z: p[1] + cos(n * 1.3), alto: .2 }, 2);
       });
     } finally { recogeTodo(st); }
   },

@@ -4,6 +4,7 @@ import { THREE, Spring, clamp, lerp, light } from './gfx.js';
 import { escena, nace, muere, midiendo, tinta, viva, papel, cosa, tira, tarro, panecito, recorte, granos, letra, Pendulo, px, py, ancho, alto, K, enPagina, contexto, COSAS } from './colgadero.js';
 import { bollo, chapa, masa, rotulo } from './masa.js';
 import { conPunto, makeBread } from './breads.js';
+import { enBolsillo } from './aprendiz.js';
 import { ICON, XI, ui } from './ui.js';
 import { RATOS } from './data.js';
 import { reduced } from './feel.js';
@@ -13,6 +14,7 @@ import { remolino } from './cinta.js';
 import { arrugable } from './notas.js';
 import { llamaFeria } from './renovate.js';
 import { capa } from './capa.js';
+import { migas } from './bocadillos.js';
 
 const { sin, cos, abs, min, max, PI, exp, hypot, floor, random, round, sqrt } = Math;
 const $ = (s) => document.querySelector(s);
@@ -242,17 +244,21 @@ function bolsillo() {
   const g = new THREE.Group(), tela = cosa('bolsillo', 112, { propia: 1 }), sp = new Spring(1, 190, 9); g.add(tela); tela.position.z = 16;
   const B = [['#btn-fair', 'farol', 47, -77, 88, .10, 'Verbena'], ['#btn-map', 'plano', 46, -26, 92, -.16, 'Mapa'], ['#btn-club', 'medalla', 47, 25, 97, .06, 'Retos'], ['#btn-lib', 'libreta', 49, 78, 92, -.10, 'Libreta']];
   const items = B.map(([sel, id, s, x, y, r, n]) => {
-    const o = cosa(id, s, { propia: 1 }), it = { sel, o, x, y, r, s, e: new Spring(0, 210, 13), g: new Spring(0, 150, 8), on: 0 }; g.add(o); const b = $(sel);
+    const o = cosa(id, s, { propia: 1 }), it = { sel, o, x, y, r, s, e: new Spring(0, 210, 13), g: new Spring(0, 150, 8), on: 0, /** Asoma cuando ya sirve de algo (aprendiz.js): 0 aún no, 1 en su sitio. */ ve: new Spring(1, 90, 11), hay: null }; g.add(o); const b = $(sel);
     const sube = (v) => { if (v && !it.on) { sfx('tick'); it.g.kick(5); } it.on = v; }; b.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') sube(1); }); b.addEventListener('pointerleave', () => sube(0)); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) sube(1); }); b.addEventListener('blur', () => sube(0)); b.addEventListener('pointerdown', () => { it.e.kick(-240); sp.kick(-2); });
     // Etiqueta de tela cosida al vivo, como las del cole.
-    const W = 47, H = 17, t = viva(tinta(W, H, (c, w, h) => { recorte(c, 1, 1, w - 2, h - 2, 3, .5, x); c.fillStyle = '#fffaf0'; c.fill(); c.setLineDash([3, 2.4]); c.lineWidth = 1; c.strokeStyle = '#d2493a'; recorte(c, 2.6, 2.6, w - 5.2, h - 5.2, 2, .2, 1); c.stroke(); c.setLineDash([]); letra(c, n, w / 2, h / 2 + .8, 11.6, { c: MARRON, max: w - 7 }); }, 4)); const m = papel(W, H, t, { comba: 1 }); m.position.set(x * .98, 60 + 5 * cos(x * .023), 52); m.rotation.z = -.02 - x * .0003; g.add(m); it.eti = m; return it;
+    const W = 47, H = 17, t = viva(tinta(W, H, (c, w, h) => { recorte(c, 1, 1, w - 2, h - 2, 3, .5, x); c.fillStyle = '#fffaf0'; c.fill(); c.setLineDash([3, 2.4]); c.lineWidth = 1; c.strokeStyle = '#d2493a'; recorte(c, 2.6, 2.6, w - 5.2, h - 5.2, 2, .2, 1); c.stroke(); c.setLineDash([]); letra(c, n, w / 2, h / 2 + .8, 11.6, { c: MARRON, max: w - 7 }); }, 4)); const m = papel(W, H, t, { comba: 1 }); m.position.set(x * .98, 60 + 5 * cos(x * .023), 52); m.rotation.z = -.02 - x * .0003; g.add(m); it.eti = m; it.bt = b; return it;
   });
   // El farol del bolsillo se enciende solo cuando en la Verbena hay algo esperando.
   let fl = 0, flT = 2;
   const yo = nace({ g, sale: [40, -240], duerme: true, items, /** Lo que crece de pie, para que se lea y se acierte con el pulgar. */ k: 1, boca: () => ({ x: ancho - 118 * K * yo.k, y: alto - (ancho < 700 ? 98 * yo.k - 28 : 98 * yo.k) * K }), golpe() { sp.kick(-3.4); }, llama(sel) { const i = items.find(i => i.sel === sel); if (i) { i.e.kick(260); i.g.kick(7); } }, paso(dt, t) {
     const Q = K * (yo.k = ancho < 700 ? 1.38 : alto < 500 ? 1.16 : 1); g.position.set(px(ancho - (yo.k > 1 ? 118 : 122) * Q), py(alto - (ancho < 700 ? -14 : 14) * K), 0); g.scale.setScalar(Q); sp.step(dt); tela.scale.set(112 * (2 - sp.v), 112 * sp.v, 112);
     const { S } = contexto(), hay = S && S.tut >= 6 && llamaFeria(S) ? 1 : 0; fl += (hay - fl) * (1 - exp(-dt * 3)); if (hay && (flT -= dt) < 0) { flT = 7; items[0].e.kick(150); items[0].g.kick(4); }
-    items.forEach((i, j) => { i.e.t = i.on ? 34 : 0; i.e.step(dt); i.g.step(dt); const v = i.e.v; i.o.position.set(i.x + v * -i.r * .6, i.y + v + sin(t * 1.3 + j * 1.7) * .8, -16 + v * .3); i.o.rotation.set(.04, i.g.v * .5 + sin(t * .8 + j) * .06, i.r * (1 - v / 60) + i.g.v * .12); i.o.userData.m.luz = max(0, v / 34) * .10 + (j ? 0 : fl * (.62 + .12 * sin(t * 3.1) + .05 * sin(t * 11))); const a = enPagina(g, i.x, 74 + v * .5); tacto(i.sel, a.x, a.y + 6 * Q, 51 * Q, 108 * Q); });
+    items.forEach((i, j) => {
+      const hay = !!enBolsillo(i.sel, S); if (hay !== i.hay) { const cae = i.hay === false && hay; i.hay = hay; i.ve.t = hay ? 1 : 0; if (cae && !reduced()) { i.ve.v = -1.6; i.cae = 1; sfx('whoosh', { v: .35, pitch: 1.2 }); } else i.ve.v = i.ve.t; i.bt.hidden = !hay; }
+      i.ve.step(dt); if (i.cae && i.ve.v > .96) { i.cae = 0; sp.kick(-4.2); i.g.kick(9); i.e.kick(210); sfx('tela', { v: .8 }); sfx('pop', { v: .6 }); note(6, .12); setTimeout(() => note(9, .12), 90); const c = enPagina(g, i.x, 60); migas(c.x, c.y, 9, 'harina'); }
+      const ve = i.ve.v; i.o.visible = hay || ve > .02; i.eti.visible = hay && ve > .5; i.eti.scale.setScalar(clamp((ve - .5) * 2.2, .02, 1.06)); if (!hay) { tacto(i.sel, -300, -300, 2, 2); return; }
+      i.e.t = i.on ? 34 : 0; i.e.step(dt); i.g.step(dt); const v = i.e.v; i.o.position.set(i.x + v * -i.r * .6, i.y + v + (1 - ve) * 150 + sin(t * 1.3 + j * 1.7) * .8, -16 + v * .3); i.o.rotation.set(.04, i.g.v * .5 + sin(t * .8 + j) * .06, i.r * (1 - v / 60) + i.g.v * .12); i.o.userData.m.luz = max(0, v / 34) * .10 + (j ? 0 : fl * (.62 + .12 * sin(t * 3.1) + .05 * sin(t * 11))); const a = enPagina(g, i.x, 74 + v * .5); tacto(i.sel, a.x, a.y + 6 * Q, 51 * Q, 108 * Q); });
   } }); return yo;
 }
 

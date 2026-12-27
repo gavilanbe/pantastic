@@ -29,8 +29,9 @@ export async function mostradorChecks({p,load,press,step,check}){
   const llama=()=>p.evaluate(()=>{const c=game.R.cust.find(c=>c.st==='wait');game.serve(c);return game.faena.a?.estado?.().tipo;});
   await load();await p.evaluate(()=>{game.stock('barra',5);game.stock('hogaza',3);});await cola(['barra','hogaza','barra','margarita']);
   assert.equal(await llama(),'unta','La primera venta se unta');
-  let v=await atiende(p);assert.deepEqual(v.fases,['llega','elige','unta','come','da'],'Untar, de principio a fin');assert.ok(v.seg<9,'Atender no se hace largo: '+v.seg);await step(.7);
+  let v=await atiende(p);assert.deepEqual(v.fases,['llega','elige','unta','come','da'],'Untar, de principio a fin');assert.ok(v.seg<9,'Atender no se hace largo: '+v.seg);assert.ok(v.u.aBoca<.06&&v.u.cubierto>.95,'La rebanada va untada entera y llega a la boca: '+JSON.stringify([v.u.aBoca,v.u.cubierto]));await step(.7);
   await check('El primero se va untado, servido y con su bolsa',()=>game.R.today.sold===1&&game.R.cust.some(c=>['served','leave'].includes(c.st)&&c.ch.bag)||JSON.stringify([game.R.today.sold,game.R.cust.map(c=>[c.st,!!c.ch.bag,c.want]),game.faena.a?.nombre]));
+  await check('La bolsa se lleva cerrada y quieta',()=>{const B=game.R.cust.find(c=>c.ch.bag?.userData.B)?.ch.bag.userData.B;return !!B&&B.cerrada&&B.S.dob.v>.9&&B.S.boca.v>.9||JSON.stringify(B&&[B.cerrada,B.S.dob.v,B.S.boca.v]);});
   await check('Y no queda nada por medio',LIMPIO);
   assert.equal(await llama(),'corta','La segunda se corta');v=await atiende(p);assert.deepEqual([v.u.notas.every(n=>n===2),v.u.n],[true,v.u.meta],'Las rebanadas salen iguales: '+v.u.anchos);await step(.5);
   assert.equal(await llama(),'ata','La tercera es un regalo');v=await atiende(p);assert.equal(v.u.res,2,'El lazo queda tieso');await step(.5);
